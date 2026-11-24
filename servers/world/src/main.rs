@@ -198,6 +198,8 @@ async fn initial_setup(
                     fate_motivation_npcs: HashMap::new(),
                     content_handler_id: None,
                     entering_subdivision: false,
+                    cached_eobj_base_ids: HashMap::new(),
+                    cached_eobj_args2: HashMap::new(),
                 };
 
                 // Handle setup before passing off control to the zone connection.

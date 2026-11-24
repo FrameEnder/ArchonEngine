@@ -27,6 +27,7 @@ impl LuaEventHandler {
         base_id: Option<u32>,
         path: &str,
         game_data: Arc<Mutex<GameData>>,
+        args2: Option<u32>,
     ) -> Option<Self> {
         let mut lua = KawariLua::new();
 
@@ -58,6 +59,9 @@ impl LuaEventHandler {
         lua.0.globals().set("EVENT_ID", id.0).unwrap();
         if let Some(base_id) = base_id {
             lua.0.globals().set("BASE_ID", base_id).unwrap();
+        }
+        if let Some(args2) = args2 {
+            lua.0.globals().set("ARGS2", args2).unwrap();
         }
         lua.0.globals().set("GAME_DATA", game_data).unwrap();
 

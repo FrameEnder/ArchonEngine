@@ -96,6 +96,9 @@ pub const MOB_WANDER_TIME: Duration = Duration::from_secs(10);
 /// How many Shared FATEs are shown on each page.
 pub const TAB_SHARED_FATE_COUNT: usize = 6;
 
+/// From the LVD_duel_01 layer in Wolves Den Pier
+pub const DUEL_RANGE: u32 = 6445254;
+
 /// Whether normal mobs should respawn for this zone.
 pub fn should_respawn_mobs(intended_use: TerritoryIntendedUse) -> bool {
     matches!(

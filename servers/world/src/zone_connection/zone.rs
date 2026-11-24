@@ -56,6 +56,8 @@ impl ZoneConnection {
         self.content_handler_id = handler_id;
         self.player_data.buyback_list = BuyBackList::default();
         self.synced_level = None;
+        self.cached_eobj_base_ids.clear();
+        self.cached_eobj_args2.clear();
 
         let bound_by_duty = matches!(lua_zone.query, InstanceQuery::InstancedContent { .. });
 

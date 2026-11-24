@@ -119,9 +119,12 @@ pub fn dispatch_event(
     game_data: Arc<Mutex<GameData>>,
     connection: &ZoneConnection,
     actor_id: ObjectId,
+    args2: Option<u32>,
 ) -> Option<Box<dyn EventHandler>> {
     let generic_lua_event = |path: &str| -> Option<Box<dyn EventHandler>> {
-        if let Some(event) = LuaEventHandler::new(handler_id, base_id, path, game_data.clone()) {
+        if let Some(event) =
+            LuaEventHandler::new(handler_id, base_id, path, game_data.clone(), args2)
+        {
             Some(Box::new(event))
         } else {
             tracing::warn!("{path} was not found!");

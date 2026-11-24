@@ -68,8 +68,9 @@ use physis::resource::{Resource, ResourceResolver, SqPackResource, UnpackedResou
 use physis::savedata::chardat::CustomizeData;
 
 use kawari::common::{
-    ActionCategory, FateRule, GimmickAccessorType, InstanceContentType, PublicContentType,
-    TerritoryIntendedUse, get_aether_current_comp_flg_set_to_screenimage, is_private_area,
+    ActionCategory, FateRule, GimmickAccessorType, HandlerId, InstanceContentType,
+    PublicContentType, TerritoryIntendedUse, get_aether_current_comp_flg_set_to_screenimage,
+    is_private_area,
 };
 use kawari::common::{LegacyEquipmentModelId, WeaponModelId, timestamp_secs};
 use kawari::config::get_config;
@@ -1081,9 +1082,9 @@ impl GameData {
     }
 
     /// Returns the data associated with this EObj.
-    pub fn get_eobj_data(&mut self, eobj_id: u32) -> u32 {
+    pub fn get_eobj_data(&mut self, eobj_id: u32) -> HandlerId {
         let row = self.eobj_sheet.row(eobj_id).unwrap();
-        row.Data
+        HandlerId(row.Data)
     }
 
     /// Returns the Map column value on the TerritoryType sheet. Used for revealing portions of ingame maps.
