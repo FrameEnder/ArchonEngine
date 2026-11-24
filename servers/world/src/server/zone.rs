@@ -28,8 +28,8 @@ use kawari::{
     common::{
         CharacterMode, DistanceRange, DropIn, DropInLayer, DropInObjectData, ENTRANCE_CIRCLE_IDS,
         EOBJ_EXIT, EOBJ_HOUSING_ENTRANCE, EOBJ_SHORTCUT, EOBJ_SHORTCUT_EXPLORER_MODE, EventState,
-        GimmickRectTriggerType, HandlerType, HouseId, ObjectId, Position, TerritoryIntendedUse,
-        WARP_DELAY, WarpType, cylinder_test, euler_to_direction, internal_housing_row,
+        GimmickRectTriggerType, HandlerType, ObjectId, Position, TerritoryIntendedUse, WARP_DELAY,
+        WarpType, cylinder_test, euler_to_direction, internal_housing_row,
     },
     config::get_config,
     ipc::zone::{
@@ -1555,7 +1555,7 @@ pub fn handle_zone_messages(
 
             true
         }
-        ToServer::WarpHouse(from_actor_id, _house_id) => {
+        ToServer::WarpHouse(from_actor_id, house_id) => {
             let mut data = data.lock();
             let mut network = network.lock();
             let mut game_data = game_data.lock();
@@ -1574,8 +1574,8 @@ pub fn handle_zone_messages(
                 WarpType::Normal,
                 0,
                 Some(InstanceQuery::House {
-                    house_id: HouseId::default(),
-                }), // TODO: pass house id?
+                    house_id: *house_id,
+                }),
             );
 
             true

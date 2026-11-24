@@ -187,8 +187,20 @@ impl ZoneConnection {
         self.send_quest_tracker().await;
     }
 
-    pub async fn set_quest_sequence(&mut self, _id: u32, _sequence: u8) {
-        // TODO: implement
+    pub async fn set_quest_sequence(&mut self, id: u32, sequence: u8) {
+        if let Some(quest) = self
+            .player_data
+            .quest
+            .active
+            .0
+            .iter_mut()
+            .find(|x| x.id == id as u16)
+        {
+            quest.sequence = sequence;
+        }
+
+        self.send_active_quests().await;
+        self.send_quest_tracker().await;
     }
 
     pub async fn incomplete_quest(&mut self, id: u32) {

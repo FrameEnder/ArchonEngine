@@ -11,7 +11,7 @@ use crate::{
     zone_connection::BaseParameters,
 };
 use kawari::{
-    common::Position,
+    common::{HouseId, Position},
     ipc::zone::{
         ActorControlCategory, ActorControlSelf, ActorSetPos, EventType, GrandCompany, OnlineStatus,
         SceneFlags, ServerNoticeFlags, ServerNoticeMessage, ServerZoneIpcData,
@@ -616,11 +616,11 @@ impl LuaPlayer {
             )));
     }
 
-    fn change_territory_house(&mut self, house_id: u32) {
+    fn change_territory_house(&mut self, _house_id: u32) {
         self.queued_tasks
             .push(LuaTask::ToServer(ToServer::WarpHouse(
                 self.player_data.character.actor_id,
-                house_id,
+                HouseId::default(), // TODO: pass HouseId from Lua when that's actually implemented :)
             )));
     }
 

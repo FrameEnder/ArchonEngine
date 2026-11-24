@@ -315,7 +315,6 @@ async fn initial_setup(
     }
 }
 
-// TODO: Is there a sensible way we can reuse the other ClientData type so we don't need 2?
 struct ClientChatData {
     /// Socket for data recieved from the global server
     recv: Receiver<FromServer>,

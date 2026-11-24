@@ -17,7 +17,7 @@ use crate::{
 };
 use kawari::{
     common::{
-        CharacterMode, ContainerType, HandlerId, JumpState, LegacyEquipmentModelId,
+        CharacterMode, ContainerType, HandlerId, HouseId, JumpState, LegacyEquipmentModelId,
         MoveAnimationState, MoveAnimationType, ObjectId, ObjectTypeId, Position, WarpType,
         WeaponModelId,
     },
@@ -129,7 +129,6 @@ pub enum FromServer {
     ActorDespawnsMinion,
     /// The player should lose this effect.
     LoseEffect(u16, u16, ObjectId),
-    // TODO: temporary
     Conditions(Conditions),
     /// To inform the connection of the zone they're loading into.
     ChangeZone(Position, f32, LuaZone, Option<HandlerId>),
@@ -301,10 +300,8 @@ pub enum ToServer {
     /// The connection has recieved a client trigger.
     ClientTrigger(ClientId, ObjectId, ClientTrigger),
     /// The connection loaded into a zone.
-    // TODO: the connection should not be in charge and telling the global server what zone they just loaded in! but this will work for now
     ZoneLoaded(ClientId, ObjectId, SpawnPlayer),
     /// The connection wants to enter a new zone.
-    // TODO: temporary as this is only used for commands (and diving/surfacing due to this being the least intrusive way to do this currently) and those aren't run on global server state yet
     ChangeZone(
         ClientId,
         ObjectId,
@@ -504,7 +501,7 @@ pub enum ToServer {
     /// Forcefully change the weather for this player's instance.
     ChangeWeather(ObjectId, u8),
     /// Warp to a house.
-    WarpHouse(ObjectId, u32),
+    WarpHouse(ObjectId, HouseId),
 }
 
 #[derive(Clone, Debug)]

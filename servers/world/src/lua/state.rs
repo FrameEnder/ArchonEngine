@@ -33,7 +33,7 @@ impl KawariLua {
 
         Self::register_flags::<ServerNoticeFlags>(&mut lua, "SERVER_NOTICE");
         Self::register_enum::<GameMasterRank>(&mut lua, "GM_RANK");
-        Self::register_flags::<SceneFlags>(&mut lua, ""); // TODO: might want to prefix these at some point
+        Self::register_flags::<SceneFlags>(&mut lua, "");
         Self::register_enum::<EventType>(&mut lua, "EVENT_TYPE");
         Self::register_enum::<HandlerType>(&mut lua, "HANDLER_TYPE");
         Self::register_enum::<CurrencyKind>(&mut lua, "CURRENCY");
