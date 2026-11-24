@@ -57,7 +57,7 @@ axum-extra = { version = "0.12", features = ["cookie"], default-features = false
 tokio = { version = "1.54", features = ["macros", "rt", "rt-multi-thread", "io-util", "process", "net"], default-features = false }
 
 # Used for all kinds of RNG
-fastrand = { version = "2.5", features = ["std", "std"], default-features = false }
+fastrand = { version = "2.5", features = ["std"], default-features = false }
 
 # HTML templates used in the web servers
 minijinja = { version = "3.1", features = ["serde", "multi_template"], default-features = false }
