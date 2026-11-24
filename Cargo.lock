@@ -71,6 +71,7 @@ dependencies = [
  "tower",
  "tower-layer",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -89,6 +90,7 @@ dependencies = [
  "sync_wrapper",
  "tower-layer",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -1115,7 +1117,6 @@ dependencies = [
  "bstr",
  "either",
  "erased-serde",
- "futures-util",
  "libc",
  "maybe-dangling",
  "mlua-sys",
@@ -1739,6 +1740,7 @@ dependencies = [
  "bytes",
  "libc",
  "mio",
+ "parking_lot",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
