@@ -114,6 +114,7 @@ impl WorldServer {
         {
             self.instances
                 .push(Instance::new(zone_id, query, game_data, lua));
+            return self.instances.last_mut().unwrap();
         }
 
         self.instances
