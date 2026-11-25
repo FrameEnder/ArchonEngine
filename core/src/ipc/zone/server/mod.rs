@@ -362,8 +362,14 @@ pub enum ServerZoneIpcData {
         sequence_repeat: u32,
         /// The operation that's finishing.'
         operation_type: ItemOperationKind,
-        /// Unknown, seems to always be 0x00000200.
-        unk2: u32,
+        /// Seems to be empty.
+        unk1: u8,
+        /// Number of preceding InventoryTransaction packets, plus this one.
+        packet_count: u8,
+        /// Seems to be empty.
+        unk2: u8,
+        /// Seems to be empty.
+        unk3: u8,
     },
     ContentFinderUpdate {
         /// 0 = Nothing happens
@@ -655,7 +661,7 @@ pub enum ServerZoneIpcData {
     GoldSaucerInformation {
         unk: [u8; 40],
     },
-    UnkContentFinder {
+    ClearContentFinder {
         unk: [u8; 16],
     },
     TrustInformation(TrustInformation),
@@ -853,7 +859,7 @@ pub enum ServerZoneIpcData {
         #[brw(pad_size_to = 80)]
         unk: Vec<u8>,
     },
-    UnkClassRelated {
+    PlayerClassInfo {
         #[brw(pad_after = 3)]
         classjob_id: u8,
         class_level: u16,

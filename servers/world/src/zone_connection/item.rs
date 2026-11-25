@@ -240,13 +240,16 @@ impl ZoneConnection {
     pub async fn send_inventory_transaction_finish(
         &mut self,
         operation_type: ItemOperationKind,
-        unk2: u32,
+        packet_count: u8,
     ) {
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryTransactionFinish {
             sequence: self.player_data.item_sequence,
             sequence_repeat: self.player_data.item_sequence,
             operation_type,
-            unk2,
+            unk1: 0,
+            packet_count,
+            unk2: 0,
+            unk3: 0,
         });
         self.send_ipc_self(ipc).await;
         self.player_data.item_sequence += 1;

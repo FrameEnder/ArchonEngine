@@ -423,7 +423,7 @@ ServerZoneIpcType:
   comment: Sent to the client when opening the Gold Saucer window.
   opcode: 275
   size: 40
-- name: UnkContentFinder
+- name: ClearContentFinder
   comment: Unknown purpose, but it clears the currently operating content finder.
   opcode: 103
   size: 16
@@ -511,7 +511,7 @@ ServerZoneIpcType:
   comment: Unknown purpose, but allows you to load in while sending the search info packet.
   opcode: 202
   size: 80
-- name: UnkClassRelated
+- name: PlayerClassInfo
   comment: Seems to control the client's hotbars.
   opcode: 301
   size: 8

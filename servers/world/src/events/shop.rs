@@ -307,7 +307,7 @@ impl ShopEventHandler {
                 connection.send_ipc_self(ipc).await;
 
                 connection
-                    .send_inventory_transaction_finish(ItemOperationKind::UnkTrading2, 0x300)
+                    .send_inventory_transaction_finish(ItemOperationKind::UnkTrading2, 2)
                     .await;
 
                 Self::send_gilshop_ack(

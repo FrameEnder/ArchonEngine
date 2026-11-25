@@ -2226,7 +2226,7 @@ async fn process_packet(
                                 connection
                                     .send_inventory_transaction_finish(
                                         ItemOperationKind::UnkDiscard,
-                                        0x200,
+                                        2,
                                     )
                                     .await;
                             }
@@ -2332,7 +2332,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventReturnHandler2(handler) => {
-                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
                                 event
@@ -2341,7 +2341,7 @@ async fn process_packet(
                                         &event.1,
                                         connection,
                                         handler.scene,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2350,7 +2350,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventReturnHandler8(handler) => {
-                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
                                 event
@@ -2359,7 +2359,7 @@ async fn process_packet(
                                         &event.1,
                                         connection,
                                         handler.scene,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2368,7 +2368,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler2(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
                                 event
@@ -2378,7 +2378,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2387,7 +2387,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler4(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
                                 event
@@ -2397,7 +2397,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2406,7 +2406,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler16(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
                                 event
@@ -2416,7 +2416,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2425,7 +2425,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler32(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
                                 event
@@ -2435,7 +2435,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2444,7 +2444,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler128(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
                                 event
@@ -2454,7 +2454,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2535,9 +2535,8 @@ async fn process_packet(
                                     .await;
                             }
 
-                            // If we don't send this, the content finder gets stuck.
                             let ipc =
-                                ServerZoneIpcSegment::new(ServerZoneIpcData::UnkContentFinder {
+                                ServerZoneIpcSegment::new(ServerZoneIpcData::ClearContentFinder {
                                     unk: [0; 16],
                                 });
                             connection.send_ipc_self(ipc).await;
@@ -2636,7 +2635,7 @@ async fn process_packet(
                             connection
                                 .send_inventory_transaction_finish(
                                     ItemOperationKind::UnkGearSetEquipped,
-                                    3584,
+                                    14, // TODO: eh, not sure if this correct
                                 )
                                 .await;
 
