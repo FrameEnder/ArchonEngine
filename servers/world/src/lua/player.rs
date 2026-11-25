@@ -1121,5 +1121,8 @@ impl UserData for LuaPlayer {
             Ok(this.player_data.customize.chara_make.clone())
         });
         fields.add_field_method_get("level", |_, this| Ok(this.current_level));
+        fields.add_field_method_get("content_id", |_, this| {
+            Ok(this.player_data.character.content_id)
+        });
     }
 }
