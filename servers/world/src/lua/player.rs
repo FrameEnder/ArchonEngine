@@ -13,9 +13,9 @@ use crate::{
 use kawari::{
     common::{HouseId, Position},
     ipc::zone::{
-        ActorControlCategory, ActorControlSelf, ActorSetPos, EventType, GrandCompany, OnlineStatus,
-        SceneFlags, ServerNoticeFlags, ServerNoticeMessage, ServerZoneIpcData,
-        ServerZoneIpcSegment, WalkInEvent,
+        ActorControlCategory, ActorControlSelf, ActorSetPos, EventLogMessage, EventType,
+        GrandCompany, OnlineStatus, SceneFlags, ServerNoticeFlags, ServerNoticeMessage,
+        ServerZoneIpcData, ServerZoneIpcSegment, WalkInEvent,
     },
     packet::PacketSegment,
 };
@@ -635,6 +635,16 @@ impl LuaPlayer {
 
         create_ipc_self(self, ipc, self.player_data.character.actor_id);
     }
+
+    fn send_eventlogmessage(&mut self, message_type: u32) {
+        let ipc = EventLogMessage {
+            message_type,
+            ..Default::default()
+        }
+        .package()
+        .unwrap();
+        create_ipc_self(self, ipc, self.player_data.character.actor_id);
+    }
 }
 
 impl UserData for LuaPlayer {
@@ -1092,6 +1102,10 @@ impl UserData for LuaPlayer {
         });
         methods.add_method_mut("show_screenimage", |_, this, id: u32| {
             this.show_screenimage(id);
+            Ok(())
+        });
+        methods.add_method_mut("send_eventlogmessage", |_, this, message_type: u32| {
+            this.send_eventlogmessage(message_type);
             Ok(())
         });
     }
