@@ -83,7 +83,8 @@ fn spawn_main_loop(
             parties = database.get_parties();
             linkshells = database.find_all_linkshells();
         }
-        let res = server_main_loop(game_data_new, parties, linkshells, recv).await;
+        let res =
+            server_main_loop(game_data_new, parties, linkshells, database.clone(), recv).await;
         match res {
             Ok(()) => {}
             Err(err) => {
@@ -4630,7 +4631,7 @@ async fn main() {
 
     {
         let mut lua = lua.lock();
-        if let Err(err) = lua.init(game_data.clone()) {
+        if let Err(err) = lua.init(game_data.clone(), database.clone()) {
             tracing::warn!("Failed to load Init.lua: {:?}", err);
         }
     }

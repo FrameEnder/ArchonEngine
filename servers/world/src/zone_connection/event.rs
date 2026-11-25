@@ -117,6 +117,7 @@ impl ZoneConnection {
             self,
             actor_id.object_id,
             args2,
+            self.database.clone(),
         );
 
         if let Some(handler) = handler {

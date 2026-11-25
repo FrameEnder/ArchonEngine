@@ -10,7 +10,7 @@ use std::{
 use tokio::sync::mpsc::Receiver;
 
 use crate::{
-    GameData, Navmesh,
+    GameData, Navmesh, WorldDatabase,
     lua::KawariLua,
     server::{
         action::{execute_action, handle_action_messages},
@@ -772,6 +772,7 @@ pub async fn server_main_loop(
     game_data: GameData,
     parties: HashMap<u64, Party>,
     linkshells: HashMap<u64, Vec<ObjectId>>,
+    database: Arc<Mutex<WorldDatabase>>,
     mut recv: Receiver<ToServer>,
 ) -> Result<(), std::io::Error> {
     let data = Arc::new(Mutex::new(WorldServer::default()));
@@ -786,7 +787,7 @@ pub async fn server_main_loop(
     // Run Init.lua and set up other Lua state
     {
         let mut lua = lua.lock();
-        if let Err(err) = lua.init(game_data.clone()) {
+        if let Err(err) = lua.init(game_data.clone(), database.clone()) {
             tracing::warn!("Failed to load Init.lua: {:?}", err);
         }
     }
@@ -2408,7 +2409,7 @@ pub async fn server_main_loop(
                 }
                 ToServer::ReloadScripts => {
                     let mut lua = lua.lock();
-                    if let Err(err) = lua.init(game_data.clone()) {
+                    if let Err(err) = lua.init(game_data.clone(), database.clone()) {
                         tracing::warn!("Failed to load Init.lua: {:?}", err);
                     }
                 }

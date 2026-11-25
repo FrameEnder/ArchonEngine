@@ -766,7 +766,7 @@ impl ZoneConnection {
     pub async fn reload_scripts(&mut self) {
         {
             let mut lua = self.lua.lock();
-            if let Err(err) = lua.init(self.game_data.clone()) {
+            if let Err(err) = lua.init(self.game_data.clone(), self.database.clone()) {
                 tracing::warn!("Failed to load Init.lua: {:?}", err);
             }
         }

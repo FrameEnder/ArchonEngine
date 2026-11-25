@@ -12,7 +12,7 @@ use crate::{
     ContentEventHandler, CraftingEventHandler, FateEventHandler, FishingEventHandler, GameData,
     GatheringEventHandler, GimmickAccessorEventHandler, GimmickBillEventHandler,
     GimmickRectEventHandler, InclusionShopEventHandler, LuaEventHandler, ShopEventHandler,
-    SpecialShopEventHandler, ZoneConnection,
+    SpecialShopEventHandler, WorldDatabase, ZoneConnection,
 };
 
 use super::lua::LuaPlayer;
@@ -120,11 +120,17 @@ pub fn dispatch_event(
     connection: &ZoneConnection,
     actor_id: ObjectId,
     args2: Option<u32>,
+    database: Arc<Mutex<WorldDatabase>>,
 ) -> Option<Box<dyn EventHandler>> {
     let generic_lua_event = |path: &str| -> Option<Box<dyn EventHandler>> {
-        if let Some(event) =
-            LuaEventHandler::new(handler_id, base_id, path, game_data.clone(), args2)
-        {
+        if let Some(event) = LuaEventHandler::new(
+            handler_id,
+            base_id,
+            path,
+            game_data.clone(),
+            args2,
+            database.clone(),
+        ) {
             Some(Box::new(event))
         } else {
             tracing::warn!("{path} was not found!");

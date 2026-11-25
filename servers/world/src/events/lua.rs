@@ -10,7 +10,7 @@ use mlua::{Function, Lua};
 use parking_lot::Mutex;
 
 use crate::{
-    Event, EventHandler, GameData, ZoneConnection,
+    Event, EventHandler, GameData, WorldDatabase, ZoneConnection,
     lua::{KawariLua, LuaPlayer},
 };
 
@@ -28,6 +28,7 @@ impl LuaEventHandler {
         path: &str,
         game_data: Arc<Mutex<GameData>>,
         args2: Option<u32>,
+        database: Arc<Mutex<WorldDatabase>>,
     ) -> Option<Self> {
         let mut lua = KawariLua::new();
 
@@ -64,6 +65,7 @@ impl LuaEventHandler {
             lua.0.globals().set("ARGS2", args2).unwrap();
         }
         lua.0.globals().set("GAME_DATA", game_data).unwrap();
+        lua.0.globals().set("DATABASE", database).unwrap();
 
         Some(Self { file_name, lua })
     }

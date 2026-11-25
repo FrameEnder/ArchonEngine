@@ -7,7 +7,7 @@ use physis::race::{Gender, Race, Tribe};
 use strum::IntoEnumIterator;
 
 use crate::{
-    GameData,
+    GameData, WorldDatabase,
     inventory::{CrystalKind, CurrencyKind},
 };
 use kawari::{
@@ -89,7 +89,11 @@ impl KawariLua {
     }
 
     /// Runs `Init.lua` and sets up other globals like `GAME_DATA`.
-    pub fn init(&mut self, game_data: Arc<Mutex<GameData>>) -> mlua::Result<()> {
+    pub fn init(
+        &mut self,
+        game_data: Arc<Mutex<GameData>>,
+        database: Arc<Mutex<WorldDatabase>>,
+    ) -> mlua::Result<()> {
         let lua = &mut self.0;
 
         let register_action_func =
@@ -192,6 +196,7 @@ impl KawariLua {
             .set("EffectsBuilder", effectsbuilder_constructor)?;
 
         lua.globals().set("GAME_DATA", game_data.clone())?;
+        lua.globals().set("DATABASE", database.clone())?;
 
         let file_name = get_config().filesystem.locate_script_file("Init.lua");
         lua.load(std::fs::read(&file_name).expect("Failed to locate scripts directory!"))

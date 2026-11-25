@@ -4,6 +4,7 @@ use std::{collections::HashMap, io::Cursor, time::Duration};
 
 use binrw::{BinRead, BinReaderExt, BinWrite, binrw};
 use bitflags::bitflags;
+use mlua::{UserData, UserDataFields, UserDataMethods};
 use serde_derive::{Deserialize, Serialize};
 use strum_macros::{Display, EnumIter, EnumString, FromRepr};
 
@@ -1118,6 +1119,15 @@ pub struct HouseUnit {
     pub apartment_flag: bool,
 }
 
+impl UserData for HouseUnit {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("apartment_division_plot_index", |_, this| {
+            Ok(this.apartment_division_plot_index)
+        });
+        fields.add_field_method_get("apartment_flag", |_, this| Ok(this.apartment_flag));
+    }
+}
+
 /// Used for housing.
 /// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
 #[binrw]
@@ -1142,6 +1152,16 @@ pub struct HouseId {
     pub territory_type_id: u16,
     /// Index into the World Excel sheet.
     pub world_id: u16,
+}
+
+impl UserData for HouseId {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("unit", |_, this| Ok(this.unit));
+        fields.add_field_method_get("ward_index", |_, this| Ok(this.ward_index));
+        fields.add_field_method_get("room_number", |_, this| Ok(this.room_number));
+        fields.add_field_method_get("territory_type_id", |_, this| Ok(this.territory_type_id));
+        fields.add_field_method_get("world_id", |_, this| Ok(this.world_id));
+    }
 }
 
 impl Default for HouseId {
@@ -1224,6 +1244,12 @@ impl std::fmt::Debug for LandFlag {
     }
 }
 
+impl UserData for LandFlag {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("value", |_, this| Ok(this.0));
+    }
+}
+
 /// Used for housing.
 /// Describes what permissions you have at this shared estate.
 #[binrw]
@@ -1250,6 +1276,12 @@ impl std::fmt::Debug for SharedEstateFlag {
         } else {
             write!(f, "NONE")
         }
+    }
+}
+
+impl UserData for SharedEstateFlag {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("value", |_, this| Ok(this.0));
     }
 }
 
@@ -1282,6 +1314,21 @@ impl std::fmt::Debug for LandData {
                 .field("shared_estate_flags", &self.shared_estate_flags)
                 .finish()
         }
+    }
+}
+
+impl UserData for LandData {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("id", |_, this| Ok(this.id));
+        fields.add_field_method_get("land_flags", |_, this| Ok(this.land_flags));
+        fields.add_field_method_get(
+            "shared_estate_flags",
+            |_, this| Ok(this.shared_estate_flags),
+        );
+    }
+
+    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
+        methods.add_method("is_empty", |_, this, _: ()| Ok(this.is_empty()));
     }
 }
 
