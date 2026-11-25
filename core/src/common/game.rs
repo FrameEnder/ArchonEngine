@@ -25,14 +25,6 @@ pub const MAX_SPAWNED_OBJECTS: usize = 40;
 /// The maximum durability of an item.
 pub const ITEM_CONDITION_MAX: u16 = 30000;
 
-/// The server's acknowledgement of a shop item being purchased.
-pub const INVENTORY_ACTION_ACK_SHOP: u8 = 6;
-
-/// The server's acknowledgement of the client modifying their inventory.
-/// In the past, many more values were used according to Sapphire:
-/// <https://github.com/SapphireServer/Sapphire/blob/044bff026c01b4cc3a37cbc9b0881fadca3fc477/src/common/Common.h#L83>
-pub const INVENTORY_ACTION_ACK_GENERAL: u8 = 7;
-
 /// EObj IDs for entrance circle event objects.
 pub const ENTRANCE_CIRCLE_IDS: [u32; 3] = [
     // Seen in ARR instanced content.
@@ -727,7 +719,7 @@ impl ContainerType {
 #[brw(repr = u32)]
 #[repr(u32)]
 pub enum ItemOperationKind {
-    /// The operation opcode/type when the server wants the client to create a storage. Seen during login to create the HandIn storage.
+    /// When the server wants the client to create a storage. Seen during login to create the HandIn storage.
     CreateStorage = ClientZoneIpcType::get_opcode(&ClientZoneIpcType::ItemOperation) as u32 + 1,
     /// Dummy placeholder.
     Unk1,
@@ -735,22 +727,21 @@ pub enum ItemOperationKind {
     Unk2,
     /// Dummy placeholder.
     Unk3,
-    /// The operation opcode/type when an item is created in the inventory. Seen during currency shop transactions, and likely elsewhere.
+    /// When an item is created in the inventory. Seen during currency shop transactions, and likely elsewhere.
     Create,
-    /// The operation opcode/type when updating the inventory. Seen during all shop transactions when updating currency, and elsewhere.
+    /// When updating the inventory. Seen during all shop transactions when updating currency, and elsewhere.
     Update,
-    /// The operation opcode/type when discarding an item from the inventory. Seen when discarding an item from the inventory, and during gilshop sell transactions.
+    /// When discarding an item from the inventory. Seen when discarding an item from the inventory, and during gilshop sell transactions.
     Discard,
     #[default]
-    /// The operation opcode/type when moving an item to an emtpy slot in the inventory.
+    /// When moving an item to an emtpy slot in the inventory.
     Move,
-    /// The operation opcode/type when moving an item to a slot occupied by another in the inventory.
+    /// When moving an item to a slot occupied by another in the inventory.
     Exchange,
-    /// The operation opcode/type when splitting stacks of identical items.
+    /// When splitting stacks of identical items.
     SplitStack,
-    /// Seen during trading. TODO: probably wrong
-    UnkTrading1,
-    /// The operation opcode/type when combining stacks of identical items.
+    Unk4,
+    /// When combining stacks of identical items.
     CombineStack,
     Unk5,
     Unk6,
@@ -758,14 +749,13 @@ pub enum ItemOperationKind {
     Unk8,
     Unk9,
     Unk10,
-    /// The operation opcode/type when the server wants the client to equip the mannequin (character sheet/try on preview model?). Seen during login and probably elsewhere.
+    /// When the server wants the client to equip the mannequin (character sheet/try on preview model?). Seen during login and probably elsewhere.
     EquipMannequin,
-    /// Seen while discarding. TODO: probably wrong
-    UnkDiscard = 0x90,
-    /// Seen during trading. TODO: probably wrong
-    UnkTrading2 = 256,
-    /// Seen while equipping gearsets. TODO: probably wrong
-    UnkGearSetEquipped = 567,
+    /// Seen while equipping gearsets.
+    EquipGearset,
+    /// Seen while selling to a shop.
+    // TODO: see if this offset is correct with the next patch!
+    UnkShop = ClientZoneIpcType::get_opcode(&ClientZoneIpcType::ItemOperation) as u32 + 119,
 }
 
 /// Useful pre-defined log messages. Feel free to add any ones we need. Index into the LogMessage Excel sheet.

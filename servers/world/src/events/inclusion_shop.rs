@@ -1,5 +1,8 @@
 use async_trait::async_trait;
-use kawari::{common::ObjectTypeId, ipc::zone::SceneFlags};
+use kawari::{
+    common::{LogMessageType, ObjectTypeId},
+    ipc::zone::SceneFlags,
+};
 
 use crate::{
     Event, EventHandler, ShopEventHandler, ZoneConnection, inventory::Item, lua::LuaPlayer,
@@ -62,7 +65,16 @@ impl EventHandler for InclusionShopEventHandler {
             ShopEventHandler::send_gilshop_item_update(connection, add_result).await;
 
             // TODO: ACS 854 is sent
-            // TODO: itemobtainedlogmessage is sent
+
+            connection
+                .send_item_obtained_message(
+                    event.id.0,
+                    item_info.id,
+                    item_quantity as u32,
+                    item_info.price_low,
+                    LogMessageType::ItemBought,
+                )
+                .await;
 
             connection
                 .event_scene(

@@ -1,10 +1,10 @@
 use async_trait::async_trait;
 use kawari::{
-    common::{
-        ContainerType, ERR_INVENTORY_ADD_FAILED, HandlerId, INVENTORY_ACTION_ACK_SHOP,
-        LogMessageType, ObjectTypeId,
+    common::{ContainerType, ERR_INVENTORY_ADD_FAILED, LogMessageType, ObjectTypeId},
+    ipc::zone::{
+        InventoryActionAck, InventoryActionAckAction, ItemInfo, SceneFlags, ServerZoneIpcData,
+        ServerZoneIpcSegment,
     },
-    ipc::zone::{EventLogMessage, ItemInfo, SceneFlags},
 };
 
 use crate::{
@@ -84,20 +84,24 @@ impl SpecialShopEventHandler {
                     )
                     .await;
 
-                    connection
-                        .send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
-                        .await;
+                    let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryActionAck(
+                        InventoryActionAck {
+                            action: InventoryActionAckAction::Discard,
+                            ..Default::default()
+                        },
+                    ));
+                    connection.send_ipc_self(ipc).await;
 
                     ShopEventHandler::send_gilshop_item_update(connection, add_result).await;
-                    Self::send_gilshop_ack(
-                        connection,
-                        event.id.0,
-                        item_info.id,
-                        1,
-                        item_info.price_mid,
-                        LogMessageType::ItemBought,
-                    )
-                    .await;
+                    connection
+                        .send_item_obtained_message(
+                            event.id.0,
+                            item_info.id,
+                            1,
+                            item_info.price_mid,
+                            LogMessageType::ItemBought,
+                        )
+                        .await;
 
                     // See GenericShopkeeper.lua for information about this scene, the flags, and the params.
                     connection
@@ -126,25 +130,6 @@ impl SpecialShopEventHandler {
         }
 
         false
-    }
-
-    // TODO: When we add support for ItemObtainedLogMessage, rename this and update this
-    async fn send_gilshop_ack(
-        connection: &mut ZoneConnection,
-        event_id: u32,
-        item_id: u32,
-        item_quantity: u32,
-        price_per_item: u32,
-        message_type: LogMessageType,
-    ) {
-        let ipc = EventLogMessage {
-            handler_id: HandlerId(event_id),
-            message_type: message_type as u32,
-            params: vec![item_id, item_quantity, item_quantity * price_per_item],
-        }
-        .package()
-        .unwrap();
-        connection.send_ipc_self(ipc).await;
     }
 }
 

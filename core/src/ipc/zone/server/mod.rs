@@ -202,6 +202,9 @@ pub use event_log_message::EventLogMessage;
 mod owned_housing;
 pub use owned_housing::OwnedHousing;
 
+mod inventory_action_ack;
+pub use inventory_action_ack::{InventoryActionAck, InventoryActionAckAction, TradingAction};
+
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ContainerType, ItemOperationKind, ObjectId, read_bool_from, read_string,
     write_bool_as, write_string,
@@ -300,15 +303,7 @@ pub enum ServerZoneIpcData {
     ActorControlTarget(ActorControlTarget),
     CurrencyCrystalInfo(CurrencyInfo),
     Config(Config),
-    InventoryActionAck {
-        sequence: u32, // TODO: FFXIVClientStructs thinks is this "context_id", what does that mean...?
-        action_type: u8,
-        #[brw(pad_after = 2)] // not read
-        unk1: u8,
-        /// Only used if `action_type` is 3??
-        #[brw(pad_after = 6)] // not read
-        equipped_items_inventory_type: ContainerType,
-    },
+    InventoryActionAck(InventoryActionAck),
     PingSyncReply {
         timestamp: u32,
         #[brw(pad_after = 24)]

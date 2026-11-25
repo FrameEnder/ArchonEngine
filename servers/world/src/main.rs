@@ -22,10 +22,10 @@ use kawari::ipc::zone::{
     ActorControlCategory, CWLSLeaveReason, ClientTriggerTarget, Conditions,
     ContentFinderUserAction, CrossRealmListing, CrossRealmListings, DutyFinderSetting,
     DutySupportInformation, EstateProfile, EventLogMessage, EventType,
-    FurnitureTranslatedForObserver, HousingAppealTag, ItemInfo, LinkshellInviteResponse,
-    MarketBoardHistory, MarketBoardHistoryEntry, MarketBoardItem, OnlineStatus, OnlineStatusMask,
-    PlayerSetup, PlotAcquireInfo, SceneFlags, SearchInfo, SocialListRequestType, TrustContent,
-    TrustInformation,
+    FurnitureTranslatedForObserver, HousingAppealTag, InventoryActionAck, InventoryActionAckAction,
+    ItemInfo, LinkshellInviteResponse, MarketBoardHistory, MarketBoardHistoryEntry,
+    MarketBoardItem, OnlineStatus, OnlineStatusMask, PlayerSetup, PlotAcquireInfo, SceneFlags,
+    SearchInfo, SocialListRequestType, TradingAction, TrustContent, TrustInformation,
 };
 
 use kawari::ipc::zone::{
@@ -36,6 +36,7 @@ use kawari::ipc::zone::{
 
 use kawari::common::{CharacterMode, HouseId, HouseUnit, NETWORK_TIMEOUT, RECEIVE_BUFFER_SIZE};
 use kawari::constants::{AETHER_CURRENT_COMP_FLG_SET_BITMASK_SIZE, CLASSJOB_ARRAY_SIZE};
+use kawari::packet::PredefinedOpcode;
 use kawari::packet::oodle::OodleNetwork;
 use kawari::packet::{ConnectionState, ConnectionType, SegmentData, parse_packet_header};
 use kawari_world::lua::{KawariLua, KawariLuaState, LuaPlayer};
@@ -56,9 +57,6 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::{Receiver, UnboundedReceiver, UnboundedSender, channel, unbounded_channel};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
-
-use kawari::common::INVENTORY_ACTION_ACK_GENERAL;
-use kawari::packet::PredefinedOpcode;
 
 fn spawn_main_loop(
     game_data: Arc<Mutex<GameData>>,
@@ -2191,20 +2189,9 @@ async fn process_packet(
                             connection.send_ipc_self(ipc).await;
                         }
                         ClientZoneIpcData::ItemOperation(action) => {
-                            tracing::info!("Client is modifying inventory! {action:#?}");
-                            connection
-                                .send_inventory_ack(
-                                    action.context_id,
-                                    INVENTORY_ACTION_ACK_GENERAL,
-                                    0,
-                                )
-                                .await;
-
                             connection.player_data.inventory.process_action(action);
 
                             if action.operation_type == ItemOperationKind::Discard {
-                                tracing::info!("Client is discarding from their inventory!");
-
                                 let ipc = ServerZoneIpcSegment::new(
                                     ServerZoneIpcData::InventoryTransaction {
                                         sequence: connection.player_data.item_sequence,
@@ -2223,13 +2210,15 @@ async fn process_packet(
                                     },
                                 );
                                 connection.send_ipc_self(ipc).await;
-                                connection
-                                    .send_inventory_transaction_finish(
-                                        ItemOperationKind::UnkDiscard,
-                                        2,
-                                    )
-                                    .await;
                             }
+
+                            let ipc = ServerZoneIpcSegment::new(
+                                ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
+                                    action: InventoryActionAckAction::General,
+                                    ..Default::default()
+                                }),
+                            );
+                            connection.send_ipc_self(ipc).await;
 
                             connection.player_data.item_sequence += 1;
 
@@ -2634,8 +2623,8 @@ async fn process_packet(
                             // And that we're done modifying the inventory.
                             connection
                                 .send_inventory_transaction_finish(
-                                    ItemOperationKind::UnkGearSetEquipped,
-                                    14, // TODO: eh, not sure if this correct
+                                    ItemOperationKind::EquipGearset,
+                                    3, // TODO: eh, make this more correct eventually
                                 )
                                 .await;
 
@@ -3071,17 +3060,25 @@ async fn process_packet(
                         ClientZoneIpcData::Trade { sequence, .. } => {
                             // TODO: This needs a lot more research, but it's good enough for now to act as a stub to prevent client softlocks
                             // When trading, the client sends the trade opcode twice for unknown (at this time) reasons, so we need to keep track of where we're at in the sequence
-                            let unk1;
+                            let trading_action;
                             if !connection.is_trading {
                                 tracing::info!("Trading is unimplemented");
-                                unk1 = 22; // Some ack to let the client proceed with the trade sequence
+                                trading_action = TradingAction::Proceed;
                                 connection.is_trading = true;
                             } else {
-                                unk1 = 2; // Some ack to tell the client that the target can't trade at this time
+                                trading_action = TradingAction::Cancel;
                                 connection.is_trading = false;
                             }
 
-                            connection.send_inventory_ack(*sequence, 7, unk1).await;
+                            let ipc = ServerZoneIpcSegment::new(
+                                ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
+                                    context_id: *sequence,
+                                    action: InventoryActionAckAction::Trading,
+                                    trading_action,
+                                    ..Default::default()
+                                }),
+                            );
+                            connection.send_ipc_self(ipc).await;
                         }
                         ClientZoneIpcData::ShareStrategyBoard {
                             content_id,
