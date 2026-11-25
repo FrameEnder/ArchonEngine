@@ -1146,7 +1146,6 @@ pub fn handle_zone_messages(
             true
         }
         ToServer::ChangeZone(
-            from_id,
             from_actor_id,
             zone_id,
             new_position,
@@ -1154,7 +1153,7 @@ pub fn handle_zone_messages(
             warp_type,
             loading_screen_vfx_id,
         ) => {
-            tracing::info!("{from_id:?} is requesting to go to zone {zone_id}");
+            tracing::info!("{from_actor_id:?} is requesting to go to zone {zone_id}");
 
             let mut data = data.lock();
             let mut network = network.lock();

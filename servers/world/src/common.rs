@@ -302,15 +302,7 @@ pub enum ToServer {
     /// The connection loaded into a zone.
     ZoneLoaded(ClientId, ObjectId, SpawnPlayer),
     /// The connection wants to enter a new zone.
-    ChangeZone(
-        ClientId,
-        ObjectId,
-        u16,
-        Option<Position>,
-        Option<f32>,
-        WarpType,
-        u16,
-    ),
+    ChangeZone(ObjectId, u16, Option<Position>, Option<f32>, WarpType, u16),
     /// The player walks through a zone change line or passes through an underwater portal (e.g. in Ruby Sea).
     EnterZoneJump(ObjectId, u32, WarpType, u16),
     /// The connection disconnected.

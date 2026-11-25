@@ -31,7 +31,6 @@ impl ZoneConnection {
     ) {
         self.handle
             .send(ToServer::ChangeZone(
-                self.id,
                 self.player_data.character.actor_id,
                 new_zone_id,
                 new_position,
