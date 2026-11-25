@@ -676,7 +676,7 @@ impl ZoneConnection {
                     params,
                 } => {
                     if let Some(event) = events.last() {
-                        self.resume_event(event.1.id.0, *scene, *resume_id, params.clone())
+                        self.resume_event(event.1.id, *scene, *resume_id, params.clone())
                             .await;
                     } else {
                         tracing::warn!(

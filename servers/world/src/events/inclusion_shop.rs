@@ -68,7 +68,7 @@ impl EventHandler for InclusionShopEventHandler {
 
             connection
                 .send_item_obtained_message(
-                    event.id.0,
+                    event.id,
                     item_info.id,
                     item_quantity as u32,
                     item_info.price_low,

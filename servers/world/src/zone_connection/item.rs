@@ -446,14 +446,14 @@ impl ZoneConnection {
 
     pub async fn send_item_obtained_message(
         &mut self,
-        event_id: u32,
+        handler_id: HandlerId,
         item_id: u32,
         item_quantity: u32,
         price_per_item: u32,
         message_type: LogMessageType,
     ) {
         let ipc = EventLogMessage {
-            handler_id: HandlerId(event_id),
+            handler_id,
             message_type: message_type as u32,
             params: vec![item_id, item_quantity, item_quantity * price_per_item],
         }

@@ -95,7 +95,7 @@ impl SpecialShopEventHandler {
                     ShopEventHandler::send_gilshop_item_update(connection, add_result).await;
                     connection
                         .send_item_obtained_message(
-                            event.id.0,
+                            event.id,
                             item_info.id,
                             1,
                             item_info.price_mid,

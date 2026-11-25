@@ -183,7 +183,7 @@ impl ShopEventHandler {
                         Self::send_gilshop_item_update(connection, add_result).await;
                         connection
                             .send_item_obtained_message(
-                                event.id.0,
+                                event.id,
                                 item_info.id,
                                 item_quantity as u32,
                                 item_info.price_mid,
@@ -314,7 +314,7 @@ impl ShopEventHandler {
 
                 connection
                     .send_item_obtained_message(
-                        event.id.0,
+                        event.id,
                         item_info.id,
                         quantity as u32,
                         item_info.price_low,
