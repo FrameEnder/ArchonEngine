@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use kawari::{
     common::{LogMessageType, ObjectTypeId},
-    ipc::zone::SceneFlags,
+    ipc::zone::{Condition, SceneFlags},
 };
 
 use crate::{
@@ -85,5 +85,13 @@ impl EventHandler for InclusionShopEventHandler {
                 )
                 .await;
         }
+    }
+
+    fn condition(&self) -> Condition {
+        Condition::OccupiedInEvent
+    }
+
+    fn disable_event_pos_rollback(&self) -> bool {
+        true
     }
 }

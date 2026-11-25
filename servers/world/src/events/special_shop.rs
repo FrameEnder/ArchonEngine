@@ -2,8 +2,8 @@ use async_trait::async_trait;
 use kawari::{
     common::{ContainerType, ERR_INVENTORY_ADD_FAILED, LogMessageType, ObjectTypeId},
     ipc::zone::{
-        InventoryActionAck, InventoryActionAckAction, ItemInfo, SceneFlags, ServerZoneIpcData,
-        ServerZoneIpcSegment,
+        Condition, InventoryActionAck, InventoryActionAckAction, ItemInfo, SceneFlags,
+        ServerZoneIpcData, ServerZoneIpcSegment,
     },
 };
 
@@ -160,5 +160,13 @@ impl EventHandler for SpecialShopEventHandler {
         } else {
             player.finish_event(Vec::default());
         }
+    }
+
+    fn condition(&self) -> Condition {
+        Condition::OccupiedInEvent
+    }
+
+    fn disable_event_pos_rollback(&self) -> bool {
+        true
     }
 }

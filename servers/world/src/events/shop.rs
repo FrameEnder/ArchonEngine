@@ -5,8 +5,8 @@ use kawari::{
         ObjectTypeId,
     },
     ipc::zone::{
-        EventLogMessage, InventoryActionAck, InventoryActionAckAction, ItemInfo, ItemOperation,
-        SceneFlags, ServerZoneIpcData, ServerZoneIpcSegment,
+        Condition, EventLogMessage, InventoryActionAck, InventoryActionAckAction, ItemInfo,
+        ItemOperation, SceneFlags, ServerZoneIpcData, ServerZoneIpcSegment,
     },
 };
 
@@ -416,5 +416,13 @@ impl EventHandler for ShopEventHandler {
         } else {
             player.finish_event(Vec::default());
         }
+    }
+
+    fn condition(&self) -> Condition {
+        Condition::OccupiedInEvent
+    }
+
+    fn disable_event_pos_rollback(&self) -> bool {
+        true
     }
 }
