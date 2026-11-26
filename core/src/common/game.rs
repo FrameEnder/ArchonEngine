@@ -4,7 +4,10 @@ use std::{collections::HashMap, io::Cursor, time::Duration};
 
 use binrw::{BinRead, BinReaderExt, BinWrite, binrw};
 use bitflags::bitflags;
+
+#[cfg(feature = "server")]
 use mlua::{UserData, UserDataFields, UserDataMethods};
+
 use serde_derive::{Deserialize, Serialize};
 use strum_macros::{Display, EnumIter, EnumString, FromRepr};
 
@@ -1119,6 +1122,7 @@ pub struct HouseUnit {
     pub apartment_flag: bool,
 }
 
+#[cfg(feature = "server")]
 impl UserData for HouseUnit {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("apartment_division_plot_index", |_, this| {
@@ -1154,6 +1158,7 @@ pub struct HouseId {
     pub world_id: u16,
 }
 
+#[cfg(feature = "server")]
 impl UserData for HouseId {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("unit", |_, this| Ok(this.unit));
@@ -1244,6 +1249,7 @@ impl std::fmt::Debug for LandFlag {
     }
 }
 
+#[cfg(feature = "server")]
 impl UserData for LandFlag {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("value", |_, this| Ok(this.0));
@@ -1279,6 +1285,7 @@ impl std::fmt::Debug for SharedEstateFlag {
     }
 }
 
+#[cfg(feature = "server")]
 impl UserData for SharedEstateFlag {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("value", |_, this| Ok(this.0));
@@ -1317,6 +1324,7 @@ impl std::fmt::Debug for LandData {
     }
 }
 
+#[cfg(feature = "server")]
 impl UserData for LandData {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("id", |_, this| Ok(this.id));

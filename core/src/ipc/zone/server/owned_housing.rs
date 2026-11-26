@@ -1,5 +1,7 @@
 use crate::common::LandData;
 use binrw::binrw;
+
+#[cfg(feature = "server")]
 use mlua::{UserData, UserDataFields, UserDataMethods};
 
 #[binrw]
@@ -36,6 +38,7 @@ impl OwnedHousing {
     }
 }
 
+#[cfg(feature = "server")]
 impl UserData for OwnedHousing {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("free_company", |_, this| Ok(this.free_company));
