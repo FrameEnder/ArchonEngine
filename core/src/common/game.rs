@@ -1106,7 +1106,7 @@ impl std::fmt::Debug for DutyOption {
 /// Used for housing.
 /// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
 #[binrw]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HouseUnit {
     #[br(temp)]
     #[bw(calc = *apartment_division_plot_index | if *apartment_flag { 0x80 } else { 0 })]
@@ -1135,7 +1135,7 @@ impl UserData for HouseUnit {
 /// Used for housing.
 /// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
 #[binrw]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HouseId {
     /// The unit of this housing.
     pub unit: HouseUnit,
@@ -1472,6 +1472,7 @@ pub fn is_private_area(intended_use: TerritoryIntendedUse) -> bool {
     intended_use == TerritoryIntendedUse::Inn
         || intended_use == TerritoryIntendedUse::GrandCompanyBarracks
         || intended_use == TerritoryIntendedUse::SoloOverworldInstances
+        || intended_use == TerritoryIntendedUse::OpeningArea
 }
 
 /// Returns the internal housing row used for certain sheets.

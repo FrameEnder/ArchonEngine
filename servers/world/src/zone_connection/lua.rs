@@ -572,9 +572,7 @@ impl ZoneConnection {
                         .send(ToServer::LeaveContent(
                             self.id,
                             self.player_data.character.actor_id,
-                            self.old_zone_id,
-                            self.old_position,
-                            self.old_rotation,
+                            self.old_location.unwrap(),
                         ))
                         .await;
                 }

@@ -1,8 +1,10 @@
 //! All things zone related, such as changing the weather or warping.
 
 use crate::{
-    InstanceQuery, ObsfucationData, ToServer, ZoneConnection, inventory::BuyBackList, lua::LuaZone,
-    zone_connection::TeleportQuery,
+    InstanceQuery, ObsfucationData, ToServer, ZoneConnection,
+    inventory::BuyBackList,
+    lua::LuaZone,
+    zone_connection::{OldLocation, TeleportQuery},
 };
 use kawari::{
     common::{
@@ -60,9 +62,20 @@ impl ZoneConnection {
 
         let bound_by_duty = matches!(lua_zone.query, InstanceQuery::InstancedContent { .. });
 
+        // Store old location if needed
+        if !lua_zone.query.can_log_out_of() {
+            self.old_location = Some(OldLocation {
+                zone_id: self.player_data.volatile.zone_id as u16,
+                query: self.player_data.volatile.query,
+                position: self.player_data.volatile.position,
+                rotation: self.player_data.volatile.rotation as f32,
+            });
+        }
+
         // Commit back our zone id and other volatile info on zone change.
         {
             self.player_data.volatile.zone_id = lua_zone.zone_id as i32;
+            self.player_data.volatile.query = lua_zone.query;
             self.player_data.volatile.position = exit_position;
             self.player_data.volatile.rotation = exit_rotation as f64;
 
@@ -510,11 +523,6 @@ impl ZoneConnection {
     }
 
     pub async fn join_content(&mut self, id: u16, settings: DutyFinderSetting) {
-        // Store our old information, for when we leave the instance
-        self.old_zone_id = self.player_data.volatile.zone_id as u16;
-        self.old_position = self.player_data.volatile.position;
-        self.old_rotation = self.player_data.volatile.rotation as f32;
-
         self.handle
             .send(ToServer::JoinContent(
                 self.player_data.character.actor_id,

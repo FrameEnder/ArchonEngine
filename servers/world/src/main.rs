@@ -8,8 +8,8 @@ use kawari::common::{
     BasicServiceAccountData, ClientLanguage, ContainerType, DEBUG_COMMAND_TRIGGER, EstateType,
     FestivalId, HandlerId, HandlerType, InstanceContentType, ItemOperationKind, LogMessageType,
     ObjectId, ObjectTypeId, ObjectTypeKind, PlayerStateFlags1, PlayerStateFlags2,
-    PlayerStateFlags3, Position, QuestSpecialFlags, TAB_SHARED_FATE_COUNT, TerritoryIntendedUse,
-    WarpType, calculate_max_level, in_housing_area,
+    PlayerStateFlags3, QuestSpecialFlags, TAB_SHARED_FATE_COUNT, TerritoryIntendedUse, WarpType,
+    calculate_max_level, in_housing_area,
 };
 
 use kawari::config::get_config;
@@ -168,9 +168,7 @@ async fn initial_setup(
                     duty_settings: None,
                     conditions: Conditions::default(),
                     queued_tasks: Vec::new(),
-                    old_zone_id: 0,
-                    old_position: Position::default(),
-                    old_rotation: 0.0,
+                    old_location: None,
                     active_minion: 0,
                     party_id: 0,
                     rejoining_party: false,
@@ -944,6 +942,7 @@ async fn process_packet(
                                     connection.id,
                                     connection.player_data.character.actor_id,
                                     connection.player_data.volatile.zone_id as u16,
+                                    connection.player_data.volatile.query,
                                     connection.player_data.volatile.position,
                                     connection.player_data.volatile.rotation as f32,
                                     if connection.player_data.unlock.cutscene_seen.contains(2) {
@@ -1216,9 +1215,7 @@ async fn process_packet(
                                         .send(ToServer::LeaveContent(
                                             connection.id,
                                             connection.player_data.character.actor_id,
-                                            connection.old_zone_id,
-                                            connection.old_position,
-                                            connection.old_rotation,
+                                            connection.old_location.unwrap(),
                                         ))
                                         .await;
                                 }
@@ -4240,9 +4237,7 @@ async fn process_server_msg(
                     .send(ToServer::LeaveContent(
                         connection.id,
                         connection.player_data.character.actor_id,
-                        connection.old_zone_id,
-                        connection.old_position,
-                        connection.old_rotation,
+                        connection.old_location.unwrap(),
                     ))
                     .await;
             }

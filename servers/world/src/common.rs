@@ -10,10 +10,10 @@ use icarus::Quest::QuestSheet;
 use tokio::sync::mpsc::Sender;
 
 use crate::{
-    StatusEffects,
+    InstanceQuery, StatusEffects,
     lua::LuaTask,
     server::Party,
-    zone_connection::{BaseParameters, TeleportQuery},
+    zone_connection::{BaseParameters, OldLocation, TeleportQuery},
 };
 use kawari::{
     common::{
@@ -326,7 +326,15 @@ pub enum ToServer {
     /// Warp with the specified id.
     Warp(ObjectId, u32),
     /// Ready to spawn the player (this happens during initrequest)
-    ReadySpawnPlayer(ClientId, ObjectId, u16, Position, f32, Option<u8>),
+    ReadySpawnPlayer(
+        ClientId,
+        ObjectId,
+        u16,
+        InstanceQuery,
+        Position,
+        f32,
+        Option<u8>,
+    ),
     /// Ready to send the ZoneIn ACS
     ZoneIn(ClientId, ObjectId),
     /// We need to summon a player's minion, and tell other clients
@@ -383,7 +391,7 @@ pub enum ToServer {
     /// The client is requesting to join the following content.
     JoinContent(ObjectId, u16, DutyFinderSetting),
     /// The c lient is requesting to leave their current content, the connection is in charge of keeping track of the old position.
-    LeaveContent(ClientId, ObjectId, u16, Position, f32),
+    LeaveContent(ClientId, ObjectId, OldLocation),
     /// Update the global server state of the client's conditions.
     UpdateConditions(ObjectId, Conditions),
     /// (Temporary) Signal to the server to kill this actor.

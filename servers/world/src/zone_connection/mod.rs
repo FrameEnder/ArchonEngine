@@ -9,7 +9,7 @@ use serde_derive::{Deserialize, Serialize};
 use tokio::net::TcpStream;
 
 use crate::{
-    Content, GameData, Recipe, Unlock,
+    Content, GameData, InstanceQuery, Recipe, Unlock,
     database::{
         AetherCurrent, Aetheryte, Buddy, Character, ClassJob, Companion, Customize, Friends,
         GrandCompany, Mentor, Quest, SearchInfo, Volatile,
@@ -114,6 +114,14 @@ pub struct ObsfucationData {
     pub seed3: u32,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct OldLocation {
+    pub zone_id: u16,
+    pub query: InstanceQuery,
+    pub position: Position,
+    pub rotation: f32,
+}
+
 /// Represents a single connection between an instance of the client and the zone portion of the world server.
 pub struct ZoneConnection {
     pub config: WorldConfig,
@@ -155,10 +163,8 @@ pub struct ZoneConnection {
     /// List of queued tasks from the server.
     pub queued_tasks: Vec<LuaTask>,
 
-    /// Information from before we entered the content.
-    pub old_zone_id: u16,
-    pub old_position: Position,
-    pub old_rotation: f32,
+    /// Information from before we entered an area that can't be logged out of.
+    pub old_location: Option<OldLocation>,
 
     /// Information about the current content.
     pub recipe: Option<Recipe>,
@@ -278,10 +284,13 @@ impl ZoneConnection {
         self.player_data.volatile.is_online = false;
 
         // If we were last in an instance, tell the server we're outside of it so we don't get stuck/crash.
-        if self.conditions.has_condition(Condition::BoundByDuty) {
-            self.player_data.volatile.zone_id = self.old_zone_id as i32;
-            self.player_data.volatile.position = self.old_position;
-            self.player_data.volatile.rotation = self.old_rotation as f64;
+        if !self.player_data.volatile.query.can_log_out_of()
+            && let Some(old_location) = self.old_location.take()
+        {
+            self.player_data.volatile.zone_id = old_location.zone_id as i32;
+            self.player_data.volatile.query = old_location.query;
+            self.player_data.volatile.position = old_location.position;
+            self.player_data.volatile.rotation = old_location.rotation as f64;
         }
 
         // Update playtime
