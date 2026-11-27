@@ -17,13 +17,13 @@ use crate::{
     lua::{KawariLua, LuaTask},
 };
 use kawari::{
-    common::{HandlerId, ObjectId, Position, timestamp_secs},
+    common::{HandlerId, LogMessageType, ObjectId, Position, timestamp_secs},
     config::WorldConfig,
     ipc::zone::{
         ApartmentList, ApartmentListEntry, CWLSMemberListEntry, ClientTriggerCommand,
         ClientZoneIpcSegment, Condition, Conditions, DutyFinderSetting, DyeInformation,
-        GrandCompany as IpcGrandCompany, LetterPreview, PlayerEntry, ServerZoneIpcData,
-        ServerZoneIpcSegment,
+        EventLogMessage, GrandCompany as IpcGrandCompany, LetterPreview, PlayerEntry,
+        ServerZoneIpcData, ServerZoneIpcSegment,
     },
     opcodes::ServerZoneIpcType,
     packet::{
@@ -43,6 +43,7 @@ mod chat;
 mod effect;
 mod event;
 mod friends;
+mod housing;
 mod item;
 mod linkshell;
 mod lua;
@@ -521,5 +522,21 @@ impl ZoneConnection {
         let mut game_data = self.game_data.lock();
         // The teleport can only be offered if it's a town aetheryte (not shard) and the player is actually teleporting, not using the aethernet.
         self.party_id != 0 && game_data.is_aetheryte(aetheryte_id)
+    }
+
+    pub async fn send_eventlogmessage(
+        &mut self,
+        handler_id: Option<HandlerId>,
+        message_type: LogMessageType,
+        params: Option<Vec<u32>>,
+    ) {
+        let ipc = EventLogMessage {
+            handler_id: handler_id.unwrap_or_default(),
+            message_type: message_type as u32,
+            params: params.unwrap_or_default(),
+        }
+        .package()
+        .unwrap();
+        self.send_ipc_self(ipc).await;
     }
 }

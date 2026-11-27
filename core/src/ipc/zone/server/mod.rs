@@ -1505,6 +1505,12 @@ pub enum ServerZoneIpcData {
         /// The next time at which the price will decrease during FCFS purchase periods (deprecated/unused since Endwalker).
         next_devaluation_timestamp: u32,
     },
+    UpdateLandData {
+        #[brw(pad_after = 7)]
+        estate_type: crate::common::EstateType, // Values 3 and 5 are not valid in this context
+        #[brw(pad_after = 4)]
+        land_data: crate::common::LandData,
+    },
 }
 
 #[cfg(test)]

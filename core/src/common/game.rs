@@ -783,12 +783,24 @@ pub enum LogMessageType {
     ItemSold = 1688,
     /// "You buy back \[item\] for \[amount\] gil."
     ItemBoughtBack = 1689,
+    /// "An unexpected error has occurred."
+    UnexpectedErrorOccurred = 1993,
     /// "\[Location\] will be sealed off in \[time\]!"
     BossRoomSealing = 2012,
     /// "\[Location\] is sealed off!"
     BossRoomSealed = 2013,
     /// "\[Location\] is no longer sealed!"
     BossRoomUnsealed = 2014,
+    /// "Unable to complete transaction. This land has already been purchased."
+    PlotAlreadyPurchased = 3312,
+    /// "Unable to complete transaction. Insufficient gil."
+    PlotBidInsufficientGil = 3314,
+    /// "You purchase the deed to plot <param 3>, ward <param 2>, PlaceName <param 1>."
+    PersonalPlotPurchased = 3350,
+    /// "Unable to execute command. You are not authorized to purchase land."
+    NotAuthorizedToPurchasePlot = 3392,
+    /// "This plot of land is not yet reay for purchase."
+    PlotNotReadyForPurchase = 3499,
     /// "Unable to add new members. Cross-world linkshell roster is full."
     CWLSIsFull = 9259,
     /// "Unable to invite to cross-world linkshell."
@@ -1159,6 +1171,29 @@ pub struct HouseId {
 }
 
 #[cfg(feature = "server")]
+impl HouseId {
+    /// Convenience helper that returns a HouseId representing an estate (not an apartment) from its constituent parts.
+    pub fn from_plot_ids(
+        territory_type_id: u16,
+        ward_index: u8,
+        apartment_division_plot_index: u8,
+        world_id: u16,
+    ) -> Self {
+        Self {
+            unit: HouseUnit {
+                apartment_division_plot_index,
+                apartment_flag: false,
+            },
+            ward_index,
+            world_id,
+            territory_type_id,
+            room_number: 0,
+            unk1: 0,
+        }
+    }
+}
+
+#[cfg(feature = "server")]
 impl UserData for HouseId {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("unit", |_, this| Ok(this.unit));
@@ -1219,6 +1254,17 @@ pub enum PlotState {
     UnownedLand = 1,
     OwnedLand = 2,
     OwnedEstate = 3,
+}
+
+/// Used for housing.
+/// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
+#[binrw]
+#[brw(repr = u8)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum PlotOwnerType {
+    FreeCompany = 0,
+    #[default]
+    Individual = 2,
 }
 
 /// Used for housing.

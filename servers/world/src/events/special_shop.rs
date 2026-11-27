@@ -135,7 +135,13 @@ impl SpecialShopEventHandler {
 
 #[async_trait]
 impl EventHandler for SpecialShopEventHandler {
-    async fn on_talk(&self, _event: &Event, _target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        _event: &Event,
+        _target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         player.play_scene(Self::SCENE_ITEM_BOUGHT, SceneFlags::HIDE_HOTBAR, Vec::new());
     }
 

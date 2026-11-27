@@ -70,7 +70,7 @@ use physis::savedata::chardat::CustomizeData;
 use kawari::common::{
     ActionCategory, FateRule, GimmickAccessorType, HandlerId, InstanceContentType,
     PublicContentType, TerritoryIntendedUse, get_aether_current_comp_flg_set_to_screenimage,
-    is_private_area,
+    internal_housing_row, is_private_area,
 };
 use kawari::common::{LegacyEquipmentModelId, WeaponModelId, timestamp_secs};
 use kawari::config::get_config;
@@ -1099,6 +1099,12 @@ impl GameData {
         Some(row.PlaceNameZone)
     }
 
+    /// Returns the PlaceName column value on the TerritoryType sheet. Used for obtaining the row this zone uses on the PlaceName sheet.
+    pub fn get_territory_placename_data(&mut self, zone_id: u16) -> Option<u16> {
+        let row = self.territory_type_sheet.row(zone_id.into())?;
+        Some(row.PlaceName)
+    }
+
     /// Returns the entrance ID for this content finder condition.
     pub fn get_content_entrance_id(&mut self, content_finder_id: u16) -> Option<u32> {
         let content_finder_row = self
@@ -1523,6 +1529,14 @@ impl GameData {
         let row = sheet.row(housing_id)?;
 
         Some(row.LandSet.to_vec())
+    }
+
+    /// Returns the price of a given plot in a housing district.
+    pub fn get_plot_price(&mut self, territory_type_id: u16, plot_index: u8) -> Option<u32> {
+        let internal_row = internal_housing_row(territory_type_id)?;
+        let land_sets = self.get_land_sets(internal_row)?;
+
+        Some(land_sets[plot_index as usize].InitialPrice)
     }
 
     /// Returns a CommonSpawn with the NPC's equipment.

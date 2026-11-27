@@ -33,6 +33,11 @@ impl WorldDatabase {
             .load(&mut self.connection)
         {
             for the_house in the_houses {
+                // Skip plots that are being bid on
+                if the_house.house_type == 0 {
+                    continue;
+                }
+
                 let the_house_id: HouseId = the_house.house_id.into();
 
                 if (the_house_id.territory_type_id == zone_id)
@@ -186,6 +191,7 @@ impl WorldDatabase {
         let the_house = models::House {
             house_id: the_id,
             owner_id: the_owner,
+            appeal_tags: "[0,0,0]".to_string(),
             ..Default::default()
         };
 
@@ -289,18 +295,23 @@ impl WorldDatabase {
     }
 
     // Returns an OwnedHousing containing properties the given content id owns or has estates shared with.
-    pub fn find_owned_housing(&mut self, for_content_id: u64) -> OwnedHousing {
+    pub fn find_owned_housing(&mut self, for_content_id: u64, force_all: bool) -> OwnedHousing {
         use schema::house::dsl::*;
 
         let mut owned_housing = OwnedHousing::default();
 
         if let Ok(the_houses) = house
             .filter(owner_id.eq(for_content_id as i64))
-            .select(house_id)
-            .load::<i64>(&mut self.connection)
+            .select(models::House::as_select())
+            .load(&mut self.connection)
         {
             for estate in the_houses {
-                let the_house_id = HouseId::from(estate);
+                let the_house_id = HouseId::from(estate.house_id);
+
+                // If we're not forcing returning them all, skip estates that are owned but not claimed for purposes of the fake lotto
+                if !force_all && estate.house_type == 0 && !the_house_id.unit.apartment_flag {
+                    continue;
+                }
 
                 // TODO: Don't hardcode the LandFlags
                 if the_house_id.unit.apartment_flag {
@@ -321,5 +332,16 @@ impl WorldDatabase {
         }
 
         owned_housing
+    }
+
+    /// Sets the housing sequence for this estate. Used to advance the lottery state.
+    pub fn set_housing_sequence(&mut self, for_house_id: HouseId, sequence: i32) {
+        let the_id = i64::from(for_house_id);
+        use schema::house::dsl::*;
+        diesel::update(house)
+            .filter(house_id.eq(the_id))
+            .set(house_type.eq(sequence))
+            .execute(&mut self.connection)
+            .unwrap();
     }
 }

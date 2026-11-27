@@ -521,6 +521,7 @@ impl ZoneConnection {
                                     object_type: ObjectTypeKind::None,
                                 },
                                 player,
+                                &mut *self,
                             )
                             .await;
 

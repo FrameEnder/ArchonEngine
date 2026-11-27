@@ -148,7 +148,8 @@ impl ZoneConnection {
             let owned_housing;
             {
                 let mut db = self.database.lock();
-                owned_housing = db.find_owned_housing(self.player_data.character.content_id as u64);
+                owned_housing =
+                    db.find_owned_housing(self.player_data.character.content_id as u64, false);
             }
 
             let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::OwnedHousing(owned_housing));

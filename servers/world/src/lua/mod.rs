@@ -64,7 +64,7 @@ impl UserData for TeleportQuery {
 impl UserData for WorldDatabase {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method_mut("find_owned_housing", |_, this, content_id: u64| {
-            let owned_estates = this.find_owned_housing(content_id);
+            let owned_estates = this.find_owned_housing(content_id, false);
             Ok(owned_estates)
         });
     }
