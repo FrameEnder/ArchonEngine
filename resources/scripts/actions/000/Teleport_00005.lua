@@ -214,7 +214,7 @@ function doHousingTeleport(player, id, which_type)
     end
 
     -- Otherwise show error and bail
-    player:show_eventlogmessage(LOGMSG_CANT_TELE_REQUIREMENTS_NOT_MET)
+    player:send_eventlogmessage(LOGMSG_CANT_TELE_REQUIREMENTS_NOT_MET)
 end
 
 function doAction(player, in_combo)
