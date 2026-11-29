@@ -1,5 +1,5 @@
 > [!NOTE]
-> Full Disclosure: This project was developed with AI assistance. It's intended as an experimental playground to test the capabilities of managing complex game servers, systems, and logic with the use of artificial technology when carefully lead by a Human project lead. It's NOT a replacement for the retail experience, and differs greatly from an official experience it's recommended to play retail we are NOT affiliated with any company, or licensed trademark owners of FFXIV whether that be Square Enix or any other rights holders. this is a community project made by fans, and curious minds.
+> Full Disclosure: This project was developed with AI assistance. It's intended as an experimental playground to test the capabilities of managing complex game servers, systems, and logic with the use of artificial technology when carefully lead by a Human project lead. It's NOT a replacement for the retail experience, and differs greatly from an official experience it's recommended to play retail we are NOT affiliated with any company, or licensed trademark owners of FFXIV whether that be Square Enix or any other rights holders. this is a community project made by fans, and curious minds. Please ever continue to support the official release!
 
 # ArchonEngine
 
