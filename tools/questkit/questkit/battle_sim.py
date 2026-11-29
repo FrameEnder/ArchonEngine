@@ -82,6 +82,7 @@ BATTLES = repo.ROOT / "tools" / "questkit" / "battles"
 QUEST_BATTLE_SCRIPTS = repo.SCRIPTS / "content" / "questbattle"
 DROPINS = repo.ROOT / "resources" / "dropins"
 TICK = 0.5
+TIMER = 0.1  # the server's DIRECTOR_TIMER_MILLISECONDS
 SCENE_COMMENCE = 60000
 CONTROL_DIRECTOR = 109
 CUTSCENE_SCENE = 3
@@ -501,7 +502,12 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
 
     lua.globals().LOG = log
     lua.execute((repo.SCRIPTS / "content" / "lib" / "Battle.lua").read_text())
+    # (`director:now()` is the clock here, as the server's is its own: what `onTimer` is called with.)
+    lua.globals().NOW = lambda: clock[0]
     director = lua.eval("""setmetatable({}, { __index = function(_, name)
+        if name == "now" then
+            return function() return NOW() end
+        end
         return function(_, ...) LOG(name, ...) end
     end })""")
     # What the script's first rolls give (`"random": [n, …]`: what retail drew, in the order the script asks), so a
@@ -676,6 +682,12 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
             g.onUpdate(director, lua.table_from(health), player_pct, lua.table_from(info_table))
             not_yet.clear()
             follow_calls(outside_update=False)
+            # The director's timer between updates (`onTimer`, every TIMER; the server's `director_timer_tick`.)
+            if g.onTimer is not None:
+                for step in range(1, round(TICK / TIMER)):
+                    clock[0] = round(t + step * TIMER, 2)
+                    g.onTimer(director, clock[0])
+                    follow_calls()
             t = round(t + TICK, 2)
     except Exception as error:  # Lua errors
         result.error = f"script error at {clock[0]:.1f} s: {str(error).strip().splitlines()[0]}"

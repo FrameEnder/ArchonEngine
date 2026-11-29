@@ -1470,8 +1470,14 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   * Bob's own numbers there: Stone II 260 (247-272) before and after against retail's White Mage's 473 and 1179.
     Besides the two statuses, his character's stats in the battle were lower than retail's (Mind 315, HP 2455,
     Determination 262 against 371, 3015, 278; outside it 367, 2996, 270): both are synced to level 50 and item level
-    60 (ContentFinderCondition 867's, the same as the Porta Decumana's 830). Whether Kawari's caps take too much off
-    his gear can't be told without what he wears (not in the capture).
+    60 (ContentFinderCondition 867's, the same as the Porta Decumana's 830). **The sync is right; the gear is the
+    difference** (Bob's list of 2026-11-29: the five Cleric's pieces, item level 90; an HQ Jade Crook, 45; and
+    accessories of item level 5, 5, 17, 18 and 37). Level 51 to 50 takes his base Mind from 233 to 231; the cap takes
+    the Cleric's set's 117 Mind to 69; the crook's 10 and the accessories' 5 are under it: 231 + 69 + 15 = 315.
+    Retail's player was at the cap in every slot (233 + 138). His weapon damage is 50 against a capped weapon's 66.
+    By the damage formula (`combat.md`) that is 141/162 for the attack power, 1024/1031 for the Determination and
+    73/89 for the weapon: 0.71 of retail's, so Stone II 338 with the role status where retail's did 473, and 845 with
+    3123 where retail's did 1179. His 260 without either status is the formula's 260.
   * *"the second phase ... he's just attacking without reason"*, *"it's taking longer then retail"*: his casts to
     520.6 s were retail's to the half second; past that the script had nothing, and retail's fights were over by then.
     Retail's own second part goes round: the casts from 493.7 s are those from 328.1 s again (165.6 s on for the first

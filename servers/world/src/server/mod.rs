@@ -1997,6 +1997,9 @@ pub async fn server_main_loop(
             interval.tick().await;
             let ticks_per_logic_tick = SERVER_TICK_MILLISECONDS / TASK_TICK_MILLISECONDS;
             let mut ticks_until_logic = ticks_per_logic_tick;
+            let ticks_per_director_timer =
+                director::DIRECTOR_TIMER_MILLISECONDS / TASK_TICK_MILLISECONDS;
+            let mut ticks_until_director_timer = ticks_per_director_timer;
             // One tick. A panic in it ends that tick, not the server (`contain::step`): the loop below runs the next.
             let mut tick = || {
                 // Held for the whole tick: the logic and the queued tasks (nothing in them awaits.)
@@ -2012,6 +2015,16 @@ pub async fn server_main_loop(
                         game_data.clone(),
                         lua.clone(),
                     );
+                }
+
+                // The directors' timers (`director_timer_tick`.)
+                ticks_until_director_timer -= 1;
+                if ticks_until_director_timer == 0 {
+                    ticks_until_director_timer = ticks_per_director_timer;
+                    let mut data = data.lock();
+                    for instance in data.instances.iter_mut() {
+                        director::director_timer_tick(network.clone(), instance, game_data.clone());
+                    }
                 }
 
                 // Execute list of queued tasks

@@ -484,6 +484,19 @@ log 2014; the battle music, 37, at the first two's pulls and off at their deaths
 The walls share their EObj ID with a line (2001526 for the first boss's, 2007457 the second's, and 2002735 is a line
 of both the second's and the third's), so the script names them by layout ID: `hide_eobj`, `show_eobj`,
 `delete_eobj` and the boss arenas now take either (`Instance::find_object_by_eobj_or_layout_id`: the EObj ID first).
+**The director's timer** (since 2026-11-29; Bob: "if the director needs to tick more often to get more accurate
+results wouldn't that tip you off to the fact we should probably increase it's response time"). A director did things
+only on the server's half-second tick, so whatever a script timed came up to half a second off (a quarter with
+`director:delay`). Every 100 ms now (`director::director_timer_tick`, `DIRECTOR_TIMER_MILLISECONDS`, from the
+server's 20 ms task loop) the script's `onTimer(director, now)` is called if it has one, and the director's due
+tasks are run (those just queued and `delay`'s, due within half a timer tick of their time). `director:now()` is
+the same clock, in seconds from the server's start. `onUpdate` (everyone's health and whereabouts) is still every
+half second. The dungeon framework's `D:after(seconds, fn)` runs on it (`Dungeon:timer`, the framework's own
+`onTimer`, so every duty written with it), and The Ultimate Weapon's last battle's `after`: a step lands within
+0.05 s of its time. Where there's no clock to read (a test's director) the updates are the clock, as before. The
+simulators call `onTimer` every 0.1 s between updates. **Not on it**: an NPC's own timeline (its JSON's casts)
+still steps with the behaviour tick, half a second.
+
 `director:eobj_control(eobj, category, params)` (new) sends an EObj an ActorControl Kawari has no name for (413 for the
 blasts, 409 for the last hall). Where several objects of one EObj are out with no layout ID to tell them apart (the
 seven the last battle's helpers leave, `quest-battles.md`), `eobj_control` and `delete_eobj` take a last argument

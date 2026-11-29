@@ -60,6 +60,7 @@ from .battle_sim import _health_then, _number_after, _position_then
 DUTIES = repo.ROOT / "tools" / "questkit" / "duties"
 CONTENT_SCRIPTS = repo.SCRIPTS / "content"
 TICK = 0.5
+TIMER = 0.1  # the server's DIRECTOR_TIMER_MILLISECONDS
 DEFAULT_TOLERANCE = 3.0
 AFTER_LAST_EVENT = 20.0
 SETUP_CLOCK = -1000.0
@@ -323,7 +324,11 @@ class Stage:
         self.lua.execute((repo.SCRIPTS / "content" / "lib" / "Battle.lua").read_text(encoding="utf-8"))
         # The dungeon framework, as the server loads it before every duty's script.
         self.lua.execute((repo.SCRIPTS / "content" / "lib" / "Dungeon.lua").read_text(encoding="utf-8"))
+        # (`director:now()` is the clock here, as the server's is its own: what `onTimer` is called with.)
         self.director = self.lua.eval("""setmetatable({}, { __index = function(_, name)
+            if name == "now" then
+                return function() return NOW() end
+            end
             return function(_, ...) return LOG(name, ...) end
         end })""")
         self.lua.execute(Path(script).read_text(encoding="utf-8"))
@@ -627,6 +632,11 @@ class Driver:
         t = start
         while t < until:
             self.step(t)
+            # The director's timer between updates (`onTimer`, every TIMER; the server's `director_timer_tick`.)
+            for part in range(1, round(TICK / TIMER)):
+                self.stage.clock = round(t + part * TIMER, 2)
+                if self.stage.call("onTimer", self.stage.clock):
+                    self.world.follow_calls()
             t = round(t + TICK, 2)
 
 
@@ -847,6 +857,10 @@ def rehearse_wipes(fixture: dict, name: str = "") -> SimResult:
             stage.call("onPartyWipe")
             world.follow_calls()
             stage.clock = middle + 10.0
+            # (What the script does again counts from its recommencement: on the director's clock a step it times
+            # from there can land in the updates before the stretch is played again, the second arena's barrier of
+            # the Porta Decumana 5.9 s after its boss is brought back.)
+            recommenced = len(stage.calls)
             stage.call("onDutyRecommence")
             world.follow_calls()
             # The updates up to the second go, everyone home (`home_until`): a boss is seen whole and after nobody.
@@ -858,9 +872,8 @@ def rehearse_wipes(fixture: dict, name: str = "") -> SimResult:
                 t = round(t + TICK, 2)
             world.casts_heard = {cast for cast in world.casts_heard if cast[0] < lead}
             driver.bars = [list(bar) for bar in fixture.get("bars", []) if lead <= bar[0] < middle]
-            before = len(stage.calls)
             driver.run(again, again + (middle - lead))
-            second = _calls_by_name(stage.calls[before:])
+            second = _calls_by_name(stage.calls[recommenced:])
         except Exception as error:  # Lua errors
             at = f" at {driver.stage.clock:.1f} s" if driver else ""
             result.problems.append(f"boss {layout}: script error{at}: {str(error).strip().splitlines()[0]}")

@@ -66,24 +66,75 @@ function Dungeon.new()
     -- NPCs leading the way (`lead`.)
     self.leads = {}
     self.pursuits = {}
+    -- (The framework's `onTimer` runs this one's.)
+    Dungeon.current = self
     return self
 end
 
 -- ---- Time ----
 
--- Runs fn(director) so many seconds from now (a call made outside an update waits for the next.)
+-- Runs fn(director) so many seconds from now, by the director's clock (`director:now()`): what's due runs every
+-- tenth of a second (the director's timer, `onTimer`), so it lands within 0.05 s of its time. Until 2026-11-29 this
+-- counted the half-second updates, and whatever a duty timed came up to half a second off.
+-- (Before the clock has been read, at onSetup or onCommence, the seconds wait for it: `began`.)
+Dungeon.TIMER_HALF = 0.05
 function Dungeon:after(seconds, fn)
+    if self.now == nil then
+        table.insert(self.later, { wait = seconds, fn = fn })
+    else
+        table.insert(self.later, { at = self.now + self:onTheClock(seconds), fn = fn })
+    end
+end
+
+-- With no clock to read (a director without `now`: a test's), the updates are the clock, and a step is as many of
+-- them off as it always was: the nearest to its seconds, one more when asked for between updates.
+function Dungeon:onTheClock(seconds)
+    if not self.coarse then
+        return seconds
+    end
     local updates = math.max(1, math.floor(seconds * Dungeon.UPDATES_PER_SECOND + 0.5))
     if not self.updating then
         updates = updates + 1
     end
-    table.insert(self.later, { at = self.ticks + updates, fn = fn })
+    return updates / Dungeon.UPDATES_PER_SECOND
+end
+
+function Dungeon:readClock(now)
+    self.coarse = now == nil
+    if now == nil then
+        now = (self.now or 0) + (self.updating and 1 / Dungeon.UPDATES_PER_SECOND or 0)
+    end
+    self.now = now
+    for _, entry in ipairs(self.later) do
+        if entry.at == nil then
+            if self.coarse then
+                -- (Asked for before the first update: that update is the one it waited for.)
+                local updates = math.max(1, math.floor(entry.wait * Dungeon.UPDATES_PER_SECOND + 0.5))
+                entry.at = now + updates / Dungeon.UPDATES_PER_SECOND
+            else
+                entry.at = now + entry.wait
+            end
+        end
+    end
+end
+
+-- The director's timer (`onTimer`): what's due.
+function Dungeon:timer(director, now)
+    self:readClock(now)
+    self:runLater(director)
+end
+
+-- A duty's script has the framework's timer unless it gives its own `onTimer`.
+function onTimer(director, now)
+    if Dungeon.current ~= nil then
+        Dungeon.current:timer(director, now)
+    end
 end
 
 function Dungeon:runLater(director)
     local due, waiting = {}, {}
     for _, entry in ipairs(self.later) do
-        if entry.at <= self.ticks then
+        if entry.at ~= nil and entry.at <= self.now + Dungeon.TIMER_HALF then
             table.insert(due, entry)
         else
             table.insert(waiting, entry)
@@ -675,6 +726,7 @@ function Dungeon:update(director, health, player_health, info, between)
     self.ticks = self.ticks + 1
     self.clock = self.clock + 1 / Dungeon.UPDATES_PER_SECOND
     self.updating = true
+    self:readClock(director:now())
     self.health = health or {}
     self:runTimed(director, health, info)
     if info ~= nil then

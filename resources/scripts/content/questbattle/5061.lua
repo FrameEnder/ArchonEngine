@@ -361,19 +361,38 @@ player_id = nil
 player_at = nil
 pulled_at = nil
 
--- Runs fn so many seconds from now (an update is half a second; a call made outside onUpdate waits for the next.)
+-- Runs fn so many seconds from now, by the director's clock (`director:now()`): the director's timer runs what's
+-- due every tenth of a second (`onTimer`), so a step lands within 0.05 s of its time. Until 2026-11-29 this counted
+-- the half-second updates, and everything here came up to half a second off retail's.
+-- (Before the clock has been read, in onCommence, the seconds wait for it.)
+TIMER_HALF = 0.05
+clock = nil
 function after(seconds, fn)
-    local updates = math.max(1, math.floor(seconds * 2 + 0.5))
-    if not updating then
-        updates = updates + 1
+    if clock == nil then
+        table.insert(later, { wait = seconds, fn = fn })
+    else
+        table.insert(later, { at = clock + seconds, fn = fn })
     end
-    table.insert(later, { at = ticks + updates, fn = fn })
+end
+
+function readClock(now)
+    clock = now or ((clock or 0) + 0.5)
+    for _, entry in ipairs(later) do
+        if entry.at == nil then
+            entry.at = clock + entry.wait
+        end
+    end
+end
+
+function onTimer(director, now)
+    readClock(now)
+    runLater(director)
 end
 
 function runLater(director)
     local due, waiting = {}, {}
     for _, entry in ipairs(later) do
-        if entry.at <= ticks then
+        if entry.at ~= nil and entry.at <= clock + TIMER_HALF then
             table.insert(due, entry)
         else
             table.insert(waiting, entry)
@@ -912,6 +931,7 @@ end
 function onUpdate(director, health, player_health, info)
     ticks = ticks + 1
     updating = true
+    readClock(director:now())
     runLater(director)
     watch(director, health, info)
     updating = false

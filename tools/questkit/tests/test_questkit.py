@@ -789,11 +789,11 @@ class BattleSimPlayerTest(unittest.TestCase):
         calls = lightning(fixture)
         spawned = [(t, args) for t, name, args in calls if name == "spawn_eobj"]
         self.assertEqual(len(spawned), 14)
-        self.assertEqual({t for t, _ in spawned[:7]}, {4.5})
+        self.assertEqual({t for t, _ in spawned[:7]}, {4.7})
         self.assertEqual(sorted(args[2] >> 16 for _, args in spawned[:7]), list(range(0x50, 0x57)))
         self.assertTrue(all(args[2] & 0xFFFF == 3 and args[3:] == [0, 5, 1.571] for _, args in spawned))
         gone = [t for t, name, args in calls if name == "eobj_control"]
-        self.assertEqual(gone[:7], [19.5] * 7)
+        self.assertEqual(gone[:7], [19.6] * 7)
         self.assertEqual(len([1 for _, name, _ in calls if name == "delete_eobj"]), 14)
         self.assertFalse([1 for _, name, _ in calls if name == "actor_use_action"])
         # Standing on one of the spots: that one goes off as it comes, alone.
@@ -801,10 +801,10 @@ class BattleSimPlayerTest(unittest.TestCase):
         on_it["positions"]["player"] = [[point[0], -694.0, -185.53, 484.0] for point in on_it["positions"]["player"]]
         calls = lightning(on_it)
         sprung = [(t, args) for t, name, args in calls if name == "actor_use_action"]
-        self.assertEqual([t for t, _ in sprung[:1]], [4.5])
+        self.assertTrue(4.7 <= sprung[0][0] <= 5.2, sprung[:1])
         first_controls = [(t, args[3]) for t, name, args in calls if name == "eobj_control" and t < 19.0]
-        self.assertEqual([(t, (at["x"], at["z"])) for t, at in first_controls], [(4.5, (-694.0, 484.0))])
-        self.assertEqual(len([1 for t, name, _ in calls if name == "eobj_control" and t == 19.5]), 6)
+        self.assertEqual([(t, (at["x"], at["z"])) for t, at in first_controls], [(sprung[0][0], (-694.0, 484.0))])
+        self.assertEqual(len([1 for t, name, _ in calls if name == "eobj_control" and t == 19.6]), 6)
 
     def test_the_last_battles_player_goes_through_its_middle_as_retail(self):
         """Bob, 2026-11-28: "lahabrea cutscene broken not displaying at all how it should", "warrior of light not

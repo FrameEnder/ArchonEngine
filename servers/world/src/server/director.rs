@@ -1739,6 +1739,8 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        // Seconds on the clock `onTimer` is called with (`director_clock`.)
+        methods.add_method("now", |_, _, _: ()| Ok(director_clock()));
         methods.add_method_mut("delay", |_, this, seconds: f32| {
             this.delays.push((this.tasks.len(), seconds.max(0.0)));
             Ok(())
@@ -2543,6 +2545,25 @@ impl DirectorData {
         }
     }
 
+    /// Called every `DIRECTOR_TIMER_MILLISECONDS` for scripts that define `onTimer(director, now)`: `now` is
+    /// `director:now()`, seconds on a clock that only runs forward. For what a script times itself; it gets no
+    /// health or positions (that's `onUpdate`, every half second.)
+    pub fn timer(&mut self, now: f64) {
+        let Ok(func) = self.lua.0.globals().get::<Function>("onTimer") else {
+            return;
+        };
+        let mut lua_director = self.create_lua_director();
+        let err = self.lua.0.scope(|scope| {
+            let data = scope.create_userdata_ref_mut(&mut lua_director)?;
+            func.call::<()>((data, now))?;
+            Ok(())
+        });
+        self.apply_lua_director(lua_director);
+        if let Err(err) = err {
+            tracing::warn!("Syntax error during onTimer: {err:?}");
+        }
+    }
+
     /// Called when the player is ready for the content to begin, after its opening cutscene.
     pub fn commence(&mut self) {
         let mut run_script = || {
@@ -3293,14 +3314,59 @@ pub fn director_tick(
         update_director(instance);
     }
 
+    run_director_tasks(network, instance, game_data);
+}
+
+/// How often a director's timer runs (`director_timer_tick`): what a script puts on the clock lands within half of
+/// this of its time. The director's update (`onUpdate`, with everyone's health and whereabouts) stays the server's
+/// half-second tick.
+pub const DIRECTOR_TIMER_MILLISECONDS: u32 = 100;
+
+/// Seconds on the clock scripts time things by (`director:now()`, `onTimer`'s second argument): from the server's
+/// start, so only differences mean anything.
+pub fn director_clock() -> f64 {
+    static BEGAN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    BEGAN.get_or_init(Instant::now).elapsed().as_secs_f64()
+}
+
+/// The director's timer, every `DIRECTOR_TIMER_MILLISECONDS`: the script's `onTimer(director, now)` if it has one,
+/// then whatever tasks are due (those it just queued, and `director:delay`'s). Until 2026-11-29 a director did
+/// things only on the half-second tick, so everything a script timed came up to half a second off (a quarter with
+/// `delay`): The Ultimate Weapon's last battle's director's steps landed 0.2 to 0.7 s from retail's (Bob: "if the
+/// director needs to tick more often to get more accurate results wouldn't that tip you off to the fact we should
+/// probably increase it's response time".)
+pub fn director_timer_tick(
+    network: Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    game_data: Arc<Mutex<GameData>>,
+) {
+    if instance.directors.is_empty() {
+        return;
+    }
+    if !instance.awaiting_commence
+        && let Some(director) = instance.directors.first_mut()
+    {
+        director.timer(director_clock());
+    }
+    run_director_tasks(network, instance, game_data);
+}
+
+/// The director's queued tasks: those whose time has come, and what its script asked for since the last run.
+fn run_director_tasks(
+    network: Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    game_data: Arc<Mutex<GameData>>,
+) {
     // Tasks a script queued for later (`director:delay`) whose time has come.
     if !instance.later_director_tasks.is_empty() {
         let now = Instant::now();
         let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut instance.later_director_tasks)
             .into_iter()
-            // Within a quarter second (half a tick) counts as due now, so a step comes in the tick nearest its time
-            // rather than always the one after (Kottos' markers 2 s apart went out 2.5 and 1.5 s apart.)
-            .partition(|(at, _)| *at <= now + Duration::from_millis(250));
+            // Within half a timer tick counts as due now, so a step comes in the tick nearest its time rather than
+            // always the one after (Kottos' markers 2 s apart went out 2.5 and 1.5 s apart on the half-second tick.)
+            .partition(|(at, _)| {
+                *at <= now + Duration::from_millis(DIRECTOR_TIMER_MILLISECONDS as u64 / 2)
+            });
         instance.later_director_tasks = later;
         if let Some(director) = instance.directors.first_mut() {
             director.tasks.extend(due.into_iter().map(|(_, task)| task));
@@ -6338,6 +6404,49 @@ mod tests {
             director.shortcut_goes(None),
             Some(ShortcutTo::PopRange(11438017))
         );
+    }
+
+    /// Bob, 2026-11-29: "if the director needs to tick more often to get more accurate results wouldn't that tip you
+    /// off to the fact we should probably increase it's response time". A director's script is called on the timer
+    /// (`onTimer(director, now)`), reads the same clock itself (`director:now()`), and what it queues there is the
+    /// director's to run.
+    #[test]
+    fn a_director_s_timer_calls_its_script_and_takes_its_tasks() {
+        let mut director = DirectorData::default();
+        director
+            .lua
+            .0
+            .load(
+                r#"
+                heard = {}
+                function onTimer(director, now)
+                    table.insert(heard, now)
+                    assert(type(director:now()) == "number")
+                    director:hide_eobj(7)
+                end
+                "#,
+            )
+            .exec()
+            .unwrap();
+        let first = director_clock();
+        director.timer(first);
+        director.timer(first + DIRECTOR_TIMER_MILLISECONDS as f64 / 1000.0);
+        let heard: Vec<f64> = director.lua.0.globals().get("heard").unwrap();
+        assert_eq!(heard.len(), 2);
+        assert!((heard[1] - heard[0] - 0.1).abs() < 1e-9);
+        assert_eq!(
+            director.tasks,
+            [
+                LuaDirectorTask::HideEObj { base_id: 7 },
+                LuaDirectorTask::HideEObj { base_id: 7 }
+            ]
+        );
+        // The clock only runs forward.
+        assert!(director_clock() >= first);
+        // A script without one is left alone.
+        let mut plain = DirectorData::default();
+        plain.timer(first);
+        assert!(plain.tasks.is_empty());
     }
 
     fn room(wall_id: u32) -> DirectorBoss {

@@ -80,11 +80,10 @@ From one unsynced run of two players (Bob's capture 84700114, [Dungeons](dungeon
   matching); The Ultimate Weapon's reward (flying, riding speed); Cape Westwind's two runs (`quest-battles.md`).
 * **The Ultimate Weapon's last battle** (5061), played by Bob on 2026-11-28 and 2026-11-29 and changed after each
   (`quest-battles.md`): nothing since `263c8c0d7` has been seen in game (the boss held through the middle, the
-  second part going round, the role status and 3123's damage, the closing scene). What decides its timing is the
-  director's half-second update. Not known from retail: anything in the arena's outer ring; why retail's Paladin hit
-  1.45 to 1.56 times as hard here as in the Porta Decumana (Kawari's 1264 gives 1.30); whether Kawari's item level
-  sync takes too much off Bob's own gear (his stats in the battle are below retail's; what he wears isn't in the
-  capture).
+  second part going round, the role status and 3123's damage, the closing scene). Its director's steps are on the 100 ms timer
+  since 2026-11-29; the boss's own casts (his timeline) still step every half second (`dungeons.md`, "The
+  director's timer"). Not known from retail: anything in the arena's outer ring; why retail's Paladin hit
+  1.45 to 1.56 times as hard here as in the Porta Decumana (Kawari's 1264 gives 1.30).
 * **The Porta Decumana** (duty 830) is built from visit 0.18 and Connor's af05916c visit 0.12 (`dungeons.md`) and
   unplayed. Guessed or left out, because neither run shows it: what its last cast (29024, 70.7 s) does if it lands
   (9999999 to everyone within 20 yalms here); what the four of base 14594 do if one reaches the middle (it's taken away); whether felling the
