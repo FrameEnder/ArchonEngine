@@ -839,6 +839,40 @@ class BattleSimPlayerTest(unittest.TestCase):
         self.assertEqual(len(seen[("log_message", 10079)]), 2)
         self.assertEqual(len(seen[("log_message", 10080)]), 2)
 
+    def test_the_last_battles_boss_is_held_through_its_middle_and_its_second_part_goes_round(self):
+        """Bob, 2026-11-29: "the lil cutscene here does not have lahabrea where he should", "I was getting attacked
+        during it", "the second phase of the fight doesn't have a scripted timeline ... he's just attacking without
+        reason", "the ending cutscene couldn't be more wrong". Retail's boss stood still and did nothing of his own
+        from 167 to 316 s; its second part's casts from 493.7 s were those from 328.1 s again; its closing scene had
+        two parameters."""
+        fixture = json.loads((battle_sim.BATTLES / "5061-9ba7d981.json").read_text())
+        script = (battle_sim.repo.ROOT / "resources/scripts/content/questbattle/5061.lua").read_text()
+        self.assertIn("FINISH_SCENE_PARAMS = { 0, 165 }", script)
+        self.assertIn("nil, FINISH_SCENE_PARAMS)", script)
+        result = battle_sim.simulate(fixture)
+        self.assertIsNone(result.error)
+        calls = result.calls
+        pulled = next(t for t, name, args in calls if name == "actor_use_action" and args[1:] == [29329]) - 16.3
+        held = [(round(t - pulled, 1), args[1:]) for t, name, args in calls if name == "hold_bnpc" and args[0] == 9161273]
+        self.assertEqual([args for _, args in held], [[], [False]])
+        self.assertAlmostEqual(held[0][0], 175.8, delta=0.8)
+        self.assertAlmostEqual(held[1][0], 312.7, delta=0.6)
+        engaged = [round(t - pulled, 1) for t, name, args in calls if name == "engage_bnpc"]
+        self.assertAlmostEqual(engaged[0], 315.9, delta=0.6)
+
+        # Left to run on, the stretch from 357.1 to 520.6 s comes again.
+        longer = json.loads(json.dumps(fixture))
+        for key in ("duration", "ends", "won_at", "boss_dead_at"):
+            if isinstance(longer.get(key), (int, float)):
+                longer[key] = longer[key] + 200
+        result = battle_sim.simulate(longer)
+        restarts = [(round(t - pulled, 1), args) for t, name, args in result.calls if name == "restart_timeline"]
+        again = [entry for entry in restarts if len(entry[1]) == 3 and entry[1][2] > 40]
+        if result.calls[-1][0] - pulled > 525:
+            self.assertTrue(again)
+            self.assertAlmostEqual(again[0][0], 520.85, delta=0.6)
+            self.assertAlmostEqual(again[0][1][2], 44.65, delta=0.01)
+
     def test_heart_of_the_forests_guards_heal_below_65(self):
         """Bob, 2026-11-18: "the balance of this battle seemed a tad different then in retail". Retail's three guards
         never healed the one who prays above 64 % (three runs, his Chronofoil capture 667a68c5: the first Cure 30.6

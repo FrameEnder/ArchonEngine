@@ -446,6 +446,10 @@ pub struct EffectsBuilder {
     /// time before the ally's 3123 was on them and never after (Bob's Chronofoil captures 9ba7d981, 6320ae56 and
     /// 50e72631: 3 of 3 before, 0 of 4 after, in each.)
     pub spared: Vec<(u16, u16)>,
+    /// The action is for someone at 0 HP: its effects land on them (`for_the_fallen`), where anything but a raise's
+    /// offer is otherwise dropped (`action::keep_for_the_dead`). The Ultimate Weapon's last battle's ally's 29344
+    /// gives the fallen player status 3123, 13.5 s before they get up.
+    pub for_the_fallen: bool,
 }
 
 /// A barrier an action gives (`EffectsBuilder::barriers`.)
@@ -659,6 +663,10 @@ impl UserData for EffectsBuilder {
         // It lands on the whole party, wherever they are (see `EffectsBuilder::on_party`.)
         methods.add_method_mut("on_party", |_, this, _: ()| {
             this.on_party = true;
+            Ok(())
+        });
+        methods.add_method_mut("for_the_fallen", |_, this, _: ()| {
+            this.for_the_fallen = true;
             Ok(())
         });
         // A status this action gives isn't given to a target that bears another (`EffectsBuilder::spared`.)

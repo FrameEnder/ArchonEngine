@@ -1448,6 +1448,55 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   subkind 11 owned by the boss (Kawari's: 5, no owner) and are put on their spot 0.1 s before each cast (78 of 78;
   Kawari's in the same tick); the director's clock is its half-second update, so everything on it lands up to half
   a second off; the second part (312 s on) hasn't been played here yet, so it has only the simulator's check.
+* **Bob's run of 2026-11-29** (thirteen marks; 1300 s from the pull against retail's 457 to 528), each against his
+  three retail runs:
+  * *"the lil cutscene here does not have lahabrea where he should"*, *"I was getting attacked during it"*: retail's
+    boss stands at (-704, 466.7) facing the middle from 168.8 s and does nothing of his own until 315.9 (no ActorMove
+    but his turning, no auto-attack, no target). Kawari's walked after the player from 175.8, auto-attacked them
+    eleven times through the scene and, as they got up, began the opening cast again (a `from_pull` timeline starts
+    over when its owner comes back into a fight). He's held through the middle now (`hold_bnpc`), let go at 312.7
+    with his attacks held to 315.9, where he takes the player as his target (`engage_bnpc`, which takes a player's
+    actor ID now).
+  * The ally's 29344 landed as its closing effect alone: an action on someone at 0 HP keeps nothing but a raise's
+    offer. `effects:for_the_fallen()` says the action is for them; so 3123 came, and the doubled HP with it.
+  * *"check the damage during this for boosted effects"*: **3123 is two and a half times the damage dealt** too
+    (its effect's first byte is 150, its second 100): the player's hits after it against before, by action, in the
+    three runs, the highest of each 2.41 to 2.57 times the highest before (2.49 or 2.50 for 9 of 14 actions). What
+    the boss did to them didn't change (auto-attacks 151 before, 152 after). `modifiers::DAMAGE_DEALT`.
+  * **No role status**: retail's players had a quest battle's role status from their first status list here (1264,
+    1041, 1265), and Kawari's none, because this battle is an InstanceContent and begins as a duty does
+    (`Instance::quest_solo_duty`; Cape Westwind's the same). Given at its commence now, the Echo after a loss with
+    it. With it and 3123 a healer does 3.25 times what Bob's did after the middle.
+  * Bob's own numbers there: Stone II 260 (247-272) before and after against retail's White Mage's 473 and 1179.
+    Besides the two statuses, his character's stats in the battle were lower than retail's (Mind 315, HP 2455,
+    Determination 262 against 371, 3015, 278; outside it 367, 2996, 270): both are synced to level 50 and item level
+    60 (ContentFinderCondition 867's, the same as the Porta Decumana's 830). Whether Kawari's caps take too much off
+    his gear can't be told without what he wears (not in the capture).
+  * *"the second phase ... he's just attacking without reason"*, *"it's taking longer then retail"*: his casts to
+    520.6 s were retail's to the half second; past that the script had nothing, and retail's fights were over by then.
+    Retail's own second part goes round: the casts from 493.7 s are those from 328.1 s again (165.6 s on for the first
+    four, 163.5 for the next two). The stretch from 357.1 to 520.6 s comes again every 163.5 s (`loop`;
+    `restart_timeline` takes the seconds into the anchor's points to begin from).
+  * *"Check if lahabrea's attacks have all the expected effects"*: the helper's 29758 had no knockback (retail's
+    `1F 00 00 00 00 00 6A 00`, Knockback row 106, both times in each run). The rest carry retail's effects since
+    2026-11-28.
+  * *"see if the outside ring aoe of the arena gives any effects"*: nothing to read. No retail player was ever more
+    than 14.77 to 14.79 yalms from the middle (three runs, 1956 position updates), the same figure in each, as if
+    walled there; none took a status or a hit that wasn't a cast's.
+  * *"compare MP usage"*, *"the regen of ... Lucid Dreaming"*: Stone II costs 200 in both; Lucid Dreaming gives 550
+    a tick for seven ticks in both (ActorControl 23 `[0, 11, 550]`). The tick in battle is 247 on retail and 242
+    here (the Piety that goes with the lower stats above). Retail sends MP only with the 3 s tick (the cast's cost
+    and the tick's gain in one UpdateHpMpTp); Kawari sends one at each cast as well.
+  * *"the ending cutscene couldn't be more wrong"*: retail's scene 4 carries two parameters, `[0, 165]`, and is over
+    in 1.0 to 1.1 s; Kawari sent none and the client played 20.7 s of something else. With them it's a GameComplete
+    event with no argument, as retail's (`FINISH_SCENE_PARAMS`). The opening scene's eleventh parameter is retail's
+    0x00040008 too (`director::QUEST_SOLO_DUTY_OPTIONS`; 0 before).
+  * *"check the phase here now vs retail ... the waking sands"*: neither retail nor Kawari spawns an NPC there (no
+    SpawnNpc in either retail visit); the client draws them from the quests it knows are done. The scenes and their
+    order are retail's (30, the three of handlers 0x20012, 0x20013 and 0x20011, 36). Retail finished quest 524 with
+    4522 (FinishQuest `0C 02 01 01` after 4522's); Kawari didn't, and does now (`mark_quest_completed`). Not
+    matched: retail's UpdateQuest for 4522 has 0x38 in its seventh byte from the battle's end on and its FinishQuest
+    `38 00 E7 00` after the two flags (Kawari's: zeros).
 * His health at 0: untargetable, his cast cancelled (ActorControl 537), the map effect off, scene 4 (0x0C002001) in
   a GameComplete event, the quest to sequence 7 and out to the Waking Sands at (-11.07, 0.01, 0.07).
 * Timelines `QB5061Boss_14643`, `QB5061Orb_14644`, `QB5061Ally_14645`, `QB5061Statue_14697`, `QB5061Shade_14699`,

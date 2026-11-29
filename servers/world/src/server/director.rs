@@ -715,6 +715,8 @@ pub enum LuaDirectorTask {
     RestartTimeline {
         who: u32,
         anchor: u32,
+        /// Seconds into the anchor's points to begin from.
+        at: f32,
     },
     HoldBattleNpc {
         who: u32,
@@ -1867,11 +1869,19 @@ impl UserData for LuaDirector {
                 .push(LuaDirectorTask::HoldTimeline { who, seconds });
             Ok(())
         });
-        methods.add_method_mut("restart_timeline", |_, this, (who, anchor): (u32, u32)| {
-            this.tasks
-                .push(LuaDirectorTask::RestartTimeline { who, anchor });
-            Ok(())
-        });
+        // (`at`: seconds into the anchor's points to begin from, for a fight that goes round again: The Ultimate
+        // Weapon's last battle's second part.)
+        methods.add_method_mut(
+            "restart_timeline",
+            |_, this, (who, anchor, at): (u32, u32, Option<f32>)| {
+                this.tasks.push(LuaDirectorTask::RestartTimeline {
+                    who,
+                    anchor,
+                    at: at.unwrap_or(0.0),
+                });
+                Ok(())
+            },
+        );
         methods.add_method_mut(
             "set_model_scale",
             |_, this, (who, model_scale_id): (u32, u32)| {
@@ -5143,7 +5153,7 @@ pub fn director_tick(
                     Instant::now() + Duration::from_secs_f32(seconds.max(0.0)),
                 );
             }
-            LuaDirectorTask::RestartTimeline { who, anchor } => {
+            LuaDirectorTask::RestartTimeline { who, anchor, at } => {
                 let Some(actor_id) = resolve_bnpc(instance, *who) else {
                     tracing::warn!("Failed to find bnpc {who} to restart its timeline!");
                     continue;
@@ -5155,9 +5165,11 @@ pub fn director_tick(
                     ..
                 }) = instance.find_actor_mut(actor_id)
                 {
+                    let position =
+                        (*at / crate::server::npc_behavior::BEHAVIOR_TICK_SECONDS).round() as i64;
                     *timeline_anchor = Some(*anchor);
-                    *timeline_position = 0;
-                    *timeline_checked = 0;
+                    *timeline_position = position;
+                    *timeline_checked = position;
                 }
             }
             LuaDirectorTask::EngageBattleNpc { who, target } => {
@@ -5165,7 +5177,7 @@ pub fn director_tick(
                     tracing::warn!("Failed to find bnpc {who} to engage!");
                     continue;
                 };
-                let target_id = target.and_then(|target| resolve_bnpc(instance, target));
+                let target_id = target.and_then(|target| actor_or_bnpc(instance, target));
                 engage_npc(&mut network.lock(), instance, actor_id, target_id);
             }
             LuaDirectorTask::AimBattleNpc { who, target } => {
@@ -5315,6 +5327,11 @@ fn give_quest_battle_echo(
     }
     crate::server::effect::process_effects_list(network.clone(), instance, player);
 }
+
+/// The opening scene's eleventh parameter (a duty's options) in a quest's solo duty: 0x00040008 in each of Bob's three
+/// retail runs of The Ultimate Weapon's last battle (Chronofoil captures 9ba7d981, 6320ae56 and 50e72631), where
+/// Kawari sent 0. What the two bits are isn't known.
+const QUEST_SOLO_DUTY_OPTIONS: u32 = 0x0004_0008;
 
 fn give_quest_battle_role_status(
     network: &Arc<Mutex<NetworkState>>,
@@ -5645,10 +5662,15 @@ pub fn handle_director_messages(
                         *from_actor_id,
                         FromServer::PlayInitialCutscene(
                             instance.duration.unwrap_or_default().as_secs() as u32,
-                            DutyOption::from_content_flags(
-                                instance.content_settings.unwrap_or_default(),
-                            )
-                            .bits(),
+                            // (A quest's solo duty's: `QUEST_SOLO_DUTY_OPTIONS`.)
+                            if instance.quest_solo_duty {
+                                QUEST_SOLO_DUTY_OPTIONS
+                            } else {
+                                DutyOption::from_content_flags(
+                                    instance.content_settings.unwrap_or_default(),
+                                )
+                                .bits()
+                            },
                             director.opening_scene_flags(),
                             bgm,
                         ),
@@ -5722,6 +5744,17 @@ pub fn handle_director_messages(
             let Some((to, first_time)) = ready_to_begin(instance, *from_actor_id) else {
                 return true;
             };
+
+            // A quest's solo duty gives its player a quest battle's role status too: retail's three players in The
+            // Ultimate Weapon's last battle (InstanceContent 5061) had theirs from their first status list in it (a
+            // Paladin 1264, a White Mage 1041, an Arcanist's job 1265: Bob's Chronofoil captures 6320ae56, 50e72631
+            // and 9ba7d981), and Kawari's had none (his run of 2026-11-29: Stone II for 260 where retail's did 473.)
+            if instance.quest_solo_duty {
+                for player in &to {
+                    give_quest_battle_role_status(&network, &game_data, instance, *player);
+                    give_quest_battle_echo(&network, instance, *player);
+                }
+            }
 
             // Have the director commence the duty
             let ipc =

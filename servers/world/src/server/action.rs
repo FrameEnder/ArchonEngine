@@ -1894,7 +1894,7 @@ pub fn execute_action(
                 // offer: retail's History Repeating heal (1070) aimed at one of its side who fell meanwhile healed
                 // nobody (Bob's Chronofoil capture d7993cf0), where Kawari's healed the corpse (bundle
                 // 20261111-072219.)
-                if actor.get_common_spawn().health_points == 0 {
+                if actor.get_common_spawn().health_points == 0 && !effects_builder.for_the_fallen {
                     keep_for_the_dead(&mut effects_builder.effects);
                 }
 

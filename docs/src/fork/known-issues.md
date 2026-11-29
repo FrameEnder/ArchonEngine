@@ -78,9 +78,13 @@ From one unsynced run of two players (Bob's capture 84700114, [Dungeons](dungeon
   Praetorium's navmesh and collision are made again on the next visit (a minute or so).
 * **Read so far**: the Waking Sands' layer keys (92223, 92224); the five quests' steps (second fixtures, all
   matching); The Ultimate Weapon's reward (flying, riding speed); Cape Westwind's two runs (`quest-battles.md`).
-* **The Ultimate Weapon's last battle** (5061) is unplayed. The director's `hold_wipe` and `revive_players` are
-  new and have no test of their own beyond the script's two fixtures; if the player isn't got up at 312 s, or a wipe
-  is called while they lie, that is where to look. Its unknowns are in `quest-battles.md`.
+* **The Ultimate Weapon's last battle** (5061), played by Bob on 2026-11-28 and 2026-11-29 and changed after each
+  (`quest-battles.md`): nothing since `263c8c0d7` has been seen in game (the boss held through the middle, the
+  second part going round, the role status and 3123's damage, the closing scene). What decides its timing is the
+  director's half-second update. Not known from retail: anything in the arena's outer ring; why retail's Paladin hit
+  1.45 to 1.56 times as hard here as in the Porta Decumana (Kawari's 1264 gives 1.30); whether Kawari's item level
+  sync takes too much off Bob's own gear (his stats in the battle are below retail's; what he wears isn't in the
+  capture).
 * **The Porta Decumana** (duty 830) is built from visit 0.18 and Connor's af05916c visit 0.12 (`dungeons.md`) and
   unplayed. Guessed or left out, because neither run shows it: what its last cast (29024, 70.7 s) does if it lands
   (9999999 to everyone within 20 yalms here); what the four of base 14594 do if one reaches the middle (it's taken away); whether felling the

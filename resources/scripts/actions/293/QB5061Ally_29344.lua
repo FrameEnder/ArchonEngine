@@ -11,6 +11,9 @@ local DURATION = 0.0
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
+    -- (They're at 0 HP: without this nothing but a raise's offer lands on them, and in Bob's run of 2026-11-29 the
+    -- packet carried the closing effect alone and they got up with their own HP.)
+    effects:for_the_fallen()
     effects:unknown_effect(50, 1)
     effects:gain_effect(STATUS, STATUS_PARAM, DURATION, STATUS_BYTES[1], STATUS_BYTES[2])
 

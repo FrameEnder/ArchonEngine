@@ -88,7 +88,8 @@ level 1 to 45). Non-critical hits only, single targets at or below the player's 
 * **Quest battles' role statuses:** the same characters hit 1.25-1.31 times as hard in quest battles as elsewhere (tanks
   and healers), and healed the same: retail gives each player a status for their role as the battle begins (with
   scene 60000, in StatusEffectList alone, from no one, with no end): tanks 1264, healers 1041, the Arcanist 1265 (its
-  damage unchanged). Kawari gives them (`director::QUEST_BATTLE_ROLE_STATUSES`) and 1264 and 1041 add 30 % to damage
+  damage unchanged; a quest's solo duty that is an InstanceContent has them too, since 2026-11-29:
+  `quest-battles.md`, The Ultimate Weapon's last battle). Kawari gives them (`director::QUEST_BATTLE_ROLE_STATUSES`) and 1264 and 1041 add 30 % to damage
   (`modifiers::DAMAGE_DEALT`). In The Eyes of Gods and Men's battle a level 40 White Mage's Stone II did 208-224 to
   the enemy conjurers, 1.29 times the formula's; Kawari's player did 130-150 without it (Bob's bundle
   20261110-081839).
@@ -150,6 +151,9 @@ runs of The Ultimate Weapon's last battle, 254 of 255 in the Porta Decumana, the
 each target of an area (28 of 30). Since 2026-11-28 the server adds it as the packet is put together, for any NPC
 that isn't a party bot, a Duty Support member, a pet or a chocobo (theirs don't have it); a script's own
 `execute_combo` is that one, not a second. Before, only the scripts that asked had it.
+
+`effects:for_the_fallen()`: the action's effects land on someone at 0 HP, where anything but a raise's offer is
+otherwise dropped (The Ultimate Weapon's last battle's ally's 29344, which gives the fallen player status 3123).
 
 `effects:spare_bearers(given, borne)`: the action doesn't give status `given` to a target bearing `borne` (that
 battle's boss's 29340 and 29341 gave 3122 before the ally's 3123 was on the player, never after: 3 of 3 and 0 of 4 in

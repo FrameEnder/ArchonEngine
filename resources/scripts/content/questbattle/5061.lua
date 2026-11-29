@@ -210,6 +210,11 @@ STATUE_GONE_AFTER = 6.0
 QUEST_SEQUENCE_AFTER_WIN = 7
 FINISH_SCENE = 4
 FINISH_SCENE_FLAGS = 0x0C002001
+-- Its two parameters, the same in Bob's three retail runs (EventScene2 `... 02 000000 00000000 A5000000`), with which
+-- the client's scene is over in 1.0 to 1.1 s (its EventReturn.) Kawari sent none, and the client played 20.7 s of
+-- something else (Bob's mark of 2026-11-29: "the ending cutscene couldn't be more wrong there it showed another
+-- dungeons end cutscene for a second".)
+FINISH_SCENE_PARAMS = { 0, 165 }
 
 -- The helpers' casts: { seconds from the pull, action, x, z, facing }; x nil is where the player stands then.
 ACTION_SETS = 29756
@@ -641,6 +646,13 @@ function middle(director)
     part = "middle"
     director:hold_wipe(true)
     director:restart_timeline(BOSS, PART_NONE)
+    -- He stands where he went (BOSS_MOVES' 168.8: -704, 466.7, facing the middle) and does nothing of his own to
+    -- T_TARGETABLE: no ActorMove but his turning, no auto-attack and no target in Bob's three retail runs (SetTarget
+    -- on the player at 315.9, his first step at 320.2). Kawari's walked after the player from 175.8, auto-attacked
+    -- them eleven times through the scene and, as they got up, began the fight's opening cast again (Bob's marks of
+    -- 2026-11-29: "the lil cutscene here does not have lahabrea where he should", "I was getting attacked during
+    -- it"): the director's he is, to the second part.
+    director:hold_bnpc(BOSS)
     after(T_BEGIN_MIDDLE - T_MIDDLE, function(d) d:actor_use_action(boss, ACTION_BEGIN_MIDDLE, boss) end)
     after(T_SHADES - T_MIDDLE, function(d)
         shades = {}
@@ -759,8 +771,11 @@ function middle(director)
     end)
     after(T_SECOND - T_MIDDLE, function(d)
         part = 2
+        d:hold_attacks(BOSS, true)
+        d:hold_bnpc(BOSS, false)
         d:restart_timeline(BOSS, PART_SECOND)
     end)
+    after(LOOP_TO + LOOP_AFTER - T_MIDDLE, loop)
     after(T_BOSS_BACK - T_MIDDLE, function(d)
         d:jump_bnpc(BOSS, SECOND_PART_SPOT.x, FLOOR_Y, SECOND_PART_SPOT.z, SECOND_PART_SPOT.rotation)
         d:play_action_timeline(BOSS, TIMELINE_BOSS_BACK)
@@ -769,7 +784,63 @@ function middle(director)
         d:set_bgm(BGM_SECOND)
         d:set_targetable(BOSS, true)
         d:hold_wipe(false)
+        d:hold_attacks(BOSS, false)
+        if player_id ~= nil then
+            d:engage_bnpc(BOSS, player_id)
+        end
     end)
+    -- (His clock is the second part's whatever he was doing as he was let go: a `from_pull` timeline starts over
+    -- when its owner comes back into a fight.)
+    after(T_TARGETABLE + PART_SECOND_CHECKED_AFTER - T_MIDDLE, function(d)
+        d:restart_timeline(BOSS, PART_SECOND, T_TARGETABLE + PART_SECOND_CHECKED_AFTER - T_SECOND)
+    end)
+end
+
+-- Past the last thing recorded the second part goes round again. Retail's own did: its boss's casts from 493.7 s
+-- (29339, 29340 to 29342, 29332, 29761) are those from 328.1 s again, 165.6 s on for the first four and 163.5 for the
+-- last two, and the orbs and the four of base 14697 with them (Bob's Chronofoil captures 9ba7d981 and 6320ae56,
+-- Connor's af05916c; the boss was down by 457 to 528 s in every run, so nothing past 520.6 s was seen.) Kawari's had
+-- nothing after it: he auto-attacked to the end (Bob's marks of 2026-11-29: "he's just attacking without reason",
+-- "it looks barebones, and it's taking longer then retail"; that run lasted 1300 s, for want of 3123's damage too.)
+-- So: what's between LOOP_FROM and LOOP_TO on the clock comes again every LOOP_PERIOD, his timeline from the same
+-- point.
+LOOP_FROM = 357.1 -- T_SECOND + 44.4: his 29761, the last cast of the stretch that was seen twice
+LOOP_TO = 520.6 -- T_SECOND + 207.9: the same cast, the second time
+LOOP_PERIOD = LOOP_TO - LOOP_FROM
+LOOP_AFTER = 0.25
+PART_SECOND_CHECKED_AFTER = 1.0
+function loop(director)
+    if part == "over" then
+        return
+    end
+    lightning_leaves = {}
+    director:restart_timeline(BOSS, PART_SECOND, LOOP_FROM + LOOP_AFTER - T_SECOND)
+    local function again(at, fn)
+        if at > LOOP_FROM + LOOP_AFTER and at <= LOOP_TO + LOOP_AFTER then
+            after(at - LOOP_FROM - LOOP_AFTER, fn)
+        end
+    end
+    for _, row in ipairs(HELPER_CASTS) do
+        again(row[1], function(d) helperCast(d, row) end)
+    end
+    for _, move in ipairs(BOSS_MOVES) do
+        again(move[1], function(d) d:jump_bnpc(BOSS, move[2], FLOOR_Y, move[3], move[4]) end)
+    end
+    for _, wave in ipairs(ORB_WAVES) do
+        again(wave[1], function(d) orbWave(d, wave[2]) end)
+    end
+    for _, at in ipairs(STATUE_CASTS) do
+        again(at - STATUE_OUT_BEFORE, statuesCast)
+    end
+    for _, control in ipairs(CONTROL_70S) do
+        again(control[1], function(d) d:bnpc_control(BOSS, CONTROL_70, { control[2] }) end)
+    end
+    for _, word in ipairs(WORDS) do
+        if word[2] == "yell" then
+            again(word[1], function(d) say(d, word) end)
+        end
+    end
+    after(LOOP_PERIOD, loop)
 end
 
 -- The pull: everything on the fight's clock is set going.
@@ -914,7 +985,7 @@ function onActorDeath(director, layout_id, position)
         director:map_effect(0, MAP_EFFECT_OFF.timeline, MAP_EFFECT_OFF.state)
         clear(director)
         boss = nil
-        director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS, nil, false)
+        director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS, nil, false, nil, FINISH_SCENE_PARAMS)
     end
 end
 

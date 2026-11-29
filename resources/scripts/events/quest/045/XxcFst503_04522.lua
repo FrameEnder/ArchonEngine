@@ -46,6 +46,7 @@ PASSAGE = {
 
 -- What retail sets UI8A to when a reward window is closed (414, 680, 840, 855, 960.)
 REWARD_CLOSED = 0x11
+QUEST_FINISHED_WITH_IT = 524
 
 -- Only the scene we last played may finish, in case the client reports a scene through both yield and return.
 current_scene = nil
@@ -180,6 +181,11 @@ function sceneFinished(scene, results, player)
         chosen = results[2] or 0
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
+        -- Retail finished quest 524 with it, in the same frame, after its own (FinishQuest `0C 02 01 01` in Bob's
+        -- Chronofoil captures 9ba7d981 and 50e72631.) The Waking Sands' NPCs aren't the server's (no SpawnNpc in
+        -- either visit there, nor in Kawari's): the client draws them from the quests it knows are done, so one left
+        -- undone shows there (Bob's mark of 2026-11-29: "check the phase here now vs retail".)
+        player:mark_quest_completed(QUEST_FINISHED_WITH_IT)
         -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
         player:change_territory(TERRITORYTYPE2, { x = 36.68, y = 1.2, z = 2.17 }, 2.056)
         return

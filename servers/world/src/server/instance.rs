@@ -409,6 +409,9 @@ pub struct Instance {
     pub health_floors: HashMap<ObjectId, u32>,
     /// The quest battle begins with the Echo (Very Easy after a loss: `director::give_quest_battle_echo`.)
     pub quest_battle_echo: bool,
+    /// A quest's solo duty that is an InstanceContent (Cape Westwind, 5060; The Ultimate Weapon's last battle, 5061):
+    /// it begins as a duty does, and its player has a quest battle's role status all the same.
+    pub quest_solo_duty: bool,
     /// Where the players go when they leave a won quest battle, if not back where they came from (the script's
     /// `EXIT_AFTER_WIN`: territory, position, rotation.)
     pub quest_battle_win_exit: Option<(u16, Position, f32)>,

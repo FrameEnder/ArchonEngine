@@ -55,6 +55,11 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
     // Support members' 17235: 1 before, 3 with it, 20 of 20; 17058 9.4 to 28.6; the player's auto-attack 64.6 to
     // 196.9), in Bob's Chronofoil captures 9ba7d981 and 6320ae56. 3013 before it (its three counts) changed nothing.
     (3014, 3.0, 3.0),
+    // The Ultimate Weapon's last battle's ally's 3123 (its effect's first byte is 150, its second 100: HP doubles,
+    // `MAX_HP`): the player's hits after it against before, by action, in Bob's Chronofoil captures 9ba7d981,
+    // 6320ae56 and 50e72631: the highest of each 2.41 to 2.57 times the highest before (2.49 or 2.50 for 9 of 14
+    // actions), the medians 2.3 to 2.8. What the boss did to them didn't change (auto-attacks 151 before, 152 after.)
+    (3123, 2.5, 2.5),
     // On an enemy, from players:
     (1195, 0.90, 0.95), // Feint
     (1203, 0.95, 0.90), // Addle

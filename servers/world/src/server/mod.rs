@@ -302,6 +302,7 @@ impl WorldServer {
             id,
             ..Default::default()
         };
+        instance.quest_solo_duty = solo_duty.is_some();
 
         let info = quest_battle.unwrap_or_default();
         instance.duration = Some(Duration::from_mins(match solo_duty {

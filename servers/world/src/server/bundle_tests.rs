@@ -3062,3 +3062,53 @@ fn an_npc_s_action_closes_with_its_own_number() {
         }
     ));
 }
+
+/// Bob's run of The Ultimate Weapon's last battle of 2026-11-29 (thirteen marks; 1300 s against retail's 457 to
+/// 528). The ally's 29344 is for someone at 0 HP, and landed as its closing effect alone (so no 3123, no doubled HP);
+/// 3123 is two and a half times the damage dealt as well; the helper's 29758 knocks back (Knockback row 106).
+#[test]
+fn the_last_battle_s_ally_reaches_the_fallen_and_its_blessing_multiplies_damage() {
+    use crate::lua::EffectsBuilder;
+    use kawari::ipc::zone::{DamageType, TargetEffectKind};
+    let run = |path: &str| -> EffectsBuilder {
+        let lua = mlua::Lua::new();
+        let constructor = lua
+            .create_function(|_, ()| Ok(EffectsBuilder::default()))
+            .unwrap();
+        lua.globals().set("EffectsBuilder", constructor).unwrap();
+        lua.globals()
+            .set("DAMAGE_TYPE_MAGIC", DamageType::Magic)
+            .unwrap();
+        lua.load("function magicalDamage() return 100 end")
+            .exec()
+            .unwrap();
+        let path = format!(
+            "{}/../../resources/scripts/actions/{path}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        lua.load(std::fs::read_to_string(&path).unwrap())
+            .exec()
+            .unwrap();
+        let do_action: mlua::Function = lua.globals().get("doAction").unwrap();
+        do_action.call((mlua::Value::Nil, false)).unwrap()
+    };
+    assert!(run("293/QB5061Ally_29344.lua").for_the_fallen);
+    assert!(!run("297/QB5061Helper_29758.lua").for_the_fallen);
+    assert!(
+        run("297/QB5061Helper_29758.lua")
+            .effects
+            .iter()
+            .any(|effect| matches!(
+                effect.0,
+                TargetEffectKind::Knockback {
+                    knockback_id: 106,
+                    ..
+                }
+            ))
+    );
+    use crate::server::modifiers::damage_dealt_multiplier;
+    assert_eq!(damage_dealt_multiplier(&[3123], DamageType::Magic), 2.5);
+    assert_eq!(damage_dealt_multiplier(&[3123], DamageType::Slashing), 2.5);
+    // (With a healer's quest battle status, which a quest's solo duty gives too now.)
+    assert!((damage_dealt_multiplier(&[1041, 3123], DamageType::Magic) - 3.25).abs() < 0.001);
+}
