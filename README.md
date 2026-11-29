@@ -1,5 +1,5 @@
 > [!NOTE]
-> This is an unofficial downstream fork of Kawari using AI, and focusing on Progression, as well as any structural elements tied to it. I recommend https://codeberg.org/redstrate/Kawari, If you'd like to assist the genuine core of the project which handles structural work with an authentic human lead element. this fork will remain downstream as I respect that it differs from Redstrates vision of Kawari proper, and wish to work on this in different ways openly. 
+> Full Disclosure: This project was developed with AI assistance. It's intended as an experimental playground to test the capabilities of managing complex game servers, systems, and logic with the use of artificial technology when carefully lead by a Human project lead. It's NOT a replacement for the retail experience, and differs greatly from an official experience it's recommended to play retail we are NOT affiliated with any company, or licensed trademark owners of FFXIV whether that be Square Enix or any other rights holders. this is a community project made by fans, and curious minds.
 
 # ArchonEngine
 
@@ -7,8 +7,8 @@ Modern server emulator for FFXIV.
 
 ArchonEngine/Kawari currently supports patch **7.58** (2026.11.03.0000.0000). We only support the Windows client.
 
-To get started, there is a guide to [running Kawari in our documentation](https://docs.xiv.zone/kawari/setup/overview.html), or alternatively use [ArchonEngine ControlPanel](https://github.com/FrameEnder/ArchonEngine-ControlPanel)
-a webapp running inside Podman Containers designed to allow easy set-up, and development for The ArchonEngine
+To get started, use [ArchonEngine ControlPanel](https://github.com/FrameEnder/ArchonEngine-ControlPanel)
+a webapp running inside Podman Containers designed to allow easy set-up, and management for The ArchonEngine Server
 
 ## Features
 
