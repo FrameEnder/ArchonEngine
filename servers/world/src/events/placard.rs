@@ -12,9 +12,9 @@ use kawari::{
     },
     config::get_config,
     ipc::zone::{
-        ActorControlCategory, AvailabilityType, Condition, InventoryActionAck,
-        InventoryActionAckAction, ItemInfo, PlotAcquireInfo, PlotLottoBidType, PlotLottoResult,
-        PurchaseType, SceneFlags, ServerZoneIpcData, ServerZoneIpcSegment, TenantType,
+        ActorControlCategory, AvailabilityType, InventoryActionAck, InventoryActionAckAction,
+        ItemInfo, PlotAcquireInfo, PlotLottoBidType, PlotLottoResult, PurchaseType, SceneFlags,
+        ServerZoneIpcData, ServerZoneIpcSegment, TenantType,
     },
 };
 
@@ -488,10 +488,6 @@ impl EventHandler for PlacardEventHandler {
         }
 
         player.finish_event(Vec::default());
-    }
-
-    fn condition(&self) -> Condition {
-        Condition::OccupiedInQuestEvent
     }
 
     fn disable_event_pos_rollback(&self) -> bool {
