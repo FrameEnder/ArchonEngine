@@ -1567,11 +1567,15 @@ pub struct FestivalId(pub u16);
 
 impl std::fmt::Debug for FestivalId {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str(&format!(
-            "{} ({})",
-            festival_name(self.0).unwrap_or("Unknown Festival"),
-            self.0
-        ))
+        if self.0 == 0 {
+            f.write_str("None")
+        } else {
+            f.write_str(&format!(
+                "{} ({})",
+                festival_name(self.0).unwrap_or("Unknown Festival"),
+                self.0
+            ))
+        }
     }
 }
 

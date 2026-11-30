@@ -265,7 +265,6 @@ fn main() {
                 value.get("Name").unwrap().as_str().unwrap()
             ));
         }
-        output_str.push_str("0 => Some(\"None\"),\n");
 
         output_str.push_str("_ => None,\n");
         output_str.push_str("}\n");
