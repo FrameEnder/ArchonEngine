@@ -537,8 +537,19 @@ class Transcript:
             for byte, high in [(b, hi) for b in range(5) for hi in (True, False)]:
                 def nib(v):
                     return v[byte] >> 4 if high else v[byte] & 0x0F
-                if all(h.after is not None and nib(h.after) == nib(h.before) + 1
-                       and all(h.after[b] == h.before[b] for b in range(6) if b != byte) for h in counting) \
+                # (A second nibble can count along with it: Essential Oil's six kills count in UI8AL, which the last
+                # clears, and in UI8BH, which it keeps. Bob's capture 0088d0dc of 2026-11-30, four quests.)
+                def moved(h):
+                    return {(b, hi): ((h.after[b] >> 4) - (h.before[b] >> 4) if hi
+                                      else (h.after[b] & 0x0F) - (h.before[b] & 0x0F))
+                            for b in range(6) for hi in (True, False)
+                            if (h.after[b] >> 4 if hi else h.after[b] & 0x0F)
+                            != (h.before[b] >> 4 if hi else h.before[b] & 0x0F)}
+                if any(h.after is None for h in counting):
+                    continue
+                moves = [moved(h) for h in counting]
+                if all(m.get((byte, high)) == 1 and set(m.values()) == {1} and m.keys() == moves[0].keys()
+                       for m in moves) \
                         and sorted(nib(h.before) for h in kills) == list(range(len(kills))):
                     enemies = {v for k, v in self.params.items() if k.startswith("ENEMY")}
                     keys = []
@@ -548,6 +559,7 @@ class Transcript:
                         if key not in keys:
                             keys.append(key)
                     groups.append({"sequence": sequence, "handlers": kills, "counter": (byte, high),
+                                   "along": sorted(k for k in moves[0] if k != (byte, high)),
                                    "needed": len(kills), "final": final[0] if final else None, "keys": keys,
                                    "by_layout": all(h.trigger[2] in enemies for h in kills)})
                     break
@@ -603,6 +615,9 @@ class Transcript:
                     lines.extend(self._outcome(g["final"], "            "))
                     lines.append("        else")
                 lines.append(f"            setVar(player, {byte}, {str(high).lower()}, count)")
+                for other, other_high in g.get("along", []):
+                    lines.append(f"            setVar(player, {other}, {str(other_high).lower()}, "
+                                 f"getVar(player, {other}, {str(other_high).lower()}) + 1)")
                 template = self._count_template(g)
                 if template is None:
                     lines.append(f"            -- TODO: retail's notices on the way: "

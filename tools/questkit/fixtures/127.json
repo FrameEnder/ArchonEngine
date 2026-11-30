@@ -1,0 +1,115 @@
+{
+  "quest": 127,
+  "script": "SubFst033_00127",
+  "source": "Bob's Chronofoil capture 0088d0dc (2026-11-30)",
+  "params": {
+    "ACTOR0": 1000461,
+    "SEQ_0_ACTOR0": 0,
+    "ITEM0": 2000061,
+    "EOBJECT0": 2000016,
+    "SEQ_1_EOBJECT0": 1,
+    "SEQ_1_EOBJECT0_USEITEMOK": 100,
+    "SEQ_1_EOBJECT0_USEITEMNO": 99,
+    "ENEMY0": 2114368,
+    "EOBJECT1": 2000017,
+    "SEQ_1_EOBJECT1": 2,
+    "SEQ_1_EOBJECT1_USEITEMOK": 98,
+    "SEQ_1_EOBJECT1_USEITEMNO": 97,
+    "ENEMY1": 2114369,
+    "EOBJECT2": 2000018,
+    "SEQ_1_EOBJECT2": 3,
+    "SEQ_1_EOBJECT2_USEITEMOK": 96,
+    "SEQ_1_EOBJECT2_USEITEMNO": 95,
+    "ENEMY2": 2114370,
+    "SEQ_2_ACTOR0": 4
+  },
+  "steps": [
+    {
+      "talk": 1000461,
+      "layout": 1145832,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000000030000", "notices": []}
+    },
+    {
+      "talk": 2000016,
+      "layout": 1481516,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 1, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000030000", "notices": []}
+    },
+    {
+      "event_item": [2000061, 2000016],
+      "layout": 1481516,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 100, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "spawns": [2114368],
+      "expect": {"sequence": 1, "vars": "000000030000", "notices": []}
+    },
+    {
+      "kill": [47, 2114368],
+      "expect": {"sequence": 1, "vars": "110000020080", "notices": [[0, [1, 3]]]}
+    },
+    {
+      "talk": 2000017,
+      "layout": 1481517,
+      "what": "EOBJECT1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "110000020080", "notices": []}
+    },
+    {
+      "event_item": [2000061, 2000017],
+      "layout": 1481517,
+      "what": "EOBJECT1",
+      "scenes": [
+        {"scene": 98, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "spawns": [2114369],
+      "expect": {"sequence": 1, "vars": "110000020080", "notices": []}
+    },
+    {
+      "kill": [47, 2114369],
+      "expect": {"sequence": 1, "vars": "2101000100c0", "notices": [[0, [2, 3]]]}
+    },
+    {
+      "talk": 2000018,
+      "layout": 1481518,
+      "what": "EOBJECT2",
+      "scenes": [
+        {"scene": 3, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "2101000100c0", "notices": []}
+    },
+    {
+      "event_item": [2000061, 2000018],
+      "layout": 1481518,
+      "what": "EOBJECT2",
+      "scenes": [
+        {"scene": 96, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "spawns": [2114370],
+      "expect": {"sequence": 1, "vars": "2101000100c0", "notices": []}
+    },
+    {
+      "kill": [47, 2114370],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, [3, 3]]]}
+    },
+    {
+      "talk": 1000461,
+      "layout": 1145832,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 4, "flags": "0x2001", "results": [1, 5824, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

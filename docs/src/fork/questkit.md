@@ -246,6 +246,12 @@ retail changed when the last one ends. Header: one line per step, by sequence. I
 
 Checked on the 50 quests of Connor's captures: 48 replay with no hand edits (1001 and 3871 were finished by hand).
 
+**Two nibbles counting together** (2026-11-30): a sequence's kills can count in one nibble that the last kill clears
+and in a second that it keeps (Essential Oil, 31: UI8AL 1 to 5 then 0, UI8BH 1 to 6). `kill_groups` took a counter
+only when nothing else moved, so those kills came out as one branch each with no test of the count, and the second
+kill replayed as the first; the nibbles that go up with the counter are kept with it now (`along`). Four of the 22
+quests of Bob's capture 0088d0dc were of this kind (31, 157, 158, 197).
+
 ## compare
 
 ```shell

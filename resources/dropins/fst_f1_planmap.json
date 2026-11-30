@@ -19432,6 +19432,325 @@
                     "rotation": -2.063
                 }
             ]
+        },
+        {
+            "name": "QB_SubFst033_001",
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 47,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 91,
+                        "level": 5,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 141,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 2114368,
+                    "position": {
+                        "x": 263.327,
+                        "y": -6.868,
+                        "z": 2.92
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 47,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 91,
+                        "level": 5,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 141,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 2114369,
+                    "position": {
+                        "x": 287.208,
+                        "y": -6.816,
+                        "z": 30.69
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 47,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 91,
+                        "level": 5,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 141,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 2114370,
+                    "position": {
+                        "x": 311.92,
+                        "y": -5.356,
+                        "z": 25.08
+                    },
+                    "rotation": -0.0
+                }
+            ]
+        },
+        {
+            "name": "QB_SubFst054_001",
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 39,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 188,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 1887164,
+                    "position": {
+                        "x": -24.292,
+                        "y": -36.477,
+                        "z": 474.002
+                    },
+                    "rotation": -2.5338
+                },
+                {
+                    "data": {
+                        "base_id": 39,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 188,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 1887083,
+                    "position": {
+                        "x": -33.792,
+                        "y": -36.615,
+                        "z": 466.892
+                    },
+                    "rotation": 0.8811
+                },
+                {
+                    "data": {
+                        "base_id": 39,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 188,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 1886903,
+                    "position": {
+                        "x": -52.401,
+                        "y": -32.963,
+                        "z": 427.468
+                    },
+                    "rotation": -1.9314
+                },
+                {
+                    "data": {
+                        "base_id": 39,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 188,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 1886902,
+                    "position": {
+                        "x": -62.371,
+                        "y": -31.589,
+                        "z": 424.233
+                    },
+                    "rotation": 1.7201
+                },
+                {
+                    "data": {
+                        "base_id": 39,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 188,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 1887166,
+                    "position": {
+                        "x": -90.639,
+                        "y": -35.925,
+                        "z": 478.014
+                    },
+                    "rotation": -1.2635
+                },
+                {
+                    "data": {
+                        "base_id": 39,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 188,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 1887165,
+                    "position": {
+                        "x": -97.113,
+                        "y": -35.405,
+                        "z": 481.443
+                    },
+                    "rotation": 1.6829
+                }
+            ]
+        },
+        {
+            "name": "QB_SubFst057_001",
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 10,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 243,
+                        "level": 12,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 589,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 3856501,
+                    "position": {
+                        "x": -129.796,
+                        "y": -2.323,
+                        "z": -62.179
+                    },
+                    "rotation": 2.4389
+                },
+                {
+                    "data": {
+                        "base_id": 10,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 243,
+                        "level": 12,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 589,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 3812252,
+                    "position": {
+                        "x": -182.424,
+                        "y": 41.923,
+                        "z": -128.31
+                    },
+                    "rotation": 1.201
+                }
+            ]
+        },
+        {
+            "name": "QB_SubFst067_001",
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 306,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 591,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 3841340,
+                    "position": {
+                        "x": -154.556,
+                        "y": -23.673,
+                        "z": 350.206
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 306,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 192,
+                        "level": 10,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 591,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 3841338,
+                    "position": {
+                        "x": -142.763,
+                        "y": -23.459,
+                        "z": 346.499
+                    },
+                    "rotation": -0.0
+                }
+            ]
         }
     ]
 }
