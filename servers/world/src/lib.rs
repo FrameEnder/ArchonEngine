@@ -143,7 +143,12 @@ pub fn test_game_data() -> Option<&'static mut GameData> {
         return None;
     }
 
-    static mut DEEP_THOUGHT: std::sync::LazyLock<GameData> =
-        std::sync::LazyLock::new(|| GameData::new());
-    unsafe { Some(&mut *DEEP_THOUGHT) }
+    static mut GAME_DATA: std::sync::LazyLock<GameData> = std::sync::LazyLock::new(|| {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        rt.block_on(GameData::new())
+    });
+    unsafe { Some(&mut *GAME_DATA) }
 }

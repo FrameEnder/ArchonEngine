@@ -4550,7 +4550,7 @@ async fn main() {
 
     let database = Arc::new(Mutex::new(WorldDatabase::new()));
     let lua = Arc::new(Mutex::new(KawariLua::new()));
-    let game_data = Arc::new(Mutex::new(GameData::new()));
+    let game_data = Arc::new(Mutex::new(GameData::new().await));
 
     tracing::info!("Server started on {addr}");
 
