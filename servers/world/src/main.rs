@@ -2135,6 +2135,20 @@ async fn process_packet(
                                     },
                                 );
                                 connection.send_ipc_self(ipc).await;
+
+                                // TODO: This is probably needed at the end of every chain of item transactions, not just discarding?
+                                let ipc = ServerZoneIpcSegment::new(
+                                    ServerZoneIpcData::InventoryTransactionFinish {
+                                        sequence: connection.player_data.item_sequence,
+                                        sequence_repeat: connection.player_data.item_sequence,
+                                        operation_type: ItemOperationKind::Update,
+                                        unk1: 0,
+                                        packet_count: 2,
+                                        unk2: 0,
+                                        unk3: 0,
+                                    },
+                                );
+                                connection.send_ipc_self(ipc).await;
                             }
 
                             let ipc = ServerZoneIpcSegment::new(
