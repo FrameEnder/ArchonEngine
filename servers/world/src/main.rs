@@ -3001,7 +3001,7 @@ async fn process_packet(
                             let ipc = ServerZoneIpcSegment::new(
                                 ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
                                     context_id: *sequence,
-                                    action: InventoryActionAckAction::Trading,
+                                    action: InventoryActionAckAction::General,
                                     trading_action,
                                     ..Default::default()
                                 }),
