@@ -61,7 +61,6 @@ use icarus::WarpLogic::WarpLogicSheet;
 use icarus::WeatherRate::WeatherRateSheet;
 use icarus::{Tribe::TribeSheet, Warp::WarpSheet};
 use kawari::ipc::zone::{CommonSpawn, DamageElement};
-use physis::Language;
 use physis::equipment::EquipSlotCategory;
 use physis::race::{Gender, Race, Tribe};
 use physis::resource::{Resource, ResourceResolver, SqPackResource, UnpackedResource};
@@ -122,6 +121,28 @@ pub struct GameData {
     pub gimmick_accessor_sheet: GimmickAccessorSheet,
     pub trait_sheet: TraitSheet,
     pub gfate_sheet: GFATESheet,
+    pub housing_land_set_sheet: HousingLandSetSheet,
+    pub npc_yell_sheet: NpcYellSheet,
+    pub mount_sheet: MountSheet,
+    pub emote_sheet: EmoteSheet,
+    pub online_status_sheet: OnlineStatusSheet,
+    pub craft_action_sheet: CraftActionSheet,
+    pub recipe_sheet: RecipeSheet,
+    pub aetheryte_system_define_sheet: AetheryteSystemDefineSheet,
+    pub fitting_shop_category_item_sheet: FittingShopCategoryItemSheet,
+    pub opening_sheet: OpeningSheet,
+    pub content_director_managed_sg_sheet: ContentDirectorManagedSGSheet,
+    pub fate_shop_sheet: FateShopSheet,
+    pub topic_select_sheet: TopicSelectSheet,
+    pub item_action_sheet: ItemActionSheet,
+    pub pre_handler_sheet: PreHandlerSheet,
+    pub halloween_npc_select_sheet: HalloweenNpcSelectSheet,
+    pub aether_current_comp_flg_set_sheet: AetherCurrentCompFlgSetSheet,
+    pub special_shop_sheet: SpecialShopSheet,
+    pub gil_shop_item_sheet: GilShopItemSheet,
+    pub aetheryte_sheet: AetheryteSheet,
+    pub housing_aethernet_sheet: HousingAethernetSheet,
+    pub warp_logic_sheet: WarpLogicSheet,
 
     pub gimmick_rect_lookup: HashMap<u32, u32>,
     pub fate_event_range_lookup: HashMap<u32, u32>,
@@ -267,104 +288,108 @@ impl GameData {
         let mut classjob_exp_indexes = Vec::new();
 
         let classjob_sheet =
-            ClassJobSheet::read_from(&mut resource_resolver, config.world.language())
-                .expect("Failed to read ClassJobSheet, does the Excel files exist?");
+            ClassJobSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
         for (_, row) in classjob_sheet.into_iter().flatten_subrows() {
             classjob_exp_indexes.push(row.ExpArrayIndex);
         }
 
-        let item_sheet = ItemSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read ItemSheet, does the Excel files exist?");
+        let item_sheet =
+            ItemSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let weather_rate_sheet =
-            WeatherRateSheet::read_from(&mut resource_resolver, Language::None)
-                .expect("Failed to read WeatherRateSheet, does the Excel files exist?");
+            WeatherRateSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
-        let quest_sheet = QuestSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Quest, does the Excel files exist?");
+        let quest_sheet =
+            QuestSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let territory_type_sheet =
-            TerritoryTypeSheet::read_from(&mut resource_resolver, Language::None)
-                .expect("Failed to read TerritoryTypeSheet, does the Excel files exist?");
+            TerritoryTypeSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
-        let warp_sheet = WarpSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Warp, does the Excel files exist?");
+        let warp_sheet =
+            WarpSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
-        let action_sheet = ActionSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Action, does the Excel files exist?");
+        let action_sheet =
+            ActionSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let place_name_sheet =
-            PlaceNameSheet::read_from(&mut resource_resolver, config.world.language())
-                .expect("Failed to read PlaceName, does the Excel files exist?");
+            PlaceNameSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let custom_talk_sheet =
-            CustomTalkSheet::read_from(&mut resource_resolver, config.world.language())
-                .expect("Failed to read CustomTalk, does the Excel files exist?");
+            CustomTalkSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
-        let tribe_sheet = TribeSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Tribe, does the Excel files exist?");
+        let tribe_sheet =
+            TribeSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
-        let eobj_sheet = EObjSheet::read_from(&mut resource_resolver, Language::None)
-            .expect("Failed to read EObj, does the Excel files exist?");
+        let eobj_sheet =
+            EObjSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let switch_talk_sheet =
-            SwitchTalkVariationSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            SwitchTalkVariationSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let param_grow_sheet =
-            ParamGrowSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            ParamGrowSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let bnpc_base_sheet =
-            BNpcBaseSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            BNpcBaseSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let bnpc_customize_sheet =
-            BNpcCustomizeSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            BNpcCustomizeSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let item_level_sheet =
-            ItemLevelSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            ItemLevelSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let gimmick_rect_sheet =
-            GimmickRectSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            GimmickRectSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let base_param_sheet =
             BaseParamSheet::read_from(&mut resource_resolver, config.world.language())
                 .ok()
                 .unwrap();
 
-        let battalion_sheet = BattalionSheet::read_from(&mut resource_resolver, Language::None)
-            .ok()
-            .unwrap();
+        let battalion_sheet =
+            BattalionSheet::read_from(&mut resource_resolver, config.world.language())
+                .ok()
+                .unwrap();
 
         let enpc_base_sheet =
-            ENpcBaseSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            ENpcBaseSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let equip_slot_category_sheet =
-            EquipSlotCategorySheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            EquipSlotCategorySheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let content_finder_condition_sheet =
             ContentFinderConditionSheet::read_from(&mut resource_resolver, config.world.language())
                 .unwrap();
 
         let instance_content_sheet =
-            InstanceContentSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            InstanceContentSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let ikd_route_sheet =
             IKDRouteSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let npc_equip_sheet =
-            NpcEquipSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            NpcEquipSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let gathering_point_sheet =
-            GatheringPointSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            GatheringPointSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let gathering_point_base_sheet =
-            GatheringPointBaseSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            GatheringPointBaseSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let gathering_item_sheet =
-            GatheringItemSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            GatheringItemSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let gathering_item_level_convert_table_sheet =
-            GatheringItemLevelConvertTableSheet::read_from(&mut resource_resolver, Language::None)
-                .unwrap();
+            GatheringItemLevelConvertTableSheet::read_from(
+                &mut resource_resolver,
+                config.world.language(),
+            )
+            .unwrap();
 
         let public_content_sheet =
             PublicContentSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
@@ -373,21 +398,104 @@ impl GameData {
             FateSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let dawn_content_sheet =
-            DawnContentSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            DawnContentSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let fate_progress_ui_sheet =
-            FateProgressUISheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            FateProgressUISheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let gold_saucer_content_sheet =
-            GoldSaucerContentSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            GoldSaucerContentSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let gimmick_accessor_sheet =
-            GimmickAccessorSheet::read_from(&mut resource_resolver, Language::None).unwrap();
+            GimmickAccessorSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
 
         let trait_sheet =
             TraitSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
-        let gfate_sheet = GFATESheet::read_from(&mut resource_resolver, Language::None).unwrap();
+        let gfate_sheet =
+            GFATESheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let housing_land_set_sheet =
+            HousingLandSetSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
+
+        let npc_yell_sheet =
+            NpcYellSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let mount_sheet =
+            MountSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let emote_sheet =
+            EmoteSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let online_status_sheet =
+            OnlineStatusSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let craft_action_sheet =
+            CraftActionSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let recipe_sheet =
+            RecipeSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let aetheryte_system_define_sheet =
+            AetheryteSystemDefineSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
+
+        let fitting_shop_category_item_sheet = FittingShopCategoryItemSheet::read_from(
+            &mut resource_resolver,
+            config.world.language(),
+        )
+        .unwrap();
+
+        let opening_sheet =
+            OpeningSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let content_director_managed_sg_sheet = ContentDirectorManagedSGSheet::read_from(
+            &mut resource_resolver,
+            config.world.language(),
+        )
+        .unwrap();
+
+        let fate_shop_sheet =
+            FateShopSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let topic_select_sheet =
+            TopicSelectSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let item_action_sheet =
+            ItemActionSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let pre_handler_sheet =
+            PreHandlerSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let halloween_npc_select_sheet =
+            HalloweenNpcSelectSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
+
+        let aether_current_comp_flg_set_sheet = AetherCurrentCompFlgSetSheet::read_from(
+            &mut resource_resolver,
+            config.world.language(),
+        )
+        .unwrap();
+
+        let special_shop_sheet =
+            SpecialShopSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let gil_shop_item_sheet =
+            GilShopItemSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let aetheryte_sheet =
+            AetheryteSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
+
+        let housing_aethernet_sheet =
+            HousingAethernetSheet::read_from(&mut resource_resolver, config.world.language())
+                .unwrap();
+
+        let warp_logic_sheet =
+            WarpLogicSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
 
         let mut gimmick_rect_lookup = HashMap::new();
         for (id, row) in gimmick_rect_sheet.into_iter().flatten_subrows() {
@@ -441,6 +549,28 @@ impl GameData {
             gimmick_accessor_sheet,
             trait_sheet,
             gfate_sheet,
+            housing_land_set_sheet,
+            npc_yell_sheet,
+            mount_sheet,
+            emote_sheet,
+            online_status_sheet,
+            craft_action_sheet,
+            recipe_sheet,
+            aetheryte_system_define_sheet,
+            fitting_shop_category_item_sheet,
+            opening_sheet,
+            content_director_managed_sg_sheet,
+            fate_shop_sheet,
+            topic_select_sheet,
+            item_action_sheet,
+            pre_handler_sheet,
+            halloween_npc_select_sheet,
+            aether_current_comp_flg_set_sheet,
+            special_shop_sheet,
+            gil_shop_item_sheet,
+            aetheryte_sheet,
+            housing_aethernet_sheet,
+            warp_logic_sheet,
         }
     }
 
@@ -548,22 +678,15 @@ impl GameData {
 
         let warp_logic_id = row.WarpLogic;
 
-        let config = get_config();
-        let warp_logic_sheet =
-            WarpLogicSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let warp_logic_row = warp_logic_sheet.row(warp_logic_id as u32).unwrap();
+        let warp_logic_row = self.warp_logic_sheet.row(warp_logic_id as u32).unwrap();
 
         warp_logic_row.WarpName.to_string() // This shouldn't use SeString features
     }
 
     /// Returns the pop range and zone id from the Aetheryte or HousingAethernet sheet, whichever is applicable.
     pub fn get_aetheryte(&mut self, aetheryte_id: u32) -> Option<(u32, u16)> {
-        let config = get_config();
-
         if aetheryte_id < HousingAethernetSheet::STARTING_ROW {
-            let sheet =
-                AetheryteSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-            let row = sheet.row(aetheryte_id)?;
+            let row = self.aetheryte_sheet.row(aetheryte_id)?;
 
             // Pick a random pop range to stop people from spawning in the same position
             let locations: Vec<u32> = row
@@ -578,9 +701,7 @@ impl GameData {
 
             Some((pop_range_id, zone_id))
         } else {
-            let sheet =
-                HousingAethernetSheet::read_from(&mut self.resource, Language::None).ok()?;
-            let row = sheet.row(aetheryte_id)?;
+            let row = self.housing_aethernet_sheet.row(aetheryte_id)?;
 
             // Note that the HousingAethernet sheet's Level column isn't an array.
             let pop_range_id = row.Level;
@@ -591,9 +712,7 @@ impl GameData {
     }
 
     pub fn is_subdivision_aetheryte(&mut self, aetheryte_id: u32) -> bool {
-        if let Ok(sheet) = HousingAethernetSheet::read_from(&mut self.resource, Language::None)
-            && let Some(row) = sheet.row(aetheryte_id)
-        {
+        if let Some(row) = self.housing_aethernet_sheet.row(aetheryte_id) {
             // For now at least, all subdivision aetherytes have a value of 8 or higher.
             return row.Order >= 8;
         }
@@ -602,9 +721,7 @@ impl GameData {
 
     /// Checks if it's a big Aetheryte (true) or just a shard (false.)
     pub fn is_aetheryte(&mut self, aetheryte_id: u32) -> bool {
-        let config = get_config();
-        let sheet = AetheryteSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let row = sheet.row(aetheryte_id).unwrap();
+        let row = self.aetheryte_sheet.row(aetheryte_id).unwrap();
 
         row.IsAetheryte
     }
@@ -725,8 +842,7 @@ impl GameData {
 
     /// Gets the item and its cost from the specified shop.
     pub fn get_gilshop_item(&mut self, gilshop_id: u32, index: u16) -> Option<ItemRow> {
-        let sheet = GilShopItemSheet::read_from(&mut self.resource, Language::None).ok()?;
-        let row = sheet.subrow(gilshop_id, index)?;
+        let row = self.gil_shop_item_sheet.subrow(gilshop_id, index)?;
         let item_id = row.Item;
 
         self.get_item_info(ItemInfoQuery::ById(item_id as u32))
@@ -734,10 +850,7 @@ impl GameData {
 
     /// Gets the item and its cost from the specified SpecialShop.
     pub fn get_specialshop_item(&mut self, gilshop_id: u32, index: u16) -> Option<ItemRow> {
-        let config = get_config();
-        let sheet =
-            SpecialShopSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(gilshop_id)?;
+        let row = self.special_shop_sheet.row(gilshop_id)?;
         let item_id = row.Item[index as usize].Item[0]; // TODO: why are there two items?
 
         self.get_item_info(ItemInfoQuery::ById(item_id as u32))
@@ -842,10 +955,7 @@ impl GameData {
 
     /// Gets the order of the mount.
     pub fn find_mount_order(&mut self, mount_id: u32) -> Option<i16> {
-        let config = get_config();
-        let instance_content_sheet =
-            MountSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let mount_row = instance_content_sheet.row(mount_id)?;
+        let mount_row = self.mount_sheet.row(mount_id)?;
 
         Some(mount_row.Order)
     }
@@ -868,11 +978,12 @@ impl GameData {
 
     /// Gets the Set/Zone of the Aether Current
     pub fn find_aether_current_set(&mut self, aether_current_id: i32) -> Option<u32> {
-        let sheet =
-            AetherCurrentCompFlgSetSheet::read_from(&mut self.resource, Language::None).unwrap();
-
         // Start searching for Zone ID
-        for (id, row) in sheet.into_iter().flatten_subrows() {
+        for (id, row) in self
+            .aether_current_comp_flg_set_sheet
+            .into_iter()
+            .flatten_subrows()
+        {
             let aether_currents = row.AetherCurrents;
             if aether_currents.contains(&aether_current_id) {
                 return Some(id);
@@ -887,10 +998,9 @@ impl GameData {
         &mut self,
         aether_current_comp_flg_set_id: u32,
     ) -> Option<Vec<i32>> {
-        let aether_current_comp_flg_set_sheet =
-            AetherCurrentCompFlgSetSheet::read_from(&mut self.resource, Language::None).unwrap();
-
-        let row = aether_current_comp_flg_set_sheet.row(aether_current_comp_flg_set_id)?;
+        let row = self
+            .aether_current_comp_flg_set_sheet
+            .row(aether_current_comp_flg_set_id)?;
 
         let aether_currents_from_zone = row.AetherCurrents;
         Some(aether_currents_from_zone.to_vec())
@@ -914,8 +1024,7 @@ impl GameData {
 
     /// Returns the internal script name for this Opening event.
     pub fn get_opening_name(&mut self, opening_id: u32) -> String {
-        let sheet = OpeningSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(opening_id).unwrap();
+        let row = self.opening_sheet.row(opening_id).unwrap();
 
         row.Name.to_string() // This shouldn't use use SeString features
     }
@@ -925,9 +1034,7 @@ impl GameData {
         if let Some(row) = self.item_sheet.row(item_id) {
             let additional_data = row.AdditionalData;
 
-            let item_action_sheet =
-                ItemActionSheet::read_from(&mut self.resource, Language::None).ok()?;
-            let item_action_row = item_action_sheet.row(row.ItemAction as u32)?;
+            let item_action_row = self.item_action_sheet.row(row.ItemAction as u32)?;
 
             return Some((
                 item_action_row.Action,
@@ -941,9 +1048,7 @@ impl GameData {
 
     /// Returns the target event for a given PreHandler event.
     pub fn get_pre_handler_target(&mut self, pre_handler_id: u32) -> Option<u32> {
-        let config = get_config();
-        let sheet = PreHandlerSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(pre_handler_id)?;
+        let row = self.pre_handler_sheet.row(pre_handler_id)?;
 
         Some(row.Target)
     }
@@ -964,10 +1069,7 @@ impl GameData {
 
     /// Returns the target Transform Row ID for a given selected NPC. (Only applicable to the Halloween Transform NPC.)
     pub fn get_halloween_npc_transform(&mut self, npc_id: u32) -> Option<u16> {
-        let config = get_config();
-        let sheet =
-            HalloweenNpcSelectSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(npc_id)?;
+        let row = self.halloween_npc_select_sheet.row(npc_id)?;
 
         Some(row.Transformation)
     }
@@ -985,10 +1087,7 @@ impl GameData {
         topic_select_id: u32,
         selected_index: usize,
     ) -> Option<u32> {
-        let config = get_config();
-        let sheet =
-            TopicSelectSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(topic_select_id)?;
+        let row = self.topic_select_sheet.row(topic_select_id)?;
 
         Some(row.Shop[selected_index])
     }
@@ -1018,16 +1117,14 @@ impl GameData {
 
     /// Returns the DefaultTalk for a given FateShop and index.
     pub fn get_fate_default_talk(&mut self, fate_shop_id: u32, index: u8) -> u32 {
-        let sheet = FateShopSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(fate_shop_id).unwrap();
+        let row = self.fate_shop_sheet.row(fate_shop_id).unwrap();
 
         row.DefaultTalk[index as usize]
     }
 
     /// Returns the SpecialShop for a given FateShop and rank.
     pub fn get_fate_special_shop(&mut self, fate_shop_id: u32, index: u8) -> u32 {
-        let sheet = FateShopSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(fate_shop_id).unwrap();
+        let row = self.fate_shop_sheet.row(fate_shop_id).unwrap();
 
         row.SpecialShop[index as usize]
     }
@@ -1198,9 +1295,8 @@ impl GameData {
         let instance_content_row = self.instance_content_sheet.row(content_id)?;
         let content_id = instance_content_row.ContentDirectorManagedSG;
 
-        let sheet =
-            ContentDirectorManagedSGSheet::read_from(&mut self.resource, Language::None).ok()?;
-        let subrows = sheet
+        let subrows = self
+            .content_director_managed_sg_sheet
             .into_iter()
             .find(|(row_id, _)| *row_id == content_id as u32)?;
 
@@ -1209,8 +1305,7 @@ impl GameData {
 
     /// Returns a list of variable name and value pairs for this Opening.
     pub fn get_opening_variables(&mut self, opening_id: u32) -> Vec<(String, u32)> {
-        let sheet = OpeningSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(opening_id).unwrap();
+        let row = self.opening_sheet.row(opening_id).unwrap();
 
         let mut translated_variables = Vec::new();
         for variable in row.Variables {
@@ -1262,13 +1357,11 @@ impl GameData {
     /// Tries to guess the latest items for the Fitting Shop.
     /// Since this is server-controlled, we will never know - but we can guess!
     pub fn get_latest_fittingshop_display_ids(&mut self) -> [u8; 8] {
-        let sheet =
-            FittingShopCategoryItemSheet::read_from(&mut self.resource, Language::None).unwrap();
-
         let mut display_id_set = HashSet::new();
 
         // Assuming row 1 is "Latest Trends".
-        let subrows = sheet
+        let subrows = self
+            .fitting_shop_category_item_sheet
             .into_iter()
             .filter(|(row_id, _)| 1 == *row_id)
             .take(1)
@@ -1308,11 +1401,12 @@ impl GameData {
 
     /// Returns a list of variable name and value pairs for all Aetherytes.
     pub fn get_aetheryte_variables(&mut self) -> Vec<(String, u32)> {
-        let sheet =
-            AetheryteSystemDefineSheet::read_from(&mut self.resource, Language::None).unwrap();
-
         let mut variables = Vec::new();
-        for (_, row) in sheet.into_iter().flatten_subrows() {
+        for (_, row) in self
+            .aetheryte_system_define_sheet
+            .into_iter()
+            .flatten_subrows()
+        {
             let name = row.Text;
             let value = row.DefineValue;
 
@@ -1377,8 +1471,7 @@ impl GameData {
 
     /// Returns a Recipe.
     pub fn get_recipe(&mut self, id: u32) -> Recipe {
-        let sheet = RecipeSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(id).unwrap();
+        let row = self.recipe_sheet.row(id).unwrap();
 
         Recipe {
             id,
@@ -1388,10 +1481,7 @@ impl GameData {
 
     /// Returns a CraftAction's animation start/end.
     pub fn get_craft_action_animations(&mut self, id: u32) -> (u16, u16) {
-        let config = get_config();
-        let sheet =
-            CraftActionSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let row = sheet.row(id).unwrap();
+        let row = self.craft_action_sheet.row(id).unwrap();
 
         (row.AnimationStart, row.AnimationEnd)
     }
@@ -1399,11 +1489,7 @@ impl GameData {
     /// Returns a list of priorities for each online status.
     pub fn online_status_priorities(&mut self) -> Vec<u8> {
         let mut priorities = Vec::new();
-        let config = get_config();
-
-        let sheet =
-            OnlineStatusSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        for (_, row) in sheet.into_iter().flatten_subrows() {
+        for (_, row) in self.online_status_sheet.into_iter().flatten_subrows() {
             priorities.push(row.Priority);
         }
 
@@ -1453,9 +1539,7 @@ impl GameData {
 
     /// Returns the emote mode (if any), really only relevant for persistent/loopable emotes.
     pub fn get_emote_mode(&mut self, emote_id: u32) -> Option<u8> {
-        let config = get_config();
-        let sheet = EmoteSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(emote_id)?;
+        let row = self.emote_sheet.row(emote_id)?;
 
         let mode = row.EmoteMode;
         if mode != 0 {
@@ -1465,9 +1549,7 @@ impl GameData {
     }
 
     pub fn get_mount_id_from_name(&mut self, mount_name: String) -> Option<u16> {
-        let config = get_config();
-        let sheet = MountSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        for (id, row) in sheet.into_iter().flatten_subrows() {
+        for (id, row) in self.mount_sheet.into_iter().flatten_subrows() {
             if row
                 .Singular
                 .to_string() // This shouldn't use use SeString features
@@ -1516,17 +1598,14 @@ impl GameData {
 
     /// Returns the name ID for a given NpcYell.
     pub fn get_npc_yell_name_id(&mut self, npc_yell_id: u32) -> Option<u32> {
-        let config = get_config();
-        let sheet = NpcYellSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(npc_yell_id)?;
+        let row = self.npc_yell_sheet.row(npc_yell_id)?;
 
         Some(row.Name)
     }
 
     /// Returns the land sets in a housing district.
     pub fn get_land_sets(&mut self, housing_id: u32) -> Option<Vec<LandSetElement>> {
-        let sheet = HousingLandSetSheet::read_from(&mut self.resource, Language::None).ok()?;
-        let row = sheet.row(housing_id)?;
+        let row = self.housing_land_set_sheet.row(housing_id)?;
 
         Some(row.LandSet.to_vec())
     }
