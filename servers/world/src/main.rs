@@ -175,7 +175,6 @@ async fn initial_setup(
                     login_time: None,
                     glamour_information: None,
                     recipe: None,
-                    is_party_leader: false,
                     synced_level: None,
                     search_results: Vec::new(),
                     search_index: 0,
