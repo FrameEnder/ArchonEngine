@@ -1,4 +1,5 @@
 use diesel::prelude::*;
+use physis::layer::WardDivision;
 
 use super::{WorldDatabase, models, schema};
 use crate::GameData;
@@ -174,7 +175,7 @@ impl WorldDatabase {
         &mut self,
         _zone_id: u16,
         _ward_number: u16,
-        _want_subdivision: bool,
+        _ward_division: WardDivision,
     ) -> Vec<kawari::ipc::zone::Furniture> {
         Vec::new()
     }

@@ -7,6 +7,7 @@ use kawari::{
     ipc::zone::ServerZoneIpcSegment,
     packet::PacketSegment,
 };
+use physis::layer::WardDivision;
 
 use crate::{InstanceQuery, MapRange};
 
@@ -31,11 +32,13 @@ pub struct LuaZone {
 }
 
 impl LuaZone {
-    pub fn in_subdivision(&self, position: Position) -> bool {
-        if let Some(map_range) = &self.housing_subdivision_map_range {
-            map_range.contains(position.0)
+    pub fn get_ward_division(&self, position: Position) -> WardDivision {
+        if let Some(map_range) = &self.housing_subdivision_map_range
+            && map_range.contains(position.0)
+        {
+            WardDivision::SubDivision
         } else {
-            false
+            WardDivision::MainDivision
         }
     }
 }

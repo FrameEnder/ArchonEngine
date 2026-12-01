@@ -15,11 +15,12 @@ use kawari::{
     ipc::zone::{
         ActorControlCategory, ApartmentBuildingState, Condition, DutyFinderSetting, Furniture,
         FurnitureList, House, HouseList, ServerZoneIpcData, ServerZoneIpcSegment,
-        UpdateMapMarkersForWardDivision, WardDivision, WardDivisionInfo, WardMapInfo,
-        WardMapInfoFlags, ZoneInit, ZoneInitFlags,
+        UpdateMapMarkersForWardDivision, WardDivisionInfo, WardMapInfo, WardMapInfoFlags, ZoneInit,
+        ZoneInitFlags,
     },
     packet::{ConnectionState, PacketSegment, ScramblerKeyGenerator, SegmentData, SegmentType},
 };
+use physis::layer::WardDivision;
 
 impl ZoneConnection {
     /// Request to change the zone to a given TerritoryType and position/rotation.
@@ -281,8 +282,8 @@ impl ZoneConnection {
         if lua_zone.intended_use == TerritoryIntendedUse::HousingOutdoor
             && let InstanceQuery::Ward { ward } = lua_zone.query
         {
-            let subdivision = lua_zone.in_subdivision(exit_position);
-            self.populate_ward(lua_zone.zone_id, ward, subdivision)
+            let ward_division = lua_zone.get_ward_division(exit_position);
+            self.populate_ward(lua_zone.zone_id, ward, ward_division)
                 .await;
         }
 
@@ -345,17 +346,13 @@ impl ZoneConnection {
         self.initial_login = false;
     }
 
-    pub async fn populate_ward(&mut self, zone_id: u16, ward_id: u16, subdivision: bool) {
+    pub async fn populate_ward(&mut self, zone_id: u16, ward_id: u16, ward_division: WardDivision) {
         // First, send some house info!
         let mut houses = [House::default(); 30];
         let mut division_map_markers = [WardMapInfo::default(); 30];
         let division_info = WardDivisionInfo {
             apartment_building_state: ApartmentBuildingState::IsOwn, // TODO: Get our actual apartment state from the db
-            ward_division: if subdivision {
-                WardDivision::SubDivision
-            } else {
-                WardDivision::MainDivision
-            },
+            ward_division,
         };
 
         let furniture;
@@ -364,11 +361,11 @@ impl ZoneConnection {
             let mut gamedata = self.game_data.lock();
             let all_houses = database.find_houses_in_ward(&mut gamedata, zone_id, ward_id);
             // TODO: Furniture is always empty for now, see database/housing.rs
-            furniture = database.find_furniture_in_ward(zone_id, ward_id, subdivision);
+            furniture = database.find_furniture_in_ward(zone_id, ward_id, ward_division);
 
             // First get the ranges of the division we're entering, and the opposite division we're NOT entering.
             // `database.find_houses_in_ward` returns all 60 plots in order, so we can safely divide it up in halves.
-            let (main_range, opposite_range) = if subdivision {
+            let (main_range, opposite_range) = if ward_division == WardDivision::SubDivision {
                 (30..all_houses.len(), 0..30)
             } else {
                 (0..30, 30..all_houses.len())
@@ -424,11 +421,7 @@ impl ZoneConnection {
             ServerZoneIpcData::UpdateMapMarkersForWardDivision(UpdateMapMarkersForWardDivision {
                 ward_division_info: WardDivisionInfo {
                     apartment_building_state: ApartmentBuildingState::None, // TODO: Get the apartment state for the opposite division
-                    ward_division: if subdivision {
-                        WardDivision::MainDivision
-                    } else {
-                        WardDivision::SubDivision
-                    },
+                    ward_division,
                 },
                 info: division_map_markers,
             }),
@@ -495,12 +488,12 @@ impl ZoneConnection {
 
         // If we're using the housing aethernet, we need to inform the client about the division they're going to.
         if let InstanceQuery::Ward { ward } = zone.query {
-            let subdivision = {
+            let ward_division = {
                 let mut gamedata = self.game_data.lock();
-                gamedata.is_subdivision_aetheryte(aetheryte_id)
+                gamedata.get_aetheryte_division(aetheryte_id)
             };
 
-            self.populate_ward(zone.zone_id, ward, subdivision).await;
+            self.populate_ward(zone.zone_id, ward, ward_division).await;
         }
     }
 

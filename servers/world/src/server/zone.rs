@@ -5,7 +5,7 @@ use parking_lot::Mutex;
 use physis::{
     layer::{
         ExitRangeInstanceObject, InstanceObject, LayerEntryData, PopRangeInstanceObject,
-        ServerPathInstanceObject, TriggerBoxShape,
+        ServerPathInstanceObject, TriggerBoxShape, WardDivision,
     },
     lgb::Lgb,
     lvb::Lvb,
@@ -290,7 +290,8 @@ impl Zone {
                                         None
                                     },
                                     housing_subdivision: map_range.housing_enabled
-                                        && map_range.housing_subdivision == 2,
+                                        && map_range.housing_subdivision
+                                            == WardDivision::SubDivision,
                                     ..Default::default()
                                 });
                             }
