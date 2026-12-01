@@ -822,11 +822,11 @@ ClientZoneIpcType:
   size: 120
 - name: FinishLoading
   comment: Sent by the client when they're done loading and they need to be spawned in.
-  opcode: 425
+  opcode: 859
   size: 72
 - name: ClientTrigger
   comment: Sent for a variety of actions from the client, e.g. sheathing a weapon.
-  opcode: 892
+  opcode: 293
   size: 32
 - name: SocialListRequest
   comment: Sent by the client when it requests the friends list and other related info.
@@ -834,7 +834,7 @@ ClientZoneIpcType:
   size: 16
 - name: UpdatePositionHandler
   comment: Contains the client's new position after the player moves their character.
-  opcode: 108
+  opcode: 321
   size: 24
 - name: LogOut
   comment: Sent by the client when the user requests to log out.
@@ -846,19 +846,19 @@ ClientZoneIpcType:
   size: 8
 - name: SendChatMessage
   comment: Sent by the client when they send a chat message.
-  opcode: 443
+  opcode: 539
   size: 1056
 - name: GMCommand
   comment: Sent by the client when they send a GM command. This can only be sent by the client if they are sent a GM rank.
-  opcode: 126
+  opcode: 345
   size: 32
 - name: ZoneJump
   comment: Sent by the client when the character walks into a zone transistion.
-  opcode: 293
+  opcode: 193
   size: 24
 - name: ActionRequest
   comment: Sent by the client when a character performs an action.
-  opcode: 607
+  opcode: 500
   size: 32
 - name: PingSync
   comment: Occasionally sent by the client, purpose is unknown.
@@ -866,39 +866,39 @@ ClientZoneIpcType:
   size: 32
 - name: UnkSocialEvent
   comment: Unknown purpose.
-  opcode: 1706
+  opcode: 706
   size: 8
 - name: ItemOperation
   comment: Unknown purpose.
-  opcode: 344
+  opcode: 614
   size: 48
 - name: StartTalkEvent
   comment: Unknown purpose.
-  opcode: 943
+  opcode: 605
   size: 16
 - name: EventReturnHandler2
   comment: Unknown purpose.
-  opcode: 453
+  opcode: 448
   size: 16
 - name: EventReturnHandler8
   comment: Unknown purpose.
-  opcode: 846
+  opcode: 373
   size: 40
 - name: Config
   comment: Unknown purpose.
-  opcode: 425
+  opcode: 166
   size: 8
 - name: EventYieldHandler2
   comment: Unknown purpose, but seen when trying to play a Gold Saucer arcade machine.
-  opcode: 700
+  opcode: 872
   size: 16
 - name: EventYieldHandler4
   comment: Unknown purpose.
-  opcode: 373
+  opcode: 453
   size: 24
 - name: EventYieldHandler16
   comment: Unknown purpose.
-  opcode: 1222
+  opcode: 222
   size: 72
 - name: EventYieldHandler32
   comment: Unknown purpose.
@@ -910,23 +910,23 @@ ClientZoneIpcType:
   size: 520
 - name: UnkCall2
   comment: Unsure the true purpose of this, but it's needed for the Unending Journey to function.
-  opcode: 748
+  opcode: 697
   size: 8
 - name: StandardControlsPivot
   comment: This packet is sent by the client when they pivot left or right on standard controls. It is sent once when beginning to pivot, and once when pivoting ends.
-  opcode: 339
+  opcode: 108
   size: 8
 - name: QueueDuties
   comment: Queue for the selected duties.
-  opcode: 200
+  opcode: 326
   size: 40
 - name: ContentFinderAction
   comment: Unknown purpose.
-  opcode: 472
+  opcode: 937
   size: 8
 - name: EquipGearset
   comment: Unknown purpose.
-  opcode: 489
+  opcode: 344
   size: 72
 - name: EquipGearset2
   comment: Unknown purpose, and also unsure why it's different from EquipGearset.
@@ -934,19 +934,19 @@ ClientZoneIpcType:
   size: 128
 - name: StartWalkInEvent
   comment: Unknown purpose.
-  opcode: 524
+  opcode: 309
   size: 24
 - name: NewDiscovery
   comment: Sent by the client when they discover a new location on the map.
-  opcode: 128
+  opcode: 892
   size: 16
 - name: GMCommandName
   comment: Sent by the client when they send a GM command. This can only be sent by the client if they are sent a GM rank.
-  opcode: 321
+  opcode: 126
   size: 52
 - name: GMCommandName2
   comment: Sent by the client when they send a GM command. This can only be sent by the client if they are sent a GM rank. Seen in //gm buddy_name.
-  opcode: 101
+  opcode: 339
   size: 40
 - name: RequestBlacklist
   comment: Seems to happen when opening the Blacklist window.
@@ -962,19 +962,19 @@ ClientZoneIpcType:
   size: 8
 - name: SearchFellowships
   comment: Seems to happen when opening the Fellowship Finder.
-  opcode: 899
+  opcode: 281
   size: 112
 - name: StartCountdown
   comment: Happens when starting a countdown through the Countdown window.
-  opcode: 933
+  opcode: 966
   size: 40
 - name: RequestPlaytime
   comment: Happens when the client requests the playtime using the /playtime command.
-  opcode: 155
+  opcode: 535
   size: 8
 - name: SetFreeCompanyGreeting
   comment: Happens when the client sets their free company's message of the day. May have additional uses?
-  opcode: 1182
+  opcode: 705
   size: 200
 - name: SetClientLanguage
   comment: Happens during initialization, informs the server what the client's language is set to.
@@ -986,7 +986,7 @@ ClientZoneIpcType:
   size: 80
 - name: PartyLeave
   comment: Happens when the client leaves their party.
-  opcode: 336
+  opcode: 920
   size: 8
 - name: PartyDisband
   comment: Happens when the client disbands their party.
@@ -1002,11 +1002,11 @@ ClientZoneIpcType:
   size: 16
 - name: InviteReply2
   comment: Happens when the client responds to another player's friend invitation.
-  opcode: 396
+  opcode: 891
   size: 48
 - name: PartyMemberKick
   comment: Sent by the client to remove another player from their party.
-  opcode: 605
+  opcode: 679
   size: 48
 - name: PartyChangeLeader
   comment: Sent by the client to relinquish leadership to another player in their party.
@@ -1026,7 +1026,7 @@ ClientZoneIpcType:
   size: 176
 - name: EditSearchInfo
   comment: Happens when the client wants to update the search info of the player.
-  opcode: 786
+  opcode: 792
   size: 216
 - name: RequestOwnSearchInfo
   comment: Seems to happen when the client wants to know its own search info.
@@ -1034,15 +1034,15 @@ ClientZoneIpcType:
   size: 8
 - name: WalkOutsideEvent
   comment: Sent by the client when walking outside a trigger (e.g. exiting Ul'dah in the opening.)
-  opcode: 191
+  opcode: 524
   size: 24
 - name: EnterTerritoryEvent
   comment: Sent by the client when requesting to play an event (because we entered a territory.)
-  opcode: 294
+  opcode: 191
   size: 8
 - name: Trade
   comment: Sent by the client while trading.
-  opcode: 732
+  opcode: 236
   size: 16
 - name: ShareStrategyBoard
   comment: The client wishes to share a strategy board with their party.
@@ -1054,11 +1054,11 @@ ClientZoneIpcType:
   size: 16
 - name: StrategyBoardUpdate
   comment: The client updates their strategy board during real-time sharing.
-  opcode: 644
+  opcode: 241
   size: 64
 - name: RealtimeStrategyBoardFinished
   comment: The client finishes their real-time sharing session.
-  opcode: 386
+  opcode: 177
   size: 8
 - name: ApplyFieldMarkerPreset
   comment: The client wants to apply a waymarker preset for their party.
@@ -1066,19 +1066,19 @@ ClientZoneIpcType:
   size: 104
 - name: RequestFreeCompanyShortMessage
   comment: The client requests a character's short message in their free company.
-  opcode: 1665
+  opcode: 983
   size: 16
 - name: QueueRoulette
   comment: The client queues into a roulette.
-  opcode: 533
+  opcode: 658
   size: 24
 - name: InitiateReadyCheck
   comment: The client initiates a ready check for their party.
-  opcode: 402
+  opcode: 812
   size: 8
 - name: ReadyCheckResponse
   comment: The client responds to an ongoing ready check from their party.
-  opcode: 806
+  opcode: 402
   size: 8
 - name: RequestMarketBoardItems
   comment: When the client requests a list of specific items on the Market Board.
@@ -1086,7 +1086,7 @@ ClientZoneIpcType:
   size: 136
 - name: SetFriendGroupIcon
   comment: When the client assigns a friend group icon to someone on their friend list.
-  opcode: 986
+  opcode: 997
   size: 16
 - name: CreateLocalLinkshellRequest
   comment: The client requests the creation of a local linkshell.
@@ -1094,11 +1094,11 @@ ClientZoneIpcType:
   size: 40
 - name: CrossworldLinkshellMemberListRequest
   comment: The client requests the member list for this cross-world linkshell.
-  opcode: 427
+  opcode: 218
   size: 16
 - name: OpenTreasure
   comment: Unknown purpose.
-  opcode: 157
+  opcode: 732
   size: 8
 - name: CrossRealmListingsRequest1
   comment: Seen while opening the Party Finder.
@@ -1118,7 +1118,7 @@ ClientZoneIpcType:
   size: 40
 - name: CreateNewCrossworldLinkshell
   comment: The client requests for the server to commence with creating the new cross-world linkshell after confirming its name's availability.
-  opcode: 495
+  opcode: 121
   size: 32
 - name: DisbandCrossworldLinkshell
   comment: The client requests the deletion of a cross-world linkshell.
@@ -1130,11 +1130,11 @@ ClientZoneIpcType:
   size: 8
 - name: RenameCrossworldLinkshell
   comment: The client requests to rename a cross-world linkshell. Only Masters can do this.
-  opcode: 850
+  opcode: 473
   size: 40
 - name: SetCWLSMemberRank
   comment: The client promotes a member in their linkshell to a higher rank. Only Masters can do this if the target is another player, and only Leaders can target themselves to resign. Masters resign when they leave the linkshell.
-  opcode: 446
+  opcode: 969
   size: 24
 - name: RemoveCWLSMember
   comment: The client kicks a member from one of their cross-world Linkshells. Only Leaders and Masters can do this.
@@ -1146,7 +1146,7 @@ ClientZoneIpcType:
   size: 24
 - name: LinkshellInviteReply
   comment: The client replies to a cross-world linkshell invite.
-  opcode: 984
+  opcode: 611
   size: 16
 - name: RequestMailbox
   comment: The client requests the contents of their mailbox from the server.
@@ -1178,19 +1178,19 @@ ClientZoneIpcType:
   size: 64
 - name: Dive
   comment: The client dives underwater.
-  opcode: 939
+  opcode: 749
   size: 32
 - name: WorldInteraction
   comment: The client interacts with the world in some way.
-  opcode: 500
+  opcode: 128
   size: 32
 - name: PlaceFurniture
   comment: The client places furniture on their property (indoors or outdoors), or into the relevant storeroom (the furniture is not spawned in that case).
-  opcode: 182
+  opcode: 915
   size: 40
 - name: TranslateFurniture
   comment: The client moves or rotates a piece of furniture.
-  opcode: 378
+  opcode: 452
   size: 32
 - name: UpdatePositionHandlerInstance
   comment: Used for client updating their position in instances. Unsure why it's separate.
@@ -1198,15 +1198,15 @@ ClientZoneIpcType:
   size: 40
 - name: FallFromArena
   comment: Happens when you fall off the edge of an arena.
-  opcode: 749
+  opcode: 347
   size: 24
 - name: DyeInformation
   comment: Information about the dye about to be applied.
-  opcode: 752
+  opcode: 717
   size: 24
 - name: RequestRecruitingPartyCount
   comment: Sent when opening up the Duty Finder.
-  opcode: 810
+  opcode: 423
   size: 8
 - name: UnkMarketBoardRequest1
   comment: Sent when requesting an item's offers I think?
@@ -1218,11 +1218,11 @@ ClientZoneIpcType:
   size: 8
 - name: PerformanceNote
   comment: Sent when playing an instrument.
-  opcode: 804
+  opcode: 816
   size: 24
 - name: CreateFellowship
   comment: Sent when creating a new Fellowship.
-  opcode: 101
+  opcode: 835
   size: 64
 - name: SearchFellowshipsJoin
   comment: Sent when joining a Fellowship from the Fellowship Finder.
