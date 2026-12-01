@@ -11,7 +11,7 @@ use crate::{
     inventory::{CrystalKind, CurrencyKind},
 };
 use kawari::{
-    common::{HandlerType, TerritoryIntendedUse, WORLD_NAME},
+    common::{HandlerType, TerritoryIntendedUse, WORLD_NAME, internal_housing_row},
     config::get_config,
     ipc::zone::{Condition, DamageType, EventType, GameMasterRank, SceneFlags, ServerNoticeFlags},
 };
@@ -69,6 +69,13 @@ impl KawariLua {
             })
             .unwrap();
         lua.globals().set("gender_from_repr", gender_func).unwrap();
+
+        let internal_housing_row_func = lua
+            .create_function(|_, id: u16| Ok(internal_housing_row(id)))
+            .unwrap();
+        lua.globals()
+            .set("internal_housing_row", internal_housing_row_func)
+            .unwrap();
 
         // Not needed for tests
         if !cfg!(test) {
