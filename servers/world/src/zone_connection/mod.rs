@@ -107,14 +107,6 @@ pub struct PlayerData {
     pub customize: Customize,
 }
 
-/// Various obsfucation-related bits like the seeds and keys for this connection.
-#[derive(Debug, Default, Clone)]
-pub struct ObsfucationData {
-    pub seed1: u8,
-    pub seed2: u8,
-    pub seed3: u32,
-}
-
 #[derive(Clone, Copy, Debug)]
 pub struct OldLocation {
     pub zone_id: u16,
@@ -151,8 +143,6 @@ pub struct ZoneConnection {
 
     /// Whether the player was gracefully logged out
     pub gracefully_logged_out: bool,
-
-    pub obsfucation_data: ObsfucationData,
 
     // TODO: support more than one content in the queue
     pub queued_content: Option<u16>,

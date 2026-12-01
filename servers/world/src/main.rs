@@ -41,8 +41,7 @@ use kawari::packet::oodle::OodleNetwork;
 use kawari::packet::{ConnectionState, ConnectionType, SegmentData, parse_packet_header};
 use kawari_world::lua::{KawariLua, KawariLuaState, LuaPlayer};
 use kawari_world::{
-    ChatConnection, CustomIpcConnection, Event, EventHandler, GameData, ObsfucationData, Roulette,
-    ZoneConnection,
+    ChatConnection, CustomIpcConnection, Event, EventHandler, GameData, Roulette, ZoneConnection,
 };
 use kawari_world::{
     ChatConnectionChannels, ChatPlayerData, ClientHandle, ClientId, FromServer, MessageInfo,
@@ -163,7 +162,6 @@ async fn initial_setup(
                     game_data: game_data.clone(),
                     last_keep_alive: Instant::now(),
                     gracefully_logged_out: false,
-                    obsfucation_data: ObsfucationData::default(),
                     queued_content: None,
                     duty_settings: None,
                     conditions: Conditions::default(),

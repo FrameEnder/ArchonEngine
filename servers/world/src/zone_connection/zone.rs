@@ -1,7 +1,7 @@
 //! All things zone related, such as changing the weather or warping.
 
 use crate::{
-    InstanceQuery, ObsfucationData, ToServer, ZoneConnection,
+    InstanceQuery, ToServer, ZoneConnection,
     inventory::BuyBackList,
     lua::LuaZone,
     zone_connection::{OldLocation, TeleportQuery},
@@ -83,19 +83,13 @@ impl ZoneConnection {
             db.commit_volatile(&self.player_data);
         }
 
+        let seed1 = fastrand::u8(..);
+        let seed2 = fastrand::u8(..);
+        let seed3 = fastrand::u32(..);
+
         // Generate obsfucation-related keys if needed.
         if self.config.enable_packet_obsfucation {
-            let seed1 = fastrand::u8(..);
-            let seed2 = fastrand::u8(..);
-            let seed3 = fastrand::u32(..);
-
             let generator = ScramblerKeyGenerator::new();
-
-            self.obsfucation_data = ObsfucationData {
-                seed1,
-                seed2,
-                seed3,
-            };
 
             let ConnectionState::Zone { scrambler_keys, .. } = &mut self.state else {
                 panic!("Unexpected connection type!");
@@ -123,9 +117,9 @@ impl ZoneConnection {
             ServerZoneIpcSegment::new(ServerZoneIpcData::InitializeObfuscation {
                 unk_before: [0; 6],
                 obsfucation_mode: OBFUSCATION_ENABLED_MODE,
-                seed1: !self.obsfucation_data.seed1,
-                seed2: !self.obsfucation_data.seed2,
-                seed3: !self.obsfucation_data.seed3,
+                seed1: !seed1,
+                seed2: !seed2,
+                seed3: !seed3,
             })
         } else {
             ServerZoneIpcSegment::new(ServerZoneIpcData::InitializeObfuscation {
