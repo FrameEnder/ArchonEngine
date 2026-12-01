@@ -2,8 +2,9 @@
 //! saddlebag, and the Gysahl Greens used up. The companion in the world is the server's (`server/companion.rs`.)
 //! See `docs/src/fork/chocobo.md`; the packets are from Bob's Chronofoil capture of 2026-10-24.
 
+use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
-    common::{INVENTORY_ACTION_ACK_GENERAL, LegacyEquipmentModelId},
+    common::LegacyEquipmentModelId,
     ipc::zone::{
         ActorControlCategory, ContainerInfo, ItemOperation, ServerZoneIpcData, ServerZoneIpcSegment,
     },
@@ -54,7 +55,7 @@ impl ZoneConnection {
         } else {
             tracing::warn!("Not a usable chocobo name: {name:?}");
         }
-        self.resume_event(handler.0, scene, yield_id, vec![valid as u32])
+        self.resume_event(handler, scene, yield_id, vec![valid as u32])
             .await;
     }
 
@@ -240,7 +241,7 @@ impl ZoneConnection {
                 self.send_inventory_slot(container, slot).await;
             }
         }
-        self.send_inventory_ack(action.context_id, INVENTORY_ACTION_ACK_GENERAL, 0)
+        self.send_inventory_ack(action.context_id, InventoryActionAckAction::General, 0)
             .await;
         self.player_data.item_sequence += 1;
     }
@@ -257,7 +258,6 @@ impl ZoneConnection {
         self.teleport_reason = crate::zone_connection::TeleportReason::Aetheryte;
         self.handle
             .send(crate::ToServer::WarpPopRange(
-                self.id,
                 self.player_data.character.actor_id,
                 territory_id,
                 pop_range_id,

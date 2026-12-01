@@ -15,8 +15,9 @@ use crate::{
     ClientId, FromServer,
     server::{
         actor::{NetworkedActor, NpcState, set_character_mode},
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         network::{DestinationNetwork, NetworkState},
+        task::QueuedTaskData,
     },
 };
 

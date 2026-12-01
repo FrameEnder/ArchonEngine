@@ -62,7 +62,7 @@ the character hidden (`hide_character` 1) and flags 0x02 within a zone, 0x0A (wi
 all 15 teleports in Bob's Chronofoil capture of 2026-10-21. Kawari sent warp type 1 with nothing hidden, and a teleport
 within the zone you're in (Moraby Drydocks from Lower La Noscea, Bentbranch from the Central Shroud) left the player in
 the teleport animation after landing (2026-10-16 and 2026-10-22 bundles). Since 2026-10-22 the Teleport spell passes
-`player:warp_aetheryte(id, false, true)` and Return uses warp type 7; aethernet shards and housing exits keep type 1.
+`player:warp_aetheryte(id, true)` (`(id, false, true)` until upstream's merge of 2026-12-01 took the housing flag away) and Return uses warp type 7; aethernet shards and housing exits keep type 1.
 Retail also sends ActorControlSelf 263 (1 as it starts, 0 after landing) and 253 with 0, 1 after landing; Kawari
 doesn't yet. The 236 after the ActorSetPos is sent since 2026-11-11, as after every ActorSetPos (see [Combat](combat.md),
 "Putting the player somewhere").

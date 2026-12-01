@@ -189,11 +189,11 @@ mod tests {
         use crate::lua::{LuaPlayer, LuaTask};
         let mut player = LuaPlayer::default();
         assert!(player.event_unanswered());
-        player.finish_event();
+        player.finish_event(Vec::default());
         assert!(player.event_unanswered());
         assert!(player.queued_tasks.is_empty());
         player.queued_tasks.push(LuaTask::Warp { warp_id: 1 });
-        player.finish_event();
+        player.finish_event(Vec::default());
         assert!(!player.event_unanswered());
         assert_eq!(player.queued_tasks.len(), 2);
     }

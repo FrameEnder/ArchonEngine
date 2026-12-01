@@ -15,7 +15,7 @@ use crate::{
     GateEventHandler, GatheringEventHandler, GimmickAccessorEventHandler, GimmickBillEventHandler,
     GimmickRectEventHandler, GrandCompanyShopEventHandler, InclusionShopEventHandler,
     JumboCactpotEventHandler, LuaEventHandler, MaterializeEventHandler, MiniCactpotEventHandler,
-    ShopEventHandler, SpecialShopEventHandler, ZoneConnection,
+    PlacardEventHandler, ShopEventHandler, SpecialShopEventHandler, WorldDatabase, ZoneConnection,
 };
 
 use super::lua::LuaPlayer;
@@ -42,7 +42,14 @@ pub trait EventHandler: std::fmt::Debug + Send + Sync {
     /// An event action started with `event_action` finished casting.
     async fn on_event_action_cast(&self, event: &Event, player: &mut LuaPlayer) {}
 
-    async fn on_talk(&self, event: &Event, target_id: ObjectTypeId, player: &mut LuaPlayer) {}
+    async fn on_talk(
+        &self,
+        event: &Event,
+        target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        connection: &mut ZoneConnection,
+    ) {
+    }
 
     /// Talked to, with the connection at hand, for handlers that tell the client more than a scene first (the Gold
     /// Saucer's lotteries.) True if it was handled, so `on_talk` isn't run.
@@ -117,7 +124,22 @@ pub trait EventHandler: std::fmt::Debug + Send + Sync {
         player: &mut LuaPlayer,
     ) {
         // TODO: Check back later and see if we're OK with this somewhat magical behavior
-        player.finish_event();
+        player.finish_event(Vec::default());
+    }
+
+    /// When the nested event finishes.
+    async fn on_nested_event_finished(
+        &self,
+        event: &Event,
+        connection: &mut ZoneConnection,
+        nested_event_id: HandlerId,
+        results: &[i32],
+        player: &mut LuaPlayer,
+    ) {
+        // The fork's handlers are told a nested event finished as a return from scene 255
+        // (`SCENE_RETURNED_FROM_NEST` in their scripts), as Kawari did before upstream gave it this function.
+        let _ = (nested_event_id, results);
+        self.on_return(event, connection, 255, &[], player).await;
     }
 
     /// Condition to set (or unset) for this handler.
@@ -170,7 +192,13 @@ pub struct DefaultTalkEventHandler {}
 
 #[async_trait]
 impl EventHandler for DefaultTalkEventHandler {
-    async fn on_talk(&self, _event: &Event, _target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        _event: &Event,
+        _target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         player.play_scene(
             0,
             SceneFlags::HIDE_HOTBAR | SceneFlags::NO_DEFAULT_CAMERA,
@@ -245,9 +273,18 @@ pub fn dispatch_event(
     game_data: Arc<Mutex<GameData>>,
     connection: &ZoneConnection,
     actor_id: ObjectId,
+    args2: Option<u32>,
+    database: Arc<Mutex<WorldDatabase>>,
 ) -> Option<Box<dyn EventHandler>> {
     let generic_lua_event = |path: &str| -> Option<Box<dyn EventHandler>> {
-        if let Some(event) = LuaEventHandler::new(handler_id, base_id, path, game_data.clone()) {
+        if let Some(event) = LuaEventHandler::new(
+            handler_id,
+            base_id,
+            path,
+            game_data.clone(),
+            args2,
+            database.clone(),
+        ) {
             Some(Box::new(event))
         } else {
             tracing::warn!("{path} was not found!");
@@ -304,22 +341,29 @@ pub fn dispatch_event(
                 let mut game_data = game_data.lock();
                 script_name = game_data.get_custom_talk_name(handler_id.0);
             }
-            let Ok(script_id) = extract_script_id(&script_name) else {
-                tracing::error!(
-                    "Unable to obtain script id from script {script_name}, the event cannot continue!"
-                );
-                return None;
-            };
 
-            let script_folder = folder_from_script_id(script_id);
-            let script_path = format!("events/custom/{script_folder}/{script_name}.lua");
+            // First check if we need to run a Rust-based CustomTalk. Otherwise, onward to Lua.
+            match script_name.as_str() {
+                "CmnDefHousingSignboard_00135" => Some(Box::new(PlacardEventHandler::new())),
+                _ => {
+                    let Ok(script_id) = extract_script_id(&script_name) else {
+                        tracing::error!(
+                            "Unable to obtain script id from script {script_name}, the event cannot continue!"
+                        );
+                        return None;
+                    };
 
-            generic_lua_event(&script_by_number(
-                "custom",
-                &script_folder,
-                script_id,
-                script_path,
-            ))
+                    let script_folder = folder_from_script_id(script_id);
+                    let script_path = format!("events/custom/{script_folder}/{script_name}.lua");
+
+                    generic_lua_event(&script_by_number(
+                        "custom",
+                        &script_folder,
+                        script_id,
+                        script_path,
+                    ))
+                }
+            }
         }
         HandlerType::GimmickAccessor => Some(Box::new(GimmickAccessorEventHandler::new())),
         HandlerType::ContentNpc => Some(Box::new(ContentNpcEventHandler::new())),

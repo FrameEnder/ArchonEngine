@@ -5,11 +5,11 @@ use std::{
 };
 
 use parking_lot::Mutex;
-use serde::{Deserialize, Serialize};
+use serde_derive::{Deserialize, Serialize};
 use tokio::net::TcpStream;
 
 use crate::{
-    Content, GameData, Recipe, Unlock,
+    Content, GameData, InstanceQuery, Recipe, Unlock,
     database::{
         AetherCurrent, Aetheryte, Buddy, Character, ClassJob, Companion, Customize, Friends,
         GrandCompany, Mentor, Quest, SearchInfo, Volatile,
@@ -17,13 +17,13 @@ use crate::{
     lua::{KawariLua, LuaTask},
 };
 use kawari::{
-    common::{HandlerId, ObjectId, Position, WarpType, timestamp_secs},
+    common::{HandlerId, LogMessageType, ObjectId, Position, WarpType, timestamp_secs},
     config::WorldConfig,
     ipc::zone::{
         ActorControlCategory, ApartmentList, ApartmentListEntry, CWLSMemberListEntry,
         ClientTriggerCommand, ClientZoneIpcSegment, Condition, Conditions, DutyFinderSetting,
-        DyeInformation, GrandCompany as IpcGrandCompany, LetterPreview, PlayerEntry,
-        ServerZoneIpcData, ServerZoneIpcSegment,
+        DyeInformation, EventLogMessage, GrandCompany as IpcGrandCompany, LetterPreview,
+        PlayerEntry, ServerZoneIpcData, ServerZoneIpcSegment,
     },
     opcodes::ServerZoneIpcType,
     packet::{
@@ -57,6 +57,7 @@ pub use achievement::{
     COUNTER_JUMBO_CACTPOT_MGP, COUNTER_MINI_CACTPOT_MGP,
 };
 pub use gathering::GatheringState;
+mod housing;
 mod item;
 mod linkshell;
 mod lua;
@@ -86,8 +87,12 @@ mod zone;
 #[derive(Debug, Default, Clone)]
 pub struct TeleportQuery {
     pub aetheryte_id: u16,
+    /// TODO: Determine if this is used for anything else than Apartment flag.
+    pub unk_flags: u32,
 }
 
+/// Why the player is on their way to another zone, kept by the fork for teleports that carry no teleport query (an
+/// aetheryte ticket: `teleport_by_ticket`); upstream reads the others from the actor's teleport query.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub enum TeleportReason {
     #[default]
@@ -155,6 +160,14 @@ pub struct ObsfucationData {
     pub seed3: u32,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct OldLocation {
+    pub zone_id: u16,
+    pub query: InstanceQuery,
+    pub position: Position,
+    pub rotation: f32,
+}
+
 /// Represents a single connection between an instance of the client and the zone portion of the world server.
 pub struct ZoneConnection {
     pub config: WorldConfig,
@@ -218,10 +231,8 @@ pub struct ZoneConnection {
     /// List of queued tasks from the server.
     pub queued_tasks: Vec<LuaTask>,
 
-    /// Information from before we entered the content.
-    pub old_zone_id: u16,
-    pub old_position: Position,
-    pub old_rotation: f32,
+    /// Information from before we entered an area that can't be logged out of.
+    pub old_location: Option<OldLocation>,
 
     /// Information about the current content.
     pub event_handler_id: Option<HandlerId>, // TODO: replace with a helper function
@@ -324,8 +335,12 @@ pub struct ZoneConnection {
     /// The scene flags `quest_battle_finish_scene` is played with (`QUEST_BATTLE_SCENE_FINISH_FLAGS` unless its
     /// director gives others.)
     pub quest_battle_finish_flags: u32,
-    /// Whether the player can offer this teleport to their party.
-    pub can_share_teleport: bool, // TODO: remove this and add more teleport reasons
+    /// Whether the player is teleporting to an aetheryte in a housing subdivision.
+    pub entering_subdivision: bool,
+    /// Used to pass BASE_ID to Lua.
+    pub cached_eobj_base_ids: HashMap<u32, u32>,
+    /// Used to access args2 in Lua.
+    pub cached_eobj_args2: HashMap<ObjectId, u32>,
     /// The current EXP chain: how many kills in a row, and when the last one was. See `on_battle_npc_killed`.
     pub exp_chain: (u32, Option<std::time::Instant>),
     /// The retainer called at a summoning bell, if any (their items are in `player_data.inventory.retainer`.)
@@ -744,14 +759,41 @@ impl ZoneConnection {
 
         // In an instance, save where they entered it from, as logging out does, so they don't come back to an
         // instance that's gone.
-        if self.conditions.has_condition(Condition::BoundByDuty) {
-            data.volatile.zone_id = self.old_zone_id as i32;
-            data.volatile.position = self.old_position;
-            data.volatile.rotation = self.old_rotation as f64;
+        if self.in_instance_to_leave()
+            && let Some(old_location) = self.old_location
+        {
+            data.volatile.zone_id = old_location.zone_id as i32;
+            data.volatile.query = old_location.query;
+            data.volatile.position = old_location.position;
+            data.volatile.rotation = old_location.rotation as f64;
         }
 
         let mut database = self.database.lock();
         database.commit_player_data(&data);
+    }
+
+    /// Whether the player is somewhere a logout doesn't leave them: instanced content or a house (upstream's
+    /// `InstanceQuery::can_log_out_of`), or a quest battle (bound by duty in an instance of its own.)
+    fn in_instance_to_leave(&self) -> bool {
+        !self.player_data.volatile.query.can_log_out_of()
+            || self.conditions.has_condition(Condition::BoundByDuty)
+    }
+
+    /// Where leaving the instance the player is in sends them: where they came into it from (`old_location`). With
+    /// none kept, zone 0, which the server turns into its safe area (`WorldServer::ensure_exists`.)
+    pub fn leave_location(&self) -> OldLocation {
+        self.old_location.unwrap_or_else(|| {
+            tracing::warn!(
+                "{} leaves an instance with no location kept from before it",
+                self.player_data.character.name
+            );
+            OldLocation {
+                zone_id: 0,
+                query: InstanceQuery::Public,
+                position: Position::default(),
+                rotation: 0.0,
+            }
+        })
     }
 
     pub async fn begin_log_out(&mut self) {
@@ -762,10 +804,14 @@ impl ZoneConnection {
         self.player_data.volatile.is_online = false;
 
         // If we were last in an instance, tell the server we're outside of it so we don't get stuck/crash.
-        if self.conditions.has_condition(Condition::BoundByDuty) {
-            self.player_data.volatile.zone_id = self.old_zone_id as i32;
-            self.player_data.volatile.position = self.old_position;
-            self.player_data.volatile.rotation = self.old_rotation as f64;
+        // (Fork: a quest battle's instance too, which upstream's query doesn't tell from a private area.)
+        if self.in_instance_to_leave()
+            && let Some(old_location) = self.old_location.take()
+        {
+            self.player_data.volatile.zone_id = old_location.zone_id as i32;
+            self.player_data.volatile.query = old_location.query;
+            self.player_data.volatile.position = old_location.position;
+            self.player_data.volatile.rotation = old_location.rotation as f64;
         }
 
         // Update playtime
@@ -1032,14 +1078,26 @@ impl ZoneConnection {
         self.send_gathering_phases().await;
     }
 
-    pub fn check_tele_sharing_eligibility(&mut self, aetheryte_id: u32) {
+    pub fn can_offer_teleport(&mut self, aetheryte_id: u32) -> bool {
         let mut game_data = self.game_data.lock();
         // The teleport can only be offered if it's a town aetheryte (not shard) and the player is actually teleporting, not using the aethernet.
-        self.can_share_teleport = game_data.is_aetheryte(aetheryte_id);
+        self.party_id != 0 && game_data.is_aetheryte(aetheryte_id)
     }
 
-    pub fn can_offer_teleport(&self) -> bool {
-        self.party_id != 0 && self.can_share_teleport
+    pub async fn send_eventlogmessage(
+        &mut self,
+        handler_id: Option<HandlerId>,
+        message_type: LogMessageType,
+        params: Option<Vec<u32>>,
+    ) {
+        let ipc = EventLogMessage {
+            handler_id: handler_id.unwrap_or_default(),
+            message_type: message_type as u32,
+            params: params.unwrap_or_default(),
+        }
+        .package()
+        .unwrap();
+        self.send_ipc_self(ipc).await;
     }
 }
 

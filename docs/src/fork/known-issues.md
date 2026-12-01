@@ -522,6 +522,40 @@ None of it played yet; the page not used against the running server.
   one use was seen. 431 (BNpcBase 2893's 1.2 s cast) is left out, its effect not recorded; 878's damage type is a
   guess (slashing). None is checked in game.
 
+## Upstream through `fafc3f0` (merged on `upstream-sync` on 2026-12-01, unplayed)
+
+[Upstream Merges](upstream.md) has what changed. Not known until Bob plays it:
+
+* Nothing of the merge has been in game: logging in with a character from before it (the database catches up as it's
+  opened, [Saving](saving.md#upstream-changes-its-schema-in-place)), a duty and its exit, a quest battle (its loss, its
+  win, a logout inside it), Teleport, Return, an aethernet shard and an aetheryte ticket, a lift and Aleport's ferry, a
+  shop, a gearset, the mender.
+* Upstream's housing (wards by number, placards, estates in the database, the residential ferries, estate teleports)
+  is new here and no part of it has been set against a retail capture by the fork. The fork's `Warp.lua` opens the
+  housing menu for a warp whose territory is a housing ward; upstream opens it for every warp with a success talk.
+* Upstream's zone safety check sends a zone change to a duty's territory, a house or a ward that names no instance to
+  New Gridania (132). The fork's duties and quest battles make their instances themselves; a script's
+  `change_territory` into such a territory would be turned away. None does today: the 24 territories the fork's
+  scripts and their fixtures change to (129 to 1360) have no ContentFinderCondition and no housing use (TerritoryType,
+  read through the harness on 2026-12-01). A new script's might.
+* A duty's director is made before the zone's objects now (upstream's order), a FATE director after it: what took
+  `directors.first()` for the FATE director in a duty's instance no longer gets it. Duties have no FATEs, so nothing
+  is known to break.
+* `teleport_query` on the server's actor is cleared when the actor is made for the new zone, so upstream's own reading
+  of a teleport's landing (ZoneIn's 110) only holds within a zone; the fork's `teleport_reason` carries it across zones
+  as before. Whether upstream means to keep the query isn't known.
+* Upstream's `Collect.lua` still prints `player.gil`, which upstream removed (its message says nil); left as upstream
+  has it.
+* A character saved in a private area (an inn room) before the merge comes back into a public instance of it once.
+* **ArchonEngine ControlPanel moves a character without its query.** `dbtools.py` sets `volatile.zone_id` and
+  `position` for a logged-out character; the server now logs them into the instance their saved `query` names with
+  that zone. A character last saved in an inn room (a unique instance) and moved elsewhere would come into a private
+  copy of the new zone. The ControlPanel has to set `query` to `"Public"` with the zone once this merge is what Bob
+  runs (and only where the column exists). Not done yet: the merge isn't in `master`.
+* Upstream's `clippy.toml` disallows `serde::Deserialize`/`Serialize` (it derives through `serde_derive` now) and
+  `std::sync::Mutex`. The fork's own files still derive through `serde` in 16 places and name `std::sync::Mutex` once:
+  they build, and only a clippy run complains (the fork's CI runs none).
+
 ## Upstream 7.58 (merged on `upstream-sync` on 2026-11-11)
 
 * The server takes a 7.58 client (2026.11.03.0000.0000) only; nothing of 7.58 has been tried in game yet. Every fork
@@ -2228,7 +2262,7 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 
 Confident findings from `kawari-opcodescan layouts` on 2026.10.16 that haven't been acted on yet. The client reads
 bytes Kawari pads or calls `unk` in AcceptQuest/FinishQuest, Countdown, FriendRemoved, MarketBoardPurchase,
-ZoneInit, AoeEffect8, UnkClassRelated, ContentFinderCommencing and Mount. The table is in
+ZoneInit, AoeEffect8, PlayerClassInfo, ContentFinderCommencing and Mount. The table is in
 [Packet Layouts from the Client](packet-layouts.md#leads-confident-findings-worth-checking-next). Each needs the
 handler read or a recording before a struct changes.
 

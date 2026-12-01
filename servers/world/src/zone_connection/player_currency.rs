@@ -3,7 +3,8 @@
 //! at login and whenever one changes; they're kept in `unlock.player_currencies`. Retail as recorded in Bob's Chronofoil
 //! capture b23b91ef (2026-10-26); see docs/src/fork/character-windows.md.
 
-use kawari::{common::INVENTORY_ACTION_ACK_SHOP, ipc::zone::ActorControlCategory};
+use kawari::ipc::zone::ActorControlCategory;
+use kawari::ipc::zone::InventoryActionAckAction;
 
 use crate::{ItemInfoQuery, ZoneConnection};
 
@@ -77,7 +78,7 @@ impl ZoneConnection {
             .unlock
             .player_currencies
             .set(item_id, count);
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
             .await;
         self.send_player_currency(item_id).await;
     }

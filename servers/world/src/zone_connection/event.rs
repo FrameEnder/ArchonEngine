@@ -171,16 +171,23 @@ impl ZoneConnection {
 
         // Find the ENpc or EObj base ID which is used in some scripts (or the battle NPC's a key item was used on.)
         let base_override = self.event_base_override.take();
-        let base_id = base_override.or(lua_player
-            .zone_data
+        let base_id = base_override.or(self
             .cached_eobj_base_ids
             .get(&actor_id.object_id.0)
             .copied()
+            // (The map's own, which are never spawned: aetherytes and shards.)
+            .or(lua_player
+                .zone_data
+                .cached_eobj_base_ids
+                .get(&actor_id.object_id.0)
+                .copied())
             .or(lua_player
                 .zone_data
                 .cached_npc_base_ids
                 .get(&actor_id.object_id)
                 .copied()));
+
+        let args2 = self.cached_eobj_args2.get(&actor_id.object_id).copied();
 
         // call into the event dispatcher, get the event
         let handler = dispatch_event(
@@ -189,6 +196,8 @@ impl ZoneConnection {
             self.game_data.clone(),
             self,
             actor_id.object_id,
+            args2,
+            self.database.clone(),
         );
 
         if let Some(handler) = handler {
@@ -248,6 +257,7 @@ impl ZoneConnection {
             ))
             .await;
 
+            // (The fork still keeps the current event's handler: `event_handler_id`.)
             self.event_handler_id = old_event_handler_id;
 
             // We have to send this again to ensure the client doesn't get stuck.
@@ -273,7 +283,7 @@ impl ZoneConnection {
             return false;
         }
         self.dismount_by_event().await;
-        self.resume_event(handler_id.0, scene, yield_id, Vec::new())
+        self.resume_event(handler_id, scene, yield_id, Vec::new())
             .await;
         true
     }
@@ -281,13 +291,13 @@ impl ZoneConnection {
     /// Resumes the current event.
     pub async fn resume_event(
         &mut self,
-        event_id: u32,
+        handler_id: HandlerId,
         scene: u16,
         resume_id: u8,
         params: Vec<u32>,
     ) {
         let scene = EventResume {
-            handler_id: HandlerId(event_id),
+            handler_id,
             scene,
             resume_id,
             params,
@@ -296,7 +306,7 @@ impl ZoneConnection {
             self.send_ipc_self(ipc).await;
         } else {
             tracing::error!(
-                "Unable to package resume event {event_id}, scene {:?}!",
+                "Unable to package resume event {handler_id}, scene {:?}!",
                 scene
             );
         }

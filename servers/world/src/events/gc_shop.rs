@@ -11,10 +11,9 @@
 //! 3. Closing the list is scene 10 returning 1 first: the event ends.
 
 use async_trait::async_trait;
+use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
-    common::{
-        ContainerType, ERR_INVENTORY_ADD_FAILED, HandlerId, INVENTORY_ACTION_ACK_SHOP, ObjectTypeId,
-    },
+    common::{ContainerType, ERR_INVENTORY_ADD_FAILED, HandlerId, ObjectTypeId},
     ipc::zone::{EventLogMessage, SceneFlags},
 };
 
@@ -125,7 +124,7 @@ impl GrandCompanyShopEventHandler {
             .send_inventory_slot(ContainerType::Currency, active as u16)
             .await;
         connection
-            .send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+            .send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
             .await;
         connection.send_inventory_slot(container, slot).await;
         tracing::info!(
@@ -144,7 +143,13 @@ impl EventHandler for GrandCompanyShopEventHandler {
         true
     }
 
-    async fn on_talk(&self, _event: &Event, _target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        _event: &Event,
+        _target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         player.play_scene(Self::SCENE_GREETING, Self::flags(), Vec::new());
     }
 
@@ -165,7 +170,7 @@ impl EventHandler for GrandCompanyShopEventHandler {
                     .event_scene(event, Self::SCENE_LIST, Self::flags(), vec![0])
                     .await;
             }
-            _ => player.finish_event(),
+            _ => player.finish_event(Vec::default()),
         }
     }
 }

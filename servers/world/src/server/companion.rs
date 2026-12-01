@@ -30,9 +30,10 @@ use crate::{
     server::{
         WorldServer,
         actor::{NetworkedActor, NpcState, create_npc_common_spawn},
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         network::{DestinationNetwork, NetworkState},
         npc_behavior::npc_cast_bar_time,
+        task::QueuedTaskData,
     },
 };
 

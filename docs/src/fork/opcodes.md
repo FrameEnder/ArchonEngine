@@ -2,7 +2,7 @@
 
 Opcodes change with every game patch. Upstream keeps theirs in `resources/data/opcodes.yml`; the fork keeps the ones
 it found itself in **`resources/data/fork_opcodes.yml`**, so upstream's patch updates merge without conflicts. See also
-upstream's [Opcodes](../opcodes.md) page.
+upstream's [Updating](../updating.md) page (its Opcodes page was folded away in its documentation of 2026-11).
 
 ## How it works
 

@@ -10,7 +10,7 @@ use mlua::{Function, Lua};
 use parking_lot::Mutex;
 
 use crate::{
-    Event, EventHandler, GameData, ZoneConnection,
+    Event, EventHandler, GameData, WorldDatabase, ZoneConnection,
     lua::{KawariLua, LuaPlayer},
 };
 
@@ -27,6 +27,8 @@ impl LuaEventHandler {
         base_id: Option<u32>,
         path: &str,
         game_data: Arc<Mutex<GameData>>,
+        args2: Option<u32>,
+        database: Arc<Mutex<WorldDatabase>>,
     ) -> Option<Self> {
         let mut lua = KawariLua::new();
 
@@ -59,7 +61,11 @@ impl LuaEventHandler {
         if let Some(base_id) = base_id {
             lua.0.globals().set("BASE_ID", base_id).unwrap();
         }
+        if let Some(args2) = args2 {
+            lua.0.globals().set("ARGS2", args2).unwrap();
+        }
         lua.0.globals().set("GAME_DATA", game_data).unwrap();
+        lua.0.globals().set("DATABASE", database).unwrap();
 
         // What this quest's NPCs say when talked to outside its steps, played when its own script is silent
         // (`quest_side_talks.rs`, `events/quest/SideTalk.lua` after the quest's own script.)
@@ -248,7 +254,13 @@ impl EventHandler for LuaEventHandler {
         }
     }
 
-    async fn on_talk(&self, _event: &Event, target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        _event: &Event,
+        target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         let mut run_script = || {
             self.lua.0.scope(|scope| {
                 let player = scope.create_userdata_ref_mut(player)?;
@@ -291,7 +303,7 @@ impl EventHandler for LuaEventHandler {
                 err
             );
             // Don't leave the player stuck in the event.
-            player.finish_event();
+            player.finish_event(Vec::default());
         }
     }
 
@@ -317,7 +329,7 @@ impl EventHandler for LuaEventHandler {
                 err
             );
             // Don't leave the player stuck in the event.
-            player.finish_event();
+            player.finish_event(Vec::default());
         }
     }
 
@@ -343,7 +355,7 @@ impl EventHandler for LuaEventHandler {
                 err
             );
             // Don't leave the player stuck in the event.
-            player.finish_event();
+            player.finish_event(Vec::default());
         }
     }
 
@@ -398,6 +410,47 @@ impl EventHandler for LuaEventHandler {
         if let Err(err) = run_script() {
             tracing::warn!(
                 "Syntax error while calling onReturn in {}: {:?}",
+                self.file_name,
+                err
+            );
+        }
+    }
+
+    async fn on_nested_event_finished(
+        &self,
+        event: &Event,
+        connection: &mut ZoneConnection,
+        nested_event_id: HandlerId,
+        results: &[i32],
+        player: &mut LuaPlayer,
+    ) {
+        // A script without upstream's `onNestedEventFinished` is told as the fork's are: `onReturn` with scene 255
+        // (`SCENE_RETURNED_FROM_NEST`.)
+        if !matches!(
+            self.lua
+                .0
+                .globals()
+                .get::<mlua::Value>("onNestedEventFinished"),
+            Ok(mlua::Value::Function(_))
+        ) {
+            self.on_return(event, connection, 255, &[], player).await;
+            return;
+        }
+
+        let mut run_script = || {
+            self.lua.0.scope(|scope| {
+                let player = scope.create_userdata_ref_mut(player)?;
+
+                let func: Function = self.lua.0.globals().get("onNestedEventFinished")?;
+
+                func.call::<()>((nested_event_id.handler_type(), results, player))?;
+
+                Ok(())
+            })
+        };
+        if let Err(err) = run_script() {
+            tracing::warn!(
+                "Syntax error while calling onNestedEventFinished in {}: {:?}",
                 self.file_name,
                 err
             );

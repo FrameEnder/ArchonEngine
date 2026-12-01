@@ -1119,7 +1119,7 @@ the issuer's layout ID and the quest's event ID, then a byte each, 0), then 512 
 captures da424662 and d3379099 (2026-11): flags 63 a moment after every zone change (the zone's whole list, nothing
 between 511 and 512 where there's none), **27 as a quest is completed** (before its journal update, already without it
 and with the quests it opened: Honor Lost's Jenlyns then offered 1057), and 1 after inventory changes and **twice on a
-class change** (after PlayerStats, before UnkClassRelated, and after the equipment). Their icons were 71021 (most),
+class change** (after PlayerStats, before PlayerClassInfo, and after the equipment). Their icons were 71021 (most),
 71141 (job quests) and 71151; entries with other handler types (0xB0147 and the like, some with icon 0 and the last
 byte 1) are other events.
 
@@ -1179,7 +1179,7 @@ and SetPetParameters with no pet (the pet hotbar hidden), sent on every class ch
 **Changing class.** Equipping another class's weapon (an ItemOperation into the main hand) or a gearset of another
 class changes the class; retail's reply, the same both ways (capture d3379099: the Conjurer to Gladiator by the
 gladius from the bags and by a gearset, and back to Conjurer by the cane from the armoury): ActorGauge and
-UnkJobGauge for the new class, PlayerStats, the map markers, **UnkClassRelated**, ActorControl (not ActorControlSelf)
+UnkJobGauge for the new class, PlayerStats, the map markers, **PlayerClassInfo**, ActorControl (not ActorControlSelf)
 5 with the class (the change's VFX, to the player and everyone around), SetupPet and SetPetParameters with no pet
 twice, Equip (with the class and its level), ActorControlSelf 521 (the item level) and 57, for the weapon
 InventoryActionAck, for a gearset ActorControlSelf 805, then StatusEffectList and **UpdateClassInfo last**. (After a
@@ -1187,7 +1187,7 @@ gearset's equipped container retail sent ActorControlSelf 3103, empty, or 3101 f
 (EquipGearsetGlamour): one or the other with all 128 gearsets in Bob's captures, with or without a class change. Kawari
 sends them since 2026-11-11, `gearset_container_sent`; what they do isn't known.) A weapon
 or gearset of the same class got none of the class packets (capture 44df02fc: PlayerStats, Equip, 521, 57, the ack,
-StatusEffectList, UpdateClassInfo). Kawari sent UpdateClassInfo first, before UnkClassRelated; `finish_changing_class`
+StatusEffectList, UpdateClassInfo). Kawari sent UpdateClassInfo first, before PlayerClassInfo; `finish_changing_class`
 now follows retail's order, only when the class really changes, and UpdateClassInfo comes with the equipment
 (`update_equip`). That order was first taken for why the client refused to change class again (Bob's bundle
 20261104-135324, a Conjurer who had just joined the Gladiators; Lira Ormont's of 2026-10-26, a White Mage changing to
@@ -1225,7 +1225,7 @@ quest's action (LOC_WS, 136: scene 7 shows it learnt; the client works out a job
 the armoury (ArmorySoulCrystal, 3400, slot 0) into Equipped slot 13 by an ItemOperation (Move) changes the class to
 the job (24, at the Conjurer's level: they share an EXP slot, ClassJob's ExpArrayIndex 6). Retail answered with no item
 packets (the client moves it itself) and a class change as a weapon's (*Changing class* above):
-ActorGauge and UnkJobGauge for 24, PlayerStats, the map markers, UnkClassRelated (24, 35, 35), ActorControl 5 with 24,
+ActorGauge and UnkJobGauge for 24, PlayerStats, the map markers, PlayerClassInfo (24, 35, 35), ActorControl 5 with 24,
 the pet hotbar cleared twice, Equip (24), ActorControlSelf 521 and 57, InventoryActionAck (the ItemOperation's
 context, 7), the map markers, StatusEffectList and UpdateClassInfo (24). Kawari does the same
 (`change_class_based_on_soul_crystal`), with the ack first and no map markers, as for a weapon. **Taking it off** went

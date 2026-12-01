@@ -1,8 +1,9 @@
 //! Retainers at a summoning bell and the retainer vocate (docs/src/fork/retainers.md.) The order of the packets follows
 //! Bob's Chronofoil captures of retail (2026-09-15, and 2026-10-18 on 2026.10.06 with hiring.)
 
+use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
-    common::{ContainerType, INVENTORY_ACTION_ACK_GENERAL, ItemOperationKind, ObjectId},
+    common::{ContainerType, ItemOperationKind, ObjectId},
     ipc::zone::{
         ActorControlCategory, CurrencyInfo, ItemInfo, ItemMarketBoardInfo, ItemMarketBoardSummary,
         ItemOperation, RETAINER_STATE_DISMISSED, RETAINER_STATE_HIRED, RETAINER_STATE_SUMMONED,
@@ -333,7 +334,7 @@ impl ZoneConnection {
                 self.send_inventory_slot(container, slot).await;
             }
         }
-        self.send_inventory_ack(action.context_id, INVENTORY_ACTION_ACK_GENERAL, 0)
+        self.send_inventory_ack(action.context_id, InventoryActionAckAction::General, 0)
             .await;
         self.player_data.item_sequence += 1;
         self.save_called_retainer();
@@ -422,7 +423,7 @@ impl ZoneConnection {
         let Some(handler) = self.event_handler_id else {
             return;
         };
-        self.resume_event(handler.0, scene, yield_id, params).await;
+        self.resume_event(handler, scene, yield_id, params).await;
     }
 
     /// Sends one inventory slot as it is now (UpdateInventorySlot), e.g. when the client asks for it again (client

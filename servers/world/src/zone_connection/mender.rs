@@ -127,7 +127,7 @@ impl ZoneConnection {
         // Retail's second word: one more than the transactions, in its second byte (11 transactions: 0x0C00.)
         self.send_inventory_transaction_finish(
             ItemOperationKind::Repair,
-            ((repairs.len() as u32 + 2) & 0xFF) << 8,
+            (repairs.len() + 2) as u8,
         )
         .await;
 

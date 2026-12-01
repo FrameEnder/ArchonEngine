@@ -8,8 +8,8 @@ use kawari::common::{
     BasicServiceAccountData, ClientLanguage, ContainerType, DEBUG_COMMAND_TRIGGER, FestivalId,
     GimmickAccessorType, HandlerId, HandlerType, InstanceContentType, ItemOperationKind,
     LogMessageType, ObjectId, ObjectTypeId, ObjectTypeKind, PlayerStateFlags1, PlayerStateFlags2,
-    PlayerStateFlags3, Position, QuestSpecialFlags, TAB_SHARED_FATE_COUNT, TerritoryIntendedUse,
-    WarpType, calculate_max_level, in_housing_area,
+    PlayerStateFlags3, QuestSpecialFlags, TAB_SHARED_FATE_COUNT, TerritoryIntendedUse, WarpType,
+    calculate_max_level, in_housing_area,
 };
 
 use kawari::config::get_config;
@@ -21,9 +21,10 @@ use kawari::ipc::chat::ClientChatIpcData;
 use kawari::ipc::zone::{
     ActorControlCategory, CWLSLeaveReason, ClientTriggerTarget, Conditions,
     ContentFinderUserAction, CrossRealmListing, CrossRealmListings, DutyFinderSetting,
-    DutySupportInformation, EventLogMessage, EventType, FurnitureTranslatedForObserver, ItemInfo,
-    LinkshellInviteResponse, OnlineStatus, OnlineStatusMask, PlayerSetup, SceneFlags, SearchInfo,
-    SocialListRequestType, TrustContent, TrustInformation,
+    DutySupportInformation, EventLogMessage, EventType, FurnitureTranslatedForObserver,
+    InventoryActionAck, InventoryActionAckAction, ItemInfo, LinkshellInviteResponse, OnlineStatus,
+    OnlineStatusMask, PlayerSetup, SceneFlags, SearchInfo, SocialListRequestType, TradingAction,
+    TrustContent, TrustInformation,
 };
 
 use kawari::ipc::zone::{
@@ -66,6 +67,7 @@ use kawari::constants::{
     DISCOVERY_MAPS_WITH_UP_TO_16_REGIONS_BITMASK_SIZE,
     DISCOVERY_MAPS_WITH_UP_TO_32_REGIONS_BITMASK_SIZE,
 };
+use kawari::packet::PredefinedOpcode;
 use kawari::packet::oodle::OodleNetwork;
 use kawari::packet::{
     ConnectionState, ConnectionType, SegmentData, parse_packet_header, take_packets,
@@ -91,9 +93,6 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::{Receiver, UnboundedReceiver, UnboundedSender, channel, unbounded_channel};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
-
-use kawari::common::INVENTORY_ACTION_ACK_GENERAL;
-use kawari::packet::PredefinedOpcode;
 
 fn spawn_main_loop(
     game_data: Arc<Mutex<GameData>>,
@@ -122,7 +121,8 @@ fn spawn_main_loop(
             parties = database.get_parties();
             linkshells = database.find_all_linkshells();
         }
-        let res = server_main_loop(game_data_new, parties, linkshells, recv).await;
+        let res =
+            server_main_loop(game_data_new, parties, linkshells, database.clone(), recv).await;
         match res {
             Ok(()) => {}
             Err(err) => {
@@ -219,9 +219,7 @@ async fn initial_setup(
                     echo_multiplier: 1.0,
                     conditions: Conditions::default(),
                     queued_tasks: Vec::new(),
-                    old_zone_id: 0,
-                    old_position: Position::default(),
-                    old_rotation: 0.0,
+                    old_location: None,
                     teleport_reason: TeleportReason::NotSpecified,
                     warp_started: None,
                     active_minion: 0,
@@ -272,7 +270,9 @@ async fn initial_setup(
                     quest_battle_finish_scene: None,
                     quest_battle_finish_log: None,
                     quest_battle_finish_flags: QUEST_BATTLE_SCENE_FINISH_FLAGS,
-                    can_share_teleport: false,
+                    entering_subdivision: false,
+                    cached_eobj_base_ids: HashMap::new(),
+                    cached_eobj_args2: HashMap::new(),
                     exp_chain: (0, None),
                     called_retainer: None,
                     pending_retainer_appearance: None,
@@ -411,7 +411,6 @@ async fn initial_setup(
     }
 }
 
-// TODO: Is there a sensible way we can reuse the other ClientData type so we don't need 2?
 struct ClientChatData {
     /// Socket for data recieved from the global server
     recv: Receiver<FromServer>,
@@ -757,8 +756,6 @@ async fn process_packet(
                             .unwrap();
                             // Send inventory
                             connection.send_inventory().await;
-
-                            connection.ensure_valid_zone().await;
 
                             // set equip display flags
                             connection
@@ -1142,6 +1139,7 @@ async fn process_packet(
                                     connection.id,
                                     connection.player_data.character.actor_id,
                                     connection.player_data.volatile.zone_id as u16,
+                                    connection.player_data.volatile.query,
                                     connection.player_data.volatile.position,
                                     connection.player_data.volatile.rotation as f32,
                                     if connection.player_data.unlock.cutscene_seen.contains(2) {
@@ -1539,9 +1537,7 @@ async fn process_packet(
                                         .send(ToServer::LeaveContent(
                                             connection.id,
                                             connection.player_data.character.actor_id,
-                                            connection.old_zone_id,
-                                            connection.old_position,
-                                            connection.old_rotation,
+                                            connection.leave_location(),
                                         ))
                                         .await;
                                 }
@@ -2170,6 +2166,22 @@ async fn process_packet(
                                             .await;
                                     }
                                 }
+                                ClientTriggerCommand::RequestPlotPriceInfo {
+                                    zone_id,
+                                    plot_index,
+                                    ..
+                                } => {
+                                    connection.send_plotpriceinfo(zone_id, plot_index).await;
+                                }
+                                ClientTriggerCommand::RequestEstateProfile {
+                                    zone_id,
+                                    plot_index,
+                                    ward_index,
+                                } => {
+                                    connection
+                                        .send_estateprofile(zone_id, plot_index, ward_index)
+                                        .await;
+                                }
                                 ClientTriggerCommand::RequestPlayerName => {
                                     if let ClientTriggerTarget::ContentId(content_id) =
                                         trigger.target
@@ -2186,14 +2198,15 @@ async fn process_packet(
                                 }
                                 ClientTriggerCommand::TeleportOfferReply { decline_teleport } => {
                                     if !decline_teleport
-                                        && let Some(offered_teleport) = &connection.offered_teleport
+                                        && let Some(offered_teleport) =
+                                            &connection.offered_teleport.take()
                                     {
                                         connection
                                             .warp_aetheryte(
                                                 offered_teleport.aetheryte_id as u32,
-                                                false,
                                                 true,
                                                 WarpType::Teleport,
+                                                &lua_player.zone_data,
                                             )
                                             .await;
                                     } else {
@@ -2557,13 +2570,12 @@ async fn process_packet(
                             exit_box, position, ..
                         } => {
                             tracing::info!(
-                                "Character entered {exit_box} with a position of {position:#?}!"
+                                "Character entered exit box {exit_box} with a position of {position:#?}!"
                             );
 
                             connection
                                 .handle
                                 .send(ToServer::EnterZoneJump(
-                                    connection.id,
                                     connection.player_data.character.actor_id,
                                     *exit_box,
                                     WarpType::Normal,
@@ -2673,15 +2685,6 @@ async fn process_packet(
                             connection.saddlebag_item_operation(action).await;
                         }
                         ClientZoneIpcData::ItemOperation(action) => {
-                            tracing::info!("Client is modifying inventory! {action:#?}");
-                            connection
-                                .send_inventory_ack(
-                                    action.context_id,
-                                    INVENTORY_ACTION_ACK_GENERAL,
-                                    0,
-                                )
-                                .await;
-
                             connection.player_data.inventory.process_action(action);
                             if matches!(
                                 action.operation_type,
@@ -2697,8 +2700,6 @@ async fn process_packet(
                             }
 
                             if action.operation_type == ItemOperationKind::Discard {
-                                tracing::info!("Client is discarding from their inventory!");
-
                                 let ipc = ServerZoneIpcSegment::new(
                                     ServerZoneIpcData::InventoryTransaction {
                                         sequence: connection.player_data.item_sequence,
@@ -2717,13 +2718,15 @@ async fn process_packet(
                                     },
                                 );
                                 connection.send_ipc_self(ipc).await;
-                                connection
-                                    .send_inventory_transaction_finish(
-                                        ItemOperationKind::UnkDiscard,
-                                        0x200,
-                                    )
-                                    .await;
                             }
+
+                            let ipc = ServerZoneIpcSegment::new(
+                                ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
+                                    action: InventoryActionAckAction::General,
+                                    ..Default::default()
+                                }),
+                            );
+                            connection.send_ipc_self(ipc).await;
 
                             connection.player_data.item_sequence += 1;
 
@@ -2859,7 +2862,15 @@ async fn process_packet(
                                         )
                                         .await
                                     {
-                                        event.0.on_talk(&event.1, *actor_id, lua_player).await;
+                                        event
+                                            .0
+                                            .on_talk(
+                                                &event.1,
+                                                *actor_id,
+                                                lua_player,
+                                                &mut *connection,
+                                            )
+                                            .await;
                                     }
                                 }
                             }
@@ -2912,7 +2923,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventReturnHandler2(handler) => {
-                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
                             lua_player.scene_error_code = handler.error_code;
 
                             if let Some(event) = events.last() {
@@ -2922,7 +2933,7 @@ async fn process_packet(
                                         &event.1,
                                         connection,
                                         handler.scene,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2931,7 +2942,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventReturnHandler8(handler) => {
-                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
                             lua_player.scene_error_code = handler.error_code;
 
                             if let Some(event) = events.last() {
@@ -2941,7 +2952,7 @@ async fn process_packet(
                                         &event.1,
                                         connection,
                                         handler.scene,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2950,7 +2961,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventReturnHandler16(handler) => {
-                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
                             lua_player.scene_error_code = handler.error_code;
 
                             if let Some(event) = events.last() {
@@ -2960,7 +2971,7 @@ async fn process_packet(
                                         &event.1,
                                         connection,
                                         handler.scene,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2969,7 +2980,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventReturnHandler128(handler) => {
-                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
                             lua_player.scene_error_code = handler.error_code;
 
                             if let Some(event) = events.last() {
@@ -2979,7 +2990,7 @@ async fn process_packet(
                                         &event.1,
                                         connection,
                                         handler.scene,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -2988,7 +2999,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler2(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3007,7 +3018,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -3016,7 +3027,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler4(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3035,7 +3046,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -3044,7 +3055,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler16(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3063,7 +3074,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -3072,7 +3083,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler32(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3091,7 +3102,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -3100,7 +3111,7 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler128(handler) => {
-                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?&handler.params[..handler.num_results as usize]);
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3119,7 +3130,7 @@ async fn process_packet(
                                         connection,
                                         handler.scene,
                                         handler.yield_id,
-                                        &handler.params[..handler.num_results as usize],
+                                        &handler.params,
                                         lua_player,
                                     )
                                     .await;
@@ -3223,9 +3234,8 @@ async fn process_packet(
                                     .await;
                             }
 
-                            // If we don't send this, the content finder gets stuck.
                             let ipc =
-                                ServerZoneIpcSegment::new(ServerZoneIpcData::UnkContentFinder {
+                                ServerZoneIpcSegment::new(ServerZoneIpcData::ClearContentFinder {
                                     unk: [0; 16],
                                 });
                             connection.send_ipc_self(ipc).await;
@@ -3367,12 +3377,6 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::NewDiscovery { layout_id, pos } => {
-                            tracing::info!(
-                                "Client discovered a new location on {:?} at {:?}!",
-                                layout_id,
-                                pos
-                            );
-
                             connection
                                 .handle
                                 .send(ToServer::NewLocationDiscovered(
@@ -3783,17 +3787,25 @@ async fn process_packet(
                         ClientZoneIpcData::Trade { sequence, .. } => {
                             // TODO: This needs a lot more research, but it's good enough for now to act as a stub to prevent client softlocks
                             // When trading, the client sends the trade opcode twice for unknown (at this time) reasons, so we need to keep track of where we're at in the sequence
-                            let unk1;
+                            let trading_action;
                             if !connection.is_trading {
                                 tracing::info!("Trading is unimplemented");
-                                unk1 = 22; // Some ack to let the client proceed with the trade sequence
+                                trading_action = TradingAction::Proceed;
                                 connection.is_trading = true;
                             } else {
-                                unk1 = 2; // Some ack to tell the client that the target can't trade at this time
+                                trading_action = TradingAction::Cancel;
                                 connection.is_trading = false;
                             }
 
-                            connection.send_inventory_ack(*sequence, 7, unk1).await;
+                            let ipc = ServerZoneIpcSegment::new(
+                                ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
+                                    context_id: *sequence,
+                                    action: InventoryActionAckAction::Trading,
+                                    trading_action,
+                                    ..Default::default()
+                                }),
+                            );
+                            connection.send_ipc_self(ipc).await;
                         }
                         ClientZoneIpcData::ShareStrategyBoard {
                             content_id,
@@ -4330,7 +4342,6 @@ async fn process_packet(
                                     connection
                                         .handle
                                         .send(ToServer::EnterZoneJump(
-                                            connection.id,
                                             connection.player_data.character.actor_id,
                                             *param1,
                                             WarpType::Event,
@@ -4634,10 +4645,7 @@ async fn process_packet(
                             // Signal to the global server to kill us.
                             connection
                                 .handle
-                                .send(ToServer::Kill(
-                                    connection.id,
-                                    connection.player_data.character.actor_id,
-                                ))
+                                .send(ToServer::Kill(connection.player_data.character.actor_id))
                                 .await;
                         }
                         ClientZoneIpcData::DyeInformation(dye_information) => {
@@ -4832,25 +4840,9 @@ async fn process_server_msg(
                     connection.send_conditions().await;
                 }
             }
-            FromServer::ChangeZone(
-                zone_id,
-                content_finder_condition_id,
-                weather_id,
-                position,
-                rotation,
-                lua_zone,
-                handler_id,
-            ) => {
+            FromServer::ChangeZone(position, rotation, lua_zone, handler_id) => {
                 connection
-                    .handle_zone_change(
-                        zone_id,
-                        content_finder_condition_id,
-                        weather_id,
-                        position,
-                        rotation,
-                        &lua_zone,
-                        handler_id,
-                    )
+                    .handle_zone_change(position, rotation, &lua_zone, handler_id)
                     .await;
                 lua_player.zone_data = lua_zone;
             }
@@ -5091,9 +5083,7 @@ async fn process_server_msg(
                     .send(ToServer::LeaveContent(
                         connection.id,
                         connection.player_data.character.actor_id,
-                        connection.old_zone_id,
-                        connection.old_position,
-                        connection.old_rotation,
+                        connection.leave_location(),
                     ))
                     .await;
             }
@@ -5197,6 +5187,10 @@ async fn process_server_msg(
                     .cached_npc_base_ids
                     .get(&target.object_id)
                     .copied()
+                    .or(connection
+                        .cached_eobj_base_ids
+                        .get(&target.object_id.0)
+                        .copied())
                     .or(lua_player
                         .zone_data
                         .cached_eobj_base_ids
@@ -5246,6 +5240,10 @@ async fn process_server_msg(
                     .cached_npc_base_ids
                     .get(&target.object_id)
                     .copied()
+                    .or(connection
+                        .cached_eobj_base_ids
+                        .get(&target.object_id.0)
+                        .copied())
                     .or(lua_player
                         .zone_data
                         .cached_eobj_base_ids
@@ -5328,9 +5326,12 @@ async fn process_server_msg(
                 // A win that sends them on elsewhere (the script's `EXIT_AFTER_WIN`): from now on that's where they
                 // leave to (and where a logout puts them.)
                 if let Some((zone_id, position, rotation)) = exit {
-                    connection.old_zone_id = zone_id;
-                    connection.old_position = position;
-                    connection.old_rotation = rotation;
+                    connection.old_location = Some(kawari_world::OldLocation {
+                        zone_id,
+                        query: kawari_world::InstanceQuery::Public,
+                        position,
+                        rotation,
+                    });
                 }
                 // The quest moves on straight away, the scenes are just the victory fanfare. Its variables change
                 // in the same journal update, as retail sends it.
@@ -5371,7 +5372,7 @@ async fn process_server_msg(
                         );
                     } else if stay {
                         // No fanfare and staying: nothing to play until the director sends them back.
-                        lua_player.finish_event();
+                        lua_player.finish_event(Vec::default());
                     } else {
                         // Straight into the finish scene (ContentEventHandler sends them back when it ends.)
                         lua_player.play_scene(
@@ -5426,9 +5427,7 @@ async fn process_server_msg(
                     .send(ToServer::LeaveContent(
                         connection.id,
                         connection.player_data.character.actor_id,
-                        connection.old_zone_id,
-                        connection.old_position,
-                        connection.old_rotation,
+                        connection.leave_location(),
                     ))
                     .await;
             }
@@ -5814,9 +5813,6 @@ async fn process_server_msg(
                 connection.give_fate_rewards(fate_id).await;
                 connection.wear_gear_for_fate(fate_id).await;
             }
-            FromServer::CheckTeleportSharingEligibility(aetheryte_id) => {
-                connection.check_tele_sharing_eligibility(aetheryte_id);
-            }
             FromServer::SetCharacterMode(mode, arg) => {
                 connection.set_character_mode(mode, arg, false).await;
             }
@@ -6024,7 +6020,7 @@ async fn main() {
 
     let database = Arc::new(Mutex::new(WorldDatabase::new()));
     let lua = Arc::new(Mutex::new(KawariLua::new()));
-    let game_data = Arc::new(Mutex::new(GameData::new()));
+    let game_data = Arc::new(Mutex::new(GameData::new().await));
 
     tracing::info!("Server started on {addr}");
     kawari_world::auto_opcodes::adapt_to_game(&config.filesystem.game_path());
@@ -6033,7 +6029,7 @@ async fn main() {
 
     {
         let mut lua = lua.lock();
-        if let Err(err) = lua.init(game_data.clone()) {
+        if let Err(err) = lua.init(game_data.clone(), database.clone()) {
             tracing::warn!("Failed to load Init.lua: {:?}", err);
         }
     }

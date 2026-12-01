@@ -252,7 +252,7 @@ hate, fought from the moment the player loaded, the player InCombat before the o
 `Instance::awaiting_commence`, set by `prepare_quest_battle_instance` in `server/mod.rs` when its instance is made): its NPCs neither move, notice nor act, show no target or battle stance and are on no
 hater list (`npc_behavior::out_of_the_fight`), and the director's updates wait, until the opening's return
 (`ToServer::ReadyToCommence`) begins it with `onCommence`. The 2026-11-11 fix set the wait only where duties' instances
-are made (`create_instance_for_content`), so quest battles still fought through it and Biggs hit Bob three times in his
+are made (`create_instance_for_content` then, `Instance::setup_instance_for_content` now), so quest battles still fought through it and Biggs hit Bob three times in his
 opening (bundle 20261112-185310: at 12.7, 27.7 and 42.7 s, scene 60000 at 43.7 s); since 2026-11-12 the quest battle's
 own path sets it. Test `a_quest_battle_waits_for_its_opening`, which makes the instance as a quest battle's is made.
 

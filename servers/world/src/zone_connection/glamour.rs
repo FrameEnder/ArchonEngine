@@ -180,12 +180,14 @@ impl ZoneConnection {
 
     /// Retail's InventoryActionAck after the dresser or armoire gave an item back: sequence 0xFFFFFFFF, type 6.
     async fn send_inventory_action_done(&mut self) {
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryActionAck {
-            sequence: u32::MAX,
-            action_type: 6,
-            unk1: 0,
-            equipped_items_inventory_type: ContainerType::Inventory0,
-        });
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryActionAck(
+            kawari::ipc::zone::InventoryActionAck {
+                context_id: u32::MAX,
+                action: kawari::ipc::zone::InventoryActionAckAction::Discard,
+                trading_action: Default::default(),
+                equipped_items_inventory_type: ContainerType::Inventory0,
+            },
+        ));
         self.send_ipc_self(ipc).await;
     }
 

@@ -1,0 +1,114 @@
+use std::time::Instant;
+
+use kawari::{
+    common::{HandlerId, ObjectId, ObjectTypeId, Position},
+    ipc::zone::{ActionRequest, ServerZoneIpcSegment},
+};
+
+use crate::ClientId;
+
+#[derive(Debug, Clone)]
+pub enum QueuedTaskData {
+    CastAction {
+        request: ActionRequest,
+        /// Currently means if it has a cast bar.
+        interruptible: bool,
+    },
+    LoseStatusEffect {
+        effect_id: u16,
+        effect_param: u16,
+        effect_source_actor_id: ObjectId,
+    },
+    /// Tell everyone nearby an actor was defeated, and by whom (ActorControl Defeated, 2 s after it died, as retail.)
+    SendDefeated {
+        actor_id: ObjectId,
+        killer: ObjectId,
+    },
+    /// A battle NPC a key item took (`event_item_effects.json`'s `captures`) goes: `actor::capture_battle_npc`.
+    /// (`quietly`: gone without being shown defeated, `event_item_effects::Effects::quiet`.)
+    Captured { actor_id: ObjectId, quietly: bool },
+    /// Fade out a dead actor.
+    DeadFadeOut {
+        actor_id: ObjectId,
+        respawn_layout_id: Option<u32>,
+    },
+    /// Despawn a dead actor.
+    DeadDespawn {
+        actor_id: ObjectId,
+        respawn_layout_id: Option<u32>,
+    },
+    /// Complete a director's EventAction (row `id`) on `target`
+    CastEventAction { target: ObjectId, id: u32 },
+    /// Complete a quest's EventAction (its progress bar, EventAction row `id`), which moving, an enemy's attack or
+    /// paralysis can interrupt (`Instance::interrupt_event_action`.)
+    QuestEventAction { id: u32 },
+    /// A key item thrown or placed on the ground (`action::start_event_item_on_ground`): its cast bar ends (`landed_on`
+    /// None), then, if it landed on an event object, that object's quest event starts.
+    EventItemOnGround {
+        request: ActionRequest,
+        position: Position,
+        landed_on: Option<ObjectTypeId>,
+    },
+    /// Make a fish bite.
+    FishBite,
+    /// A player an action walks towards `towards` (`EffectsBuilder::walk_to_caster`): `from_actor_id`, the player, is
+    /// sent `ForcedMoveTowards` and shown in `pose` (ActorControl 82) to everyone near.
+    WalkToCaster {
+        towards: ObjectId,
+        speed: u8,
+        pose: u32,
+    },
+    /// The end of `WalkToCaster`: `ForcedMoveEnd`, and the pose undone (82 with 0) if there was one.
+    WalkToCasterEnd { pose: u32 },
+    /// Seal a boss wall.
+    SealBossWall { id: u32, place_name: u32 },
+    /// A battle NPC's action landed on players (not missed or dodged): the director hears of it as the hit lands
+    /// (`onActionLanded`: the clay golems' Sand Breath and True Grit, whose second line comes only when they hit.)
+    ActionLanded {
+        layout_id: u32,
+        action_id: u32,
+        players: u32,
+    },
+    /// Generically send a packet segment, only used for `do_change_zone`. Don't abuse this as a generic task, you almost certainly want to create a new variant.
+    PacketSegment { segment: ServerZoneIpcSegment },
+    /// A mount appearing under `from_actor_id` (its Mount packet), sent to everyone near, itself too (`action.rs`.)
+    MountArrives { segment: ServerZoneIpcSegment },
+    /// An action's result as its hit lands (EffectResultBasic), sent to everyone near `from_actor_id`, the target.
+    EffectResultLands { segment: ServerZoneIpcSegment },
+    /// Used by directors since its tough to fit this into the director logic.
+    WarpToPopRange { zone_id: u16, id: u32 },
+    /// Reset a player's action combo status.
+    ResetCombo,
+    /// An NPC leaves its battle stance, if it still has nothing to fight.
+    SheatheWeapon,
+    /// Respawn a new mob.
+    RespawnMob { layout_id: u32 },
+    /// Ends a FATE.
+    EndFate { fate_id: u32 },
+    /// Tells everyone here a FATE's state (FateInit): a boss FATE's 5 as its boss falls and 0 after it's over
+    /// (`fate::BOSS_ENDING_AFTER`.)
+    FateState {
+        fate_id: u32,
+        state: kawari::common::FateState,
+    },
+    /// Terminates a director.
+    TerminateDirector { handler_id: HandlerId },
+    /// An NPC's leap lands it beside `target` (`npc_behavior::NPC_LEAPS`.)
+    LeapTo { target: ObjectId },
+}
+
+#[derive(Debug, Clone)]
+pub struct QueuedTask {
+    pub point: Instant,
+    pub from_id: ClientId,
+    pub from_actor_id: ObjectId,
+    pub data: QueuedTaskData,
+}
+
+impl PartialEq for QueuedTask {
+    fn eq(&self, other: &Self) -> bool {
+        self.point == other.point
+            && self.from_id == other.from_id
+            && self.from_actor_id == other.from_actor_id
+    }
+}

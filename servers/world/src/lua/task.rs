@@ -1,5 +1,5 @@
 use crate::{
-    RemakeMode,
+    RemakeMode, ToServer,
     inventory::{CrystalKind, CurrencyKind},
 };
 use kawari::{
@@ -33,13 +33,14 @@ pub enum LuaTask {
         warp_id: u32,
     },
     BeginLogOut,
-    FinishEvent,
+    FinishEvent {
+        nested_args: Vec<i32>,
+    },
     UnlockClassJob {
         classjob_id: u8,
     },
     WarpAetheryte {
         aetheryte_id: u32,
-        housing_aethernet: bool,
         /// The Teleport spell (retail's warp type 4, which ends the teleport animation), rather than an aethernet or
         /// housing move.
         teleport: bool,
@@ -77,9 +78,6 @@ pub enum LuaTask {
     NestedEventPacket {
         handler_id: u32,
         start: bool,
-    },
-    ChangeWeather {
-        id: u8,
     },
     ModifyCurrency {
         id: CurrencyKind,
@@ -141,16 +139,6 @@ pub enum LuaTask {
     GiveAchievementCertificates,
     ToggleMount {
         id: u32,
-    },
-    MoveToPopRange {
-        id: u32,
-        warp_type: kawari::common::WarpType,
-    },
-    SetHP {
-        hp: u32,
-    },
-    SetMP {
-        mp: u16,
     },
     SpawnQuestBattleNpc {
         layout_id: u32,
@@ -337,7 +325,6 @@ pub enum LuaTask {
     IncompleteQuest {
         id: u32,
     },
-    Kill,
     AbandonContent,
     SetHomepoint {
         homepoint: u16,
@@ -365,10 +352,6 @@ pub enum LuaTask {
         resume_id: u8,
         params: Vec<u32>,
     },
-    WarpPopRange {
-        territory_id: u16,
-        pop_range_id: u32,
-    },
     /// An aetheryte ticket used (`ZoneConnection::teleport_by_ticket`): one used up, then off to the pop range as a
     /// teleport.
     TeleportByTicket {
@@ -389,7 +372,6 @@ pub enum LuaTask {
         item_id: u32,
         loot: Vec<(u32, u32, bool, u32)>,
     },
-    RemoveCooldowns,
     ToggleHowTo {
         value: bool,
         id: u32,
@@ -408,14 +390,9 @@ pub enum LuaTask {
         scene: u16,
         yield_id: u8,
     },
-    Jump {
-        name: String,
-    },
-    Call {
-        name: String,
-    },
     FinishDyeing,
     SetCustomize {
         customize: CustomizeData,
     },
+    ToServer(ToServer),
 }

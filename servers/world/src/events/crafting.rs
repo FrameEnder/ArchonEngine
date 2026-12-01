@@ -5,8 +5,9 @@
 //! (docs/src/fork/crafting.md.) The rules of each step are `crate::crafting`'s.
 
 use async_trait::async_trait;
+use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
-    common::{CharacterMode, ContainerType, INVENTORY_ACTION_ACK_SHOP},
+    common::{CharacterMode, ContainerType},
     constants::COMPLETED_RECIPES_BITMASK_SIZE,
     ipc::zone::{
         ActorControlCategory, Condition, CraftingActionPreview, EventLogMessage, LiveEventType,
@@ -428,7 +429,7 @@ impl CraftingEventHandler {
     ) {
         Self::send_slots(connection, taken).await;
         connection
-            .send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+            .send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
             .await;
         Self::send_slots(connection, made.as_slice()).await;
     }
@@ -495,7 +496,7 @@ impl CraftingEventHandler {
                     .get_recipe_info(recipe.id, level);
                 let Some(info) = info else {
                     tracing::warn!("Recipe {} isn't in the game data!", recipe.id);
-                    player.finish_event();
+                    player.finish_event(Vec::default());
                     return;
                 };
 
@@ -773,7 +774,7 @@ impl CraftingEventHandler {
                 show_tools(connection).await;
                 live_event(connection, LIVE_QUIT, 0, 0, 0).await;
                 live_event(connection, LIVE_BACK_TO_LOG, 0, 0, 0).await;
-                player.finish_event();
+                player.finish_event(Vec::default());
             }
             _ => {
                 tracing::info!("Unknown crafting yield {results:?}");

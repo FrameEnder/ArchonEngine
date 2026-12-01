@@ -22,7 +22,6 @@ These special debug commands start with `!` and are custom to Kawari.
 | `!finishevent` | Forcefully finishes the current event, useful if the script has an error and you're stuck talking to something. |
 | `!gate <id>` | Spawns a non-functional debug GATE. |
 | `!item <name>` | Gives you an item matching by name. |
-| `!inspect` | Prints info about the player. |
 | `!itemlevel <level>` | Temporarily set your own item level. |
 | `!mark <what you saw>` | Writes a note into your packet capture and the server log: your words, then the zone, where you stand and face, and your quests' steps. For anyone, not just GMs; a diagnostics bundle lists the marks with their capture line, and the battle replay shows them. See [Recorder and diagnostics](fork/recorder-and-diagnostics.md#mark). |
 | `!mapeffect <state> <timeline_id> <index>` | Sets the map effect at index to a new state. |
@@ -60,3 +59,4 @@ These special debug commands start with `!` and are custom to Kawari.
 | `!leve <id>` | Begins a debug levequest at your location. |
 | `!complete_duty` | Forcefully completes the current duty and makes the exit visible. |
 | `!aoetest <id>` | Spawns the AoE tester with a given action ID. |
+| `!delhouse` | Unconditionally deletes your personal estate from the database for testing purposes. |

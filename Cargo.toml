@@ -27,7 +27,6 @@ edition = "2024"
 [workspace.lints.clippy]
 disallowed_types = "deny" # See clippy.toml
 large_enum_variant = "allow" # This is just how we use enums
-redundant_locals = "allow" # Too many false positives right now
 too_many_arguments = "allow" # Not productive to fix at the moment
 
 [profile.release]
@@ -55,23 +54,23 @@ tracing = { version = "0.1", features = ["std"], default-features = false }
 tracing-subscriber = { version = "0.3", features = ["std", "fmt", "ansi"], default-features = false }
 
 # Used for the web servers
-axum = { version = "0.8", features = ["json", "tokio", "http1", "form", "query", "multipart"], default-features = false }
+axum = { version = "0.8", features = ["json", "tokio", "http1", "form", "query", "multipart", "tracing"], default-features = false }
 axum-extra = { version = "0.12", features = ["cookie"], default-features = false }
 
 # Async runtime
-tokio = { version = "1.54", features = ["macros", "rt", "rt-multi-thread", "io-util", "process", "net"], default-features = false }
+tokio = { version = "1.54", features = ["macros", "rt", "rt-multi-thread", "io-util", "process", "net", "parking_lot"], default-features = false }
 
 # Used for all kinds of RNG
-fastrand = { version = "2.5", features = ["std", "std"], default-features = false }
+fastrand = { version = "2.5", features = ["std"], default-features = false }
 
 # HTML templates used in the web servers
 minijinja = { version = "3.1", features = ["serde", "multi_template"], default-features = false }
 
 # For server-side scripting
-mlua = { version = "0.12", features = ["lua54", "vendored", "send", "async", "userdata-wrappers", "serde"], default-features = false }
+mlua = { version = "0.12", features = ["lua54", "vendored", "send", "userdata-wrappers", "serde"], default-features = false }
 
 # For character backup decompression
-zip = { version = "9.5", features = ["deflate", "lzma", "bzip2"], default-features = false }
+zip = { version = "9.9", features = ["deflate", "lzma", "bzip2"], default-features = false }
 
 # For inter-server HTTP communication
 ureq = { version = "3.5", default-features = false }
@@ -106,10 +105,10 @@ icarus = { git = "https://github.com/redstrate/icarus", branch = "ver/2026.09.01
 md5 = { version = "0.8", features = ["std"], default-features = false }
 
 # Used for our databases
-diesel = { version = "2.3", features = ["sqlite", "returning_clauses_for_sqlite_3_35", "serde_json", "32-column-tables"], default-features = false }
+diesel = { version = "2.4", features = ["std", "sqlite", "returning_clauses_for_sqlite_3_35", "serde_json", "32-column-tables"], default-features = false }
 
 # Used for embedding our database migrations
-diesel_migrations = { version = "2.3", default-features = false }
+diesel_migrations = { version = "2.4", default-features = false }
 
 # For sqlite support (we specify * here because diesel selects the version for us)
 libsqlite3-sys = { version = "*", features = ["bundled"], default-features = false }

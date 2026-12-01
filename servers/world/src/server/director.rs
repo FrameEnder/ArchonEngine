@@ -1,5 +1,3 @@
-// TODO: Restore DirectorTrigger handling, I removed it after the refactor...
-
 use std::{
     collections::HashMap,
     sync::Arc,
@@ -34,8 +32,9 @@ use crate::{
         WorldServer,
         actor::NetworkedActor,
         effect::{gain_effect_instance, lose_effect_instance},
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         network::{DestinationNetwork, NetworkState},
+        task::QueuedTaskData,
     },
 };
 
@@ -971,11 +970,11 @@ pub fn restore_weather(
     let own = game_data
         .lock()
         .get_weather(instance.zone.id as u32)
-        .map(|weather| weather as u16)
+        .map(|weather| weather as u8)
         .unwrap_or(instance.weather_id);
     instance.weather_id = own;
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::WeatherId(WeatherChange {
-        weather_id: own as u8,
+        weather_id: own,
         disables_override: false,
         fade_length: RESTORED_WEATHER_FADE,
         ..Default::default()
@@ -3119,27 +3118,6 @@ impl DirectorData {
         }
     }
 
-    #[allow(unused)] // TODO: temporary after refactor
-    pub fn variant_vote(&mut self, vote: u32) {
-        let mut run_script = || {
-            let mut lua_director = self.create_lua_director();
-            let err = self.lua.0.scope(|scope| {
-                let data = scope.create_userdata_ref_mut(&mut lua_director)?;
-
-                let func: Function = self.lua.0.globals().get("onVariantVote")?;
-
-                func.call::<()>((data, vote))?;
-
-                Ok(())
-            });
-            self.apply_lua_director(lua_director);
-            err
-        };
-        if let Err(err) = run_script() {
-            tracing::warn!("Syntax error during onVariantVote: {err:?}");
-        }
-    }
-
     pub fn is_gimmick_functional(&self, id: u32) -> bool {
         let run_script = || {
             self.lua.0.scope(|_| {
@@ -4491,7 +4469,10 @@ fn run_director_tasks(
                     ClientId::default(),
                     *actor_id,
                     Duration::from_secs(0),
-                    QueuedTaskData::WarpToPopRange { id },
+                    QueuedTaskData::WarpToPopRange {
+                        zone_id: instance.zone.id,
+                        id,
+                    },
                 );
             }
             LuaDirectorTask::CompleteDuty => {
@@ -4983,7 +4964,7 @@ fn run_director_tasks(
                 }
             }
             LuaDirectorTask::SetWeather { id, fade, forced } => {
-                instance.weather_id = *id as u16;
+                instance.weather_id = *id;
                 instance.weather_forced = *forced;
                 let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::WeatherId(WeatherChange {
                     weather_id: *id,
@@ -5663,8 +5644,7 @@ pub fn handle_director_messages(
             let mut network = network.lock();
             for director in &instance.directors {
                 let flags = if instance
-                    .content_settings
-                    .unwrap_or_default()
+                    .content_settings()
                     .contains(DutyFinderSetting::EXPLORER_MODE)
                     && director.id.handler_type().is_content_director()
                 {
@@ -5732,10 +5712,7 @@ pub fn handle_director_messages(
                             if instance.quest_solo_duty {
                                 QUEST_SOLO_DUTY_OPTIONS
                             } else {
-                                DutyOption::from_content_flags(
-                                    instance.content_settings.unwrap_or_default(),
-                                )
-                                .bits()
+                                DutyOption::from_content_flags(instance.content_settings()).bits()
                             },
                             director.opening_scene_flags(),
                             bgm,
@@ -5848,7 +5825,7 @@ pub fn handle_director_messages(
             // Its time flags: an unrestricted party's second is set as it begins; someone coming in later gets those
             // already set (`DUTY_FLAG_TIMES`.)
             if first_time
-                && instance.content_settings.is_some_and(|settings| {
+                && Some(instance.content_settings()).is_some_and(|settings: DutyFinderSetting| {
                     settings.contains(DutyFinderSetting::UNRESTRICTED_PARTY)
                 })
             {

@@ -1,10 +1,11 @@
 //! Translates tasks and handles other information from `LuaPlayer`.
 
 use crate::{
-    Event, ItemInfoQuery, ToServer, ZoneConnection,
+    Event, InstanceQuery, ItemInfoQuery, ToServer, ZoneConnection,
     event::EventHandler,
     inventory::{CrystalsStorage, CurrencyStorage, Item},
     lua::{LuaPlayer, LuaTask},
+    zone_connection::OldLocation,
 };
 use icarus::AetherCurrent::AetherCurrentSheet;
 use kawari::{
@@ -57,6 +58,8 @@ impl ZoneConnection {
         // We can't do this in the loop!'
         let mut run_finish_event = false;
         let mut continue_nesting = false;
+        let mut last_nested_args = Vec::new();
+        let mut last_nested_event_id = HandlerId::default();
 
         let mut tasks = player.queued_tasks.clone();
         player.queued_tasks.clear();
@@ -71,7 +74,7 @@ impl ZoneConnection {
             )
         }) && let Some(finish_event) = tasks[..last_finish]
             .iter()
-            .position(|task| matches!(task, LuaTask::FinishEvent))
+            .position(|task| matches!(task, LuaTask::FinishEvent { .. }))
         {
             let task = tasks.remove(finish_event);
             tasks.insert(last_finish, task);
@@ -97,9 +100,12 @@ impl ZoneConnection {
                     position,
                     rotation,
                 } => {
-                    self.old_zone_id = *zone_id;
-                    self.old_position = *position;
-                    self.old_rotation = *rotation;
+                    self.old_location = Some(OldLocation {
+                        zone_id: *zone_id,
+                        query: InstanceQuery::Public,
+                        position: *position,
+                        rotation: *rotation,
+                    });
                 }
                 LuaTask::SetRemakeMode(remake_mode) => {
                     let mut database = self.database.lock();
@@ -112,7 +118,9 @@ impl ZoneConnection {
                     self.warp(*warp_id).await;
                 }
                 LuaTask::BeginLogOut => self.begin_log_out().await,
-                LuaTask::FinishEvent => {
+                LuaTask::FinishEvent { nested_args } => {
+                    last_nested_args = nested_args.clone();
+                    last_nested_event_id = events.last().unwrap().1.id;
                     self.event_finish(events).await;
                     run_finish_event = true;
                 }
@@ -164,7 +172,6 @@ impl ZoneConnection {
                 }
                 LuaTask::WarpAetheryte {
                     aetheryte_id,
-                    housing_aethernet,
                     teleport,
                 } => {
                     let warp_type = if *teleport {
@@ -172,11 +179,11 @@ impl ZoneConnection {
                     } else {
                         WarpType::Normal
                     };
-                    self.warp_aetheryte(*aetheryte_id, *housing_aethernet, false, warp_type)
+                    self.warp_aetheryte(*aetheryte_id, false, warp_type, &player.zone_data)
                         .await;
                 }
                 LuaTask::ToggleInvisibility { invisible } => {
-                    self.toggle_invisibility(*invisible).await;
+                    self.set_invisibility(*invisible).await;
                 }
                 LuaTask::Unlock { id } => {
                     self.player_data.unlock.unlocks.set(*id);
@@ -290,9 +297,6 @@ impl ZoneConnection {
                     self.set_current_level(*level);
                     self.update_class_info().await;
                     self.send_stats().await; // Needed because stats change based on level.
-                }
-                LuaTask::ChangeWeather { id } => {
-                    self.change_weather(*id).await;
                 }
                 LuaTask::ModifyCurrency {
                     id,
@@ -513,34 +517,6 @@ impl ZoneConnection {
                         unlocked: should_unlock,
                     })
                     .await;
-                }
-                LuaTask::MoveToPopRange { id, warp_type } => {
-                    self.handle
-                        .send(ToServer::MoveToPopRange(
-                            self.id,
-                            self.player_data.character.actor_id,
-                            *id,
-                            *warp_type,
-                        ))
-                        .await;
-                }
-                LuaTask::SetHP { hp } => {
-                    self.handle
-                        .send(ToServer::SetHP(
-                            self.id,
-                            self.player_data.character.actor_id,
-                            *hp,
-                        ))
-                        .await;
-                }
-                LuaTask::SetMP { mp } => {
-                    self.handle
-                        .send(ToServer::SetMP(
-                            self.id,
-                            self.player_data.character.actor_id,
-                            *mp,
-                        ))
-                        .await;
                 }
                 LuaTask::SpawnQuestBattleNpc { layout_id } => {
                     // Retail's SpawnNpc names the quest and what brought the enemy out: the current event's (Bob's
@@ -799,6 +775,7 @@ impl ZoneConnection {
                                     object_type: ObjectTypeKind::None,
                                 },
                                 player,
+                                &mut *self,
                             )
                             .await;
 
@@ -853,21 +830,13 @@ impl ZoneConnection {
                         self.incomplete_quest(*id).await;
                     }
                 }
-                LuaTask::Kill => {
-                    // Signal to the global server to kill us.
-                    self.handle
-                        .send(ToServer::Kill(self.id, self.player_data.character.actor_id))
-                        .await;
-                }
                 LuaTask::AbandonContent => {
                     // Signal to the global server to leave this content.
                     self.handle
                         .send(ToServer::LeaveContent(
                             self.id,
                             self.player_data.character.actor_id,
-                            self.old_zone_id,
-                            self.old_position,
-                            self.old_rotation,
+                            self.leave_location(),
                         ))
                         .await;
                 }
@@ -884,8 +853,8 @@ impl ZoneConnection {
                     self.warp_aetheryte(
                         self.player_data.aetheryte.homepoint as u32,
                         false,
-                        false,
                         WarpType::Return,
+                        &player.zone_data,
                     )
                     .await;
                 }
@@ -1013,27 +982,14 @@ impl ZoneConnection {
                     resume_id,
                     params,
                 } => {
-                    self.resume_event(
-                        self.event_handler_id.unwrap().0,
-                        *scene,
-                        *resume_id,
-                        params.clone(),
-                    )
-                    .await;
-                }
-                LuaTask::WarpPopRange {
-                    territory_id,
-                    pop_range_id,
-                } => {
-                    self.handle
-                        .send(ToServer::WarpPopRange(
-                            self.id,
-                            self.player_data.character.actor_id,
-                            *territory_id,
-                            *pop_range_id,
-                            WarpType::Normal,
-                        ))
-                        .await;
+                    if let Some(event) = events.last() {
+                        self.resume_event(event.1.id, *scene, *resume_id, params.clone())
+                            .await;
+                    } else {
+                        tracing::warn!(
+                            "Something tried to call resume_event({scene}, {resume_id}, {params:?}) but there was no active event! This is a bug!"
+                        );
+                    }
                 }
                 LuaTask::TeleportByTicket {
                     item_id,
@@ -1055,13 +1011,6 @@ impl ZoneConnection {
                 }
                 LuaTask::OpenLootCoffer { item_id, loot } => {
                     self.open_loot_coffer(*item_id, loot).await;
-                }
-                LuaTask::RemoveCooldowns => {
-                    self.handle
-                        .send(ToServer::RemoveCooldowns(
-                            self.player_data.character.actor_id,
-                        ))
-                        .await;
                 }
                 LuaTask::ToggleHowTo { value, id } => {
                     if *value {
@@ -1089,19 +1038,6 @@ impl ZoneConnection {
                 }
                 LuaTask::NameCompanion { scene, yield_id } => {
                     self.name_companion(*scene, *yield_id).await;
-                }
-                LuaTask::Jump { name } => {
-                    self.handle
-                        .send(ToServer::Jump(self.id, name.clone()))
-                        .await;
-                }
-                LuaTask::Call { name } => {
-                    self.handle
-                        .send(ToServer::Call(
-                            self.player_data.character.actor_id,
-                            name.clone(),
-                        ))
-                        .await;
                 }
                 LuaTask::FinishDyeing => {
                     if let Some(dye_information) = &self.dyeing_information {
@@ -1134,22 +1070,32 @@ impl ZoneConnection {
                     }
                     self.respawn_player(false).await;
                 }
+                LuaTask::ToServer(msg) => {
+                    self.handle.send(msg.clone()).await;
+                }
             }
         }
 
         // We want to process again, since we probably added more tasks.
         // If we *don't* do this there is a pretty big delay before this can happen again.
         if run_finish_event {
-            // To handle PreHandler's & others nesting, which is probably not going to scale.
+            // Inform the parent that its nested event finished
             if let Some(event) = events.last() {
-                // TODO: Introduce a proper "we returned from nesting" function maybe?
-                event.0.on_return(&event.1, self, 255, &[], player).await;
+                event
+                    .0
+                    .on_nested_event_finished(
+                        &event.1,
+                        self,
+                        last_nested_event_id,
+                        &last_nested_args,
+                        player,
+                    )
+                    .await;
                 // An event that goes on (its script set CONTINUES_AFTER_NESTED) plays what it queued next.
                 if event.0.continues_after_nested() {
                     return true;
                 }
             }
-            self.event_finish(events).await;
 
             return true;
         }
@@ -1161,7 +1107,7 @@ impl ZoneConnection {
     pub async fn reload_scripts(&mut self) {
         {
             let mut lua = self.lua.lock();
-            if let Err(err) = lua.init(self.game_data.clone()) {
+            if let Err(err) = lua.init(self.game_data.clone(), self.database.clone()) {
                 tracing::warn!("Failed to load Init.lua: {:?}", err);
             }
         }

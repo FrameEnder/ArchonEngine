@@ -9,7 +9,7 @@ use crate::{
     server::{
         WorldServer,
         effect::send_effects_list,
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         job_gauge::JobGauge,
         network::{DestinationNetwork, NetworkState},
         npc_behavior::PendingAction,
@@ -17,6 +17,7 @@ use crate::{
         party_bot::ShownAsPlayer,
         placement::Placement,
         rotation::RotationState,
+        task::QueuedTaskData,
     },
     zone_connection::{BaseParameters, TeleportQuery},
 };

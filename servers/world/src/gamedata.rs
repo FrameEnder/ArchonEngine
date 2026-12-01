@@ -2,6 +2,7 @@ use crate::common::adjust_quest_id;
 use crate::scenario_guide::{GuideQuest, scenario_guide_step};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use icarus::Achievement::AchievementSheet;
 use icarus::Action::ActionSheet;
@@ -90,8 +91,8 @@ use icarus::Tribe::TribeRow;
 use icarus::WarpLogic::WarpLogicSheet;
 use icarus::WeatherRate::WeatherRateSheet;
 use icarus::{Tribe::TribeSheet, Warp::WarpSheet};
-use kawari::ipc::zone::{CommonSpawn, DamageElement, PlotSize};
-use physis::Language;
+use kawari::ipc::zone::{CommonSpawn, DamageElement};
+use parking_lot::Mutex;
 use physis::equipment::EquipSlotCategory;
 use physis::race::{Gender, Race, Tribe};
 use physis::resource::{Resource, ResourceResolver, SqPackResource, UnpackedResource};
@@ -99,12 +100,17 @@ use physis::savedata::chardat::CustomizeData;
 use physis::sestring::SeString;
 
 use kawari::common::{
-    ActionCategory, FateRule, GimmickAccessorType, InstanceContentType, PublicContentType,
-    TerritoryIntendedUse, get_aether_current_comp_flg_set_to_screenimage,
+    ActionCategory, FateRule, GimmickAccessorType, HandlerId, InstanceContentType,
+    PublicContentType, TerritoryIntendedUse, get_aether_current_comp_flg_set_to_screenimage,
+    internal_housing_row, is_private_area,
 };
 use kawari::common::{LegacyEquipmentModelId, WeaponModelId, timestamp_secs};
 use kawari::config::get_config;
+use physis::Language;
 use strum_macros::FromRepr;
+use tokio::task::JoinSet;
+
+use crate::InstanceQuery;
 
 /// What an achievement asks for, see `GameData::achievement_rules`.
 #[derive(Debug, Clone, Default)]
@@ -155,7 +161,7 @@ const CONTENT_TYPE_TRIAL: u8 = 4;
 /// ContentUICategory's "High-end Trials" rows, one per expansion (A Realm Reborn to Dawntrail.)
 const HIGH_END_TRIAL_CATEGORIES: [u8; 6] = [19, 20, 22, 33, 39, 47];
 
-#[derive(Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct GameData {
     pub resource: ResourceResolver,
 
@@ -223,6 +229,28 @@ pub struct GameData {
     pub gimmick_accessor_sheet: GimmickAccessorSheet,
     pub trait_sheet: TraitSheet,
     pub gfate_sheet: GFATESheet,
+    pub housing_land_set_sheet: HousingLandSetSheet,
+    pub npc_yell_sheet: NpcYellSheet,
+    pub mount_sheet: MountSheet,
+    pub emote_sheet: EmoteSheet,
+    pub online_status_sheet: OnlineStatusSheet,
+    pub craft_action_sheet: CraftActionSheet,
+    pub recipe_sheet: RecipeSheet,
+    pub aetheryte_system_define_sheet: AetheryteSystemDefineSheet,
+    pub fitting_shop_category_item_sheet: FittingShopCategoryItemSheet,
+    pub opening_sheet: OpeningSheet,
+    pub content_director_managed_sg_sheet: ContentDirectorManagedSGSheet,
+    pub fate_shop_sheet: FateShopSheet,
+    pub topic_select_sheet: TopicSelectSheet,
+    pub item_action_sheet: ItemActionSheet,
+    pub pre_handler_sheet: PreHandlerSheet,
+    pub halloween_npc_select_sheet: HalloweenNpcSelectSheet,
+    pub aether_current_comp_flg_set_sheet: AetherCurrentCompFlgSetSheet,
+    pub special_shop_sheet: SpecialShopSheet,
+    pub gil_shop_item_sheet: GilShopItemSheet,
+    pub aetheryte_sheet: AetheryteSheet,
+    pub housing_aethernet_sheet: HousingAethernetSheet,
+    pub warp_logic_sheet: WarpLogicSheet,
 
     pub gimmick_rect_lookup: HashMap<u32, u32>,
     pub fate_event_range_lookup: HashMap<u32, u32>,
@@ -279,12 +307,6 @@ pub struct MarketIndex {
     pub by_category: HashMap<u16, Vec<u32>>,
     /// The ClassJobCategory rows that include each ClassJob, for the search's Class/Job filter.
     pub classjob_categories: HashMap<u8, HashSet<u8>>,
-}
-
-impl Default for GameData {
-    fn default() -> Self {
-        Self::new()
-    }
 }
 
 /// Struct detailing various information about an item, pulled from the Items sheet.
@@ -912,235 +934,155 @@ pub struct GatheringPointBonusInfo {
 }
 
 impl GameData {
-    pub fn new() -> Self {
-        let config = get_config();
+    pub async fn new() -> Self {
+        let game_data_mutex = Arc::new(Mutex::new(GameData {
+            ..Default::default()
+        }));
 
-        let sqpack_resource = SqPackResourceSpy::from(
-            SqPackResource::from_existing(&config.filesystem.game_path()),
-            &config.filesystem.unpack_path,
+        let config = get_config();
+        let game_path = config.filesystem.game_path();
+
+        let setup_resource =
+            |game_path: &str, unpack_path: &str, additional_search_paths: &Vec<String>| {
+                let sqpack_resource =
+                    SqPackResourceSpy::from(SqPackResource::from_existing(game_path), unpack_path);
+
+                let mut resource_resolver = ResourceResolver::new();
+                for path in additional_search_paths {
+                    let unpacked_resource = UnpackedResource::from_existing(path);
+                    resource_resolver.add_source(unpacked_resource);
+                }
+                resource_resolver.add_source(sqpack_resource);
+
+                resource_resolver
+            };
+
+        let mut set = JoinSet::new();
+
+        macro_rules! load_sheet {
+            ($sheet_struct:ident, $sheet_name:ident) => {
+                let game_data = game_data_mutex.clone();
+                let game_path = game_path.clone();
+                let unpack_path = config.filesystem.unpack_path.clone();
+                let additional_search_paths = config.filesystem.additional_search_paths.clone();
+                let language = config.world.language();
+                set.spawn(async move {
+                    let sheet = $sheet_struct::read_from(
+                        &mut setup_resource(&game_path, &unpack_path, &additional_search_paths),
+                        language,
+                    )
+                    .unwrap();
+
+                    let mut game_data = game_data.lock();
+                    game_data.$sheet_name = sheet;
+                });
+            };
+        }
+
+        load_sheet!(ClassJobSheet, classjob_sheet);
+        load_sheet!(ItemSheet, item_sheet);
+        load_sheet!(WeatherRateSheet, weather_rate_sheet);
+        load_sheet!(QuestSheet, quest_sheet);
+        load_sheet!(TerritoryTypeSheet, territory_type_sheet);
+        load_sheet!(WarpSheet, warp_sheet);
+        load_sheet!(ActionSheet, action_sheet);
+        load_sheet!(PlaceNameSheet, place_name_sheet);
+        load_sheet!(CustomTalkSheet, custom_talk_sheet);
+        load_sheet!(TribeSheet, tribe_sheet);
+        load_sheet!(EObjSheet, eobj_sheet);
+        load_sheet!(SwitchTalkVariationSheet, switch_talk_sheet);
+        load_sheet!(ParamGrowSheet, param_grow_sheet);
+        load_sheet!(BNpcBaseSheet, bnpc_base_sheet);
+        load_sheet!(BNpcCustomizeSheet, bnpc_customize_sheet);
+        load_sheet!(ItemLevelSheet, item_level_sheet);
+        load_sheet!(MateriaSheet, materia_sheet);
+        load_sheet!(ItemFoodSheet, item_food_sheet);
+        load_sheet!(GimmickRectSheet, gimmick_rect_sheet);
+        load_sheet!(BaseParamSheet, base_param_sheet);
+        load_sheet!(BattalionSheet, battalion_sheet);
+        load_sheet!(ENpcBaseSheet, enpc_base_sheet);
+        load_sheet!(EquipSlotCategorySheet, equip_slot_category_sheet);
+        load_sheet!(ContentFinderConditionSheet, content_finder_condition_sheet);
+        load_sheet!(InstanceContentSheet, instance_content_sheet);
+        load_sheet!(ContentMemberTypeSheet, content_member_type_sheet);
+        load_sheet!(IKDRouteSheet, ikd_route_sheet);
+        load_sheet!(NpcEquipSheet, npc_equip_sheet);
+        load_sheet!(GatheringPointSheet, gathering_point_sheet);
+        load_sheet!(GatheringPointBaseSheet, gathering_point_base_sheet);
+        load_sheet!(GatheringItemSheet, gathering_item_sheet);
+        load_sheet!(
+            GatheringItemLevelConvertTableSheet,
+            gathering_item_level_convert_table_sheet
+        );
+        load_sheet!(PublicContentSheet, public_content_sheet);
+        load_sheet!(FateSheet, fate_sheet);
+        load_sheet!(DawnContentSheet, dawn_content_sheet);
+        load_sheet!(FateProgressUISheet, fate_progress_ui_sheet);
+        load_sheet!(GoldSaucerContentSheet, gold_saucer_content_sheet);
+        load_sheet!(GimmickAccessorSheet, gimmick_accessor_sheet);
+        load_sheet!(TraitSheet, trait_sheet);
+        load_sheet!(GFATESheet, gfate_sheet);
+        load_sheet!(HousingLandSetSheet, housing_land_set_sheet);
+        load_sheet!(NpcYellSheet, npc_yell_sheet);
+        load_sheet!(MountSheet, mount_sheet);
+        load_sheet!(EmoteSheet, emote_sheet);
+        load_sheet!(OnlineStatusSheet, online_status_sheet);
+        load_sheet!(CraftActionSheet, craft_action_sheet);
+        load_sheet!(RecipeSheet, recipe_sheet);
+        load_sheet!(AetheryteSystemDefineSheet, aetheryte_system_define_sheet);
+        load_sheet!(
+            FittingShopCategoryItemSheet,
+            fitting_shop_category_item_sheet
+        );
+        load_sheet!(OpeningSheet, opening_sheet);
+        load_sheet!(
+            ContentDirectorManagedSGSheet,
+            content_director_managed_sg_sheet
+        );
+        load_sheet!(FateShopSheet, fate_shop_sheet);
+        load_sheet!(TopicSelectSheet, topic_select_sheet);
+        load_sheet!(ItemActionSheet, item_action_sheet);
+        load_sheet!(PreHandlerSheet, pre_handler_sheet);
+        load_sheet!(HalloweenNpcSelectSheet, halloween_npc_select_sheet);
+        load_sheet!(
+            AetherCurrentCompFlgSetSheet,
+            aether_current_comp_flg_set_sheet
+        );
+        load_sheet!(SpecialShopSheet, special_shop_sheet);
+        load_sheet!(GilShopItemSheet, gil_shop_item_sheet);
+        load_sheet!(AetheryteSheet, aetheryte_sheet);
+        load_sheet!(HousingAethernetSheet, housing_aethernet_sheet);
+        load_sheet!(WarpLogicSheet, warp_logic_sheet);
+
+        let _ = set.join_all().await;
+
+        let mut game_data = Arc::try_unwrap(game_data_mutex).unwrap().into_inner();
+        game_data.resource = setup_resource(
+            &game_path,
+            &config.filesystem.unpack_path.clone(),
+            &config.filesystem.additional_search_paths,
         );
 
-        let mut resource_resolver = ResourceResolver::new();
-        for path in config.filesystem.additional_search_paths {
-            let unpacked_resource = UnpackedResource::from_existing(&path);
-            resource_resolver.add_source(unpacked_resource);
-        }
-        resource_resolver.add_source(sqpack_resource);
-
-        let mut classjob_exp_indexes = Vec::new();
-
-        let classjob_sheet =
-            ClassJobSheet::read_from(&mut resource_resolver, config.world.language())
-                .expect("Failed to read ClassJobSheet, does the Excel files exist?");
-        for (_, row) in classjob_sheet.into_iter().flatten_subrows() {
-            classjob_exp_indexes.push(row.ExpArrayIndex);
+        for (_, row) in game_data.classjob_sheet.into_iter().flatten_subrows() {
+            game_data.classjob_exp_indexes.push(row.ExpArrayIndex);
         }
 
-        let item_sheet = ItemSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read ItemSheet, does the Excel files exist?");
-
-        let weather_rate_sheet =
-            WeatherRateSheet::read_from(&mut resource_resolver, Language::None)
-                .expect("Failed to read WeatherRateSheet, does the Excel files exist?");
-
-        let quest_sheet = QuestSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Quest, does the Excel files exist?");
-
-        let territory_type_sheet =
-            TerritoryTypeSheet::read_from(&mut resource_resolver, Language::None)
-                .expect("Failed to read TerritoryTypeSheet, does the Excel files exist?");
-
-        let warp_sheet = WarpSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Warp, does the Excel files exist?");
-
-        let action_sheet = ActionSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Action, does the Excel files exist?");
-
-        let place_name_sheet =
-            PlaceNameSheet::read_from(&mut resource_resolver, config.world.language())
-                .expect("Failed to read PlaceName, does the Excel files exist?");
-
-        let custom_talk_sheet =
-            CustomTalkSheet::read_from(&mut resource_resolver, config.world.language())
-                .expect("Failed to read CustomTalk, does the Excel files exist?");
-
-        let tribe_sheet = TribeSheet::read_from(&mut resource_resolver, config.world.language())
-            .expect("Failed to read Tribe, does the Excel files exist?");
-
-        let eobj_sheet = EObjSheet::read_from(&mut resource_resolver, Language::None)
-            .expect("Failed to read EObj, does the Excel files exist?");
-
-        let switch_talk_sheet =
-            SwitchTalkVariationSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let param_grow_sheet =
-            ParamGrowSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let bnpc_base_sheet =
-            BNpcBaseSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let bnpc_customize_sheet =
-            BNpcCustomizeSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let item_level_sheet =
-            ItemLevelSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-        let materia_sheet =
-            MateriaSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-        let item_food_sheet =
-            ItemFoodSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let gimmick_rect_sheet =
-            GimmickRectSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let base_param_sheet =
-            BaseParamSheet::read_from(&mut resource_resolver, config.world.language())
-                .ok()
-                .unwrap();
-
-        let battalion_sheet = BattalionSheet::read_from(&mut resource_resolver, Language::None)
-            .ok()
-            .unwrap();
-
-        let enpc_base_sheet =
-            ENpcBaseSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let equip_slot_category_sheet =
-            EquipSlotCategorySheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let content_finder_condition_sheet =
-            ContentFinderConditionSheet::read_from(&mut resource_resolver, config.world.language())
-                .unwrap();
-
-        let instance_content_sheet =
-            InstanceContentSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let content_member_type_sheet =
-            ContentMemberTypeSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let ikd_route_sheet =
-            IKDRouteSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
-
-        let npc_equip_sheet =
-            NpcEquipSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let gathering_point_sheet =
-            GatheringPointSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let gathering_point_base_sheet =
-            GatheringPointBaseSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let gathering_item_sheet =
-            GatheringItemSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let gathering_item_level_convert_table_sheet =
-            GatheringItemLevelConvertTableSheet::read_from(&mut resource_resolver, Language::None)
-                .unwrap();
-
-        let public_content_sheet =
-            PublicContentSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
-
-        let fate_sheet =
-            FateSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
-
-        let dawn_content_sheet =
-            DawnContentSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let fate_progress_ui_sheet =
-            FateProgressUISheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let gold_saucer_content_sheet =
-            GoldSaucerContentSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let gimmick_accessor_sheet =
-            GimmickAccessorSheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let trait_sheet =
-            TraitSheet::read_from(&mut resource_resolver, config.world.language()).unwrap();
-
-        let gfate_sheet = GFATESheet::read_from(&mut resource_resolver, Language::None).unwrap();
-
-        let mut gimmick_rect_lookup = HashMap::new();
-        for (id, row) in gimmick_rect_sheet.into_iter().flatten_subrows() {
-            gimmick_rect_lookup.insert(row.LayoutID, id);
+        for (id, row) in game_data.gimmick_rect_sheet.into_iter().flatten_subrows() {
+            game_data.gimmick_rect_lookup.insert(row.LayoutID, id);
         }
 
-        let mut fate_event_range_lookup = HashMap::new();
-        for (id, row) in fate_sheet.into_iter().flatten_subrows() {
-            fate_event_range_lookup.insert(row.Location, id);
+        for (id, row) in game_data.fate_sheet.into_iter().flatten_subrows() {
+            game_data.fate_event_range_lookup.insert(row.Location, id);
         }
 
-        let mut data = Self {
-            resource: resource_resolver,
-            item_sheet,
-            classjob_exp_indexes,
-            weather_rate_sheet,
-            quest_sheet,
-            territory_type_sheet,
-            warp_sheet,
-            action_sheet,
-            place_name_sheet,
-            custom_talk_sheet,
-            tribe_sheet,
-            eobj_sheet,
-            switch_talk_sheet,
-            param_grow_sheet,
-            bnpc_base_sheet,
-            bnpc_customize_sheet,
-            item_level_sheet,
-            materia_sheet,
-            item_food_sheet,
-            gimmick_rect_sheet,
-            base_param_sheet,
-            dispellable_statuses: None,
-            omen_sheet: None,
-            model_chara_sheet: None,
-            model_skeleton_sheet: None,
-            kept_sheets: HashMap::new(),
-            bot_gear_rows: None,
-            bot_wearable: HashMap::new(),
-            bot_class_categories: HashMap::new(),
-            bot_creator_looks: None,
-            hitbox_formula: None,
-            quest_issuers: None,
-            combo_starters: None,
-            classjob_sheet,
-            battalion_sheet,
-            enpc_base_sheet,
-            equip_slot_category_sheet,
-            content_finder_condition_sheet,
-            content_member_type_sheet,
-            instance_content_sheet,
-            ikd_route_sheet,
-            npc_equip_sheet,
-            gathering_point_sheet,
-            gathering_point_base_sheet,
-            gathering_item_sheet,
-            gathering_item_level_convert_table_sheet,
-            public_content_sheet,
-            fate_sheet,
-            gimmick_rect_lookup,
-            fate_event_range_lookup,
-            achievement_rules: None,
-            achievement_rewards: None,
-            monster_notes: None,
-            company_hunting_log_ranks: None,
-            map_discovery: None,
-            marketboard: None,
-            dawn_content_sheet,
-            fate_progress_ui_sheet,
-            gold_saucer_content_sheet,
-            gimmick_accessor_sheet,
-            trait_sheet,
-            gfate_sheet,
-        };
-        data.note_statuses_kept_at_a_death();
-        data
+        game_data.note_statuses_kept_at_a_death();
+
+        game_data
     }
 
     /// Gets the starting city-state from a given class/job id.
     pub fn get_citystate(&mut self, classjob_id: u16) -> Option<u8> {
-        let row = self.classjob_sheet.row(classjob_id as u32)?;
-        Some(row.StartingTown)
+        Some(self.classjob_sheet.row(classjob_id as u32)?.StartingTown)
     }
 
     pub fn get_tribe(&mut self, tribe_id: u8) -> Option<TribeRow> {
@@ -1243,6 +1185,12 @@ impl GameData {
             success_event: row.ConditionSuccessEvent,
             fail_event: row.ConditionFailEvent,
             start_cutscene: row.StartCutscene,
+            residential: self
+                .territory_type_sheet
+                .row(row.TerritoryType as u32)
+                .is_some_and(|territory| {
+                    territory.TerritoryIntendedUse == TerritoryIntendedUse::HousingOutdoor as u8
+                }),
             ..Default::default()
         };
         if row.WarpCondition != 0 {
@@ -1418,16 +1366,15 @@ impl GameData {
             .collect()
     }
 
+    /// Returns the handler id for this warp's success condition.
+    pub fn get_warp_default_talk_success(&mut self, warp_id: u32) -> Option<u32> {
+        Some(self.warp_sheet.row(warp_id)?.ConditionSuccessEvent)
+    }
+
     /// Returns the warp logic name (if any) for this Warp.
     pub fn get_warp_logic_name(&mut self, warp_id: u32) -> String {
         let row = self.warp_sheet.row(warp_id).unwrap();
-
-        let warp_logic_id = row.WarpLogic;
-
-        let config = get_config();
-        let warp_logic_sheet =
-            WarpLogicSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let warp_logic_row = warp_logic_sheet.row(warp_logic_id as u32).unwrap();
+        let warp_logic_row = self.warp_logic_sheet.row(row.WarpLogic as u32).unwrap();
 
         warp_logic_row.WarpName.to_string() // This shouldn't use SeString features
     }
@@ -1483,17 +1430,10 @@ impl GameData {
         )
     }
 
-    pub fn get_aetheryte(
-        &mut self,
-        aetheryte_id: u32,
-        housing_aethernet: bool,
-    ) -> Option<(u32, u16)> {
-        let config = get_config();
-
-        if !housing_aethernet {
-            let sheet =
-                AetheryteSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-            let row = sheet.row(aetheryte_id)?;
+    /// Returns the pop range and zone id from the Aetheryte or HousingAethernet sheet, whichever is applicable.
+    pub fn get_aetheryte(&mut self, aetheryte_id: u32) -> Option<(u32, u16)> {
+        if aetheryte_id < HousingAethernetSheet::STARTING_ROW {
+            let row = self.aetheryte_sheet.row(aetheryte_id)?;
 
             // Pick a random pop range to stop people from spawning in the same position
             let locations: Vec<u32> = row
@@ -1508,9 +1448,7 @@ impl GameData {
 
             Some((pop_range_id, zone_id))
         } else {
-            let sheet =
-                HousingAethernetSheet::read_from(&mut self.resource, Language::None).ok()?;
-            let row = sheet.row(aetheryte_id)?;
+            let row = self.housing_aethernet_sheet.row(aetheryte_id)?;
 
             // Note that the HousingAethernet sheet's Level column isn't an array.
             let pop_range_id = row.Level;
@@ -1652,13 +1590,18 @@ impl GameData {
             .collect()
     }
 
+    pub fn is_subdivision_aetheryte(&mut self, aetheryte_id: u32) -> bool {
+        if let Some(row) = self.housing_aethernet_sheet.row(aetheryte_id) {
+            // For now at least, all subdivision aetherytes have a value of 8 or higher.
+            return row.Order >= 8;
+        }
+
+        false
+    }
+
     /// Checks if it's a big Aetheryte (true) or just a shard (false.)
     pub fn is_aetheryte(&mut self, aetheryte_id: u32) -> bool {
-        let config = get_config();
-        let sheet = AetheryteSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let row = sheet.row(aetheryte_id).unwrap();
-
-        row.IsAetheryte
+        self.aetheryte_sheet.row(aetheryte_id).unwrap().IsAetheryte
     }
 
     /// Where a drop happens, for the owner's rates (`server/drop_rates.rs`): the territory, its expansion
@@ -1724,78 +1667,6 @@ impl GameData {
 
         let row = self.place_name_sheet.row(offset as u32)?;
         Some(row.Name.to_string()) // This shouldn't use use SeString features
-    }
-
-    /// Turn an equip slot category id into a slot for the equipped inventory
-    pub fn get_equipslot_category(&mut self, equipslot_id: u8) -> Option<u16> {
-        let row = self.equip_slot_category_sheet.row(equipslot_id as u32)?;
-
-        let main_hand = row.MainHand;
-        if main_hand == 1 {
-            return Some(0);
-        }
-
-        let off_hand = row.OffHand;
-        if off_hand == 1 {
-            return Some(1);
-        }
-
-        let head = row.Head;
-        if head == 1 {
-            return Some(2);
-        }
-
-        let body = row.Body;
-        if body == 1 {
-            return Some(3);
-        }
-
-        let gloves = row.Gloves;
-        if gloves == 1 {
-            return Some(4);
-        }
-
-        let legs = row.Legs;
-        if legs == 1 {
-            return Some(6);
-        }
-
-        let feet = row.Feet;
-        if feet == 1 {
-            return Some(7);
-        }
-
-        let ears = row.Ears;
-        if ears == 1 {
-            return Some(8);
-        }
-
-        let neck = row.Neck;
-        if neck == 1 {
-            return Some(9);
-        }
-
-        let wrists = row.Wrists;
-        if wrists == 1 {
-            return Some(10);
-        }
-
-        let right_finger = row.FingerR;
-        if right_finger == 1 {
-            return Some(11);
-        }
-
-        let left_finger = row.FingerL;
-        if left_finger == 1 {
-            return Some(12);
-        }
-
-        let soul_crystal = row.SoulCrystal;
-        if soul_crystal == 1 {
-            return Some(13);
-        }
-
-        None
     }
 
     // Returns information on what item slots, if any, this equipslot configuration blocks.
@@ -2067,24 +1938,14 @@ impl GameData {
             .filter(|x| *x != -1)
     }
 
-    /// Gets the job index for a given class.
-    pub fn get_job_index(&mut self, classjob_id: u16) -> Option<u8> {
-        let row = self.classjob_sheet.row(classjob_id as u32)?;
-
-        Some(row.JobIndex)
-    }
-
     /// Gets the primary stat for a given class.
     pub fn get_job_primary_stat(&mut self, classjob_id: u16) -> Option<u8> {
-        let row = self.classjob_sheet.row(classjob_id as u32)?;
-
-        Some(row.PrimaryStat)
+        Some(self.classjob_sheet.row(classjob_id as u32)?.PrimaryStat)
     }
 
     /// Gets the item and its cost from the specified shop.
     pub fn get_gilshop_item(&mut self, gilshop_id: u32, index: u16) -> Option<ItemRow> {
-        let sheet = GilShopItemSheet::read_from(&mut self.resource, Language::None).ok()?;
-        let row = sheet.subrow(gilshop_id, index)?;
+        let row = self.gil_shop_item_sheet.subrow(gilshop_id, index)?;
         let item_id = row.Item;
 
         self.get_item_info(ItemInfoQuery::ById(item_id as u32))
@@ -2092,10 +1953,7 @@ impl GameData {
 
     /// Gets the item and its cost from the specified SpecialShop.
     pub fn get_specialshop_item(&mut self, gilshop_id: u32, index: u16) -> Option<ItemRow> {
-        let config = get_config();
-        let sheet =
-            SpecialShopSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(gilshop_id)?;
+        let row = self.special_shop_sheet.row(gilshop_id)?;
         let item_id = row.Item[index as usize].Item[0]; // TODO: why are there two items?
 
         self.get_item_info(ItemInfoQuery::ById(item_id as u32))
@@ -2149,9 +2007,11 @@ impl GameData {
 
     /// Gets the zone id for the given ContentFinderCondition ID.
     pub fn find_zone_for_content(&mut self, content_id: u16) -> Option<u16> {
-        let content_finder_row = self.content_finder_condition_sheet.row(content_id as u32)?;
-
-        Some(content_finder_row.TerritoryType)
+        Some(
+            self.content_finder_condition_sheet
+                .row(content_id as u32)?
+                .TerritoryType,
+        )
     }
 
     /// Grabs needed BattleNPC information such as their model id and more.
@@ -2256,19 +2116,16 @@ impl GameData {
     }
 
     pub fn find_type_for_content(&mut self, content_id: u16) -> Option<InstanceContentType> {
-        let instance_content_row = self.instance_content_sheet.row(content_id as u32)?;
-
-        InstanceContentType::from_repr(instance_content_row.InstanceContentType)
+        InstanceContentType::from_repr(
+            self.instance_content_sheet
+                .row(content_id as u32)?
+                .InstanceContentType,
+        )
     }
 
     /// Gets the order of the mount.
     pub fn find_mount_order(&mut self, mount_id: u32) -> Option<i16> {
-        let config = get_config();
-        let instance_content_sheet =
-            MountSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let mount_row = instance_content_sheet.row(mount_id)?;
-
-        Some(mount_row.Order)
+        Some(self.mount_sheet.row(mount_id)?.Order)
     }
 
     /// Gets the Item ID of the Orchestrion Roll.
@@ -2289,11 +2146,12 @@ impl GameData {
 
     /// Gets the Set/Zone of the Aether Current
     pub fn find_aether_current_set(&mut self, aether_current_id: i32) -> Option<u32> {
-        let sheet =
-            AetherCurrentCompFlgSetSheet::read_from(&mut self.resource, Language::None).unwrap();
-
         // Start searching for Zone ID
-        for (id, row) in sheet.into_iter().flatten_subrows() {
+        for (id, row) in self
+            .aether_current_comp_flg_set_sheet
+            .into_iter()
+            .flatten_subrows()
+        {
             let aether_currents = row.AetherCurrents;
             if aether_currents.contains(&aether_current_id) {
                 return Some(id);
@@ -2308,13 +2166,12 @@ impl GameData {
         &mut self,
         aether_current_comp_flg_set_id: u32,
     ) -> Option<Vec<i32>> {
-        let aether_current_comp_flg_set_sheet =
-            AetherCurrentCompFlgSetSheet::read_from(&mut self.resource, Language::None).unwrap();
-
-        let row = aether_current_comp_flg_set_sheet.row(aether_current_comp_flg_set_id)?;
-
-        let aether_currents_from_zone = row.AetherCurrents;
-        Some(aether_currents_from_zone.to_vec())
+        Some(
+            self.aether_current_comp_flg_set_sheet
+                .row(aether_current_comp_flg_set_id)?
+                .AetherCurrents
+                .to_vec(),
+        )
     }
 
     pub fn get_screenimage_from_aether_current_comp_flg_set(
@@ -2323,22 +2180,22 @@ impl GameData {
     ) -> Option<u32> {
         let aether_current_comp_flg_set_to_screenimage =
             get_aether_current_comp_flg_set_to_screenimage();
+
         Some(aether_current_comp_flg_set_to_screenimage[&aether_current_comp_flg_set_id])
     }
 
     /// Returns the internal script name for this CustomTalk event.
     pub fn get_custom_talk_name(&mut self, custom_talk_id: u32) -> String {
-        let row = self.custom_talk_sheet.row(custom_talk_id).unwrap();
-
-        row.Name.to_string() // This shouldn't use use SeString features
+        self.custom_talk_sheet
+            .row(custom_talk_id)
+            .unwrap()
+            .Name
+            .to_string() // This shouldn't use use SeString features
     }
 
     /// Returns the internal script name for this Opening event.
     pub fn get_opening_name(&mut self, opening_id: u32) -> String {
-        let sheet = OpeningSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(opening_id).unwrap();
-
-        row.Name.to_string() // This shouldn't use use SeString features
+        self.opening_sheet.row(opening_id).unwrap().Name.to_string() // This shouldn't use use SeString features
     }
 
     /// Returns data useful for performing item actions.
@@ -2360,9 +2217,7 @@ impl GameData {
         if let Some(row) = self.item_sheet.row(item_id) {
             let additional_data = row.AdditionalData;
 
-            let item_action_sheet =
-                self.kept_sheet(|resource| ItemActionSheet::read_from(resource, Language::None))?;
-            let item_action_row = item_action_sheet.row(row.ItemAction as u32)?;
+            let item_action_row = self.item_action_sheet.row(row.ItemAction as u32)?;
 
             return Some((
                 item_action_row.Action,
@@ -2376,11 +2231,7 @@ impl GameData {
 
     /// Returns the target event for a given PreHandler event.
     pub fn get_pre_handler_target(&mut self, pre_handler_id: u32) -> Option<u32> {
-        let config = get_config();
-        let sheet = PreHandlerSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(pre_handler_id)?;
-
-        Some(row.Target)
+        Some(self.pre_handler_sheet.row(pre_handler_id)?.Target)
     }
 
     /// Returns a list of SwitchTalkRows for a given id.
@@ -2399,19 +2250,12 @@ impl GameData {
 
     /// Returns the target Transform Row ID for a given selected NPC. (Only applicable to the Halloween Transform NPC.)
     pub fn get_halloween_npc_transform(&mut self, npc_id: u32) -> Option<u16> {
-        let config = get_config();
-        let sheet =
-            HalloweenNpcSelectSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(npc_id)?;
-
-        Some(row.Transformation)
+        Some(self.halloween_npc_select_sheet.row(npc_id)?.Transformation)
     }
 
     /// Returns the internal script name for this Quest event.
     pub fn get_quest_name(&mut self, quest_id: u32) -> String {
-        let row = self.quest_sheet.row(quest_id).unwrap();
-
-        row.Id.to_string() // This shouldn't use use SeString features
+        self.quest_sheet.row(quest_id).unwrap().Id.to_string() // This shouldn't use use SeString features
     }
 
     /// Returns the target event of a TopicSelect event.
@@ -2420,12 +2264,7 @@ impl GameData {
         topic_select_id: u32,
         selected_index: usize,
     ) -> Option<u32> {
-        let config = get_config();
-        let sheet =
-            TopicSelectSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        let row = sheet.row(topic_select_id)?;
-
-        Some(row.Shop[selected_index])
+        Some(self.topic_select_sheet.row(topic_select_id)?.Shop[selected_index])
     }
 
     /// Returns the rewards for this Quest, EXP and Gil respectively.
@@ -2631,9 +2470,7 @@ impl GameData {
     }
 
     pub fn get_max_exp(&mut self, level: u32) -> i32 {
-        let row = self.param_grow_sheet.row(level).unwrap();
-
-        row.ExpToNext
+        self.param_grow_sheet.row(level).unwrap().ExpToNext
     }
 
     /// What a mender charges to repair an item fully: ItemRepairPrice at the item's equip level, the whole of it for an
@@ -2680,27 +2517,22 @@ impl GameData {
 
     /// Gets the short name for a given content finder condition.
     pub fn get_content_short_name(&mut self, content_finder_row_id: u16) -> Option<String> {
-        let content_finder_row = self
-            .content_finder_condition_sheet
-            .row(content_finder_row_id as u32)?;
-
-        Some(content_finder_row.ShortCode.to_string()) // This shouldn't use use SeString features
+        Some(
+            self.content_finder_condition_sheet
+                .row(content_finder_row_id as u32)?
+                .ShortCode
+                .to_string(),
+        ) // This shouldn't use use SeString features
     }
 
     /// Returns the DefaultTalk for a given FateShop and index.
     pub fn get_fate_default_talk(&mut self, fate_shop_id: u32, index: u8) -> u32 {
-        let sheet = FateShopSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(fate_shop_id).unwrap();
-
-        row.DefaultTalk[index as usize]
+        self.fate_shop_sheet.row(fate_shop_id).unwrap().DefaultTalk[index as usize]
     }
 
     /// Returns the SpecialShop for a given FateShop and rank.
     pub fn get_fate_special_shop(&mut self, fate_shop_id: u32, index: u8) -> u32 {
-        let sheet = FateShopSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(fate_shop_id).unwrap();
-
-        row.SpecialShop[index as usize]
+        self.fate_shop_sheet.row(fate_shop_id).unwrap().SpecialShop[index as usize]
     }
 
     /// Returns the pop type for this EObj.
@@ -2720,30 +2552,28 @@ impl GameData {
         &mut self,
         content_finder_row_id: u16,
     ) -> Option<u16> {
-        let content_finder_row = self
-            .content_finder_condition_sheet
-            .row(content_finder_row_id as u32)?;
-
-        Some(content_finder_row.Content)
+        Some(
+            self.content_finder_condition_sheet
+                .row(content_finder_row_id as u32)?
+                .Content,
+        )
     }
 
     /// Checks if the duty recorder is allowed for this content.
     pub fn is_duty_recorder_allowed(&mut self, content_finder_row_id: u16) -> bool {
-        let content_finder_row = self
-            .content_finder_condition_sheet
+        self.content_finder_condition_sheet
             .row(content_finder_row_id as u32)
-            .unwrap();
-
-        content_finder_row.DutyRecorderAllowed
+            .unwrap()
+            .DutyRecorderAllowed
     }
 
     /// Returns the time limit in minutes for a given InstanceContent id.
     pub fn find_content_time_limit(&mut self, instance_content_id: u16) -> Option<u16> {
-        let row = self
-            .instance_content_sheet
-            .row(instance_content_id as u32)?;
-
-        Some(row.TimeLimitmin)
+        Some(
+            self.instance_content_sheet
+                .row(instance_content_id as u32)?
+                .TimeLimitmin,
+        )
     }
 
     /// A duty's music: its InstanceContent's BGM, which retail sends as the opening scene's first parameter.
@@ -2775,9 +2605,8 @@ impl GameData {
         Some((row.Location, row.Fare, row.TimeRequired))
     }
 
-    pub fn get_eobj_data(&mut self, eobj_id: u32) -> u32 {
-        let row = self.eobj_sheet.row(eobj_id).unwrap();
-        row.Data
+    pub fn get_eobj_data(&mut self, eobj_id: u32) -> HandlerId {
+        HandlerId(self.eobj_sheet.row(eobj_id).unwrap().Data)
     }
 
     /// Returns the Map column value on the TerritoryType sheet. Used for revealing portions of ingame maps.
@@ -2963,14 +2792,17 @@ impl GameData {
     }
 
     pub fn get_territory_info_map_data(&mut self, zone_id: u16) -> Option<u16> {
-        let row = self.territory_type_sheet.row(zone_id.into())?;
-        Some(row.Map)
+        Some(self.territory_type_sheet.row(zone_id.into())?.Map)
     }
 
     /// Returns the PlaceNameZone column value on the TerritoryType sheet. Used for determining if a zone is located in a certain region in the world.
     pub fn get_territory_placenamezone_data(&mut self, zone_id: u16) -> Option<u16> {
-        let row = self.territory_type_sheet.row(zone_id.into())?;
-        Some(row.PlaceNameZone)
+        Some(self.territory_type_sheet.row(zone_id.into())?.PlaceNameZone)
+    }
+
+    /// Returns the PlaceName column value on the TerritoryType sheet. Used for obtaining the row this zone uses on the PlaceName sheet.
+    pub fn get_territory_placename_data(&mut self, zone_id: u16) -> Option<u16> {
+        Some(self.territory_type_sheet.row(zone_id.into())?.PlaceName)
     }
 
     /// Returns the entrance ID for this content finder condition.
@@ -3419,13 +3251,7 @@ impl GameData {
 
     /// Gets the soul crystal item ID for the classjob, if applicable.
     pub fn get_soul_crystal_item_id(&mut self, classjob_id: u16) -> Option<u32> {
-        let row = self.classjob_sheet.row(classjob_id as u32)?;
-
-        let item_id = row.ItemSoulCrystal;
-        if item_id != 0 {
-            return Some(item_id);
-        }
-        None
+        Some(self.classjob_sheet.row(classjob_id as u32)?.ItemSoulCrystal).filter(|x| *x != 0)
     }
 
     /// The job a quest unlocks (the ClassJob row whose UnlockQuest it is, `quest_id` being the Quest row) and that job's
@@ -3440,14 +3266,7 @@ impl GameData {
 
     /// Gets the starting level for the classjob.
     pub fn get_starting_level(&mut self, classjob_id: u16) -> Option<u8> {
-        let row = self.classjob_sheet.row(classjob_id as u32)?;
-
-        Some(row.StartingLevel)
-    }
-
-    /// Returns information about the BaseParam.
-    pub fn get_base_param(&mut self, base_param_id: u16) -> Option<BaseParamRow> {
-        self.base_param_sheet.row(base_param_id as u32)
+        Some(self.classjob_sheet.row(classjob_id as u32)?.StartingLevel)
     }
 
     /// Returns the ParamGrow for this level.
@@ -3497,10 +3316,8 @@ impl GameData {
         let instance_content_row = self.instance_content_sheet.row(content_id)?;
         let content_id = instance_content_row.ContentDirectorManagedSG;
 
-        let sheet = self.kept_sheet(|resource| {
-            ContentDirectorManagedSGSheet::read_from(resource, Language::None)
-        })?;
-        let subrows = sheet
+        let subrows = self
+            .content_director_managed_sg_sheet
             .into_iter()
             .find(|(row_id, _)| *row_id == content_id as u32)?;
 
@@ -3509,8 +3326,7 @@ impl GameData {
 
     /// Returns a list of variable name and value pairs for this Opening.
     pub fn get_opening_variables(&mut self, opening_id: u32) -> Vec<(String, u32)> {
-        let sheet = OpeningSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(opening_id).unwrap();
+        let row = self.opening_sheet.row(opening_id).unwrap();
 
         let mut translated_variables = Vec::new();
         for variable in row.Variables {
@@ -3697,13 +3513,11 @@ impl GameData {
     /// Tries to guess the latest items for the Fitting Shop.
     /// Since this is server-controlled, we will never know - but we can guess!
     pub fn get_latest_fittingshop_display_ids(&mut self) -> [u8; 8] {
-        let sheet =
-            FittingShopCategoryItemSheet::read_from(&mut self.resource, Language::None).unwrap();
-
         let mut display_id_set = HashSet::new();
 
         // Assuming row 1 is "Latest Trends".
-        let subrows = sheet
+        let subrows = self
+            .fitting_shop_category_item_sheet
             .into_iter()
             .filter(|(row_id, _)| 1 == *row_id)
             .take(1)
@@ -3743,11 +3557,12 @@ impl GameData {
 
     /// Returns a list of variable name and value pairs for all Aetherytes.
     pub fn get_aetheryte_variables(&mut self) -> Vec<(String, u32)> {
-        let sheet =
-            AetheryteSystemDefineSheet::read_from(&mut self.resource, Language::None).unwrap();
-
         let mut variables = Vec::new();
-        for (_, row) in sheet.into_iter().flatten_subrows() {
+        for (_, row) in self
+            .aetheryte_system_define_sheet
+            .into_iter()
+            .flatten_subrows()
+        {
             let name = row.Text;
             let value = row.DefineValue;
 
@@ -3943,14 +3758,12 @@ impl GameData {
 
     /// Returns the ClassJobCategory for this item.
     pub fn get_item_classjobcategory(&mut self, item_id: u32) -> u8 {
-        let row = self.item_sheet.row(item_id).unwrap();
-        row.ClassJobCategory
+        self.item_sheet.row(item_id).unwrap().ClassJobCategory
     }
 
     /// Returns a Recipe.
     pub fn get_recipe(&mut self, id: u32) -> Recipe {
-        let sheet = RecipeSheet::read_from(&mut self.resource, Language::None).unwrap();
-        let row = sheet.row(id).unwrap();
+        let row = self.recipe_sheet.row(id).unwrap();
 
         Recipe {
             id,
@@ -4077,26 +3890,18 @@ impl GameData {
 
     /// Returns a CraftAction's animation start/end.
     pub fn get_craft_action_animations(&mut self, id: u32) -> (u16, u16) {
-        let config = get_config();
-        let sheet =
-            CraftActionSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        let row = sheet.row(id).unwrap();
+        let row = self.craft_action_sheet.row(id).unwrap();
 
         (row.AnimationStart, row.AnimationEnd)
     }
 
     /// Returns a list of priorities for each online status.
     pub fn online_status_priorities(&mut self) -> Vec<u8> {
-        let mut priorities = Vec::new();
-        let config = get_config();
-
-        let sheet =
-            OnlineStatusSheet::read_from(&mut self.resource, config.world.language()).unwrap();
-        for (_, row) in sheet.into_iter().flatten_subrows() {
-            priorities.push(row.Priority);
-        }
-
-        priorities
+        self.online_status_sheet
+            .into_iter()
+            .flatten_subrows()
+            .map(|(_, x)| x.Priority)
+            .collect()
     }
 
     /// Whether an action takes part in combos: it continues one (its ActionCombo is set) or starts one (another action's
@@ -4315,11 +4120,12 @@ impl GameData {
 
     /// Returns the synced level for this content.
     pub fn find_content_synced_level(&mut self, content_finder_row_id: u16) -> Option<u8> {
-        let content_finder_row = self
-            .content_finder_condition_sheet
-            .row(content_finder_row_id as u32)?;
-
-        Some(content_finder_row.ClassJobLevelSync).filter(|x| *x != 0)
+        Some(
+            self.content_finder_condition_sheet
+                .row(content_finder_row_id as u32)?
+                .ClassJobLevelSync,
+        )
+        .filter(|x| *x != 0)
     }
 
     /// Returns the attributes for a given item level;
@@ -4708,14 +4514,6 @@ impl GameData {
         chosen
     }
 
-    /// Checks if this zone is associated with a ContentFinderCondition.
-    pub fn is_zone_associated_with_content(&mut self, zone_id: u16) -> bool {
-        let Some(row) = self.territory_type_sheet.row(zone_id.into()) else {
-            return false;
-        };
-        row.ContentFinderCondition != 0
-    }
-
     /// Tells us if this item belongs to the Seasonal Miscellany or Miscellany categories.
     pub fn item_is_misc(&mut self, id: u32) -> bool {
         let Some(row) = self.item_sheet.row(id) else {
@@ -4728,32 +4526,13 @@ impl GameData {
         is_seasonal_misc || is_misc
     }
 
-    /// Checks if this zone is valid.
-    pub fn is_zone_valid(&mut self, zone_id: u16) -> bool {
-        let Some(row) = self.territory_type_sheet.row(zone_id.into()) else {
-            return false;
-        };
-        !row.Bg.is_empty()
-    }
-
     /// Returns the emote mode (if any), really only relevant for persistent/loopable emotes.
     pub fn get_emote_mode(&mut self, emote_id: u32) -> Option<u8> {
-        let sheet = self.kept_sheet(|resource| {
-            EmoteSheet::read_from(resource, get_config().world.language())
-        })?;
-        let row = sheet.row(emote_id)?;
-
-        let mode = row.EmoteMode;
-        if mode != 0 {
-            return Some(mode);
-        }
-        None
+        Some(self.emote_sheet.row(emote_id)?.EmoteMode).filter(|x| *x != 0)
     }
 
     pub fn get_mount_id_from_name(&mut self, mount_name: String) -> Option<u16> {
-        let config = get_config();
-        let sheet = MountSheet::read_from(&mut self.resource, config.world.language()).ok()?;
-        for (id, row) in sheet.into_iter().flatten_subrows() {
+        for (id, row) in self.mount_sheet.into_iter().flatten_subrows() {
             if row
                 .Singular
                 .to_string() // This shouldn't use use SeString features
@@ -4769,8 +4548,11 @@ impl GameData {
 
     /// Returns the list of battalions that should be considered an enemy to this battalion.
     pub fn get_battalion_enemies(&mut self, battalion_id: u32) -> Vec<bool> {
-        let row = self.battalion_sheet.row(battalion_id).unwrap();
-        row.IsEnemyTo.to_vec()
+        self.battalion_sheet
+            .row(battalion_id)
+            .unwrap()
+            .IsEnemyTo
+            .to_vec()
     }
 
     /// A roulette's duties: each ContentFinderCondition in it, its InstanceContent if it links to one, and its
@@ -4804,12 +4586,7 @@ impl GameData {
 
     /// Returns the name ID for a given NpcYell.
     pub fn get_npc_yell_name_id(&mut self, npc_yell_id: u32) -> Option<u32> {
-        let sheet = self.kept_sheet(|resource| {
-            NpcYellSheet::read_from(resource, get_config().world.language())
-        })?;
-        let row = sheet.row(npc_yell_id)?;
-
-        Some(row.Name)
+        Some(self.npc_yell_sheet.row(npc_yell_id)?.Name)
     }
 
     /// Whether discovering this zone's map reveals all of it at once: on retail, A Realm Reborn's field zones
@@ -4877,20 +4654,22 @@ impl GameData {
         TerritoryIntendedUse::from_repr(row.TerritoryIntendedUse)
     }
 
-    /// Returns the plot size for a given land set in a housing district.
-    pub fn get_land_set_size(&mut self, housing_id: u32, plot_index: usize) -> Option<PlotSize> {
-        let sheet = HousingLandSetSheet::read_from(&mut self.resource, Language::None).ok()?;
-        let row = sheet.row(housing_id)?;
-
-        PlotSize::from_repr(row.LandSet[plot_index].PlotSize)
-    }
-
     /// Returns the land sets in a housing district.
     pub fn get_land_sets(&mut self, housing_id: u32) -> Option<Vec<LandSetElement>> {
-        let sheet = HousingLandSetSheet::read_from(&mut self.resource, Language::None).ok()?;
-        let row = sheet.row(housing_id)?;
+        Some(
+            self.housing_land_set_sheet
+                .row(housing_id)?
+                .LandSet
+                .to_vec(),
+        )
+    }
 
-        Some(row.LandSet.to_vec())
+    /// Returns the price of a given plot in a housing district.
+    pub fn get_plot_price(&mut self, territory_type_id: u16, plot_index: u8) -> Option<u32> {
+        let internal_row = internal_housing_row(territory_type_id)?;
+        let land_sets = self.get_land_sets(internal_row)?;
+
+        Some(land_sets[plot_index as usize].InitialPrice)
     }
 
     /// Returns a CommonSpawn with the NPC's equipment.
@@ -4958,9 +4737,7 @@ impl GameData {
 
     /// Returns the ContentFinderCondition for a given IKDRoute.
     pub fn lookup_ikd_route_content(&mut self, id: u32) -> u32 {
-        let row = self.ikd_route_sheet.row(id).unwrap();
-
-        row.Instance
+        self.ikd_route_sheet.row(id).unwrap().Instance
     }
 
     /// Returns the IKDRoute's spots for a given ContentFinderCondition id.
@@ -4970,16 +4747,6 @@ impl GameData {
             .flatten_subrows()
             .find(|x| x.1.Instance == id)
             .map(|x| x.1.Spot)
-    }
-
-    /// Returns the EObj base ID for a given event ID, if none returns 0.
-    pub fn find_eobj_base_id(&mut self, id: u32) -> u32 {
-        self.eobj_sheet
-            .into_iter()
-            .flatten_subrows()
-            .find(|x| x.1.Data == id)
-            .map(|x| x.0)
-            .unwrap_or_default()
     }
 
     /// Returns the pop range ID for this public content, if one is defined.
@@ -5012,8 +4779,7 @@ impl GameData {
 
     /// Returns the max level for a FATE.
     pub fn get_fate_max_level(&mut self, id: u32) -> Option<u8> {
-        let row = self.fate_sheet.row(id)?;
-        Some(row.ClassJobLevelMax)
+        Some(self.fate_sheet.row(id)?.ClassJobLevelMax)
     }
 
     /// Returns the max level for a FATE
@@ -5023,8 +4789,7 @@ impl GameData {
 
     /// Returns the FateRule for a FATE.
     pub fn get_fate_rule(&mut self, id: u32) -> Option<FateRule> {
-        let row = self.fate_sheet.row(id)?;
-        FateRule::from_repr(row.Rule)
+        FateRule::from_repr(self.fate_sheet.row(id)?.Rule)
     }
 
     /// Returns the list of ContentFinderCondition IDs in DawnContent.
@@ -5083,10 +4848,11 @@ impl GameData {
     }
 
     /// Returns the ContentFinderCondition for a given GoldSaucerContent.
-    pub fn lookup_gold_saucer_content(&mut self, id: u32) -> u32 {
-        let row = self.gold_saucer_content_sheet.row(id).unwrap();
-
-        row.ContentFinderCondition as u32
+    pub fn lookup_gold_saucer_content(&mut self, id: u32) -> u16 {
+        self.gold_saucer_content_sheet
+            .row(id)
+            .unwrap()
+            .ContentFinderCondition
     }
 
     /// Returns information about a GimmickAccessor.
@@ -5112,6 +4878,34 @@ impl GameData {
     /// Returns this GATE's information.
     pub fn get_gate(&mut self, id: u32) -> Option<GFATERow> {
         self.gfate_sheet.row(id)
+    }
+
+    /// Determines a suitable `InstanceQuery` from a given TerritoryType id.
+    ///
+    /// If it returns `None`, that means the zone is invalid and the player needs to be reset.
+    pub fn determine_default_query(&self, territory_type_id: u16) -> Option<InstanceQuery> {
+        let row = self.territory_type_sheet.row(territory_type_id.into())?;
+        // Don't allow players to spawn back into dungeons for now.
+        if row.ContentFinderCondition != 0 {
+            return None;
+        }
+
+        let intended_use =
+            TerritoryIntendedUse::from_repr(row.TerritoryIntendedUse).unwrap_or_default();
+
+        // Don't allow players to spawn back into houses (this isn't allowed in retail anyway)
+        // And also don't allow players to spawn back into housing wards, because we don't keep track of which ward were in while logged out yet.
+        if intended_use == TerritoryIntendedUse::HousingOutdoor
+            || intended_use == TerritoryIntendedUse::HousingIndoor
+        {
+            return None;
+        }
+
+        if is_private_area(intended_use) {
+            Some(InstanceQuery::UniqueInstance)
+        } else {
+            Some(InstanceQuery::Public)
+        }
     }
 }
 
@@ -5147,11 +4941,14 @@ impl mlua::UserData for GameData {
         methods.add_method_mut("emote_spelled_by", |_, this, text_key: String| {
             Ok(this.emote_spelled_by(&text_key))
         });
-        methods.add_method_mut("find_eobj_base_id", |_, this, id: u32| {
-            Ok(this.find_eobj_base_id(id))
-        });
         methods.add_method_mut("lookup_gold_saucer_content", |_, this, id: u32| {
             Ok(this.lookup_gold_saucer_content(id))
+        });
+        methods.add_method_mut("get_warp_default_talk_success", |_, this, id: u32| {
+            Ok(this.get_warp_default_talk_success(id))
+        });
+        methods.add_method_mut("get_warp_territory_type", |_, this, id: u32| {
+            Ok(this.get_warp(id).map(|x| x.1))
         });
     }
 }
@@ -5164,7 +4961,7 @@ pub enum TerritoryNameKind {
 }
 
 /// Wrapper around SqPackResource to let us spy when it reads files
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct SqPackResourceSpy {
     sqpack_resource: SqPackResource,
     output_directory: String,
@@ -5340,6 +5137,8 @@ pub struct WarpDetails {
     pub any_quest: bool,
     pub gil: u32,
     pub class_level: u16,
+    /// It goes to a housing ward (its territory's intended use): the residential ferries, which ask which ward.
+    pub residential: bool,
 }
 
 /// One leg of a teleport's cost between two TerritoryTypeTelepo points (x, y, expansion, relay): the map distance (x

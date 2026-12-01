@@ -12,13 +12,13 @@
 -- * Yes (results[1] == 1) on a warp with a StartCutscene (the airships) plays scene 1000 (retail's flags 0x482402, warp
 --   31: the cutscene of the flight), then warps. The fare (WarpCondition's Gil) is taken as the warp goes (retail's
 --   gil slot update came with PrepareZoning: Aleport's 40 gil, Limsa Lominsa to Ul'dah's 120.)
+-- * Yes on a warp to a housing ward (the residential ferry skippers; upstream Kawari's) opens the housing menu, the
+--   HousingExitRange event nested with the ward's territory, which warps itself or says to leave by this warp.
 
 CONTINUES_AFTER_NESTED = true
 
 SCENE_QUESTION = 0
 SCENE_TRIP = 1000
--- Kawari's scene for returning from a nested event (not a real scene.)
-SCENE_RETURNED_FROM_NEST = 255
 
 TRIP_FLAGS = 0x482402
 
@@ -55,16 +55,14 @@ function go(player)
 end
 
 function onReturn(scene, results, player)
-    if scene == SCENE_RETURNED_FROM_NEST then
-        if refused then
-            player:finish_event()
-        else
-            player:play_scene(SCENE_QUESTION, HIDE_HOTBAR, {0})
-        end
-        return
-    end
-
     if scene == SCENE_QUESTION and results[1] == 1 then
+        if warp ~= nil and warp.residential then
+            -- open the housing menu
+            local target_territory = GAME_DATA:get_warp_territory_type(EVENT_ID)
+            player:start_event(HOUSING_EXIT_RANGE, EVENT_TYPE_NEST, 0)
+            player:play_scene(0, HIDE_HOTBAR | NO_DEFAULT_CAMERA, {target_territory})
+            return
+        end
         if warp ~= nil and warp.cutscene ~= 0 then
             player:play_scene(SCENE_TRIP, TRIP_FLAGS, {})
             return
@@ -79,4 +77,25 @@ function onReturn(scene, results, player)
     end
 
     player:finish_event()
+end
+
+function onNestedEventFinished(handler, results, player)
+    if handler == HANDLER_TYPE_EXIT_RANGE then
+        if results[1] == 1 then
+            if results[2] == -1 then
+                -- ExitRange told us to warp out of the residental district
+                go(player)
+            else
+                player:finish_event()
+            end
+        end
+        return
+    end
+
+    -- The WarpCondition's talk is over: nothing more when it refused, the question otherwise.
+    if refused then
+        player:finish_event()
+    else
+        player:play_scene(SCENE_QUESTION, HIDE_HOTBAR, {0})
+    end
 end

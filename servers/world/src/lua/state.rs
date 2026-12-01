@@ -7,11 +7,11 @@ use physis::race::{Gender, Race, Tribe};
 use strum::IntoEnumIterator;
 
 use crate::{
-    GameData,
+    GameData, WorldDatabase,
     inventory::{CrystalKind, CurrencyKind},
 };
 use kawari::{
-    common::{HandlerType, WORLD_NAME},
+    common::{HandlerType, TerritoryIntendedUse, WORLD_NAME},
     config::get_config,
     ipc::zone::{Condition, DamageType, EventType, GameMasterRank, SceneFlags, ServerNoticeFlags},
 };
@@ -33,13 +33,14 @@ impl KawariLua {
 
         Self::register_flags::<ServerNoticeFlags>(&mut lua, "SERVER_NOTICE");
         Self::register_enum::<GameMasterRank>(&mut lua, "GM_RANK");
-        Self::register_flags::<SceneFlags>(&mut lua, ""); // TODO: might want to prefix these at some point
+        Self::register_flags::<SceneFlags>(&mut lua, "");
         Self::register_enum::<EventType>(&mut lua, "EVENT_TYPE");
         Self::register_enum::<HandlerType>(&mut lua, "HANDLER_TYPE");
         Self::register_enum::<CurrencyKind>(&mut lua, "CURRENCY");
         Self::register_enum::<CrystalKind>(&mut lua, "CRYSTAL");
         Self::register_enum::<DamageType>(&mut lua, "DAMAGE_TYPE");
         Self::register_enum::<Condition>(&mut lua, "CONDITION");
+        Self::register_enum::<TerritoryIntendedUse>(&mut lua, "TERRITORY_INTENDED_USE");
 
         // Needed by some GM commands and events
         let race_func = lua
@@ -88,7 +89,11 @@ impl KawariLua {
     }
 
     /// Runs `Init.lua` and sets up other globals like `GAME_DATA`.
-    pub fn init(&mut self, game_data: Arc<Mutex<GameData>>) -> mlua::Result<()> {
+    pub fn init(
+        &mut self,
+        game_data: Arc<Mutex<GameData>>,
+        database: Arc<Mutex<WorldDatabase>>,
+    ) -> mlua::Result<()> {
         let lua = &mut self.0;
 
         let register_action_func =
@@ -191,6 +196,7 @@ impl KawariLua {
             .set("EffectsBuilder", effectsbuilder_constructor)?;
 
         lua.globals().set("GAME_DATA", game_data.clone())?;
+        lua.globals().set("DATABASE", database.clone())?;
 
         let file_name = get_config().filesystem.locate_script_file("Init.lua");
         lua.load(std::fs::read(&file_name).expect("Failed to locate scripts directory!"))

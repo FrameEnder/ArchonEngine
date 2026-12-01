@@ -11,8 +11,9 @@ use crate::{
     server::{
         WorldServer,
         actor::NetworkedActor,
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         network::{DestinationNetwork, NetworkState},
+        task::QueuedTaskData,
     },
     zone_connection::BaseParameters,
 };

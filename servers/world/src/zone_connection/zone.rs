@@ -1,22 +1,25 @@
 //! All things zone related, such as changing the weather or warping.
 
 use crate::{
-    ObsfucationData, TeleportReason, ToServer, ZoneConnection, inventory::BuyBackList,
-    lua::LuaZone, zone_connection::TeleportQuery,
+    InstanceQuery, ObsfucationData, TeleportReason, ToServer, ZoneConnection,
+    inventory::BuyBackList,
+    lua::LuaZone,
+    zone_connection::{OldLocation, TeleportQuery},
 };
 use kawari::{
     common::{
-        CharacterMode, FestivalId, HandlerId, HandlerType, HouseId, HouseUnit, HousingFlag,
-        LandData, Position, TerritoryIntendedUse, WarpType, timestamp_secs,
+        CharacterMode, EstateType, FestivalId, HandlerId, HandlerType, HousingFlag, PlotState,
+        Position, TerritoryIntendedUse, WarpType, internal_housing_row, timestamp_secs,
     },
     constants::{
         DISCOVERY_MAPS_WITH_UP_TO_16_REGIONS_BITMASK_SIZE, MAP_DISCOVERY_BITMASK_SIZE,
         OBFUSCATION_ENABLED_MODE,
     },
     ipc::zone::{
-        ActorControlCategory, Condition, DutyFinderSetting, FurnitureList, House, HouseExterior,
-        HouseList, HouseStatus, HousingInteriorDetails, PlotSize, ServerZoneIpcData,
-        ServerZoneIpcSegment, WeatherChange, ZoneInit, ZoneInitFlags,
+        ActorControlCategory, ApartmentBuildingState, Condition, DutyFinderSetting, Furniture,
+        FurnitureList, House, HouseList, ServerZoneIpcData, ServerZoneIpcSegment,
+        UpdateMapMarkersForWardDivision, WardDivision, WardDivisionInfo, WardMapInfo,
+        WardMapInfoFlags, ZoneInit, ZoneInitFlags,
     },
     packet::{ConnectionState, PacketSegment, ScramblerKeyGenerator, SegmentData, SegmentType},
 };
@@ -26,7 +29,7 @@ const KEYBOUND_CONDITIONS: [Condition; 2] =
     [Condition::SufferingStatusAffliction, Condition::Unknown96];
 
 impl ZoneConnection {
-    /// Request the global server state to change our zone.
+    /// Request to change the zone to a given TerritoryType and position/rotation.
     pub async fn change_zone(
         &mut self,
         new_zone_id: u16,
@@ -35,10 +38,8 @@ impl ZoneConnection {
         warp_type: WarpType,
         loading_screen_vfx_id: u16,
     ) {
-        self.teleport_reason = TeleportReason::NotSpecified;
         self.handle
             .send(ToServer::ChangeZone(
-                self.id,
                 self.player_data.character.actor_id,
                 new_zone_id,
                 new_position,
@@ -49,22 +50,30 @@ impl ZoneConnection {
             .await;
     }
 
-    /// Handle the zone change information from the server state.
+    /// Completes the zone change.
     pub async fn handle_zone_change(
         &mut self,
-        new_zone_id: u16,
-        content_finder_condition_id: u16,
-        weather_id: u16,
         exit_position: Position,
         exit_rotation: f32,
         lua_zone: &LuaZone,
         handler_id: Option<HandlerId>,
     ) {
+        // The fork's code below goes by these, as it did when they came with the message.
+        let new_zone_id = lua_zone.zone_id;
+        let weather_id = lua_zone.weather_id;
+        // The instance's duty: instanced content's, and a quest battle's own (`Instance::lua_zone`.)
+        let content_finder_condition_id = lua_zone.content_finder_condition_id;
+
+        // Reset data
         self.spawned_in = false;
         self.fate_motivation_npcs.clear();
         // Out of a duty or quest battle (its director's zone) into another zone.
         let left_content = left_content(self.content_handler_id, handler_id);
         self.content_handler_id = handler_id;
+        self.player_data.buyback_list = BuyBackList::default();
+        self.synced_level = None;
+        self.cached_eobj_base_ids.clear();
+        self.cached_eobj_args2.clear();
         // Out of a Duty Finder duty into the world (the ZoneInit's flags below.)
         let left_duty = self.content_finder_condition_id != 0 && content_finder_condition_id == 0;
         self.content_finder_condition_id = content_finder_condition_id;
@@ -108,9 +117,20 @@ impl ZoneConnection {
             }
         }
 
+        // Store old location if needed
+        if !lua_zone.query.can_log_out_of() {
+            self.old_location = Some(OldLocation {
+                zone_id: self.player_data.volatile.zone_id as u16,
+                query: self.player_data.volatile.query,
+                position: self.player_data.volatile.position,
+                rotation: self.player_data.volatile.rotation as f32,
+            });
+        }
+
         // Commit back our zone id and other volatile info on zone change.
         {
-            self.player_data.volatile.zone_id = new_zone_id as i32;
+            self.player_data.volatile.zone_id = lua_zone.zone_id as i32;
+            self.player_data.volatile.query = lua_zone.query;
             self.player_data.volatile.position = exit_position;
             self.player_data.volatile.rotation = exit_rotation as f64;
 
@@ -145,41 +165,35 @@ impl ZoneConnection {
         }
 
         // they send the initialize packet again for some reason
-        {
-            self.send_segment(PacketSegment {
-                segment_type: SegmentType::Initialize,
-                data: SegmentData::Initialize {
-                    actor_id: self.player_data.character.actor_id,
-                    timestamp: timestamp_secs(),
-                },
-                ..Default::default()
-            })
-            .await;
-        }
-
-        // Clear the server's copy of the buyback list.
-        self.player_data.buyback_list = BuyBackList::default();
+        self.send_segment(PacketSegment {
+            segment_type: SegmentType::Initialize,
+            data: SegmentData::Initialize {
+                actor_id: self.player_data.character.actor_id,
+                timestamp: timestamp_secs(),
+            },
+            ..Default::default()
+        })
+        .await;
 
         // Send obsfucation init
-        if self.config.enable_packet_obsfucation {
-            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InitializeObfuscation {
+        let ipc = if self.config.enable_packet_obsfucation {
+            ServerZoneIpcSegment::new(ServerZoneIpcData::InitializeObfuscation {
                 unk_before: [0; 6],
                 obsfucation_mode: OBFUSCATION_ENABLED_MODE,
                 seed1: !self.obsfucation_data.seed1,
                 seed2: !self.obsfucation_data.seed2,
                 seed3: !self.obsfucation_data.seed3,
-            });
-            self.send_ipc_self(ipc).await;
+            })
         } else {
-            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InitializeObfuscation {
+            ServerZoneIpcSegment::new(ServerZoneIpcData::InitializeObfuscation {
                 unk_before: [0; 6],
                 obsfucation_mode: 0,
                 seed1: 0,
                 seed2: 0,
                 seed3: 0,
-            });
-            self.send_ipc_self(ipc).await;
-        }
+            })
+        };
+        self.send_ipc_self(ipc).await;
 
         self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::InitResponse {
             actor_id: self.player_data.character.actor_id,
@@ -188,28 +202,14 @@ impl ZoneConnection {
 
         // Send owned housing list (unsure where this fits in before ZoneInit?!)
         {
-            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::OwnedHousing {
-                unk1: Default::default(),
-                unk2: Default::default(),
-                unk3: Default::default(),
-                unk4: Default::default(),
-                unk5: Default::default(),
-                apartment: LandData {
-                    id: HouseId {
-                        unit: HouseUnit {
-                            apartment_division_plot_index: 0,
-                            apartment_flag: true,
-                        },
-                        unk1: 0,
-                        ward_index: 0,
-                        room_number: 1,
-                        territory_type_id: 340,
-                        world_id: self.config.world_id,
-                    },
-                    flags: 19,
-                    unk1: 0,
-                },
-            });
+            let owned_housing;
+            {
+                let mut db = self.database.lock();
+                owned_housing =
+                    db.find_owned_housing(self.player_data.character.content_id as u64, false);
+            }
+
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::OwnedHousing(owned_housing));
             self.send_ipc_self(ipc).await;
         }
 
@@ -241,7 +241,11 @@ impl ZoneConnection {
         }
 
         // Set up ocean fishing
-        if bound_by_duty {
+        if let InstanceQuery::InstancedContent {
+            content_finder_condition_id,
+            ..
+        } = lua_zone.query
+        {
             let mut game_data = self.game_data.lock();
             if let Some(spots) =
                 game_data.lookup_ikd_route_spots_via_content(content_finder_condition_id as u32)
@@ -286,7 +290,14 @@ impl ZoneConnection {
                 ZoneInitFlags::default()
             };
 
-            if !bound_by_duty {
+            if bound_by_duty {
+                self.offered_teleport = None; // Discard any previously offered teleports once we're in a duty.
+
+                let mut game_data = self.game_data.lock();
+                if game_data.is_duty_recorder_allowed(content_finder_condition_id) {
+                    flags |= ZoneInitFlags::ENABLE_RECORD_READY_CHECK;
+                }
+            } else {
                 // Flying, where the zone has an AetherCurrentCompFlgSet and the player has completed it (A Realm
                 // Reborn's 19 for its field zones), as retail's ZoneInit sets it: 641 of them across Bob's Chronofoil
                 // captures, his flying character's (sets 1-19) and his story characters' (none), not one otherwise.
@@ -301,13 +312,6 @@ impl ZoneConnection {
                 }) {
                     flags |= ZoneInitFlags::ENABLE_FLYING;
                 }
-            } else {
-                self.offered_teleport = None; // Discard any previously offered teleports once we're in a duty.
-
-                let mut game_data = self.game_data.lock();
-                if game_data.is_duty_recorder_allowed(content_finder_condition_id) {
-                    flags |= ZoneInitFlags::ENABLE_RECORD_READY_CHECK;
-                }
             }
 
             let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ZoneInit(ZoneInit {
@@ -316,6 +320,7 @@ impl ZoneConnection {
                 transition_territory_filter_key: self.layer_filter_key(new_zone_id),
                 weather_id: weather_id as u8,
                 flags,
+                // (The instance's: a quest battle's own duty too, `Instance::lua_zone`.)
                 content_finder_condition_id,
                 game_festival_ids,
                 game_festival_phases,
@@ -345,13 +350,6 @@ impl ZoneConnection {
         self.actor_control_self(ActorControlCategory::SetItemLevel { level })
             .await;
 
-        // NOTE: This is currently disabled because - at least in my testing - we quickly desync and I'm unsure if this is actually important right now.
-        // Let's re-enable this once we're not trash
-        // builder.actor_control_self(ActorControlCategory::EnableInstancePositionHandler {
-        //     enabled: bound_by_duty,
-        // });
-
-        // send some weird thing to make the zone load correctly
         if !bound_by_duty {
             self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::DailyQuests {
                 unk1: [0; 56],
@@ -384,109 +382,46 @@ impl ZoneConnection {
         .await;
         self.send_gold_saucer_flags().await;
 
-        if lua_zone.intended_use == TerritoryIntendedUse::HousingOutdoor {
-            let mut houses = [House::default(); 30];
-
-            // First, populate the houses in this ward. Note that for now, we treat every ward the same.
-            // TODO: For now, we hardcode 3 prefab houses as demonstration units until we implement more of the system. One cottage, one house and one mansion, all set to be individually owned and locked. Plots 5, 6, and 12 were chosen due to their close proximity to each other.
-            // Glade house (Wood)
-            houses[4] = House {
-                plot_size: PlotSize::Medium,
-                status: HouseStatus::HouseBuilt,
-                flags: HousingFlag::OPEN,
-                exterior: HouseExterior {
-                    roof_id: 1029,
-                    walls_id: 3589,
-                    windows_id: 2562,
-                    door_id: 514,
-                    ..Default::default()
-                },
-                ..Default::default()
-            };
-
-            // Hingan mansion (Mokuzo)
-            houses[5] = House {
-                plot_size: PlotSize::Large,
-                status: HouseStatus::HouseBuilt,
-                flags: HousingFlag::OPEN,
-                exterior: HouseExterior {
-                    roof_id: 1081,
-                    walls_id: 3632,
-                    windows_id: 2579,
-                    door_id: 531,
-                    ..Default::default()
-                },
-                ..Default::default()
-            };
-
-            // Highland cottage (Wood)
-            houses[11] = House {
-                plot_size: PlotSize::Small,
-                status: HouseStatus::HouseBuilt,
-                flags: HousingFlag::OPEN | HousingFlag::OWNED_BY_FC,
-                exterior: HouseExterior {
-                    roof_id: 1136,
-                    walls_id: 3687,
-                    windows_id: 2598,
-                    door_id: 550,
-                    ..Default::default()
-                },
-                ..Default::default()
-            };
-
-            self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::HouseList(
-                HouseList {
-                    land_id: 0,
-                    ward: 0,
-                    territory_type_id: lua_zone.zone_id,
-                    world_id: self.config.world_id,
-                    subdivision: 257, // TODO: Figure out more about subdivisions
-                    houses,
-                },
-            )))
-            .await;
-
-            // Finally, populate the exterior furniture.
-            // TODO: Actually send some real furniture, once we can do that!
-            for index in 0..15 {
-                self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::FurnitureList(
-                    FurnitureList {
-                        count: 15,
-                        index,
-                        ..Default::default()
-                    },
-                )))
-                .await;
-            }
+        if lua_zone.intended_use == TerritoryIntendedUse::HousingOutdoor
+            && let InstanceQuery::Ward { ward } = lua_zone.query
+        {
+            self.populate_ward(lua_zone.zone_id, ward).await;
         }
 
-        if lua_zone.intended_use == TerritoryIntendedUse::HousingIndoor {
-            // Bare minimum stuff to make housing interiors load
+        if lua_zone.intended_use == TerritoryIntendedUse::HousingIndoor
+            && let InstanceQuery::House { house_id } = lua_zone.query
+        {
+            // TODO: Reject doing anything if we entered an apartment lobby and somehow enter this code; those never have furniture and should be TerritoryIntendedUse::HousingIndoor too
+            let interior_details;
+            let mut interior_furniture;
+            {
+                let mut db = self.database.lock();
+                interior_details = db.find_house_interior_details(house_id);
+                interior_furniture = db.find_house_furniture(house_id, true, false);
+            }
+
             self.send_ipc_self(ServerZoneIpcSegment::new(
-                ServerZoneIpcData::HousingInteriorDetails(HousingInteriorDetails::default()),
+                ServerZoneIpcData::HousingInteriorDetails(interior_details.unwrap_or_default()),
             ))
             .await;
 
-            // TODO: Limit this by interior size once we have furniture persistence
+            // TODO: Limit this by interior size soon...
             for index in 0..6 {
-                // The LandId is currently set so that plugins like HousingPos/Buildingway can plop stuff down
+                let mut furniture: Vec<Furniture> = Vec::new();
+                // Take up to 100 items.
+                furniture.extend(
+                    interior_furniture
+                        .drain(0..std::cmp::min(interior_furniture.len(), Furniture::COUNT)),
+                );
+
                 self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::FurnitureList(
                     FurnitureList {
-                        id: HouseId {
-                            unit: HouseUnit {
-                                apartment_division_plot_index: 0,
-                                apartment_flag: true,
-                            },
-                            unk1: 0,
-                            room_number: 1,
-                            ward_index: 0,
-                            territory_type_id: 340,
-                            world_id: self.config.world_id,
-                        },
+                        id: house_id,
                         count: 6,
                         index,
+                        estate_type: EstateType::ApartmentRoom,
                         unk2: 100, // Indoors
-                        ..Default::default()
+                        furniture,
                     },
                 )))
                 .await;
@@ -521,7 +456,7 @@ impl ZoneConnection {
         self.update_class_info().await;
         self.send_stats().await;
 
-        // Inform the server we're ready for director data
+        // Inform the server we're ready for it to send director data
         self.handle
             .send(ToServer::ReadyDirectorData(
                 self.player_data.character.actor_id,
@@ -575,39 +510,154 @@ impl ZoneConnection {
         true
     }
 
+    pub async fn populate_ward(&mut self, zone_id: u16, ward_id: u16) {
+        // First, send some house info!
+        let mut houses = [House::default(); 30];
+        let mut division_map_markers = [WardMapInfo::default(); 30];
+        let division_info = WardDivisionInfo {
+            apartment_building_state: ApartmentBuildingState::IsOwn, // TODO: Get our actual apartment state from the db
+            ward_division: if self.entering_subdivision {
+                WardDivision::SubDivision
+            } else {
+                WardDivision::MainDivision
+            },
+        };
+
+        let furniture;
+        {
+            let mut database = self.database.lock();
+            let mut gamedata = self.game_data.lock();
+            let all_houses = database.find_houses_in_ward(&mut gamedata, zone_id, ward_id);
+            // TODO: Furniture is always empty for now, see database/housing.rs
+            furniture =
+                database.find_furniture_in_ward(zone_id, ward_id, self.entering_subdivision);
+
+            // First get the ranges of the division we're entering, and the opposite division we're NOT entering.
+            // `database.find_houses_in_ward` returns all 60 plots in order, so we can safely divide it up in halves.
+            let (main_range, opposite_range) = if self.entering_subdivision {
+                (30..all_houses.len(), 0..30)
+            } else {
+                (0..30, 30..all_houses.len())
+            };
+
+            // Copy house info for the division we're entering.
+            houses[..].copy_from_slice(&all_houses[main_range]);
+
+            // Finally, grab house icon info for the opposite division.
+            for (house, marker) in all_houses[opposite_range]
+                .iter()
+                .zip(division_map_markers.iter_mut())
+            {
+                let mut flags = if house.status != PlotState::UnownedLand {
+                    WardMapInfoFlags::HAS_OWNER
+                } else {
+                    WardMapInfoFlags::default()
+                };
+
+                if (house.flags & HousingFlag::OWNED_BY_FC) == HousingFlag::OWNED_BY_FC {
+                    flags |= WardMapInfoFlags::IS_FREE_COMPANY;
+                }
+
+                *marker = WardMapInfo {
+                    state: house.status,
+                    size: house.plot_size,
+                    flags,
+                };
+            }
+        }
+
+        let Some(land_id) = internal_housing_row(zone_id) else {
+            tracing::error!(
+                "populate_ward: attempted to find an internal housing row for non-housing zone {zone_id}!?"
+            );
+            // TODO: Send blank info? What should we do in this error state?
+            return;
+        };
+
+        self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::HouseList(
+            HouseList {
+                land_id: land_id as u16,
+                ward: ward_id,
+                territory_type_id: zone_id,
+                world_id: self.config.world_id,
+                division_info,
+                houses,
+            },
+        )))
+        .await;
+
+        self.send_ipc_self(ServerZoneIpcSegment::new(
+            ServerZoneIpcData::UpdateMapMarkersForWardDivision(UpdateMapMarkersForWardDivision {
+                ward_division_info: WardDivisionInfo {
+                    apartment_building_state: ApartmentBuildingState::None, // TODO: Get the apartment state for the opposite division
+                    ward_division: if self.entering_subdivision {
+                        WardDivision::MainDivision
+                    } else {
+                        WardDivision::SubDivision
+                    },
+                },
+                info: division_map_markers,
+            }),
+        ))
+        .await;
+
+        // Finally, populate the exterior furniture.
+        // TODO: Actually send some real furniture, once we can do that!
+        for index in 0..15 {
+            self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::FurnitureList(
+                FurnitureList {
+                    estate_type: EstateType::Ward,
+                    count: 15,
+                    index,
+                    furniture: furniture.clone(),
+                    ..Default::default()
+                },
+            )))
+            .await;
+        }
+
+        self.entering_subdivision = false; // TODO: Not sure if we'll need to reset this here but it should be okay for now
+    }
+
+    /// Request to teleport the player to the given `warp_id`, which is an index in the Warp Excel sheet.
     pub async fn warp(&mut self, warp_id: u32) {
         self.teleport_reason = TeleportReason::NotSpecified;
         self.warp_started = Some(warp_id);
         self.handle
-            .send(ToServer::Warp(
-                self.id,
-                self.player_data.character.actor_id,
-                warp_id,
-            ))
+            .send(ToServer::Warp(self.player_data.character.actor_id, warp_id))
             .await;
     }
 
+    /// Request to teleport the player to the given `aetheryte_id`, which is an index in the Aetheryte or HousingAethernet Excel sheet.
     pub async fn warp_aetheryte(
         &mut self,
         aetheryte_id: u32,
-        housing_aethernet: bool,
         taking_offered_teleport: bool,
         warp_type: WarpType,
+        zone: &LuaZone,
     ) {
         self.teleport_reason = TeleportReason::Aetheryte;
+        let (destination_instance_id, destination_zone_id);
+        {
+            let mut game_data = self.game_data.lock();
+            (destination_instance_id, destination_zone_id) = game_data
+                .get_aetheryte(aetheryte_id)
+                .expect("Failed to find the aetheryte!");
+        }
         self.handle
-            .send(ToServer::WarpAetheryte(
-                self.id,
+            .send(ToServer::WarpPopRange(
                 self.player_data.character.actor_id,
-                aetheryte_id,
-                housing_aethernet,
+                destination_zone_id,
+                destination_instance_id,
                 warp_type,
             ))
             .await;
 
-        if self.can_offer_teleport() {
+        if self.can_offer_teleport(aetheryte_id) {
             let teleport_info = TeleportQuery {
                 aetheryte_id: aetheryte_id as u16,
+                // TODO: Verify if this does get sent at all to other players
+                unk_flags: 0,
             };
 
             self.handle
@@ -618,8 +668,20 @@ impl ZoneConnection {
                     teleport_info,
                 ))
                 .await;
-            // Reset it so we don't inadvertently share an invalid aetheryte (housing/city aethernet shard)
-            self.can_share_teleport = false;
+        }
+
+        self.entering_subdivision = false;
+
+        // If we're using the housing aethernet, we need to inform the client about the division they're going to.
+        if let InstanceQuery::Ward { ward } = zone.query {
+            {
+                let mut gamedata = self.game_data.lock();
+                if gamedata.is_subdivision_aetheryte(aetheryte_id) {
+                    self.entering_subdivision = true;
+                }
+            }
+            self.populate_ward(self.player_data.volatile.zone_id as u16, ward)
+                .await;
         }
 
         if taking_offered_teleport {
@@ -660,15 +722,6 @@ impl ZoneConnection {
             id: cost,
         })
         .await;
-    }
-
-    pub async fn change_weather(&mut self, new_weather_id: u8) {
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::WeatherId(WeatherChange {
-            weather_id: new_weather_id,
-            fade_length: 1.0,
-            ..Default::default()
-        }));
-        self.send_ipc_self(ipc).await;
     }
 
     /// Where a map's discovered parts are kept in the discovery bitmask: the byte they start at, and how many parts
@@ -746,14 +799,8 @@ impl ZoneConnection {
     pub async fn join_content(&mut self, id: u16, settings: DutyFinderSetting) {
         self.entered_with = Some(settings);
         self.entered_roulette = self.queued_roulette.take();
-        // Store our old information, for when we leave the instance
-        self.old_zone_id = self.player_data.volatile.zone_id as u16;
-        self.old_position = self.player_data.volatile.position;
-        self.old_rotation = self.player_data.volatile.rotation as f32;
-
         self.handle
             .send(ToServer::JoinContent(
-                self.id,
                 self.player_data.character.actor_id,
                 id,
                 settings,
@@ -764,10 +811,14 @@ impl ZoneConnection {
 
     /// Enters a quest battle, `zone_id` being the territory it takes place in.
     pub async fn join_quest_battle(&mut self, quest_battle_id: u32, zone_id: u16) {
-        // Store our old information, for when we leave the instance
-        self.old_zone_id = self.player_data.volatile.zone_id as u16;
-        self.old_position = self.player_data.volatile.position;
-        self.old_rotation = self.player_data.volatile.rotation as f32;
+        // Store our old information, for when we leave the instance (`handle_zone_change` keeps it for instanced
+        // content and houses; a quest battle's instance is neither.)
+        self.old_location = Some(OldLocation {
+            zone_id: self.player_data.volatile.zone_id as u16,
+            query: self.player_data.volatile.query,
+            position: self.player_data.volatile.position,
+            rotation: self.player_data.volatile.rotation as f32,
+        });
         // Very Easy, asked after a loss: the battle begins with the Echo.
         self.quest_battle_echo = self.quest_battle_difficulty == crate::QUEST_BATTLE_VERY_EASY;
         self.quest_battle_difficulty = 0;
@@ -781,27 +832,6 @@ impl ZoneConnection {
                 self.quest_battle_echo,
             ))
             .await;
-    }
-
-    /// Ensure the player is placed in a valid zone, and if they aren't they are teleported back to their homepoint.
-    pub async fn ensure_valid_zone(&mut self) {
-        let zone_id = self.player_data.volatile.zone_id;
-
-        // If the player isn't in a valid zone, or in instanced content (both crash the game) then we need to reset them.
-        let should_reset;
-        {
-            let mut game_data = self.game_data.lock();
-            should_reset = !game_data.is_zone_valid(zone_id as u16)
-                || game_data.is_zone_associated_with_content(zone_id as u16);
-        }
-        if should_reset {
-            // TODO: teleport them to their homepoint instead
-            self.player_data.volatile.zone_id = 132;
-            self.player_data.volatile.position = Position::default();
-
-            self.send_notice("Moved you to a safe area to prevent a crash!")
-                .await;
-        }
     }
 
     /// Changes the time of day in the current zone for our client.

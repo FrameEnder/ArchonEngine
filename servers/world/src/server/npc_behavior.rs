@@ -25,11 +25,12 @@ use crate::{
     server::{
         actor::{NetworkedActor, NpcCast, NpcState, NpcTarget, set_shared_group_timeline_state},
         first_attack,
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         modifiers,
         network::{DestinationNetwork, NetworkState},
         party_bot::KnownAction,
         rotation::{COMBO_WINDOW, RotationState, Situation},
+        task::QueuedTaskData,
     },
     status_effects::StatusEffects,
 };

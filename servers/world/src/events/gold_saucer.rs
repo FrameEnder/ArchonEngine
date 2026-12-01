@@ -20,10 +20,10 @@
 //!   down is yield 11 (resume 25), and a won round is paid when the player stops.
 
 use async_trait::async_trait;
+use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
     common::{
-        ContainerType, DirectorEvent, DirectorTrigger, HandlerId, INVENTORY_ACTION_ACK_SHOP,
-        ObjectTypeId, timestamp_secs,
+        ContainerType, DirectorEvent, DirectorTrigger, HandlerId, ObjectTypeId, timestamp_secs,
     },
     ipc::zone::{
         ActorControlCategory, EventLogMessage, SceneFlags, ServerZoneIpcData, ServerZoneIpcSegment,
@@ -165,7 +165,7 @@ impl ZoneConnection {
             keybound_rewards,
         };
         let (mgp, mgc) = keybound_rewards(score);
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
             .await;
         self.change_mgp(mgp as i64).await;
         // Retail's 378 gave 10,000 as the most a player holds.
@@ -192,7 +192,7 @@ impl ZoneConnection {
                 }
             };
             if let Some((container, slot)) = placed {
-                self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+                self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
                     .await;
                 self.send_inventory_slot(container, slot).await;
                 lines.push((KEYBOUND_LOG_COFFER, vec![KEYBOUND_COFFER, 1]));
@@ -221,7 +221,7 @@ impl ZoneConnection {
             value: mgp,
         })
         .await;
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
             .await;
         self.change_mgp(mgp as i64).await;
     }
@@ -295,7 +295,7 @@ impl MiniCactpotEventHandler {
             || connection.mgp() < MINI_CACTPOT_COST
         {
             tracing::warn!("Mini Cactpot: no ticket left or too little MGP");
-            player.finish_event();
+            player.finish_event(Vec::default());
             return;
         }
         connection.change_mgp(-(MINI_CACTPOT_COST as i64)).await;
@@ -415,7 +415,7 @@ impl EventHandler for MiniCactpotEventHandler {
                     })
                     .await;
                 connection
-                    .send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+                    .send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
                     .await;
                 connection.change_mgp(mgp as i64).await;
                 connection
@@ -453,7 +453,7 @@ impl EventHandler for MiniCactpotEventHandler {
             Self::offer(event, connection, false).await;
             return;
         }
-        player.finish_event();
+        player.finish_event(Vec::default());
     }
 }
 
@@ -560,12 +560,12 @@ impl EventHandler for JumboCactpotEventHandler {
             .jumbo_tickets_now(now)
             .len();
         let Some(price) = JUMBO_CACTPOT_COSTS.get(bought).copied() else {
-            player.finish_event();
+            player.finish_event(Vec::default());
             return;
         };
         if !(0..10000).contains(&number) || connection.mgp() < price {
             tracing::warn!("Jumbo Cactpot: can't buy {number} for {price} MGP");
-            player.finish_event();
+            player.finish_event(Vec::default());
             return;
         }
         connection.change_mgp(-(price as i64)).await;
@@ -586,7 +586,7 @@ impl EventHandler for JumboCactpotEventHandler {
         let mut params = vec![1, 0];
         params.extend(Self::tickets(connection));
         connection
-            .resume_event(event.id.0, Self::SCENE, Self::RESUME_BOUGHT, params)
+            .resume_event(event.id, Self::SCENE, Self::RESUME_BOUGHT, params)
             .await;
     }
 }
@@ -634,7 +634,13 @@ impl ArcadeMachineEventHandler {
 
 #[async_trait]
 impl EventHandler for ArcadeMachineEventHandler {
-    async fn on_talk(&self, _event: &Event, _target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        _event: &Event,
+        _target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         player.play_scene(
             Self::SCENE,
             SceneFlags::HIDE_HOTBAR | SceneFlags::NO_DEFAULT_CAMERA,
@@ -657,7 +663,7 @@ impl EventHandler for ArcadeMachineEventHandler {
         let machine = event.id.event_id();
         let Some(row) = connection.game_data.lock().get_arcade_machine(event.id.0) else {
             tracing::warn!("No GoldSaucerArcadeMachine row {}", event.id.0);
-            player.finish_event();
+            player.finish_event(Vec::default());
             return;
         };
         let now = timestamp_secs() as u64;
@@ -665,7 +671,7 @@ impl EventHandler for ArcadeMachineEventHandler {
         match yield_id {
             Self::YIELD_COIN => {
                 if connection.mgp() < ARCADE_COST {
-                    player.finish_event();
+                    player.finish_event(Vec::default());
                     return;
                 }
                 connection.change_mgp(-(ARCADE_COST as i64)).await;
@@ -676,7 +682,7 @@ impl EventHandler for ArcadeMachineEventHandler {
                     vec![1, deadline]
                 };
                 connection
-                    .resume_event(event.id.0, scene, Self::RESUME_STARTED, params)
+                    .resume_event(event.id, scene, Self::RESUME_STARTED, params)
                     .await;
             }
             Self::YIELD_RESULT => {
@@ -689,7 +695,7 @@ impl EventHandler for ArcadeMachineEventHandler {
                     .await;
                 connection
                     .resume_event(
-                        event.id.0,
+                        event.id,
                         scene,
                         Self::RESUME_RESULT,
                         vec![1, tier as u32, shown, shown, row.texts[tier as usize], 1],
@@ -701,7 +707,7 @@ impl EventHandler for ArcadeMachineEventHandler {
                 let deadline = (now + row.timeout) as u32;
                 connection
                     .resume_event(
-                        event.id.0,
+                        event.id,
                         scene,
                         Self::RESUME_SET_UP,
                         vec![
@@ -744,7 +750,7 @@ impl EventHandler for ArcadeMachineEventHandler {
                 }
                 connection
                     .resume_event(
-                        event.id.0,
+                        event.id,
                         scene,
                         Self::RESUME_SWUNG,
                         vec![
@@ -779,7 +785,7 @@ impl EventHandler for ArcadeMachineEventHandler {
                 };
                 connection
                     .resume_event(
-                        event.id.0,
+                        event.id,
                         scene,
                         Self::RESUME_DOUBLED,
                         vec![
@@ -812,7 +818,7 @@ impl EventHandler for ArcadeMachineEventHandler {
             Some(GoldSaucerGame::Staged(game)) if game.won => game.stake(),
             _ => 0,
         };
-        player.finish_event();
+        player.finish_event(Vec::default());
         // Retail paid after EventFinish; the finish is queued, so the payout follows it.
         player.queue_mgp_win(machine, payout);
     }
@@ -861,7 +867,7 @@ impl EventHandler for GateEventHandler {
     ) -> bool {
         let Some(gate) = Self::gate(event, connection) else {
             tracing::info!("GATE entrance {}: no GATE taking registrations", event.id);
-            player.finish_event();
+            player.finish_event(Vec::default());
             return true;
         };
         let first = if connection.joined_gate(&gate) {
@@ -897,12 +903,12 @@ impl EventHandler for GateEventHandler {
                         .gate_content(gate.row.kind, gate.place);
                     let Some((content_entry, _)) = content else {
                         tracing::warn!("GATE row {} has no duty to go to", gate.row.row);
-                        player.finish_event();
+                        player.finish_event(Vec::default());
                         return;
                     };
                     connection.gold_saucer_game = Some(GoldSaucerGame::GateEntry { content_entry });
                     connection
-                        .resume_event(event.id.0, scene, 0, Vec::new())
+                        .resume_event(event.id, scene, 0, Vec::new())
                         .await;
                 } else {
                     connection.gate_joined = Some(gate.slot);
@@ -913,10 +919,10 @@ impl EventHandler for GateEventHandler {
                             [1, gate.start as u32, gate.kind.registration as u32, 0],
                         ))
                         .await;
-                    player.finish_event();
+                    player.finish_event(Vec::default());
                 }
             }
-            _ => player.finish_event(),
+            _ => player.finish_event(Vec::default()),
         }
     }
 
@@ -947,6 +953,6 @@ impl EventHandler for GateEventHandler {
             );
             return;
         }
-        player.finish_event();
+        player.finish_event(Vec::default());
     }
 }

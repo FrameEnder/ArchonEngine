@@ -22,9 +22,10 @@ use crate::{
         actor::{NetworkedActor, NpcState, spawn_custom_bnpc},
         director::{DirectorData, LuaDirectorTask},
         fate::spawn_fate,
-        instance::QueuedTaskData,
         network::{DestinationNetwork, NetworkState},
-        party_bot, world_bots,
+        party_bot,
+        task::QueuedTaskData,
+        world_bots,
         zone::change_zone_warp_to_pop_range,
     },
 };
@@ -156,7 +157,6 @@ fn process_debug_commands(
     from_actor_id: ObjectId,
     chat_message: &SeString,
 ) -> bool {
-    // TODO: Ensure the message has no SEString macros (e.g. auto-translate phrases)?
     let chat_message = chat_message.to_string();
 
     let parts: Vec<&str> = chat_message.split(' ').collect();
@@ -318,6 +318,7 @@ fn process_debug_commands(
                 && let Ok(id) = id.trim().parse::<u32>()
             {
                 let shortcut_poprange_id;
+                let zone_id;
                 {
                     let Some(instance) = data.find_actor_instance(from_actor_id) else {
                         return true;
@@ -327,6 +328,7 @@ fn process_debug_commands(
                         return true;
                     };
 
+                    zone_id = instance.zone.id;
                     shortcut_poprange_id = director.get_debug_shortcut(id);
                 }
 
@@ -339,12 +341,12 @@ fn process_debug_commands(
                     &mut network,
                     &mut game_data,
                     &lua,
-                    None,
+                    zone_id,
                     shortcut_poprange_id,
                     from_actor_id,
-                    from_id,
                     WarpType::Normal,
                     0,
+                    None,
                 );
             }
 

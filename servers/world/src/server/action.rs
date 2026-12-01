@@ -25,14 +25,15 @@ use crate::{
         companion,
         effect::{self, gain_effect, gain_effect_instance, process_effects_list},
         first_attack,
-        instance::{EventActionInterruption, Instance, QueuedTaskData},
+        instance::{EventActionInterruption, Instance},
         modifiers,
         network::{DestinationNetwork, NetworkState},
         party::get_party_id_from_actor_id,
         periodic::add_periodic_effect,
         resistance::Taken,
+        task::QueuedTaskData,
     },
-    zone_connection::{BaseParameters, TeleportQuery},
+    zone_connection::BaseParameters,
 };
 use kawari::{
     common::{
@@ -1119,15 +1120,25 @@ pub fn execute_action(
             return;
         };
 
-        lua_player.player_data.teleport_query = match actor {
-            NetworkedActor::Player { teleport_query, .. } => teleport_query.clone(),
-            _ => TeleportQuery::default(),
-        };
-        lua_player.base_parameters = match actor {
-            NetworkedActor::Player { parameters, .. } => parameters.clone(),
-            NetworkedActor::Npc { parameters, .. } => parameters.clone(),
-            _ => BaseParameters::default(),
-        };
+        // Fill in the actor id: this is needed for things like teleporting to housing estates to work!
+        lua_player.player_data.character.actor_id = from_actor_id; // TODO: If this messes up NPCs in some fashion, it's okay to move it into the match below
+
+        match actor {
+            NetworkedActor::Player {
+                teleport_query,
+                parameters,
+                spawn,
+                ..
+            } => {
+                lua_player.player_data.teleport_query = teleport_query.clone();
+                lua_player.base_parameters = parameters.clone();
+                lua_player.player_data.character.content_id = spawn.content_id as i64;
+            }
+            NetworkedActor::Npc { parameters, .. } => {
+                lua_player.base_parameters = parameters.clone()
+            }
+            _ => {}
+        }
         // Its job gauge (a player's, or a party bot's own), for scripts (`player:gauge`.)
         lua_player.gauge = match actor {
             NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
@@ -3538,7 +3549,7 @@ fn apply_caster_results(
     for effect_id in &effects_builder.consumed_stacks {
         let effect_id = *effect_id;
         let remaining_duration = instance
-            .queued_task
+            .queued_tasks
             .iter()
             .find(|task| {
                 task.from_actor_id == from_actor_id
@@ -3978,7 +3989,7 @@ pub fn auto_attack_target(
         return None;
     }
 
-    let casting = instance.queued_task.iter().any(|task| {
+    let casting = instance.queued_tasks.iter().any(|task| {
         task.from_actor_id == player_id
             && matches!(
                 task.data,

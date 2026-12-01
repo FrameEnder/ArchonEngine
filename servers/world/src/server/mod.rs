@@ -10,7 +10,7 @@ use std::{
 use tokio::sync::mpsc::Receiver;
 
 use crate::{
-    GameData, Navmesh,
+    GameData, Navmesh, WorldDatabase,
     lua::KawariLua,
     server::{
         action::{
@@ -29,8 +29,8 @@ use crate::{
         effect::{handle_effect_messages, remove_effect, send_effects_list},
         fate::{ended_fate, fate_tick, start_fate, start_next_fate, unk10_fate},
         instance::{
-            EventActionInterruption, Instance, NavmeshGenerationStep, QueuedTaskData,
-            WEATHER_WINDOW_SECONDS, remove_actor_from_instance,
+            EventActionInterruption, Instance, NavmeshGenerationStep, WEATHER_WINDOW_SECONDS,
+            remove_actor_from_instance,
         },
         linkshell::handle_linkshell_messages,
         network::{DestinationNetwork, NetworkState},
@@ -41,6 +41,7 @@ use crate::{
         },
         social::handle_social_messages,
         spawn_allocator::SpawnAllocator,
+        task::QueuedTaskData,
         zone::{
             MapGimmick, change_zone_to_player, change_zone_warp_to_entrance,
             change_zone_warp_to_pop_range, do_change_zone, handle_zone_messages,
@@ -51,15 +52,15 @@ use kawari::{
     common::{
         CharacterMode, DEAD_DESPAWN_TIME, HandlerId, HandlerType, MAX_SPAWNED_ACTORS,
         MAX_SPAWNED_OBJECTS, MOB_RESPAWN_TIME, ObjectId, ObjectTypeId, ObjectTypeKind, Position,
-        WarpType, determine_initial_pop_range, euler_to_direction, is_private_area,
-        mob_respawn_time, timestamp_secs,
+        WarpType, determine_initial_pop_range, euler_to_direction, mob_respawn_time,
+        timestamp_secs,
     },
     config::get_config,
     ipc::zone::{
         ActionRequest, ActionType, ActorControlCategory, BattleNpcSubKind, ClientTriggerCommand,
         ClientTriggerTarget, Condition, Conditions, DutyFinderSetting, EnmityList, Hater,
-        HaterList, ObjectKind, PlayerEnmity, PrepareZoning, PrepareZoningFlag, ServerZoneIpcData,
-        ServerZoneIpcSegment, WaymarkPreset, WeatherChange,
+        HaterList, ObjectKind, PlayerEnmity, PrepareZoning, PrepareZoningFlag, ServerNoticeMessage,
+        ServerZoneIpcData, ServerZoneIpcSegment, WaymarkPreset, WeatherChange,
     },
 };
 
@@ -86,6 +87,7 @@ pub mod game_events;
 mod gate;
 mod glamour;
 mod instance;
+pub use instance::InstanceQuery;
 mod job_gauge;
 mod keybound;
 mod keybound_mechanics;
@@ -148,6 +150,7 @@ pub(crate) use world_bot_life::{
     listed as world_bots_listed, listed_by_content_id as world_bot_listed,
     search_entry as world_bot_search_entry,
 };
+mod task;
 mod world_bots;
 mod world_turn;
 mod zone;
@@ -201,7 +204,7 @@ fn prepare_quest_battle_instance(instance: &mut Instance) {
         .directors
         .retain(|x| x.id.handler_type() != HandlerType::Fate);
     instance
-        .queued_task
+        .queued_tasks
         .retain(|x| !matches!(x.data, QueuedTaskData::EndFate { .. }));
     instance
         .actors
@@ -211,41 +214,90 @@ fn prepare_quest_battle_instance(instance: &mut Instance) {
 
 impl WorldServer {
     /// Ensures an instance exists, and creates one if not found.
-    fn ensure_exists(
+    fn ensure_exists_query(
         &mut self,
-        zone_id: u16,
         game_data: &mut GameData,
         lua: &KawariLua,
+        zone_id: u16,
+        query: InstanceQuery,
     ) -> &mut Instance {
-        let is_public_instance;
-        if let Some(intended_use) = game_data.get_intended_use(zone_id as u32) {
-            is_public_instance = !is_private_area(intended_use);
-        } else {
-            is_public_instance = true; // Fall back to assuming it's public I guess
+        // create a new instance if necessary
+        if !self
+            .instances
+            .iter()
+            .any(|x| x.zone.id == zone_id && x.query == query)
+        {
+            self.instances
+                .push(Instance::new(zone_id, query, game_data, lua));
+            return self.instances.last_mut().unwrap();
         }
 
-        if is_public_instance {
-            // create a new instance if necessary
-            if !self
-                .instances
-                .iter()
-                .any(|x| x.zone.id == zone_id && x.content_finder_condition_id == 0)
-            {
-                tracing::info!("Creating new public instance for zone {zone_id}!");
-                self.instances
-                    .push(Instance::new(zone_id, game_data, lua, false, false));
-            }
+        self.instances
+            .iter_mut()
+            .find(|x| x.zone.id == zone_id && x.query == query)
+            .unwrap()
+    }
 
-            self.instances
-                .iter_mut()
-                .find(|x| x.zone.id == zone_id && x.content_finder_condition_id == 0)
-                .unwrap()
-        } else {
-            tracing::info!("Creating new private instance for zone {zone_id}!");
-            self.instances
-                .push(Instance::new(zone_id, game_data, lua, false, false));
-            self.instances.last_mut().unwrap()
-        }
+    /// A new instance of a duty for whoever is entering it. Upstream finds one by its query
+    /// (`ensure_exists_query`), which puts a second party asking for the same duty with the same settings into the
+    /// first party's run; the fork's duties are each party's own, as retail's.
+    fn create_instance_for_content(
+        &mut self,
+        game_data: &mut GameData,
+        lua: &KawariLua,
+        zone_id: u16,
+        content_finder_condition_id: u16,
+        content_settings: DutyFinderSetting,
+    ) -> &mut Instance {
+        self.instances.push(Instance::new(
+            zone_id,
+            InstanceQuery::InstancedContent {
+                content_finder_condition_id,
+                content_settings,
+            },
+            game_data,
+            lua,
+        ));
+        self.instances.last_mut().unwrap()
+    }
+
+    /// Safer version of `ensure_exists_query` when you just need to enter an area.
+    ///
+    /// This checks if the zone is valid - and if not - will force the player to a safe area.
+    fn ensure_exists(
+        &mut self,
+        network: &mut NetworkState,
+        game_data: &mut GameData,
+        lua: &KawariLua,
+        from_actor_id: ObjectId,
+        mut zone_id: u16,
+        position: &mut Position,
+        rotation: &mut f32,
+    ) -> &mut Instance {
+        let query = game_data
+            .determine_default_query(zone_id)
+            .unwrap_or_else(|| {
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ServerNoticeMessage(
+                    ServerNoticeMessage {
+                        message: "Moved you to a safe area to prevent a crash!".to_owned(),
+                        ..Default::default()
+                    },
+                ));
+
+                network.send_to_by_actor_id(
+                    from_actor_id,
+                    FromServer::PacketSegment(ipc, from_actor_id),
+                    DestinationNetwork::ZoneClients,
+                );
+
+                // If the zone is invalid or any reason, reset back to a known good position and zone ID
+                zone_id = 132;
+                *position = Default::default();
+                *rotation = Default::default();
+
+                InstanceQuery::Public
+            });
+        self.ensure_exists_query(game_data, lua, zone_id, query)
     }
 
     /// Finds the instance associated with an actor, or returns None if they are not found.
@@ -275,7 +327,12 @@ impl WorldServer {
         );
 
         // The instance needs the server's Lua state (for FATEs, which are then removed), the director gets its own.
-        let mut instance = Instance::new(zone_id, game_data, server_lua, false, false);
+        let mut instance = Instance::new(
+            zone_id,
+            InstanceQuery::UniqueInstance,
+            game_data,
+            server_lua,
+        );
         let lua = KawariLua::new();
         instance.content_id = quest_battle_id as u16;
 
@@ -403,204 +460,6 @@ impl WorldServer {
         instance.directors.push(director);
         self.instances.push(instance);
         self.instances.last_mut().unwrap()
-    }
-
-    fn create_instance_for_content(
-        &mut self,
-        zone_id: u16,
-        content_finder_condition: u16,
-        content_settings: DutyFinderSetting,
-        game_data: &mut GameData,
-        lua: &KawariLua,
-    ) -> Option<&mut Instance> {
-        tracing::info!(
-            "Creating new instance for content {content_finder_condition} (zone {zone_id})!"
-        );
-
-        let mut instance = Instance::new(
-            zone_id,
-            game_data,
-            lua,
-            content_settings.contains(DutyFinderSetting::EXPLORER_MODE),
-            true, // Needed for Occult Crescent I guess
-        );
-        instance.content_finder_condition_id = content_finder_condition;
-
-        if let Some(director_type) = HandlerType::from_intended_use(instance.zone.intended_use) {
-            // A duty waits for its players' openings (`Instance::awaiting_commence`), a quest battle too: retail's
-            // first blow in Notorious Biggs came 2 s after its opening ended and scene 60000 began, the player out of
-            // combat until then (Bob's Chronofoil capture 689b15da); Kawari's had both sides fighting through it
-            // (Bob's bundle 20261111-194208.)
-            instance.awaiting_commence = director::waits_for_its_opening(director_type);
-            instance.content_id = game_data
-                .find_content_for_content_finder_id(instance.content_finder_condition_id)
-                .unwrap();
-            instance.duration = Some(Duration::from_mins(
-                game_data
-                    .find_content_time_limit(instance.content_id)
-                    .unwrap_or_default() as u64,
-            ));
-
-            let id = HandlerId::new(director_type, instance.content_id);
-
-            // Setup Lua state for our director
-            let lua = KawariLua::new();
-
-            // Find the script for this content
-            let content_short_name = game_data
-                .get_content_short_name(content_finder_condition)
-                .unwrap();
-            let mut file_name = get_config()
-                .filesystem
-                .locate_script_file(&format!("content/{content_short_name}.lua"));
-            // Fork: a duty scripted from a capture alone, its ShortCode not known without the game's sheets, goes by its
-            // ContentFinderCondition (`content/cfc_<id>.lua`: the Jade Stoa's, 290, 2026-11-24.) The log says which.
-            if std::fs::metadata(&file_name).is_err() {
-                let by_id = get_config()
-                    .filesystem
-                    .locate_script_file(&format!("content/cfc_{content_finder_condition}.lua"));
-                if std::fs::metadata(&by_id).is_ok() {
-                    tracing::info!(
-                        "No content/{content_short_name}.lua: scripting ContentFinderCondition \
-                         {content_finder_condition} by {by_id}"
-                    );
-                    file_name = by_id;
-                }
-            }
-
-            let mut director = DirectorData {
-                id,
-                ..Default::default()
-            };
-
-            // Fork: the shared dungeon framework (packs, steps, boss rooms, wipes: content/lib/Dungeon.lua) comes
-            // first, so the duty's script can describe its way through with it.
-            let library = get_config()
-                .filesystem
-                .locate_script_file("content/lib/Dungeon.lua");
-            if let Ok(file) = std::fs::read(&library)
-                && let Err(err) = lua.0.load(file).set_name("@".to_string() + &library).exec()
-            {
-                tracing::warn!("Syntax error in {library}: {err:?}");
-            }
-
-            let result = std::fs::read(&file_name);
-            if let Err(err) = result {
-                tracing::warn!(
-                    "Failed to load {}: {:?} instance content won't be scripted!",
-                    file_name,
-                    err
-                );
-            } else {
-                let file = result.unwrap();
-
-                if let Err(err) = lua
-                    .0
-                    .load(file)
-                    .set_name("@".to_string() + &file_name)
-                    .exec()
-                {
-                    tracing::warn!(
-                        "Syntax error in {}: {:?} instance content won't be scripted!",
-                        file_name,
-                        err
-                    );
-                } else {
-                    director.lua = lua;
-
-                    // Call into the onSetup function before returning, as we need the flag to be initialized before any players change zones.
-                    director.setup();
-                }
-            }
-
-            instance.directors.push(director);
-            // Fork: its event NPCs are the director's (`Instance::give_event_npcs_to`.)
-            instance.give_event_npcs_to(id);
-            // Fork: the entrance circle's barrier keeps everyone in until the duty commences (DutyCommence hides it
-            // and takes it away), Player NPCs too: they walked through it, its gimmick being one the director hadn't
-            // touched (Bob's mark of 2026-11-20 in Castrum Meridianum: "they do not respect the interior lock of the
-            // starting ring barrier".)
-            if let Some(circle) = instance.find_entrance_circle()
-                && let Some(NetworkedActor::Object { object, .. }) = instance.find_actor(circle)
-            {
-                let layout_id = object.layout_id;
-                instance.seal_gimmick(layout_id);
-            }
-            // Fork: the barriers its director takes down with a map effect stand until then, for everyone
-            // (`map_effect_barriers`: Castrum Meridianum's way into its first boss's room.)
-            let map_effects = game_data.get_map_effects(instance.content_id as u32);
-            for layout_id in crate::map_effect_barriers::barriers(instance.zone.id)
-                .iter()
-                .filter_map(|(index, _)| map_effects.as_ref()?.get(*index as usize).copied())
-                .filter(|layout_id| *layout_id > 0)
-            {
-                // One the collision doesn't have as a gimmick is built in: it stays after its map effect, for
-                // everyone but players (Bob's marks of 2026-11-22: its build couldn't find the barriers.)
-                if instance
-                    .collision
-                    .as_ref()
-                    .is_some_and(|collision| !collision.has_gimmick(layout_id as u32))
-                {
-                    tracing::warn!(
-                        "Map effect barrier SharedGroup {layout_id} isn't a gimmick in this zone's collision: it won't come down for NPCs"
-                    );
-                }
-                instance.seal_gimmick(layout_id as u32);
-            }
-        } else {
-            tracing::warn!(
-                "No director created for TerritoryIntendedUse {}! If this is unexpected, please report it.",
-                instance.zone.intended_use
-            );
-        }
-
-        // Ensure we have the entrance set correctly
-        let entrance_id = game_data
-            .get_content_entrance_id(content_finder_condition)
-            .expect("Failed to find entrance ID?");
-        for range in &mut instance.zone.map_ranges {
-            if range.instance_id == entrance_id {
-                range.entrance = true;
-                break;
-            }
-        }
-
-        instance.content_settings = Some(content_settings);
-        // The leader's loot rule; Normal again if the Duty Finder fills places (`duty_finder::loot_rule`, at the
-        // fill.)
-        instance.loot_rule = duty_finder::loot_rule(
-            content_settings,
-            game_data.content_allows_loot_rules(content_finder_condition),
-            0,
-        );
-        // The Echo some duties start with (`duty_finder::echo_from_the_start`), unless silenced.
-        if !content_settings.contains(DutyFinderSetting::SILENCE_ECHO) {
-            instance.echo = duty_finder::echo_from_the_start(content_finder_condition);
-        }
-        instance.echo_applied = 1.0;
-
-        // Set up level sync
-        let needs_sync = {
-            if content_settings.contains(DutyFinderSetting::UNRESTRICTED_PARTY) {
-                content_settings.contains(DutyFinderSetting::LEVEL_SYNC)
-            } else {
-                !content_settings.contains(DutyFinderSetting::EXPLORER_MODE)
-            }
-        };
-        if needs_sync {
-            instance.synced_level =
-                game_data.find_content_synced_level(instance.content_finder_condition_id);
-            instance.synced_item_level =
-                game_data.find_content_synced_item_level(instance.content_finder_condition_id);
-        }
-        if content_settings.contains(DutyFinderSetting::MINIMUM_ITEM_LEVEL) {
-            instance.minimum_item_level =
-                game_data.find_content_minimum_item_level(instance.content_finder_condition_id);
-        }
-
-        self.instances.push(instance);
-
-        self.instances.last_mut()
     }
 
     fn find_actor_by_name(&self, name: &str) -> ObjectId {
@@ -789,7 +648,6 @@ fn return_to_start(
     network: &Arc<Mutex<NetworkState>>,
     game_data: &Arc<Mutex<GameData>>,
     instance: &mut Instance,
-    from_id: ClientId,
     actor_id: ObjectId,
     prepare: PrepareZoning,
 ) {
@@ -822,7 +680,7 @@ fn return_to_start(
             false,
             Some(position),
             Some(rotation),
-            from_id,
+            actor_id,
             warp_type,
         );
         return;
@@ -832,7 +690,7 @@ fn return_to_start(
         &mut game_data,
         instance,
         false,
-        from_id,
+        actor_id,
         warp_type,
     );
 }
@@ -909,7 +767,7 @@ fn revive_in_place(
         false,
         Some(position),
         Some(rotation),
-        from_id,
+        actor_id,
         WarpType::Unk5,
     );
 }
@@ -1135,7 +993,11 @@ fn server_logic_tick(
                                     }
                                 }
                                 MapGimmick::FakeExit { exit_pop_range_id } => {
-                                    actors_to_fake_zone_jump.push((*id, *exit_pop_range_id));
+                                    actors_to_fake_zone_jump.push((
+                                        *id,
+                                        instance.zone.id,
+                                        *exit_pop_range_id,
+                                    ));
                                 }
                             }
                         }
@@ -1619,12 +1481,12 @@ fn server_logic_tick(
                 let weather = game_data
                     .lock()
                     .get_weather(instance.zone.id as u32)
-                    .unwrap_or_default() as u16;
+                    .unwrap_or_default() as u8;
                 if weather != instance.weather_id {
                     instance.weather_id = weather;
                     let ipc =
                         ServerZoneIpcSegment::new(ServerZoneIpcData::WeatherId(WeatherChange {
-                            weather_id: weather as u8,
+                            weather_id: weather,
                             fade_length: WEATHER_FADE_SECONDS,
                             ..Default::default()
                         }));
@@ -1935,23 +1797,22 @@ fn server_logic_tick(
         update_actor_hp_mp(network.clone(), instance, id);
     }
 
-    for (id, exit_pop_range_id) in actors_to_fake_zone_jump {
+    for (id, zone_id, exit_pop_range_id) in actors_to_fake_zone_jump {
         let mut game_data = game_data.lock();
         let mut data = data.lock();
         let mut network = network.lock();
         let lua = lua.lock();
-        let from_id = network.find_by_actor(id).unwrap();
         change_zone_warp_to_pop_range(
             &mut data,
             &mut network,
             &mut game_data,
             &lua,
-            None, // None here means that we don't want to change their current instance
+            zone_id,
             exit_pop_range_id,
             id,
-            from_id,
             WarpType::Event,
             0,
+            None,
         );
     }
 }
@@ -1960,6 +1821,7 @@ pub async fn server_main_loop(
     game_data: GameData,
     parties: HashMap<u64, Party>,
     linkshells: HashMap<u64, Vec<ObjectId>>,
+    database: Arc<Mutex<WorldDatabase>>,
     mut recv: Receiver<ToServer>,
 ) -> Result<(), std::io::Error> {
     let data = Arc::new(Mutex::new(WorldServer::default()));
@@ -1978,7 +1840,7 @@ pub async fn server_main_loop(
     // Run Init.lua and set up other Lua state
     {
         let mut lua = lua.lock();
-        if let Err(err) = lua.init(game_data.clone()) {
+        if let Err(err) = lua.init(game_data.clone(), database.clone()) {
             tracing::warn!("Failed to load Init.lua: {:?}", err);
         }
     }
@@ -2036,7 +1898,7 @@ pub async fn server_main_loop(
                         let mut data = data.lock();
                         for (i, instance) in data.instances.iter_mut().enumerate() {
                             for task in &instance
-                                .queued_task
+                                .queued_tasks
                                 .extract_if(.., |x| x.point <= Instant::now())
                                 .collect::<Vec<_>>()
                             {
@@ -2384,25 +2246,23 @@ pub async fn server_main_loop(
                                     );
                                 }
                             }
-                            QueuedTaskData::WarpToPopRange { id } => {
+                            QueuedTaskData::WarpToPopRange { zone_id, id } => {
                                 let mut data = data.lock();
                                 let mut network = network.lock();
                                 let mut game_data = game_data.lock();
                                 let lua = lua.lock();
-
-                                let from_id = network.find_by_actor(task.from_actor_id).unwrap();
 
                                 change_zone_warp_to_pop_range(
                                     &mut data,
                                     &mut network,
                                     &mut game_data,
                                     &lua,
-                                    None, // Means we don't want to change their current instance
+                                    *zone_id,
                                     *id,
                                     task.from_actor_id,
-                                    from_id,
                                     WarpType::Normal,
                                     0,
+                                    None,
                                 );
                             }
                             QueuedTaskData::ResetCombo => {
@@ -2596,8 +2456,6 @@ pub async fn server_main_loop(
 
     // One message from a connection. A panic handling it drops that message, not the server (`contain::step`); so
     // what was the loop's body is a closure, and what skipped to the next message (`continue`) returns from it.
-    let fatal = Arc::new(Mutex::new(None));
-    let fatal_error = fatal.clone();
     let handle_message = |msg: ToServer| {
         // Held while the message is handled (nothing here awaits.)
         let _turn = turn.take(world_turn::Step::Message);
@@ -2702,6 +2560,7 @@ pub async fn server_main_loop(
                     from_id,
                     from_actor_id,
                     zone_id,
+                    query,
                     position,
                     rotation,
                     city_state_opening,
@@ -2710,15 +2569,10 @@ pub async fn server_main_loop(
 
                     let mut network = network.lock();
                     let mut data = data.lock();
+                    let mut game_data = game_data.lock();
+                    let lua = lua.lock();
 
-                    // create a new instance if necessary
-                    let instance;
-                    {
-                        let mut game_data = game_data.lock();
-                        let lua = lua.lock();
-                        instance = data.ensure_exists(zone_id, &mut game_data, &lua);
-                    }
-
+                    let instance = data.ensure_exists_query(&mut game_data, &lua, zone_id, query);
                     instance.insert_empty_actor(from_actor_id);
 
                     let exit_position;
@@ -2746,12 +2600,9 @@ pub async fn server_main_loop(
 
                     // tell the client to load into the zone
                     let msg = FromServer::ChangeZone(
-                        zone_id,
-                        instance.content_finder_condition_id,
-                        instance.weather_id,
                         exit_position,
                         exit_rotation,
-                        instance.zone.to_lua_zone(instance.weather_id),
+                        instance.lua_zone(),
                         instance.content_handler_id(),
                     );
 
@@ -2842,7 +2693,9 @@ pub async fn server_main_loop(
                 }
                 ToServer::ClientTrigger(from_id, from_actor_id, trigger) => {
                     match &trigger.trigger {
-                        ClientTriggerCommand::TeleportQuery { aetheryte_id, .. } => {
+                        ClientTriggerCommand::TeleportQuery {
+                            aetheryte_id, unk2, ..
+                        } => {
                             let msg =
                                 FromServer::ActorControlSelf(ActorControlCategory::TeleportStart {
                                     insufficient_gil: 0,
@@ -2852,9 +2705,6 @@ pub async fn server_main_loop(
                             {
                                 let mut network = network.lock();
                                 network.send_to(from_id, msg, DestinationNetwork::ZoneClients);
-                                let msg =
-                                    FromServer::CheckTeleportSharingEligibility(*aetheryte_id);
-                                network.send_to(from_id, msg, DestinationNetwork::ZoneClients);
                             }
 
                             let mut data = data.lock();
@@ -2863,7 +2713,8 @@ pub async fn server_main_loop(
                             {
                                 match actor {
                                     NetworkedActor::Player { teleport_query, .. } => {
-                                        teleport_query.aetheryte_id = *aetheryte_id as u16
+                                        teleport_query.aetheryte_id = *aetheryte_id as u16;
+                                        teleport_query.unk_flags = *unk2
                                     }
                                     _ => unreachable!(),
                                 }
@@ -3652,7 +3503,6 @@ pub async fn server_main_loop(
                                     &network,
                                     &game_data,
                                     instance,
-                                    from_id,
                                     from_actor_id,
                                     PrepareZoning {
                                         territory_type_id: instance.zone.id,
@@ -3827,17 +3677,16 @@ pub async fn server_main_loop(
                     network.to_remove_chat.push(from_id);
                 }
                 ToServer::JoinContent(
-                    from_id,
                     from_actor_id,
-                    content_id,
-                    settings,
+                    content_finder_condition_id,
+                    content_settings,
                     duty_support,
                 ) => {
                     // For now, just send them to do the zone if they do anything
                     let zone_id;
                     {
                         let mut game_data = game_data.lock();
-                        zone_id = game_data.find_zone_for_content(content_id);
+                        zone_id = game_data.find_zone_for_content(content_finder_condition_id);
                     }
 
                     let mut actor_ids = Vec::new();
@@ -3848,62 +3697,61 @@ pub async fn server_main_loop(
                         if let Some(party) = network.parties.get(&party_id) {
                             for member in &party.members {
                                 if member.is_valid() && member.is_online() {
-                                    actor_ids.push((member.zone_client_id, member.actor_id));
+                                    actor_ids.push(member.actor_id);
                                 }
                             }
                         }
                     } else {
-                        actor_ids.push((from_id, from_actor_id));
+                        actor_ids.push(from_actor_id);
                     }
 
                     if let Some(zone_id) = zone_id {
                         let mut data = data.lock();
 
-                        for (_, actor_id) in &actor_ids {
+                        for actor_id in &actor_ids {
                             remove_actor_from_instance(&mut data, &mut network, *actor_id);
                         }
 
                         // then find or create a new instance with the zone id and content finder condition
                         let mut game_data = game_data.lock();
                         let lua = lua.lock();
-                        if let Some(target_instance) = data.create_instance_for_content(
-                            zone_id,
-                            content_id,
-                            settings,
+                        // (Fork: always a new one, `create_instance_for_content`.)
+                        let target_instance = data.create_instance_for_content(
                             &mut game_data,
                             &lua,
-                        ) {
-                            // Alone through the Duty Finder: bots fill the party once they've loaded in; through Duty
-                            // Support, the members chosen (party NPCs) and bots for anyone not recorded.
-                            if actor_ids.len() == 1 {
-                                target_instance.pending_duty_bots.insert(actor_ids[0].1);
-                                if let Some(members) = duty_support {
-                                    target_instance
-                                        .pending_duty_support
-                                        .insert(actor_ids[0].1, members);
-                                }
+                            zone_id,
+                            content_finder_condition_id,
+                            content_settings,
+                        );
+                        // Alone through the Duty Finder: bots fill the party once they've loaded in; through Duty
+                        // Support, the members chosen (party NPCs) and bots for anyone not recorded.
+                        if actor_ids.len() == 1 {
+                            target_instance.pending_duty_bots.insert(actor_ids[0]);
+                            if let Some(members) = duty_support {
+                                target_instance
+                                    .pending_duty_support
+                                    .insert(actor_ids[0], members);
                             }
-                            for (client_id, actor_id) in &actor_ids {
-                                target_instance.insert_empty_actor(*actor_id);
+                        }
 
-                                change_zone_warp_to_entrance(
-                                    &mut network,
-                                    &mut game_data,
-                                    target_instance,
-                                    true,
-                                    *client_id,
-                                    WarpType::Normal,
-                                );
-                            }
-                        } else {
-                            tracing::warn!("Failed to create a new instance for content?!");
+                        for actor_id in &actor_ids {
+                            target_instance.insert_empty_actor(*actor_id);
+
+                            change_zone_warp_to_entrance(
+                                &mut network,
+                                &mut game_data,
+                                target_instance,
+                                true,
+                                *actor_id,
+                                WarpType::Normal,
+                            );
                         }
                     } else {
                         tracing::warn!("Failed to find zone id for content?!");
                     }
                 }
                 ToServer::JoinQuestBattle(
-                    from_id,
+                    _from_id,
                     from_actor_id,
                     quest_battle_id,
                     zone_id,
@@ -3933,7 +3781,7 @@ pub async fn server_main_loop(
                             true,
                             start.map(|x| x.0),
                             start.map(|x| x.1),
-                            from_id,
+                            from_actor_id,
                             WarpType::Normal,
                         );
                     } else {
@@ -3942,18 +3790,12 @@ pub async fn server_main_loop(
                             &mut game_data,
                             target_instance,
                             true,
-                            from_id,
+                            from_actor_id,
                             WarpType::Normal,
                         );
                     }
                 }
-                ToServer::LeaveContent(
-                    from_client_id,
-                    from_actor_id,
-                    old_zone_id,
-                    old_position,
-                    old_rotation,
-                ) => {
+                ToServer::LeaveContent(from_client_id, from_actor_id, mut old_location) => {
                     let mut data = data.lock();
                     // Keybound Brawler's status doesn't leave the duty with its player.
                     if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
@@ -3975,26 +3817,31 @@ pub async fn server_main_loop(
                         );
                     }
 
+                    // Remove from content
                     remove_actor_from_instance(&mut data, &mut network, from_actor_id);
 
-                    // create a new instance if necessary
+                    // Find instance of the old zone
                     let instance;
                     {
                         let mut game_data = game_data.lock();
                         let lua = lua.lock();
-                        instance = data.ensure_exists(old_zone_id, &mut game_data, &lua);
+                        instance = data.ensure_exists(
+                            &mut network,
+                            &mut game_data,
+                            &lua,
+                            from_actor_id,
+                            old_location.zone_id,
+                            &mut old_location.position,
+                            &mut old_location.rotation,
+                        );
                     }
 
                     instance.insert_empty_actor(from_actor_id);
 
-                    // tell the client to load into the zone
                     let msg = FromServer::ChangeZone(
-                        old_zone_id,
-                        instance.content_finder_condition_id,
-                        instance.weather_id,
-                        old_position,
-                        old_rotation,
-                        instance.zone.to_lua_zone(instance.weather_id),
+                        old_location.position,
+                        old_location.rotation,
+                        instance.lua_zone(),
                         instance.content_handler_id(),
                     );
                     network.send_to(from_client_id, msg, DestinationNetwork::ZoneClients);
@@ -4017,14 +3864,14 @@ pub async fn server_main_loop(
 
                     *conditions = new_conditions;
                 }
-                ToServer::Kill(_from_id, from_actor_id) => {
+                ToServer::Kill(from_actor_id) => {
                     let mut data = data.lock();
                     let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
                         return;
                     };
                     kill_actor(network.clone(), instance, from_actor_id)
                 }
-                ToServer::SetHP(_from_id, from_actor_id, hp) => {
+                ToServer::SetHP(from_actor_id, hp) => {
                     let mut data = data.lock();
                     let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
                         return;
@@ -4038,7 +3885,7 @@ pub async fn server_main_loop(
 
                     update_actor_hp_mp(network.clone(), instance, from_actor_id);
                 }
-                ToServer::SetMP(_from_id, from_actor_id, mp) => {
+                ToServer::SetMP(from_actor_id, mp) => {
                     let mut data = data.lock();
                     let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
                         return;
@@ -4232,7 +4079,7 @@ pub async fn server_main_loop(
                 }
                 ToServer::ReloadScripts => {
                     let mut lua = lua.lock();
-                    if let Err(err) = lua.init(game_data.clone()) {
+                    if let Err(err) = lua.init(game_data.clone(), database.clone()) {
                         tracing::warn!("Failed to load Init.lua: {:?}", err);
                     }
                 }
@@ -4382,16 +4229,14 @@ pub async fn server_main_loop(
                     let lua = lua.lock();
 
                     let actor_id = data.find_actor_by_name(&name);
-                    if let Some(client_id) = network.find_by_actor(actor_id) {
-                        change_zone_to_player(
-                            &mut network,
-                            &mut data,
-                            &mut game_data,
-                            &lua,
-                            client_id,
-                            from_actor_id,
-                        );
-                    }
+                    change_zone_to_player(
+                        &mut network,
+                        &mut data,
+                        &mut game_data,
+                        &lua,
+                        from_actor_id,
+                        actor_id,
+                    );
                 }
                 ToServer::EquipGlasses(from_actor_id, slot, id) => {
                     let mut data = data.lock();
@@ -4440,10 +4285,6 @@ pub async fn server_main_loop(
                             405,
                         );
                     }
-                }
-                ToServer::FatalError(err) => {
-                    *fatal_error.lock() = Some(err);
-                    return;
                 }
                 _ => {
                     tracing::error!("Received a ToServer message we don't handle yet: {msg:#?}");
@@ -4505,9 +4346,6 @@ pub async fn server_main_loop(
     };
     while let Some(msg) = recv.recv().await {
         crate::contain::step("a message", || handle_message(msg));
-        if let Some(err) = fatal.lock().take() {
-            return Err(err);
-        }
     }
     Ok(())
 }

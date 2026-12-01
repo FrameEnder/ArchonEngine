@@ -45,7 +45,7 @@ A party of real players goes in as before, with no bots (bots can't join a party
 
 * **No bots added** (`duty_finder::fills_the_party`): the party enters "with fewer players than the minimum",
   ignoring role requirements, with matching disabled (the wiki). Your own bots still come.
-* **Unsynced unless Level Sync is on too** (Kawari's existing rule in `create_instance_for_content`): Level Sync is
+* **Unsynced unless Level Sync is on too** (Kawari's existing rule, in `Instance::setup_instance_for_content` since upstream's merge of 2026-12-01): Level Sync is
   only offered with Unrestricted Party; without Unrestricted Party the duty is always synced.
 * **Unsynced, nothing from enemies** (`duty_finder::unsynced_unrestricted`, `ZoneConnection::unsynced_unrestricted`):
   no kill EXP, no spiritbond (the gear still wears), no item drops (coffers are unaffected). Quest EXP and the rest

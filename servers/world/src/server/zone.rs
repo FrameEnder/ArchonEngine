@@ -15,32 +15,33 @@ use physis::{
 };
 
 use crate::{
-    ClientId, FromServer, GameData, StatusEffects, TerritoryNameKind, ToServer,
+    FromServer, GameData, InstanceQuery, StatusEffects, TerritoryNameKind, ToServer,
     lua::{KawariLua, KawariLuaState, LuaZone},
     server::{
         NetworkedActor, WorldServer,
         actor::{create_npc_common_spawn, field_enemy_base_hp, set_character_mode},
         fate::inform_fate_spawn,
-        instance::{Instance, QueuedTaskData, remove_actor_from_instance},
+        instance::{Instance, remove_actor_from_instance},
         job_gauge::JobGauge,
         network::{DestinationNetwork, NetworkState},
         party_bot, party_npc,
+        task::QueuedTaskData,
     },
     zone_connection::{BaseParameters, TeleportQuery},
 };
 use kawari::{
     common::{
-        CharacterMode, DistanceRange, DropIn, DropInLayer, DropInObjectData, ENTRANCE_CIRCLE_IDS,
-        EOBJ_EXIT, EOBJ_HOUSING_ENTRANCE, EOBJ_SHORTCUT, EOBJ_SHORTCUT_EXPLORER_MODE, EventState,
-        GimmickAccessorType, GimmickRectTriggerType, HandlerType, ObjectId, Position,
-        TerritoryIntendedUse, WARP_DELAY, WarpType, cylinder_test, euler_to_direction,
-        internal_housing_row,
+        CharacterMode, DUEL_RANGE, DistanceRange, DropIn, DropInLayer, DropInObjectData,
+        ENTRANCE_CIRCLE_IDS, EOBJ_EXIT, EOBJ_HOUSING_ENTRANCE, EOBJ_SHORTCUT,
+        EOBJ_SHORTCUT_EXPLORER_MODE, EventState, GimmickAccessorType, GimmickRectTriggerType,
+        HandlerType, ObjectId, Position, TerritoryIntendedUse, WARP_DELAY, WarpType, cylinder_test,
+        euler_to_direction, internal_housing_row,
     },
     config::get_config,
     ipc::zone::{
         ActorControlCategory, ActorSetPos, CharacterDataFlag, CommonSpawn, Conditions, DisplayFlag,
         ObjectKind, PrepareZoning, PrepareZoningFlag, ServerZoneIpcData, ServerZoneIpcSegment,
-        SpawnNpc, SpawnObject, SpawnTreasure,
+        SpawnNpc, SpawnObject, SpawnTreasure, WeatherChange,
     },
 };
 
@@ -107,17 +108,17 @@ pub struct Zone {
     /// The file the territory's navmesh was in before each territory had its own (`territory_navmesh_path`), when
     /// that's another one: used until its own is made.
     pub shared_navimesh_path: String,
-    pub map_id: u16,
     cached_npc_base_ids: HashMap<ObjectId, u32>,
+    /// The base IDs of the map's own event objects, which the server doesn't spawn (aetherytes and shards), by layout
+    /// ID. Upstream keeps the spawned ones' on each connection (`ZoneConnection::cached_eobj_base_ids`.)
+    cached_eobj_base_ids: HashMap<u32, u32>,
     pub map_ranges: Vec<MapRange>,
     dropin_layers: Vec<DropInLayer>,
     cached_objects: HashMap<u32, SpawnObject>,
     cached_npcs: HashMap<u32, SpawnNpc>,
     cached_treasure: HashMap<u32, SpawnTreasure>,
     layer_set: i32,
-    bg_path: String,
     cached_housing_plots: Vec<HousingPlot>,
-    cached_eobj_base_ids: HashMap<u32, u32>,
     pub cached_pop_ranges: HashMap<u32, (Position, f32)>,
     pub cached_paths: HashMap<u32, ServerPathInstanceObject>,
     /// Layout IDs of the drop-ins' battle NPCs that stand where they are instead of wandering.
@@ -143,7 +144,7 @@ fn is_duty_exit(game_data: &mut GameData, base_id: u32) -> bool {
     if base_id == EOBJ_EXIT {
         return true;
     }
-    let data = game_data.get_eobj_data(base_id);
+    let data = game_data.get_eobj_data(base_id).0;
     data >> 16 == HandlerType::GimmickAccessor as u32
         && game_data
             .lookup_gimmick_accessor(data & 0xFFFF)
@@ -159,9 +160,9 @@ pub fn is_duty_shortcut(game_data: &mut GameData, base_id: u32) -> bool {
     if base_id == EOBJ_SHORTCUT {
         return true;
     }
-    let shortcut = game_data.get_eobj_data(EOBJ_SHORTCUT);
+    let shortcut = game_data.get_eobj_data(EOBJ_SHORTCUT).0;
     shortcut >> 16 == HandlerType::GimmickAccessor as u32
-        && game_data.get_eobj_data(base_id) == shortcut
+        && game_data.get_eobj_data(base_id).0 == shortcut
 }
 
 /// A gathering point that's only up at certain Eorzea times.
@@ -180,7 +181,7 @@ impl Zone {
         };
 
         let Some(row) = game_data.territory_type_sheet.row(id as u32) else {
-            tracing::warn!("Invalid zone id {id}, allowing anyway...");
+            tracing::warn!("Invalid zone id {id}!");
             return zone;
         };
 
@@ -188,20 +189,17 @@ impl Zone {
             zone.intended_use = intended_use;
         } else {
             tracing::warn!(
-                "Unknown TerritoryIntendedUse {}, certain featureswill not function. Please report this as a bug.",
+                "Unknown TerritoryIntendedUse {} for zone id {id}. Please report this as a bug!",
                 row.TerritoryIntendedUse
             );
         }
-        zone.map_id = row.Map;
 
-        // e.g. ffxiv/fst_f1/fld/f1f3/level/f1f3
-        let bg_path = row.Bg;
-        if bg_path.is_empty() {
-            tracing::warn!("Bg path is empty for zone id {id}, allowing anyway...");
+        if row.Bg.is_empty() {
+            tracing::warn!("No BG path for zone id {id}. This is not a bug in Kawari.");
             return zone;
         }
 
-        let path = format!("bg/{}.lvb", bg_path);
+        let path = format!("bg/{}.lvb", row.Bg);
         if let Ok(lvb) = game_data.resource.parsed::<Lvb>(&path) {
             let mut load_lgb = |path: &str| -> Option<Lgb> {
                 // Skip LGBs that aren't relevant for the server
@@ -214,35 +212,36 @@ impl Zone {
 
                 let lgb = game_data.resource.parsed::<Lgb>(path);
                 if let Err(e) = &lgb {
-                    tracing::warn!(
-                        "Failed to parse {path}: {e}, this is most likely a bug in Physis and should be reported somewhere!"
-                    )
+                    tracing::warn!("Failed to parse {path}: {e}. Please report this as a bug!")
                 }
 
                 lgb.ok()
             };
 
-            for path in &lvb.sections[0].lgb_paths {
-                if let Some(lgb) = load_lgb(path) {
-                    zone.layer_groups.push(lgb);
-                }
-            }
-
-            for layer_set in &lvb.sections[0].layer_sets.layer_sets {
-                if layer_set.territory_type_id == id {
-                    zone.layer_set = layer_set.id;
-                    let shared_path = layer_set.nvm_path.value.replace("/server/data/", "");
-                    // The level's other territories name the same file (Mor Dhona and its quest battles' copies):
-                    // each has its own layers, so each gets its own.
-                    let shared = lvb.sections[0].layer_sets.layer_sets.iter().any(|other| {
-                        other.id != layer_set.id && other.nvm_path.value == layer_set.nvm_path.value
-                    });
-                    zone.navimesh_path = territory_navmesh_path(&shared_path, id, shared);
-                    if zone.navimesh_path != shared_path {
-                        zone.shared_navimesh_path = shared_path;
+            for section in &lvb.sections {
+                for path in &section.lgb_paths {
+                    if let Some(lgb) = load_lgb(path) {
+                        zone.layer_groups.push(lgb);
                     }
+                }
 
-                    break;
+                for layer_set in &section.layer_sets.layer_sets {
+                    if layer_set.territory_type_id == id {
+                        zone.layer_set = layer_set.id;
+                        let shared_path = layer_set.nvm_path.value.replace("/server/data/", "");
+                        // The level's other territories name the same file (Mor Dhona and its quest battles'
+                        // copies): each has its own layers, so each gets its own.
+                        let shared = section.layer_sets.layer_sets.iter().any(|other| {
+                            other.id != layer_set.id
+                                && other.nvm_path.value == layer_set.nvm_path.value
+                        });
+                        zone.navimesh_path = territory_navmesh_path(&shared_path, id, shared);
+                        if zone.navimesh_path != shared_path {
+                            zone.shared_navimesh_path = shared_path;
+                        }
+
+                        break;
+                    }
                 }
             }
             log_layer_filters(
@@ -284,7 +283,10 @@ impl Zone {
                             Ok(mut dropin) => {
                                 // Its LGB is one of the level's, or it names the territory itself
                                 // (`territory/1049`: a duty's own, whose level isn't known where it was written.)
-                                if lvb.sections[0].lgb_paths.contains(&dropin.appends)
+                                if lvb
+                                    .sections
+                                    .iter()
+                                    .any(|section| section.lgb_paths.contains(&dropin.appends))
                                     || dropin.appends == format!("territory/{id}")
                                 {
                                     tracing::info!("Loaded dropin from {:?}", entry.path());
@@ -304,75 +306,75 @@ impl Zone {
                     break;
                 }
             }
-
-            zone.bg_path = lvb.sections[0].general.bg_path.value.clone();
         }
 
         // create NPC ID cache
         for layer_group in &zone.layer_groups {
             for chunk in &layer_group.chunks {
                 for layer in &chunk.layers {
-                    // NOTE: We don't check layer set here because it fails pop ranges for Moonfire Faire?
-
                     for object in &layer.objects {
                         let (scale, rotation, translation) =
                             Affine3A::from(object.transform).to_scale_rotation_translation();
 
-                        if let LayerEntryData::EventNPC(npc) = &object.data {
-                            zone.cached_npc_base_ids.insert(
-                                ObjectId(object.instance_id),
-                                npc.parent_data.parent_data.base_id,
-                            );
-                        }
-                        // Aetherytes and shards are part of the map (the server doesn't spawn them), and the client
-                        // talks to them by layout ID; their base ID is the Aetheryte row, so quests can check
-                        // `BASE_ID == AETHERYTE0` (Close to Home in Ul'dah.)
-                        if let LayerEntryData::Aetheryte(aetheryte) = &object.data {
-                            zone.cached_eobj_base_ids
-                                .insert(object.instance_id, aetheryte.parent_data.base_id);
-                        }
-                        if let LayerEntryData::MapRange(map_range) = &object.data {
-                            zone.map_ranges.push(MapRange {
-                                trigger_box_shape: map_range.parent_data.trigger_box_shape,
-                                position: translation.into(),
-                                scale: scale.into(),
-                                sanctuary: map_range.rest_bonus_enabled,
-                                instance_id: object.instance_id,
-                                discovery_id: if map_range.discovery_enabled {
-                                    Some(map_range.discovery_id)
-                                } else {
-                                    None
-                                },
-                                ..Default::default()
-                            });
-                        }
-                        if let LayerEntryData::EventRange(event_range) = &object.data {
-                            zone.map_ranges.push(MapRange {
-                                trigger_box_shape: event_range.parent_data.trigger_box_shape,
-                                position: translation.into(),
-                                scale: scale.into(),
-                                duel: object.instance_id == 6445254, // From the LVD_duel_01 layer in Wolves Den Pier
-                                instance_id: object.instance_id,
-                                // A FATE is its territory's: only from a layer of this territory's layer
-                                // set. Mor Dhona's (layers FATE_..., territory 156's set only) began in Castrum
-                                // Centri as Escape from Castrum Centri has it (335, the same level): "FATE 521
-                                // isn't scripted yet!" five times as Bob went in, 2026-11-14.
-                                fate: fate_layer(zone.layer_set, |set| {
-                                    layer.header.has_layer_set(set)
-                                })
-                                .then(|| game_data.find_fate_by_event_range(object.instance_id))
-                                .flatten(),
-                                ..Default::default()
-                            });
-                        }
-                        if let LayerEntryData::PopRange(_) = &object.data {
-                            zone.cached_pop_ranges.insert(
-                                object.instance_id,
-                                (
-                                    Position(translation.into()),
-                                    euler_to_direction(rotation.to_euler(EulerRot::XYZ)),
-                                ),
-                            );
+                        match &object.data {
+                            LayerEntryData::EventNPC(npc) => {
+                                zone.cached_npc_base_ids.insert(
+                                    ObjectId(object.instance_id),
+                                    npc.parent_data.parent_data.base_id,
+                                );
+                            }
+                            // Aetherytes and shards are part of the map (the server doesn't spawn them), and the
+                            // client talks to them by layout ID; their base ID is the Aetheryte row, so quests can
+                            // check `BASE_ID == AETHERYTE0` (Close to Home in Ul'dah.)
+                            LayerEntryData::Aetheryte(aetheryte) => {
+                                zone.cached_eobj_base_ids
+                                    .insert(object.instance_id, aetheryte.parent_data.base_id);
+                            }
+                            LayerEntryData::MapRange(map_range) => {
+                                zone.map_ranges.push(MapRange {
+                                    trigger_box_shape: map_range.parent_data.trigger_box_shape,
+                                    position: translation.into(),
+                                    scale: scale.into(),
+                                    sanctuary: map_range.rest_bonus_enabled,
+                                    instance_id: object.instance_id,
+                                    discovery_id: if map_range.discovery_enabled {
+                                        Some(map_range.discovery_id)
+                                    } else {
+                                        None
+                                    },
+                                    ..Default::default()
+                                });
+                            }
+                            LayerEntryData::EventRange(event_range) => {
+                                zone.map_ranges.push(MapRange {
+                                    trigger_box_shape: event_range.parent_data.trigger_box_shape,
+                                    position: translation.into(),
+                                    scale: scale.into(),
+                                    duel: object.instance_id == DUEL_RANGE,
+                                    instance_id: object.instance_id,
+                                    // A FATE is its territory's: only from a layer of this territory's layer
+                                    // set. Mor Dhona's (layers FATE_..., territory 156's set only) began in Castrum
+                                    // Centri as Escape from Castrum Centri has it (335, the same level): "FATE 521
+                                    // isn't scripted yet!" five times as Bob went in, 2026-11-14.
+                                    fate: fate_layer(zone.layer_set, |set| {
+                                        layer.header.has_layer_set(set)
+                                    })
+                                    .then(|| game_data.find_fate_by_event_range(object.instance_id))
+                                    .flatten(),
+                                    ..Default::default()
+                                });
+                            }
+                            LayerEntryData::PopRange(_) => {
+                                // Don't check layer set here because it fails pop ranges in Moonfire Faire?
+                                zone.cached_pop_ranges.insert(
+                                    object.instance_id,
+                                    (
+                                        Position(translation.into()),
+                                        euler_to_direction(rotation.to_euler(EulerRot::XYZ)),
+                                    ),
+                                );
+                            }
+                            _ => {}
                         }
                     }
 
@@ -384,13 +386,12 @@ impl Zone {
 
                         if let LayerEntryData::EventObject(eobj) = &object.data {
                             let eobj_data = game_data.get_eobj_data(eobj.parent_data.base_id);
-                            let event_type = HandlerType::from_repr(eobj_data >> 16);
 
-                            if let Some(HandlerType::GimmickRect) = event_type {
+                            if eobj_data.handler_type() == HandlerType::GimmickRect {
                                 // GimmickRects are used for stuff like the Golden Saucer jumping pads, and is handled server-side.
                                 // Thus, we need to go through and mark these MapRanges to play said event.
                                 if let Some(gimmick_rect_info) =
-                                    game_data.get_gimmick_rect_info(eobj_data & 0xFFFF)
+                                    game_data.get_gimmick_rect_info(eobj_data.event_id())
                                     && let Some(target_pop_range) =
                                         zone.find_pop_range(gimmick_rect_info.Params[1])
                                 {
@@ -429,10 +430,7 @@ impl Zone {
                                         );
                                     }
                                 } else {
-                                    tracing::warn!(
-                                        "Failed to lookup Gimmick {}?!",
-                                        eobj_data & 0xFFFF
-                                    );
+                                    tracing::warn!("Failed to lookup Gimmick {}?!", eobj_data);
                                 }
                             }
                         } else if let LayerEntryData::EventRange(_) = &object.data
@@ -489,26 +487,23 @@ impl Zone {
             .unwrap_or(fallback.to_string());
 
         // create housing plot cache
-        if zone.intended_use == TerritoryIntendedUse::HousingOutdoor {
-            let land_sets = game_data
-                .get_land_sets(internal_housing_row(id).unwrap())
-                .unwrap();
+        if zone.intended_use == TerritoryIntendedUse::HousingOutdoor
+            && let Some(housing_row) = internal_housing_row(id)
+            && let Some(land_sets) = game_data.get_land_sets(housing_row)
+        {
             for land_set in land_sets {
-                let map_ranges: Vec<&MapRange> = zone
+                if let Some(map_range) = zone
                     .map_ranges
                     .iter()
-                    .filter(|x| x.instance_id == land_set.MapRange)
-                    .collect();
-                if map_ranges.is_empty() {
-                    tracing::warn!(
-                        "Failed to find map range for a plot! The entrance won't spawn!"
-                    );
-                } else {
-                    let map_range = map_ranges.first().unwrap();
-
+                    .find(|x| x.instance_id == land_set.MapRange)
+                {
                     zone.cached_housing_plots.push(HousingPlot {
                         entrance_position: map_range.position,
                     });
+                } else {
+                    tracing::warn!(
+                        "Failed to find map range for {land_set:?}? The entrance won't spawn!"
+                    );
                 }
             }
         }
@@ -592,7 +587,7 @@ impl Zone {
         None
     }
 
-    pub fn to_lua_zone(&self, weather_id: u16) -> LuaZone {
+    pub fn to_lua_zone(&self, weather_id: u8, query: InstanceQuery) -> LuaZone {
         LuaZone {
             zone_id: self.id,
             weather_id,
@@ -600,10 +595,10 @@ impl Zone {
             region_name: self.region_name.clone(),
             place_name: self.place_name.clone(),
             intended_use: self.intended_use,
-            map_id: self.map_id,
             cached_npc_base_ids: self.cached_npc_base_ids.clone(),
             cached_eobj_base_ids: self.cached_eobj_base_ids.clone(),
             cached_pop_ranges: self.cached_pop_ranges.clone(),
+            query,
             ..Default::default()
         }
     }
@@ -773,7 +768,7 @@ impl Zone {
                 }
 
                 for object in &layer.objects {
-                    let (_, rotation, translation) =
+                    let (scale, rotation, translation) =
                         Affine3A::from(object.transform).to_scale_rotation_translation();
 
                     if let LayerEntryData::EventObject(eobj) = &object.data {
@@ -813,16 +808,12 @@ impl Zone {
                             entity_id: Instance::generate_actor_id(),
                             layout_id: object.instance_id,
                             bind_layout_id: eobj.bound_instance_id,
-                            radius: object.transform.scale[0],
+                            radius: scale[0],
                             rotation: euler_to_direction(rotation.to_euler(EulerRot::XYZ)),
                             position: Position(translation.into()),
                             ..Default::default()
                         };
                         self.cached_objects.insert(eobj.parent_data.base_id, spawn);
-                        // NOTE: I think the use of layout_id here is intentional(?) Try the Grand Company Barracks entrance.
-                        self.cached_eobj_base_ids
-                            .insert(spawn.layout_id, spawn.base_id);
-
                         if pop_type == 1 {
                             object_spawns.push((spawn, layer.header.name.value.clone()));
                         }
@@ -1165,80 +1156,88 @@ fn begin_change_zone<'a>(
     network: &mut NetworkState,
     game_data: &mut GameData,
     lua: &KawariLua,
-    destination_zone_id: Option<u16>,
+    territory_type_id: u16,
     actor_id: ObjectId,
     warp_type: WarpType,
     loading_screen_vfx_id: u16,
+    query: Option<InstanceQuery>,
 ) -> (&'a mut Instance, bool) {
-    if let Some(destination_zone_id) = destination_zone_id {
-        let mut needs_init_zone = false;
-        let same_zone = data
-            .find_actor_instance(actor_id)
-            .is_some_and(|instance| instance.zone.id == destination_zone_id);
-        let (hide_character, flags) = warp_appearance(warp_type, same_zone);
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
-            territory_type_id: destination_zone_id,
-            warp_type,
-            log_message: 0,
-            vfx_id: 0,
-            loading_screen_vfx_id,
-            hide_character,
-            fade_out_delay: 1,
-            flags,
-        }));
+    let mut needs_init_zone = false;
+    let same_zone = data
+        .find_actor_instance(actor_id)
+        .is_some_and(|instance| instance.zone.id == territory_type_id);
+    let (hide_character, flags) = warp_appearance(warp_type, same_zone);
+    let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
+        territory_type_id,
+        warp_type,
+        log_message: 0,
+        vfx_id: 0,
+        loading_screen_vfx_id,
+        hide_character,
+        fade_out_delay: 1,
+        flags,
+    }));
 
-        network.send_to_by_actor_id(
-            actor_id,
-            FromServer::PacketSegment(ipc, actor_id),
-            DestinationNetwork::ZoneClients,
-        );
+    network.send_to_by_actor_id(
+        actor_id,
+        FromServer::PacketSegment(ipc, actor_id),
+        DestinationNetwork::ZoneClients,
+    );
 
-        // inform the players in this zone that this actor left
-        if let Some(current_instance) = data.find_actor_instance_mut(actor_id) {
-            // HACK: This is to prevent actors from disappearing when warping within the same zone.
-            if current_instance.zone.id != destination_zone_id {
-                needs_init_zone = true;
-            }
+    if let Some(current_instance) = data.find_actor_instance_mut(actor_id) {
+        // This is to prevent actors from disappearing when warping within the same zone.
+        if current_instance.zone.id != territory_type_id {
+            needs_init_zone = true;
         }
+    } else {
+        needs_init_zone = true;
+    }
 
-        if needs_init_zone {
-            remove_actor_from_instance(data, network, actor_id);
-        } else if data.find_actor_instance(actor_id).is_some() {
-            // Within the same zone they stay in the instance they're in. A private area (the Waking Sands) would
-            // otherwise get a new instance for every warp in it, and the player stayed behind in the old one as well:
-            // the next zone change took them out of the old one only, so they were in two instances, and the quest
-            // battle they entered next was loaded from Eastern Thanalan's (its monsters, its FATEs, no director;
-            // Bob's bundle of 2026-10-28.)
-            return (data.find_actor_instance_mut(actor_id).unwrap(), false);
+    // The ward is only populated when ToServer::ChangeZone is sent, and is generally needed for all housing I guess
+    if matches!(query, Some(InstanceQuery::House { .. }))
+        || matches!(query, Some(InstanceQuery::Ward { .. }))
+    {
+        needs_init_zone = true;
+    }
+
+    if needs_init_zone {
+        remove_actor_from_instance(data, network, actor_id);
+    }
+
+    // TODO: use these
+    let mut position = Default::default();
+    let mut rotation = Default::default();
+
+    // Only call ensure_exists if we actually need to create a zone, otherwise it could throw away housing information
+    let instance = if needs_init_zone {
+        if let Some(query) = query {
+            data.ensure_exists_query(game_data, lua, territory_type_id, query)
+        } else {
+            data.ensure_exists(
+                network,
+                game_data,
+                lua,
+                actor_id,
+                territory_type_id,
+                &mut position,
+                &mut rotation,
+            )
         }
+    } else {
+        // Within the same zone they stay in the instance they're in. A private area (the Waking Sands) would
+        // otherwise get a new instance for every warp in it, and the player stayed behind in the old one as well:
+        // the next zone change took them out of the old one only, so they were in two instances, and the quest
+        // battle they entered next was loaded from Eastern Thanalan's (its monsters, its FATEs, no director;
+        // Bob's bundle of 2026-10-28.)
+        data.find_actor_instance_mut(actor_id).unwrap()
+    };
 
-        // then find or create a new instance with the zone id
-        let instance = data.ensure_exists(destination_zone_id, game_data, lua);
+    if needs_init_zone {
         // Insert an empty actor that will be filled later
         instance.insert_empty_actor(actor_id);
-
-        (instance, needs_init_zone)
-    } else {
-        let instance = data.find_actor_instance_mut(actor_id).unwrap();
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
-            territory_type_id: instance.zone.id,
-            warp_type,
-            log_message: 0,
-            vfx_id: 0,
-            loading_screen_vfx_id,
-            hide_character: 0,
-            fade_out_delay: 1,
-            flags: PrepareZoningFlag::default(),
-        }));
-
-        network.send_to_by_actor_id(
-            actor_id,
-            FromServer::PacketSegment(ipc, actor_id),
-            DestinationNetwork::ZoneClients,
-        );
-
-        (instance, false)
     }
+
+    (instance, needs_init_zone)
 }
 
 /// How far from a summoning bell its retainers' pop range may be, when the bell doesn't name it. Retail's retainers
@@ -1264,12 +1263,12 @@ pub fn change_zone_warp_to_pop_range(
     network: &mut NetworkState,
     game_data: &mut GameData,
     lua: &KawariLua,
-    destination_zone_id: Option<u16>,
+    destination_zone_id: u16,
     destination_instance_id: u32,
-    actor_id: ObjectId,
-    from_id: ClientId,
+    from_actor_id: ObjectId,
     warp_type: WarpType,
     loading_screen_vfx_id: u16,
+    query: Option<InstanceQuery>,
 ) {
     let (target_instance, needs_init_zone) = begin_change_zone(
         data,
@@ -1277,9 +1276,10 @@ pub fn change_zone_warp_to_pop_range(
         game_data,
         lua,
         destination_zone_id,
-        actor_id,
+        from_actor_id,
         warp_type,
         loading_screen_vfx_id,
+        query,
     );
 
     let exit_position;
@@ -1322,7 +1322,7 @@ pub fn change_zone_warp_to_pop_range(
         needs_init_zone,
         exit_position,
         exit_rotation,
-        from_id,
+        from_actor_id,
         warp_type,
     );
 }
@@ -1333,7 +1333,7 @@ pub fn change_zone_warp_to_entrance(
     game_data: &mut GameData,
     target_instance: &mut Instance,
     needs_init_zone: bool,
-    from_id: ClientId,
+    from_actor_id: ObjectId,
     warp_type: WarpType,
 ) {
     let mut destiation_object = None;
@@ -1425,7 +1425,7 @@ pub fn change_zone_warp_to_entrance(
         needs_init_zone,
         exit_position,
         exit_rotation,
-        from_id,
+        from_actor_id,
         warp_type,
     );
 }
@@ -1436,7 +1436,7 @@ pub fn change_zone_to_player(
     data: &mut WorldServer,
     game_data: &mut GameData,
     lua: &KawariLua,
-    from_id: ClientId,
+    from_actor_id: ObjectId,
     to_actor_id: ObjectId,
 ) {
     let destination_zone_id;
@@ -1448,17 +1448,16 @@ pub fn change_zone_to_player(
         destination_zone_id = target_instance.zone.id;
     }
 
-    let from_actor_id = network.clients.get(&from_id).unwrap().0.actor_id;
-
     let (target_instance, needs_init_zone) = begin_change_zone(
         data,
         network,
         game_data,
         lua,
-        Some(destination_zone_id),
+        destination_zone_id,
         from_actor_id,
         WarpType::Normal,
         0,
+        None,
     );
 
     let Some(target_actor) = target_instance.find_actor(to_actor_id) else {
@@ -1471,7 +1470,7 @@ pub fn change_zone_to_player(
         needs_init_zone,
         Some(target_actor.position()),
         Some(target_actor.rotation()),
-        from_id,
+        from_actor_id,
         WarpType::Normal,
     );
 }
@@ -1483,10 +1482,10 @@ pub fn do_change_zone(
     needs_init_zone: bool,
     exit_position: Option<Position>,
     exit_rotation: Option<f32>,
-    from_id: ClientId,
+    from_actor_id: ObjectId,
     warp_type: WarpType,
 ) {
-    let actor_id = network.clients.get(&from_id).unwrap().0.actor_id;
+    let from_id = network.find_by_actor(from_actor_id).unwrap();
     let state = network.get_state_mut(from_id).unwrap();
 
     if needs_init_zone {
@@ -1497,12 +1496,9 @@ pub fn do_change_zone(
 
         // now that we have all of the data needed, inform the connection of where they need to be
         let msg = FromServer::ChangeZone(
-            target_instance.zone.id,
-            target_instance.content_finder_condition_id,
-            target_instance.weather_id,
             exit_position.unwrap_or_default(),
             exit_rotation.unwrap_or_default(),
-            target_instance.zone.to_lua_zone(target_instance.weather_id),
+            target_instance.lua_zone(),
             target_instance.content_handler_id(),
         );
         network.send_to(from_id, msg, DestinationNetwork::ZoneClients);
@@ -1513,7 +1509,7 @@ pub fn do_change_zone(
         // the recommencement (Bob's bundle 20261109-195426, the Navel.)
         if let Some(position) = exit_position
             && let Some(NetworkedActor::Player { spawn, .. }) =
-                target_instance.find_actor_mut(actor_id)
+                target_instance.find_actor_mut(from_actor_id)
         {
             spawn.common.position = position;
             if let Some(rotation) = exit_rotation {
@@ -1521,7 +1517,7 @@ pub fn do_change_zone(
             }
         }
         // We want to delay sending this to give time for the client to fade out. Riding, they stay on (`set_pos_arg`.)
-        let arg = match target_instance.find_actor(actor_id) {
+        let arg = match target_instance.find_actor(from_actor_id) {
             Some(NetworkedActor::Player { spawn, .. }) => {
                 crate::server::director::set_pos_arg(spawn.common.mode, spawn.common.current_mount)
             }
@@ -1536,7 +1532,7 @@ pub fn do_change_zone(
         }));
         target_instance.insert_task(
             from_id,
-            actor_id,
+            from_actor_id,
             WARP_DELAY,
             QueuedTaskData::PacketSegment { segment },
         );
@@ -1594,7 +1590,7 @@ pub fn handle_zone_messages(
             let content = instance.content_finder_condition_id;
             let filling = instance.pending_duty_bots.remove(from_actor_id);
             let chosen = instance.pending_duty_support.remove(from_actor_id);
-            let settings = instance.content_settings.unwrap_or_default();
+            let settings = instance.content_settings();
             let usable: HashMap<u32, String> = {
                 let lua = lua.lock();
                 let state = lua.0.app_data_ref::<KawariLuaState>().unwrap();
@@ -1689,15 +1685,14 @@ pub fn handle_zone_messages(
             true
         }
         ToServer::ChangeZone(
-            from_id,
-            actor_id,
+            from_actor_id,
             zone_id,
             new_position,
             new_rotation,
             warp_type,
             loading_screen_vfx_id,
         ) => {
-            tracing::info!("{from_id:?} is requesting to go to zone {zone_id}");
+            tracing::info!("{from_actor_id:?} is requesting to go to zone {zone_id}");
 
             let mut data = data.lock();
             let mut network = network.lock();
@@ -1709,10 +1704,11 @@ pub fn handle_zone_messages(
                 &mut network,
                 &mut game_data,
                 &lua,
-                Some(*zone_id),
-                *actor_id,
+                *zone_id,
+                *from_actor_id,
                 *warp_type,
                 *loading_screen_vfx_id,
+                None,
             );
             do_change_zone(
                 &mut network,
@@ -1720,26 +1716,20 @@ pub fn handle_zone_messages(
                 needs_init_zone,
                 *new_position,
                 *new_rotation,
-                *from_id,
+                *from_actor_id,
                 *warp_type,
             );
 
             true
         }
-        ToServer::EnterZoneJump(
-            from_id,
-            actor_id,
-            exitbox_id,
-            warp_type,
-            loading_screen_vfx_id,
-        ) => {
+        ToServer::EnterZoneJump(from_actor_id, exitbox_id, warp_type, loading_screen_vfx_id) => {
             let mut data = data.lock();
             let mut network = network.lock();
 
             // first, find the zone jump in the current zone
             let mut destination_zone_id;
             let destination_instance_id;
-            if let Some(current_instance) = data.find_actor_instance(*actor_id) {
+            if let Some(current_instance) = data.find_actor_instance(*from_actor_id) {
                 let Some((_, new_exit_box)) = current_instance.zone.find_exit_box(*exitbox_id)
                 else {
                     tracing::warn!("Couldn't find exit box {exitbox_id}?!");
@@ -1757,7 +1747,7 @@ pub fn handle_zone_messages(
 
                 destination_instance_id = new_exit_box.destination_instance_id;
             } else {
-                tracing::warn!("Actor isn't in the instance it was expected in. This is a bug!");
+                tracing::warn!("Couldn't find the instance for actor {from_actor_id}?!");
                 return true;
             }
 
@@ -1768,17 +1758,17 @@ pub fn handle_zone_messages(
                 &mut network,
                 &mut game_data,
                 &lua,
-                Some(destination_zone_id),
+                destination_zone_id,
                 destination_instance_id,
-                *actor_id,
-                *from_id,
+                *from_actor_id,
                 *warp_type,
                 *loading_screen_vfx_id,
+                None,
             );
 
             true
         }
-        ToServer::Warp(from_id, actor_id, warp_id) => {
+        ToServer::Warp(from_actor_id, warp_id) => {
             let mut data = data.lock();
             let mut network = network.lock();
             let mut game_data = game_data.lock();
@@ -1794,43 +1784,17 @@ pub fn handle_zone_messages(
                 &mut network,
                 &mut game_data,
                 &lua,
-                Some(destination_zone_id),
+                destination_zone_id,
                 destination_instance_id,
-                *actor_id,
-                *from_id,
+                *from_actor_id,
                 WarpType::Normal,
                 0,
+                None,
             );
 
             true
         }
-        ToServer::WarpAetheryte(from_id, actor_id, aetheryte_id, housing_aethernet, warp_type) => {
-            let mut data = data.lock();
-            let mut network = network.lock();
-            let mut game_data = game_data.lock();
-            let lua = lua.lock();
-
-            // first, find the warp and it's destination
-            let (destination_instance_id, destination_zone_id) = game_data
-                .get_aetheryte(*aetheryte_id, *housing_aethernet)
-                .expect("Failed to find the aetheryte!");
-
-            change_zone_warp_to_pop_range(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                Some(destination_zone_id),
-                destination_instance_id,
-                *actor_id,
-                *from_id,
-                *warp_type,
-                0,
-            );
-
-            true
-        }
-        ToServer::WarpPopRange(from_id, from_actor_id, territory_id, pop_range_id, warp_type) => {
+        ToServer::WarpPopRange(from_actor_id, territory_id, pop_range_id, warp_type) => {
             let mut data = data.lock();
             let mut network = network.lock();
             let mut game_data = game_data.lock();
@@ -1841,22 +1805,22 @@ pub fn handle_zone_messages(
                 &mut network,
                 &mut game_data,
                 &lua,
-                Some(*territory_id),
+                *territory_id,
                 *pop_range_id,
                 *from_actor_id,
-                *from_id,
                 *warp_type,
                 0,
+                None,
             );
 
             true
         }
-        ToServer::ZoneIn(from_id, from_actor_id, is_teleport) => {
+        ToServer::ZoneIn(from_id, from_actor_id, by_teleport) => {
             tracing::info!("Player {from_id:?} has finally zoned in, informing other players...");
 
-            // HACK: maybe there's states where you're dead, zone in and yet not a raise?
             let mut data = data.lock();
             let mut is_raise = false;
+            let mut is_teleport = *by_teleport;
             // In: whoever waited for them goes on (`Instance::arriving`.)
             if let Some(instance) = data.find_actor_instance_mut(*from_actor_id) {
                 instance.arriving.remove(from_actor_id);
@@ -1864,7 +1828,12 @@ pub fn handle_zone_messages(
             if let Some(instance) = data.find_actor_instance_mut(*from_actor_id)
                 && let Some(actor) = instance.find_actor_mut(*from_actor_id)
             {
+                // HACK: maybe there's states where you're dead, zone in and yet not raised?
                 is_raise = actor.get_common_spawn().mode == CharacterMode::Dead;
+
+                if let NetworkedActor::Player { teleport_query, .. } = actor {
+                    is_teleport |= teleport_query.aetheryte_id != 0;
+                }
             }
 
             // Inform all clients to play the zone in animation
@@ -1876,7 +1845,7 @@ pub fn handle_zone_messages(
                 let category = ActorControlCategory::ZoneIn {
                     warp_finish_anim: 1,
                     raise_anim: if is_raise { 1 } else { 0 },
-                    unk1: if *is_teleport { 110 } else { 0 },
+                    unk1: if is_teleport { 110 } else { 0 },
                 };
 
                 if id == *from_id {
@@ -1929,7 +1898,7 @@ pub fn handle_zone_messages(
 
             true
         }
-        ToServer::MoveToPopRange(from_id, from_actor_id, id, warp_type) => {
+        ToServer::MoveToPopRange(from_actor_id, id, warp_type) => {
             let zone_id;
             {
                 let data = data.lock();
@@ -1949,12 +1918,12 @@ pub fn handle_zone_messages(
                 &mut network,
                 &mut game_data,
                 &lua,
-                Some(zone_id),
+                zone_id,
                 *id,
                 *from_actor_id,
-                *from_id,
                 *warp_type,
                 0,
+                None,
             );
 
             true
@@ -2062,6 +2031,76 @@ pub fn handle_zone_messages(
                 instance,
                 msg,
                 DestinationNetwork::ZoneClients,
+            );
+
+            true
+        }
+        ToServer::WarpHousingWard(from_actor_id, territory_id, pop_range_id, ward) => {
+            let mut data = data.lock();
+            let mut network = network.lock();
+            let mut game_data = game_data.lock();
+            let lua = lua.lock();
+
+            change_zone_warp_to_pop_range(
+                &mut data,
+                &mut network,
+                &mut game_data,
+                &lua,
+                *territory_id,
+                *pop_range_id,
+                *from_actor_id,
+                WarpType::Normal,
+                0,
+                Some(InstanceQuery::Ward { ward: *ward }),
+            );
+
+            true
+        }
+        ToServer::ChangeWeather(from_actor_id, weather_id) => {
+            let mut network = network.lock();
+            let mut data = data.lock();
+
+            let Some(instance) = data.find_actor_instance_mut(*from_actor_id) else {
+                return true;
+            };
+
+            instance.weather_id = *weather_id;
+
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::WeatherId(WeatherChange {
+                weather_id: *weather_id,
+                fade_length: 1.0,
+                ..Default::default()
+            }));
+            network.send_to_instance(
+                ObjectId::default(),
+                instance,
+                FromServer::PacketSegment(ipc, ObjectId::default()),
+                DestinationNetwork::ZoneClients,
+            );
+
+            true
+        }
+        ToServer::WarpHouse(from_actor_id, house_id) => {
+            let mut data = data.lock();
+            let mut network = network.lock();
+            let mut game_data = game_data.lock();
+            let lua = lua.lock();
+
+            let zone_id = 1249; // TODO: placeholder
+
+            change_zone_warp_to_pop_range(
+                &mut data,
+                &mut network,
+                &mut game_data,
+                &lua,
+                zone_id,
+                0,
+                *from_actor_id,
+                WarpType::Normal,
+                0,
+                Some(InstanceQuery::House {
+                    house_id: *house_id,
+                }),
             );
 
             true

@@ -35,9 +35,10 @@ use crate::{
     server::{
         actor::{NetworkedActor, set_character_mode},
         duty_finder,
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         network::{DestinationNetwork, NetworkState},
         party_bot,
+        task::QueuedTaskData,
     },
 };
 use kawari::common::CharacterMode;
@@ -249,12 +250,12 @@ pub fn wipe_tick(
                 })
                 .collect()
         };
-        for (client, actor_id) in &clients {
+        // (Only those with a client: the warp is sent through it.)
+        for (_, actor_id) in &clients {
             crate::server::return_to_start(
                 &network,
                 &game_data,
                 instance,
-                *client,
                 *actor_id,
                 PrepareZoning {
                     territory_type_id: territory,
@@ -333,7 +334,7 @@ pub fn wipe_tick(
             .is_some_and(|director| director.reopen_rooms_after_wipe());
         if reopened {
             instance
-                .queued_task
+                .queued_tasks
                 .retain(|task| !matches!(task.data, QueuedTaskData::SealBossWall { .. }));
         }
 
@@ -357,8 +358,8 @@ pub fn wipe_tick(
             .unwrap_or_default();
         instance.fight_started = None;
         let silenced = instance
-            .content_settings
-            .is_some_and(|settings| settings.contains(DutyFinderSetting::SILENCE_ECHO));
+            .content_settings()
+            .contains(DutyFinderSetting::SILENCE_ECHO);
         let kind = game_data
             .lock()
             .content_echo_kind(instance.content_finder_condition_id);

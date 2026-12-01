@@ -17,8 +17,9 @@
 //! * 15: the allied society Key (its BeastTribe row) at rank Data[0] or above ("Sylph-conscious I")
 //! * 20: every aether current in a zone (AetherCurrentCompFlgSet Key), "Freebird"
 
+use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
-    common::{ERR_INVENTORY_ADD_FAILED, INVENTORY_ACTION_ACK_GENERAL},
+    common::ERR_INVENTORY_ADD_FAILED,
     constants::{ACHIEVEMENT_BITMASK_SIZE, ACHIEVEMENT_HISTORY_SIZE, TITLE_UNLOCK_BITMASK_SIZE},
     ipc::zone::{ActorControlCategory, ServerZoneIpcData, ServerZoneIpcSegment},
 };
@@ -196,7 +197,7 @@ impl ZoneConnection {
                     claimed.data.resize(ACHIEVEMENT_BITMASK_SIZE, 0);
                     claimed.set(id);
                     tracing::info!("Achievement {id}: its item {item} claimed");
-                    self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_GENERAL, 0)
+                    self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
                         .await;
                     self.send_inventory().await;
                     self.actor_control_self(ActorControlCategory::LogMessage {

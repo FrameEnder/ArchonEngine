@@ -2,10 +2,14 @@
 
 use std::{collections::HashMap, io::Cursor, time::Duration};
 
-use binrw::{BinReaderExt, BinWrite, binrw};
+use binrw::{BinRead, BinReaderExt, BinWrite, binrw};
 use bitflags::bitflags;
+
+#[cfg(feature = "server")]
+use mlua::{UserData, UserDataFields, UserDataMethods};
+
 use serde_derive::{Deserialize, Serialize};
-use strum_macros::{Display, EnumIter, FromRepr};
+use strum_macros::{Display, EnumIter, EnumString, FromRepr};
 
 use crate::{festivals::festival_name, ipc::zone::DutyFinderSetting, opcodes::ClientZoneIpcType};
 
@@ -24,14 +28,6 @@ pub const MAX_SPAWNED_OBJECTS: usize = 40;
 
 /// The maximum durability of an item.
 pub const ITEM_CONDITION_MAX: u16 = 30000;
-
-/// The server's acknowledgement of a shop item being purchased.
-pub const INVENTORY_ACTION_ACK_SHOP: u8 = 6;
-
-/// The server's acknowledgement of the client modifying their inventory.
-/// In the past, many more values were used according to Sapphire:
-/// <https://github.com/SapphireServer/Sapphire/blob/044bff026c01b4cc3a37cbc9b0881fadca3fc477/src/common/Common.h#L83>
-pub const INVENTORY_ACTION_ACK_GENERAL: u8 = 7;
 
 /// EObj IDs for entrance circle event objects.
 ///
@@ -129,6 +125,9 @@ pub const MOB_WANDER_JITTER: Duration = Duration::from_secs(10);
 
 /// How many Shared FATEs are shown on each page.
 pub const TAB_SHARED_FATE_COUNT: usize = 6;
+
+/// From the LVD_duel_01 layer in Wolves Den Pier
+pub const DUEL_RANGE: u32 = 6445254;
 
 /// Whether normal mobs should respawn for this zone.
 pub fn should_respawn_mobs(intended_use: TerritoryIntendedUse) -> bool {
@@ -772,7 +771,7 @@ pub const BASE_INVENTORY_ACTION: u32 =
 #[derive(Debug, Clone, Default, Copy, PartialEq, FromRepr)]
 #[repr(u32)]
 pub enum ItemOperationKind {
-    /// The operation opcode/type when the server wants the client to create a storage. Seen during login to create the HandIn storage.
+    /// When the server wants the client to create a storage. Seen during login to create the HandIn storage.
     CreateStorage = ClientZoneIpcType::get_opcode(&ClientZoneIpcType::ItemOperation) as u32 + 1,
     /// Dummy placeholder.
     Unk1,
@@ -780,18 +779,18 @@ pub enum ItemOperationKind {
     Unk2,
     /// Dummy placeholder.
     Unk3,
-    /// The operation opcode/type when an item is created in the inventory. Seen during currency shop transactions, and likely elsewhere.
+    /// When an item is created in the inventory. Seen during currency shop transactions, and likely elsewhere.
     Create,
-    /// The operation opcode/type when updating the inventory. Seen during all shop transactions when updating currency, and elsewhere.
+    /// When updating the inventory. Seen during all shop transactions when updating currency, and elsewhere.
     Update,
-    /// The operation opcode/type when discarding an item from the inventory. Seen when discarding an item from the inventory, and during gilshop sell transactions.
+    /// When discarding an item from the inventory. Seen when discarding an item from the inventory, and during gilshop sell transactions.
     Discard,
     #[default]
-    /// The operation opcode/type when moving an item to an emtpy slot in the inventory.
+    /// When moving an item to an emtpy slot in the inventory.
     Move,
-    /// The operation opcode/type when moving an item to a slot occupied by another in the inventory.
+    /// When moving an item to a slot occupied by another in the inventory.
     Exchange,
-    /// The operation opcode/type when splitting stacks of identical items.
+    /// When splitting stacks of identical items.
     SplitStack,
     /// Seen during trading (BASE_INVENTORY_ACTION + 10; 244 on 7.57h1.)
     UnkTrading1,
@@ -824,6 +823,11 @@ pub enum ItemOperationKind {
     /// Ends a mender's "repair all" (InventoryTransactionFinish; 0xF6 on 2026.10.16, Bob's Chronofoil capture of
     /// 2026-10-24.)
     Repair = BASE_INVENTORY_ACTION + 12,
+    /// Seen while equipping gearsets (upstream's, 2026-11: the operation after `EquipMannequin`.)
+    EquipGearset = BASE_INVENTORY_ACTION + 19,
+    /// Seen while selling to a shop (upstream's, 2026-11: ItemOperation's opcode + 119.)
+    // TODO: see if this offset is correct with the next patch!
+    UnkShop = BASE_INVENTORY_ACTION + 118,
     UnkDiscard = 0x90,
     /// Seen while equipping gearsets (upstream's, an older version's; retail's are `EquipMannequin` and
     /// `GearsetGlamour`.)
@@ -931,12 +935,24 @@ pub enum LogMessageType {
     ItemSold = 1688,
     /// "You buy back \[item\] for \[amount\] gil."
     ItemBoughtBack = 1689,
+    /// "An unexpected error has occurred."
+    UnexpectedErrorOccurred = 1993,
     /// "\[Location\] will be sealed off in \[time\]!"
     BossRoomSealing = 2012,
     /// "\[Location\] is sealed off!"
     BossRoomSealed = 2013,
     /// "\[Location\] is no longer sealed!"
     BossRoomUnsealed = 2014,
+    /// "Unable to complete transaction. This land has already been purchased."
+    PlotAlreadyPurchased = 3312,
+    /// "Unable to complete transaction. Insufficient gil."
+    PlotBidInsufficientGil = 3314,
+    /// "You purchase the deed to plot <param 3>, ward <param 2>, PlaceName <param 1>."
+    PersonalPlotPurchased = 3350,
+    /// "Unable to execute command. You are not authorized to purchase land."
+    NotAuthorizedToPurchasePlot = 3392,
+    /// "This plot of land is not yet reay for purchase."
+    PlotNotReadyForPurchase = 3499,
     /// "Unable to add new members. Cross-world linkshell roster is full."
     CWLSIsFull = 9259,
     /// "Unable to invite to cross-world linkshell."
@@ -1254,7 +1270,7 @@ impl std::fmt::Debug for DutyOption {
 /// Used for housing.
 /// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
 #[binrw]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HouseUnit {
     #[br(temp)]
     #[bw(calc = *apartment_division_plot_index | if *apartment_flag { 0x80 } else { 0 })]
@@ -1270,10 +1286,20 @@ pub struct HouseUnit {
     pub apartment_flag: bool,
 }
 
+#[cfg(feature = "server")]
+impl UserData for HouseUnit {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("apartment_division_plot_index", |_, this| {
+            Ok(this.apartment_division_plot_index)
+        });
+        fields.add_field_method_get("apartment_flag", |_, this| Ok(this.apartment_flag));
+    }
+}
+
 /// Used for housing.
 /// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
 #[binrw]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HouseId {
     /// The unit of this housing.
     pub unit: HouseUnit,
@@ -1296,29 +1322,220 @@ pub struct HouseId {
     pub world_id: u16,
 }
 
-impl Default for HouseId {
-    fn default() -> Self {
+#[cfg(feature = "server")]
+impl HouseId {
+    /// Convenience helper that returns a HouseId representing an estate (not an apartment) from its constituent parts.
+    pub fn from_plot_ids(
+        territory_type_id: u16,
+        ward_index: u8,
+        apartment_division_plot_index: u8,
+        world_id: u16,
+    ) -> Self {
         Self {
             unit: HouseUnit {
-                apartment_division_plot_index: 127,
+                apartment_division_plot_index,
                 apartment_flag: false,
             },
-            unk1: 255,
-            ward_index: 0,
+            ward_index,
+            world_id,
+            territory_type_id,
             room_number: 0,
-            territory_type_id: 0xFFFF,
-            world_id: 0xFFFF,
+            unk1: 0,
         }
+    }
+}
+
+#[cfg(feature = "server")]
+impl UserData for HouseId {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("unit", |_, this| Ok(this.unit));
+        fields.add_field_method_get("ward_index", |_, this| Ok(this.ward_index));
+        fields.add_field_method_get("room_number", |_, this| Ok(this.room_number));
+        fields.add_field_method_get("territory_type_id", |_, this| Ok(this.territory_type_id));
+        fields.add_field_method_get("world_id", |_, this| Ok(this.world_id));
+    }
+}
+
+impl Default for HouseId {
+    fn default() -> Self {
+        // When there's not a valid estate, the server fills in the HouseId with all 0xFFs.
+        HouseId::from(-1)
+    }
+}
+
+impl From<HouseId> for i64 {
+    fn from(the_id: HouseId) -> Self {
+        let mut cursor = Cursor::new(Vec::new());
+        the_id.write_le(&mut cursor).unwrap();
+        i64::from_le_bytes(cursor.into_inner().try_into().unwrap_or_default())
+    }
+}
+
+impl From<i64> for HouseId {
+    fn from(the_id: i64) -> Self {
+        let mut cursor = Cursor::new(the_id.to_le_bytes());
+        HouseId::read_le(&mut cursor).unwrap_or_default()
+    }
+}
+
+/// Used for housing.
+/// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
+#[binrw]
+#[brw(repr = u8)]
+#[derive(Clone, Copy, Debug, Default)]
+pub enum EstateType {
+    #[default]
+    FreeCompanyEstate = 0,
+    PersonalChambers = 1,
+    PersonalEstate = 2,
+    Unknown = 3,
+    SharedEstate = 4,
+    ApartmentBuilding = 5,
+    ApartmentRoom = 6,
+    Ward = 255, // TODO: This might be internal to the server, but it does set the EstateType to 255 for FurnitureList packets.
+}
+
+/// Used for housing.
+/// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/Housing/OutdoorTerritory.cs>
+#[binrw]
+#[brw(repr = u8)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum PlotState {
+    None = 0,
+    #[default]
+    UnownedLand = 1,
+    OwnedLand = 2,
+    OwnedEstate = 3,
+}
+
+/// Used for housing.
+/// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
+#[binrw]
+#[brw(repr = u8)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum PlotOwnerType {
+    FreeCompany = 0,
+    #[default]
+    Individual = 2,
+}
+
+/// Used for housing.
+/// Describes what amenities this estate has, along with some extra info (if your chocobo is there, if this place is in a subdivision, and so on).
+#[binrw]
+#[derive(Clone, Copy, Default)]
+pub struct LandFlag(u8);
+
+bitflags! {
+    impl LandFlag: u8 {
+        const ESTATE_HALL_BUILT = 0x1;
+        const TELEPORTABLE = 0x2;
+        const CHOCOBO_IN_STABLE = 0x4;
+        const FC_WORKSHOP_BUILT = 0x8;
+        const IS_IN_SUBDIVISION = 0x10;
+        const SECOND_SHARED_ESTATE = 0x20; // If set, then the Shared Estate to modify is the second one, if not set, then it's the first one.
+        // No more flags after 0x20
+    }
+}
+
+impl std::fmt::Debug for LandFlag {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        if self.0 != 0 {
+            bitflags::parser::to_writer(self, f)
+        } else {
+            write!(f, "NONE")
+        }
+    }
+}
+
+#[cfg(feature = "server")]
+impl UserData for LandFlag {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("value", |_, this| Ok(this.0));
+    }
+}
+
+/// Used for housing.
+/// Describes what permissions you have at this shared estate.
+#[binrw]
+#[derive(Clone, Copy, Default)]
+pub struct SharedEstateFlag(u8);
+
+bitflags! {
+    impl SharedEstateFlag: u8 {
+        const UNKNOWN1 = 0x1;
+        const ESTATE_CUSTOMIZATION_FURNITURE = 0x2;
+        const GARDENING_PLANTING = 0x4;
+        const GARDENING_HARVESTING = 0x8;
+        const GARDENING_CROP_DISPOSAL = 0x10;
+        const STABLE_TENDING_CHOCOBOS = 0x20;
+        const ORCHESTRION_OPERATION = 0x40;
+        const MESSAGE_BOOK_MANAGEMENT = 0x80;
+    }
+}
+
+impl std::fmt::Debug for SharedEstateFlag {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        if self.0 != 0 {
+            bitflags::parser::to_writer(self, f)
+        } else {
+            write!(f, "NONE")
+        }
+    }
+}
+
+#[cfg(feature = "server")]
+impl UserData for SharedEstateFlag {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("value", |_, this| Ok(this.0));
     }
 }
 
 /// Land data used for housing.
 #[binrw]
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Clone, Copy, Default)]
 pub struct LandData {
     pub id: HouseId,
-    pub flags: u32,
-    pub unk1: u32,
+    pub land_flags: LandFlag,
+    #[brw(pad_after = 2)]
+    pub shared_estate_flags: SharedEstateFlag,
+}
+
+impl LandData {
+    pub fn is_empty(&self) -> bool {
+        // If the id is -1 (or in other words, 0xFF for every byte), this is an unused LandData.
+        let id = i64::from(self.id);
+        id == -1
+    }
+}
+
+impl std::fmt::Debug for LandData {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        if self.is_empty() {
+            write!(f, "None")
+        } else {
+            f.debug_struct("LandData")
+                .field("id", &self.id)
+                .field("land_flags", &self.land_flags)
+                .field("shared_estate_flags", &self.shared_estate_flags)
+                .finish()
+        }
+    }
+}
+
+#[cfg(feature = "server")]
+impl UserData for LandData {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("id", |_, this| Ok(this.id));
+        fields.add_field_method_get("land_flags", |_, this| Ok(this.land_flags));
+        fields.add_field_method_get(
+            "shared_estate_flags",
+            |_, this| Ok(this.shared_estate_flags),
+        );
+    }
+
+    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
+        methods.add_method("is_empty", |_, this, _: ()| Ok(this.is_empty()));
+    }
 }
 
 /// For deep dungeon map layouts.
@@ -1453,6 +1670,7 @@ pub fn is_private_area(intended_use: TerritoryIntendedUse) -> bool {
     intended_use == TerritoryIntendedUse::Inn
         || intended_use == TerritoryIntendedUse::GrandCompanyBarracks
         || intended_use == TerritoryIntendedUse::SoloOverworldInstances
+        || intended_use == TerritoryIntendedUse::OpeningArea
 }
 
 /// Returns the internal housing row used for certain sheets.
@@ -1460,7 +1678,7 @@ pub fn internal_housing_row(zone_id: u16) -> Option<u32> {
     match zone_id {
         339 => Some(0), // Mist
         340 => Some(1), // The Lavender Beds
-        418 => Some(2), // The Goblet
+        341 => Some(2), // The Goblet
         641 => Some(3), // Shirogane
         979 => Some(4), // Empyreum
         _ => None,
@@ -1501,11 +1719,15 @@ pub struct FestivalId(pub u16);
 
 impl std::fmt::Debug for FestivalId {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str(&format!(
-            "{} ({})",
-            festival_name(self.0).unwrap_or("Unknown Festival"),
-            self.0
-        ))
+        if self.0 == 0 {
+            f.write_str("None")
+        } else {
+            f.write_str(&format!(
+                "{} ({})",
+                festival_name(self.0).unwrap_or("Unknown Festival"),
+                self.0
+            ))
+        }
     }
 }
 
@@ -1772,7 +1994,20 @@ pub enum GimmickRectTriggerType {
 ///
 /// Based off of <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Enums/TerritoryIntendedUse.cs>.
 #[repr(u8)]
-#[derive(FromRepr, Display, Clone, Copy, PartialEq, Debug, Default, Deserialize, Serialize)]
+#[derive(
+    FromRepr,
+    Display,
+    Clone,
+    Copy,
+    PartialEq,
+    Debug,
+    Default,
+    Deserialize,
+    Serialize,
+    EnumIter,
+    EnumString,
+)]
+#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]
 pub enum TerritoryIntendedUse {
     /// Towns such as Limsa Lominsa.
     #[default]
@@ -1909,6 +2144,23 @@ pub enum TerritoryIntendedUse {
     KeyboundBrawler = 65,
     /// Currently unused.
     Unknown66 = 66,
+}
+
+#[cfg(feature = "server")]
+impl mlua::IntoLua for TerritoryIntendedUse {
+    fn into_lua(self, _: &mlua::Lua) -> mlua::Result<mlua::Value> {
+        Ok(mlua::Value::Integer(self as i64))
+    }
+}
+
+#[cfg(feature = "server")]
+impl mlua::FromLua for TerritoryIntendedUse {
+    fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
+        match value {
+            mlua::Value::Integer(integer) => Ok(Self::from_repr(integer as u8).unwrap()),
+            _ => Err(mlua::Error::UserDataTypeMismatch),
+        }
+    }
 }
 
 #[cfg(test)]

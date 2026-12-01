@@ -36,3 +36,5 @@ pub use fate::*;
 
 mod materialize;
 pub use materialize::*;
+mod placard;
+pub use placard::*;

@@ -26,9 +26,10 @@ use crate::{
     server::{
         ClientState,
         actor::{NetworkedActor, NpcState},
-        instance::{Instance, QueuedTaskData},
+        instance::Instance,
         network::NetworkState,
         party_bot::{BotLook, BotRole, PartyBot, ShownAsPlayer},
+        task::QueuedTaskData,
     },
 };
 
@@ -260,7 +261,7 @@ impl TestWorld {
 
     pub fn casts_queued(&self, actor: ObjectId) -> usize {
         self.instance
-            .queued_task
+            .queued_tasks
             .iter()
             .filter(|task| {
                 task.from_actor_id == actor

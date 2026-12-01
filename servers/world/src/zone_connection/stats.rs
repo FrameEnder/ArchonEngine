@@ -882,9 +882,9 @@ impl ZoneConnection {
 
     /// Tells the client its class changed (`current_class` already set), as retail does it (Bob's Chronofoil capture
     /// d3379099 of 2026-11-04: a Conjurer to Gladiator and back, by the weapon and by a gearset): the new class's
-    /// gauge, the stats, UnkClassRelated, the ClassJobChange ActorControl (to the player and everyone around), the pet
+    /// gauge, the stats, PlayerClassInfo, the ClassJobChange ActorControl (to the player and everyone around), the pet
     /// hotbar cleared (SetupPet and SetPetParameters with no pet, twice), then the equipment (Equip, the item level)
-    /// and UpdateClassInfo last, which `update_equip` sends (Kawari's came first, before UnkClassRelated.) Only when the
+    /// and UpdateClassInfo last, which `update_equip` sends (Kawari's came first, before PlayerClassInfo.) Only when the
     /// class really changes: retail sent none of this for a weapon or gearset of the same class.
     pub async fn finish_changing_class(&mut self) {
         let classjob_id = self.player_data.classjob.current_class as u8;
@@ -896,7 +896,7 @@ impl ZoneConnection {
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UnkJobGauge { unk: [0; 8] });
         self.send_ipc_self(ipc).await;
         self.send_stats().await;
-        // The quests to take up depend on the class: retail's markers come here, before UnkClassRelated (Bob's
+        // The quests to take up depend on the class: retail's markers come here, before PlayerClassInfo (Bob's
         // Chronofoil capture d3379099), and again after the equipment.
         self.send_map_markers(crate::zone_connection::quest::MAP_MARKERS_CHANGED)
             .await;
@@ -905,7 +905,7 @@ impl ZoneConnection {
         {
             let game_data = self.game_data.lock();
 
-            ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UnkClassRelated {
+            ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PlayerClassInfo {
                 classjob_id,
                 class_level: self.current_level(&game_data),
                 current_level: self.current_level(&game_data),
@@ -1200,15 +1200,6 @@ impl ZoneConnection {
             .get_exp_array_index(self.player_data.classjob.current_class as u16)
             .expect("Failed to find EXP array index?!");
         self.player_data.classjob.exp.0[index as usize]
-    }
-
-    pub fn set_current_exp(&mut self, exp: i32) {
-        let game_data = self.game_data.lock();
-
-        let index = game_data
-            .get_exp_array_index(self.player_data.classjob.current_class as u16)
-            .expect("Failed to find EXP array index?!");
-        self.player_data.classjob.exp.0[index as usize] = exp;
     }
 
     pub async fn update_hp_mp(&mut self, actor_id: ObjectId, hp: u32, mp: u16) {

@@ -59,7 +59,13 @@ impl std::fmt::Debug for GatheringItemFlag {
 
 #[async_trait]
 impl EventHandler for GatheringEventHandler {
-    async fn on_talk(&self, _event: &Event, _target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        _event: &Event,
+        _target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         // The window needs the connection (what's left, the gatherer's stats), so it's sent from there.
         player.open_gathering_window();
     }
@@ -116,7 +122,7 @@ impl EventHandler for GatheringEventHandler {
                 if used_up {
                     connection.gathering_point_exhausted(point).await;
                 }
-                player.finish_event();
+                player.finish_event(Vec::default());
             }
             _ => {
                 tracing::info!("Unknown gathering yield {results:?}");

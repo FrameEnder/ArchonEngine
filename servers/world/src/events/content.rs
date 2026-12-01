@@ -96,7 +96,13 @@ impl EventHandler for ContentEventHandler {
         Condition::Occupied33
     }
 
-    async fn on_talk(&self, event: &Event, _target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        event: &Event,
+        _target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         if event.id.handler_type() == HandlerType::QuestBattle {
             play_not_talk(player);
         }
@@ -158,7 +164,7 @@ impl EventHandler for ContentEventHandler {
                 // Some quest battles carry on a little after "Duty Complete" (e.g. lines after the boss falls), their
                 // director sends the players back later.
                 if connection.quest_battle_stay {
-                    player.finish_event();
+                    player.finish_event(Vec::default());
                     return;
                 }
                 player.play_scene(
@@ -184,21 +190,19 @@ impl EventHandler for ContentEventHandler {
                         connection.player_data.character.actor_id,
                     ))
                     .await;
-                player.finish_event();
+                player.finish_event(Vec::default());
                 connection
                     .handle
                     .send(ToServer::LeaveContent(
                         connection.id,
                         connection.player_data.character.actor_id,
-                        connection.old_zone_id,
-                        connection.old_position,
-                        connection.old_rotation,
+                        connection.leave_location(),
                     ))
                     .await;
                 return;
             } else if event.event_type == EventType::GameProgress {
                 // One of the director's own scenes (`play_scene`), it carries on from here.
-                player.finish_event();
+                player.finish_event(Vec::default());
                 connection
                     .handle
                     .send(ToServer::DirectorSceneFinished(
@@ -219,7 +223,7 @@ impl EventHandler for ContentEventHandler {
             && (connection.content_finder_condition_id == crate::server::KEYBOUND_DUTY
                 || event.id.handler_type().is_content_director())
         {
-            player.finish_event();
+            player.finish_event(Vec::default());
             connection
                 .handle
                 .send(ToServer::DirectorSceneFinished(
@@ -230,13 +234,13 @@ impl EventHandler for ContentEventHandler {
             return;
         }
 
-        player.finish_event();
+        player.finish_event(Vec::default());
     }
 }
 
 /// The opening's event ends, and the quest battle's start (`QUEST_BATTLE_SCENE_START`) plays in an event of its own.
 fn start_quest_battle(player: &mut LuaPlayer, handler: u32) {
-    player.finish_event();
+    player.finish_event(Vec::default());
     player.start_event(handler, EventType::GameProgress, 0);
     player.play_scene(
         QUEST_BATTLE_SCENE_START,
@@ -260,7 +264,13 @@ impl ContentEntryEventHandler {
 
 #[async_trait]
 impl EventHandler for ContentEntryEventHandler {
-    async fn on_talk(&self, _event: &Event, _target_id: ObjectTypeId, player: &mut LuaPlayer) {
+    async fn on_talk(
+        &self,
+        _event: &Event,
+        _target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        _connection: &mut ZoneConnection,
+    ) {
         player.play_scene(Self::SCENE, SceneFlags::HIDE_HOTBAR, Vec::new());
     }
 
@@ -297,7 +307,7 @@ impl EventHandler for ContentEntryEventHandler {
                 None => tracing::warn!("ContentEntry {} has no duty Kawari knows", event.id),
             }
         }
-        player.finish_event();
+        player.finish_event(Vec::default());
     }
 }
 
@@ -351,7 +361,7 @@ mod tests {
         let mut player = LuaPlayer::default();
         start_quest_battle(&mut player, 0x8006003E);
         let tasks = &player.queued_tasks;
-        assert!(matches!(tasks[0], LuaTask::FinishEvent));
+        assert!(matches!(tasks[0], LuaTask::FinishEvent { .. }));
         assert!(matches!(
             tasks[1],
             LuaTask::StartEvent {

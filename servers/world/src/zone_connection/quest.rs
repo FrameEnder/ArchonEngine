@@ -1,6 +1,7 @@
 //! Quests!
 
 use icarus::Quest::QuestSheet;
+use kawari::ipc::zone::InventoryActionAckAction;
 use mlua::Function;
 
 use crate::{
@@ -13,10 +14,7 @@ use crate::{
     zone_connection::PersistentQuest,
 };
 use kawari::{
-    common::{
-        ContainerType, HandlerId, HandlerType, INVENTORY_ACTION_ACK_GENERAL,
-        INVENTORY_ACTION_ACK_SHOP, ObjectId,
-    },
+    common::{ContainerType, HandlerId, HandlerType, ObjectId},
     config::get_config,
     constants::COMPLETED_QUEST_BITMASK_SIZE,
     ipc::zone::{
@@ -521,7 +519,7 @@ impl ZoneConnection {
             );
             return;
         };
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
             .await;
         if let Some(how_to) = how_to {
             self.actor_control_self(ActorControlCategory::JobHowTo { how_to })
@@ -593,7 +591,7 @@ impl ZoneConnection {
         if let Some(cap) = cap {
             seals.quantity = seals.quantity.min(cap as i32);
         }
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_GENERAL, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
             .await;
         self.send_inventory_slot(ContainerType::Currency, slot)
             .await;
@@ -897,9 +895,14 @@ impl ZoneConnection {
             let Some(path) = quest_script_path(&self.game_data, handler_id) else {
                 continue;
             };
-            let Some(handler) =
-                LuaEventHandler::new(handler_id, None, &path, self.game_data.clone())
-            else {
+            let Some(handler) = LuaEventHandler::new(
+                handler_id,
+                None,
+                &path,
+                self.game_data.clone(),
+                None,
+                self.database.clone(),
+            ) else {
                 continue;
             };
 
@@ -958,9 +961,14 @@ impl ZoneConnection {
             let Some(path) = quest_script_path(&self.game_data, handler_id) else {
                 continue;
             };
-            let Some(handler) =
-                LuaEventHandler::new(handler_id, None, &path, self.game_data.clone())
-            else {
+            let Some(handler) = LuaEventHandler::new(
+                handler_id,
+                None,
+                &path,
+                self.game_data.clone(),
+                None,
+                self.database.clone(),
+            ) else {
                 continue;
             };
             handler.on_duty_cleared(lua_player, content_id);

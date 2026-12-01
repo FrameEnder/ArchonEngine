@@ -423,7 +423,7 @@ ServerZoneIpcType:
   comment: Sent to the client when opening the Gold Saucer window.
   opcode: 275
   size: 40
-- name: UnkContentFinder
+- name: ClearContentFinder
   comment: Unknown purpose, but it clears the currently operating content finder.
   opcode: 103
   size: 16
@@ -511,7 +511,7 @@ ServerZoneIpcType:
   comment: Unknown purpose, but allows you to load in while sending the search info packet.
   opcode: 202
   size: 80
-- name: UnkClassRelated
+- name: PlayerClassInfo
   comment: Seems to control the client's hotbars.
   opcode: 301
   size: 8
@@ -695,14 +695,18 @@ ServerZoneIpcType:
   comment: The server informs the client about a letter being sent or deleted.
   opcode: 339
   size: 144
-- name: HousingOccupiedLandInfo
+- name: EstateProfile
   comment: Contains owner information of an occupied housing plot. This packet is sent when clicking a placard of an occupied plot, when clicking an occupied plot in the house list, or when viewing FC estate information.
   opcode: 518
   size: 280
-- name: HousingVacantLandInfo
-  comment: Contains lottery information of a vacant housing plot. This packet is sent when clicking the placard of a vacant plot.
+- name: PlotAcquireInfo
+  comment: Contains lottery information of a given housing plot. This packet is sent when clicking the placard of any plot.
   opcode: 455
   size: 40
+- name: PlotPriceInfo
+  comment: Contains pricing info for an unoccupied plot. Sent if a plot is vacant and purchaseable.
+  opcode: 141
+  size: 8
 - name: HousingEstateGreeting
   comment: Contains the greeting text for a specific housing plot. This packet is sent when hovering the greeting text bubble in the house list.
   opcode: 319
@@ -802,6 +806,14 @@ ServerZoneIpcType:
 - name: SearchFellowshipsNoResults
   comment: Sent to the client when their Fellowship Finder search yielded no results.
   opcode: 683
+  size: 24
+- name: UpdateMapMarkersForWardDivision
+  comment: Sent to the client to inform them of housing map markers in the division opposite of the one they entered (since HouseList fills in the current division).
+  opcode: 773
+  size: 96
+- name: UpdateLandData
+  comment: Sent to the client to inform them of an update to one of their owned/shared estates.
+  opcode: 258
   size: 24
 ClientZoneIpcType:
 - name: InitRequest

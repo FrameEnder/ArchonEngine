@@ -833,7 +833,7 @@ fn a_player_s_own_cutscene_controls_are_retail_s() {
 /// isn't one.
 #[test]
 fn a_thrown_key_item_s_bar_is_a_cast() {
-    use crate::server::instance::QueuedTaskData;
+    use crate::server::task::QueuedTaskData;
     use kawari::{common::ObjectTypeId, ipc::zone::ActionRequest};
     let throw = |landed_on| QueuedTaskData::EventItemOnGround {
         request: ActionRequest::default(),
@@ -1869,11 +1869,11 @@ fn a_battle_npc_a_key_item_took_goes_without_being_defeated() {
         "it wasn't defeated: {sent:?}"
     );
     // Its despawn is queued, and nothing that says who defeated it.
-    assert!(world.instance.queued_task.iter().any(|task| matches!(
+    assert!(world.instance.queued_tasks.iter().any(|task| matches!(
         task.data,
         crate::server::QueuedTaskData::DeadDespawn { actor_id, .. } if actor_id == enemy
     )));
-    assert!(!world.instance.queued_task.iter().any(|task| matches!(
+    assert!(!world.instance.queued_tasks.iter().any(|task| matches!(
         task.data,
         crate::server::QueuedTaskData::SendDefeated { .. }
     )));
@@ -1897,7 +1897,7 @@ fn a_battle_npc_a_key_item_took_quietly_is_only_gone() {
     };
     assert_eq!(*state, NpcState::Dead);
     assert!(world.sent(player).is_empty());
-    assert!(world.instance.queued_task.iter().any(|task| matches!(
+    assert!(world.instance.queued_tasks.iter().any(|task| matches!(
         task.data,
         crate::server::QueuedTaskData::DeadDespawn { actor_id, .. } if actor_id == egg
     )));
@@ -1987,7 +1987,7 @@ fn a_boss_fate_follows_its_boss_s_health() {
     assert_eq!(progress(&mut world), [100]);
     let queued: Vec<String> = world
         .instance
-        .queued_task
+        .queued_tasks
         .iter()
         .filter_map(|task| match &task.data {
             crate::server::QueuedTaskData::FateState {
@@ -2472,7 +2472,7 @@ fn a_layouts_every_npc_goes_and_takes_the_focus_with_it() {
 /// never run out (IsPermanent, without the game data here); its other tasks go.
 #[test]
 fn a_death_strips_its_statuses() {
-    use crate::server::instance::QueuedTaskData;
+    use crate::server::task::QueuedTaskData;
     let mut world = TestWorld::new();
     let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
     let bot = world.player_npc(ENEMY, player, [1.0, 0.0, 1.0]);
@@ -2521,7 +2521,7 @@ fn a_death_strips_its_statuses() {
     assert_eq!(left, vec![43, 1050]);
     let own: Vec<_> = world
         .instance
-        .queued_task
+        .queued_tasks
         .iter()
         .filter(|task| task.from_actor_id == bot)
         .map(|task| &task.data)

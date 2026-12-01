@@ -18,23 +18,32 @@ use crate::{
         network::{DestinationNetwork, NetworkState},
         paralysis::Paralysis,
         periodic::PeriodicEffect,
+        task::{QueuedTask, QueuedTaskData},
         zone::Zone,
     },
     zone_connection::{BaseParameters, TeleportQuery},
 };
+use diesel::{
+    backend::Backend,
+    deserialize::{self, FromSqlRow},
+    expression::AsExpression,
+    serialize,
+    sql_types::Text,
+    sqlite::Sqlite,
+};
 use kawari::{
     common::{
         CharacterMode, DistanceRange, ENTRANCE_CIRCLE_IDS, EventState, FateState, HandlerId,
-        HandlerType, MAXIMUM_FATES, MOB_WANDER_TIME, ObjectId, ObjectTypeId, Position,
-        timestamp_secs,
+        HandlerType, HouseId, MAXIMUM_FATES, MOB_WANDER_TIME, ObjectId, Position, timestamp_secs,
     },
     config::{Config, get_config},
     ipc::zone::{
-        ActionRequest, ActorControlCategory, Conditions, DisplayFlag, DutyFinderSetting,
-        ObjectKind, ServerZoneIpcSegment, SpawnNpc, SpawnObject, SpawnPlayer, SpawnTreasure,
+        ActorControlCategory, Conditions, DisplayFlag, DutyFinderSetting, ObjectKind, SpawnNpc,
+        SpawnObject, SpawnPlayer, SpawnTreasure,
     },
 };
 use parking_lot::Mutex;
+use serde_derive::{Deserialize, Serialize};
 
 #[derive(Default, Debug)]
 pub enum NavmeshGenerationStep {
@@ -70,109 +79,83 @@ impl EventActionInterruption {
     }
 }
 
-#[derive(Debug, Clone)]
-pub enum QueuedTaskData {
-    CastAction {
-        request: ActionRequest,
-        /// Currently means if it has a cast bar.
-        interruptible: bool,
+/// Query used to identify and create instances.
+///
+/// These parameters are *in addition* to the territory type ID.
+#[derive(Debug, Default, Clone, Copy, Deserialize, Serialize, AsExpression, FromSqlRow)]
+#[diesel(sql_type = Text)]
+pub enum InstanceQuery {
+    /// Shared between all players.
+    #[default]
+    Public,
+    /// Used for private instances of areas, e.g. the many areas used exclusively for MSQ.
+    UniqueInstance,
+    /// Used for instances of areas like dungeons that may be shared between many players.
+    InstancedContent {
+        /// The content finder condition associated with this instance.
+        content_finder_condition_id: u16,
+        /// The duty finder settings applied to this instance.
+        content_settings: DutyFinderSetting,
     },
-    LoseStatusEffect {
-        effect_id: u16,
-        effect_param: u16,
-        effect_source_actor_id: ObjectId,
-    },
-    /// Tell everyone nearby an actor was defeated, and by whom (ActorControl Defeated, 2 s after it died, as retail.)
-    SendDefeated {
-        actor_id: ObjectId,
-        killer: ObjectId,
-    },
-    /// A battle NPC a key item took (`event_item_effects.json`'s `captures`) goes: `actor::capture_battle_npc`.
-    /// (`quietly`: gone without being shown defeated, `event_item_effects::Effects::quiet`.)
-    Captured { actor_id: ObjectId, quietly: bool },
-    /// Fade out a dead actor.
-    DeadFadeOut {
-        actor_id: ObjectId,
-        respawn_layout_id: Option<u32>,
-    },
-    /// Despawn a dead actor.
-    DeadDespawn {
-        actor_id: ObjectId,
-        respawn_layout_id: Option<u32>,
-    },
-    /// Complete a director's EventAction (row `id`) on `target`
-    CastEventAction { target: ObjectId, id: u32 },
-    /// Complete a quest's EventAction (its progress bar, EventAction row `id`), which moving, an enemy's attack or
-    /// paralysis can interrupt (`Instance::interrupt_event_action`.)
-    QuestEventAction { id: u32 },
-    /// A key item thrown or placed on the ground (`action::start_event_item_on_ground`): its cast bar ends (`landed_on`
-    /// None), then, if it landed on an event object, that object's quest event starts.
-    EventItemOnGround {
-        request: ActionRequest,
-        position: Position,
-        landed_on: Option<ObjectTypeId>,
-    },
-    /// Make a fish bite.
-    FishBite,
-    /// A player an action walks towards `towards` (`EffectsBuilder::walk_to_caster`): `from_actor_id`, the player, is
-    /// sent `ForcedMoveTowards` and shown in `pose` (ActorControl 82) to everyone near.
-    WalkToCaster {
-        towards: ObjectId,
-        speed: u8,
-        pose: u32,
-    },
-    /// The end of `WalkToCaster`: `ForcedMoveEnd`, and the pose undone (82 with 0) if there was one.
-    WalkToCasterEnd { pose: u32 },
-    /// Seal a boss wall.
-    SealBossWall { id: u32, place_name: u32 },
-    /// A battle NPC's action landed on players (not missed or dodged): the director hears of it as the hit lands
-    /// (`onActionLanded`: the clay golems' Sand Breath and True Grit, whose second line comes only when they hit.)
-    ActionLanded {
-        layout_id: u32,
-        action_id: u32,
-        players: u32,
-    },
-    /// Generically send a packet segment, only used for `do_change_zone`. Don't abuse this as a generic task, you almost certainly want to create a new variant.
-    PacketSegment { segment: ServerZoneIpcSegment },
-    /// A mount appearing under `from_actor_id` (its Mount packet), sent to everyone near, itself too (`action.rs`.)
-    MountArrives { segment: ServerZoneIpcSegment },
-    /// An action's result as its hit lands (EffectResultBasic), sent to everyone near `from_actor_id`, the target.
-    EffectResultLands { segment: ServerZoneIpcSegment },
-    /// Used by directors since its tough to fit this into the director logic.
-    WarpToPopRange { id: u32 },
-    /// Reset a player's action combo status.
-    ResetCombo,
-    /// An NPC leaves its battle stance, if it still has nothing to fight.
-    SheatheWeapon,
-    /// Respawn a new mob.
-    RespawnMob { layout_id: u32 },
-    /// Ends a FATE.
-    EndFate { fate_id: u32 },
-    /// Tells everyone here a FATE's state (FateInit): a boss FATE's 5 as its boss falls and 0 after it's over
-    /// (`fate::BOSS_ENDING_AFTER`.)
-    FateState {
-        fate_id: u32,
-        state: kawari::common::FateState,
-    },
-    /// Terminates a director.
-    TerminateDirector { handler_id: HandlerId },
-    /// An NPC's leap lands it beside `target` (`npc_behavior::NPC_LEAPS`.)
-    LeapTo { target: ObjectId },
+    /// Instance of a player's house.
+    House { house_id: HouseId },
+    /// Instance of a housing ward.
+    Ward { ward: u16 },
 }
 
-#[derive(Debug, Clone)]
-pub struct QueuedTask {
-    pub point: Instant,
-    pub from_id: ClientId,
-    pub from_actor_id: ObjectId,
-    pub data: QueuedTaskData,
+impl InstanceQuery {
+    /// Whether the player can log out, and come back into this instance.
+    pub fn can_log_out_of(&self) -> bool {
+        !matches!(self, Self::House { .. }) && !matches!(self, Self::InstancedContent { .. })
+    }
 }
 
-impl PartialEq for QueuedTask {
+impl PartialEq for InstanceQuery {
     fn eq(&self, other: &Self) -> bool {
-        self.point == other.point
-            && self.from_id == other.from_id
-            && self.from_actor_id == other.from_actor_id
+        match (self, other) {
+            (
+                Self::InstancedContent {
+                    content_finder_condition_id: l_content_finder_condition_id,
+                    content_settings: l_content_settings,
+                },
+                Self::InstancedContent {
+                    content_finder_condition_id: r_content_finder_condition_id,
+                    content_settings: r_content_settings,
+                },
+            ) => {
+                l_content_finder_condition_id == r_content_finder_condition_id
+                    && l_content_settings == r_content_settings
+            }
+            (
+                Self::House {
+                    house_id: l_house_id,
+                },
+                Self::House {
+                    house_id: r_house_id,
+                },
+            ) => l_house_id == r_house_id,
+            (Self::Ward { ward: l_ward_id }, Self::Ward { ward: r_ward_id }) => {
+                l_ward_id == r_ward_id
+            }
+            // Unique instances never match against each other.
+            (Self::UniqueInstance, Self::UniqueInstance) => false,
+            _ => core::mem::discriminant(self) == core::mem::discriminant(other),
+        }
+    }
+}
+
+impl serialize::ToSql<Text, Sqlite> for InstanceQuery {
+    fn to_sql<'b>(&'b self, out: &mut serialize::Output<'b, '_, Sqlite>) -> serialize::Result {
+        out.set_value(serde_json::to_string(&self).unwrap());
+        Ok(serialize::IsNull::No)
+    }
+}
+
+impl deserialize::FromSql<Text, Sqlite> for InstanceQuery {
+    fn from_sql(mut bytes: <Sqlite as Backend>::RawValue<'_>) -> deserialize::Result<Self> {
+        Ok(serde_json::from_str(bytes.read_text())
+            .ok()
+            .unwrap_or_default())
     }
 }
 
@@ -202,7 +185,9 @@ pub struct Instance {
     /// The zone data.
     pub zone: Zone,
     /// The zone's current weather.
-    pub weather_id: u16,
+    pub weather_id: u8,
+    /// The query used when creating this instance.
+    pub query: InstanceQuery,
     /// Whether a director has forced `weather_id` (`set_weather`'s `forced`), to be given back when its battle is over
     /// (`director::restore_weather`.)
     pub weather_forced: bool,
@@ -215,15 +200,16 @@ pub struct Instance {
     /// The HaterList and EnmityList last sent to each player, so they're only sent when they change.
     pub last_enmity_lists:
         HashMap<ObjectId, (kawari::ipc::zone::HaterList, kawari::ipc::zone::EnmityList)>,
-    /// The content finder condition associated with this instance.
+    /// The content finder condition associated with this instance: the `query`'s for instanced content (upstream
+    /// keeps it only there), a quest battle's own duty's too (`create_instance_for_quest_battle`.)
     pub content_finder_condition_id: u16,
-    /// The content ID for the content finder condition, if applicable.
+    /// The content ID of this instance's content finder condition.
     pub content_id: u16,
-    /// If Some, then this is the path of the navmesh we need to generate.
+    /// Navmesh generation status.
     pub generate_navmesh: NavmeshGenerationStep,
-    /// List of tasks that has to be executed an arbitrary point in the future.
-    pub queued_task: Vec<QueuedTask>,
-    /// Current directors of this instance.
+    /// List of tasks that to be executed an arbitrary point in the future.
+    pub queued_tasks: Vec<QueuedTask>,
+    /// Directors of this instance.
     pub directors: Vec<DirectorData>,
     /// Whether enemy AI is currently disabled.
     pub enemy_ai_disabled: bool,
@@ -358,8 +344,6 @@ pub struct Instance {
     pub fates: Vec<FateInstance>,
     /// List of FATEs that are able to spawn.
     pub candiate_fates: Vec<u32>,
-    /// The duty finder settings applied to this instance, if applicable.
-    pub content_settings: Option<DutyFinderSetting>,
     /// The maximum synced level for this content, if applicable.
     pub synced_level: Option<u8>,
     /// The item level this content syncs to, if it has its own (otherwise the synced level's ParamGrow.ItemLevelSync.)
@@ -428,21 +412,36 @@ pub struct Instance {
 }
 
 impl Instance {
-    pub fn new(
-        id: u16,
-        game_data: &mut GameData,
-        lua: &KawariLua,
-        explorer_mode: bool,
-        allow_special_fates: bool,
-    ) -> Self {
+    pub fn new(id: u16, query: InstanceQuery, game_data: &mut GameData, lua: &KawariLua) -> Self {
+        tracing::info!("Creating new instance for zone {id} for query {query:#?}!");
+
         let mut instance = Instance {
             zone: Zone::load(game_data, id),
-            weather_id: game_data.get_weather(id as u32).unwrap_or_default() as u16,
+            weather_id: game_data.get_weather(id as u32).unwrap_or_default() as u8,
             weather_window: timestamp_secs() / WEATHER_WINDOW_SECONDS,
+            query,
             ..Default::default()
         };
 
         instance.zone.note_layer_eobjs();
+        let mut explorer_mode = false;
+        let mut allow_special_fates = false;
+        if let InstanceQuery::InstancedContent {
+            content_finder_condition_id,
+            content_settings,
+        } = query
+        {
+            explorer_mode = content_settings.contains(DutyFinderSetting::EXPLORER_MODE);
+            allow_special_fates = true; // Needed for Occult Crescent I guess
+
+            Self::setup_instance_for_content(
+                &mut instance,
+                content_finder_condition_id,
+                content_settings,
+                game_data,
+            );
+        }
+
         let config = get_config();
         if config.filesystem.navimesh_path.is_empty() {
             tracing::warn!("Navimesh path is not set! Monsters will not function correctly!");
@@ -598,7 +597,209 @@ impl Instance {
             }
         }
 
+        if matches!(query, InstanceQuery::InstancedContent { .. }) {
+            instance.finish_content_setup(game_data);
+        }
+
         instance
+    }
+
+    fn setup_instance_for_content(
+        instance: &mut Instance,
+        content_finder_condition_id: u16,
+        content_settings: DutyFinderSetting,
+        game_data: &mut GameData,
+    ) {
+        instance.content_finder_condition_id = content_finder_condition_id;
+        if let Some(director_type) = HandlerType::from_intended_use(instance.zone.intended_use) {
+            // A duty waits for its players' openings (`Instance::awaiting_commence`), a quest battle too: retail's
+            // first blow in Notorious Biggs came 2 s after its opening ended and scene 60000 began, the player out of
+            // combat until then (Bob's Chronofoil capture 689b15da); Kawari's had both sides fighting through it
+            // (Bob's bundle 20261111-194208.)
+            instance.awaiting_commence =
+                crate::server::director::waits_for_its_opening(director_type);
+            instance.content_id = game_data
+                .find_content_for_content_finder_id(content_finder_condition_id)
+                .unwrap_or_default();
+
+            if let Some(time_limit) = game_data.find_content_time_limit(instance.content_id) {
+                instance.duration = Some(Duration::from_mins(time_limit as u64));
+            }
+
+            let id = HandlerId::new(director_type, instance.content_id);
+
+            // Setup Lua state for our director
+            let lua = KawariLua::new();
+
+            let mut director = DirectorData {
+                id,
+                ..Default::default()
+            };
+
+            // Fork: the shared dungeon framework (packs, steps, boss rooms, wipes: content/lib/Dungeon.lua) comes
+            // first, so the duty's script can describe its way through with it.
+            let library = get_config()
+                .filesystem
+                .locate_script_file("content/lib/Dungeon.lua");
+            if let Ok(file) = std::fs::read(&library)
+                && let Err(err) = lua.0.load(file).set_name("@".to_string() + &library).exec()
+            {
+                tracing::warn!("Syntax error in {library}: {err:?}");
+            }
+
+            // Find the script for this content
+            if let Some(content_short_name) =
+                game_data.get_content_short_name(content_finder_condition_id)
+            {
+                let mut file_name = get_config()
+                    .filesystem
+                    .locate_script_file(&format!("content/{content_short_name}.lua"));
+                // Fork: a duty scripted from a capture alone, its ShortCode not known without the game's sheets, goes
+                // by its ContentFinderCondition (`content/cfc_<id>.lua`: the Jade Stoa's, 290, 2026-11-24.) The log
+                // says which.
+                if std::fs::metadata(&file_name).is_err() {
+                    let by_id = get_config().filesystem.locate_script_file(&format!(
+                        "content/cfc_{content_finder_condition_id}.lua"
+                    ));
+                    if std::fs::metadata(&by_id).is_ok() {
+                        tracing::info!(
+                            "No content/{content_short_name}.lua: scripting ContentFinderCondition \
+                             {content_finder_condition_id} by {by_id}"
+                        );
+                        file_name = by_id;
+                    }
+                }
+
+                let result = std::fs::read(&file_name);
+                match result {
+                    Ok(file) => {
+                        if let Err(err) = lua
+                            .0
+                            .load(file)
+                            .set_name("@".to_string() + &file_name)
+                            .exec()
+                        {
+                            tracing::warn!(
+                                "Syntax error in {}: {:?} instance content won't be scripted!",
+                                file_name,
+                                err
+                            );
+                        } else {
+                            director.lua = lua;
+
+                            // Call into the onSetup function before returning, as we need the flag to be initialized before any players change zones
+                            director.setup();
+                        }
+                    }
+                    Err(err) => {
+                        tracing::warn!(
+                            "Failed to load {}: {:?} instance content won't be scripted!",
+                            file_name,
+                            err
+                        );
+                    }
+                }
+            } else {
+                tracing::warn!(
+                    "Could not find short name for content finder condition {content_finder_condition_id}?"
+                );
+            }
+            instance.directors.push(director);
+        } else {
+            tracing::warn!(
+                "No director for TerritoryIntendedUse {}? If this is unexpected, please report it as a bug.",
+                instance.zone.intended_use
+            );
+        }
+
+        // Ensure we have the entrance set correctly
+        if let Some(entrance_id) = game_data.get_content_entrance_id(content_finder_condition_id) {
+            for range in &mut instance.zone.map_ranges {
+                if range.instance_id == entrance_id {
+                    range.entrance = true;
+                    break;
+                }
+            }
+        }
+
+        // The leader's loot rule; Normal again if the Duty Finder fills places (`duty_finder::loot_rule`, at the
+        // fill.)
+        instance.loot_rule = crate::server::duty_finder::loot_rule(
+            content_settings,
+            game_data.content_allows_loot_rules(content_finder_condition_id),
+            0,
+        );
+        // The Echo some duties start with (`duty_finder::echo_from_the_start`), unless silenced.
+        if !content_settings.contains(DutyFinderSetting::SILENCE_ECHO) {
+            instance.echo =
+                crate::server::duty_finder::echo_from_the_start(content_finder_condition_id);
+        }
+        instance.echo_applied = 1.0;
+
+        // Set up level sync
+        let needs_sync = {
+            if content_settings.contains(DutyFinderSetting::UNRESTRICTED_PARTY) {
+                content_settings.contains(DutyFinderSetting::LEVEL_SYNC)
+            } else {
+                !content_settings.contains(DutyFinderSetting::EXPLORER_MODE)
+            }
+        };
+        if needs_sync {
+            instance.synced_level =
+                game_data.find_content_synced_level(content_finder_condition_id);
+            instance.synced_item_level =
+                game_data.find_content_synced_item_level(content_finder_condition_id);
+        }
+        if content_settings.contains(DutyFinderSetting::MINIMUM_ITEM_LEVEL) {
+            instance.minimum_item_level =
+                game_data.find_content_minimum_item_level(content_finder_condition_id);
+        }
+    }
+
+    /// The fork's part of a duty's setup that needs what the zone holds (`Instance::new` has made its objects and
+    /// NPCs and read its collision by now; `setup_instance_for_content` runs before.)
+    fn finish_content_setup(&mut self, game_data: &mut GameData) {
+        let Some(id) = self
+            .directors
+            .iter()
+            .map(|director| director.id)
+            .find(|id| id.handler_type() != HandlerType::Fate)
+        else {
+            return;
+        };
+        // Its event NPCs are the director's (`Instance::give_event_npcs_to`.)
+        self.give_event_npcs_to(id);
+        // The entrance circle's barrier keeps everyone in until the duty commences (DutyCommence hides it and takes
+        // it away), Player NPCs too: they walked through it, its gimmick being one the director hadn't touched (Bob's
+        // mark of 2026-11-20 in Castrum Meridianum: "they do not respect the interior lock of the starting ring
+        // barrier".)
+        if let Some(circle) = self.find_entrance_circle()
+            && let Some(NetworkedActor::Object { object, .. }) = self.find_actor(circle)
+        {
+            let layout_id = object.layout_id;
+            self.seal_gimmick(layout_id);
+        }
+        // The barriers its director takes down with a map effect stand until then, for everyone
+        // (`map_effect_barriers`: Castrum Meridianum's way into its first boss's room.)
+        let map_effects = game_data.get_map_effects(self.content_id as u32);
+        for layout_id in crate::map_effect_barriers::barriers(self.zone.id)
+            .iter()
+            .filter_map(|(index, _)| map_effects.as_ref()?.get(*index as usize).copied())
+            .filter(|layout_id| *layout_id > 0)
+        {
+            // One the collision doesn't have as a gimmick is built in: it stays after its map effect, for
+            // everyone but players (Bob's marks of 2026-11-22: its build couldn't find the barriers.)
+            if self
+                .collision
+                .as_ref()
+                .is_some_and(|collision| !collision.has_gimmick(layout_id as u32))
+            {
+                tracing::warn!(
+                    "Map effect barrier SharedGroup {layout_id} isn't a gimmick in this zone's collision: it won't come down for NPCs"
+                );
+            }
+            self.seal_gimmick(layout_id as u32);
+        }
     }
 
     pub fn find_actor(&self, id: ObjectId) -> Option<&NetworkedActor> {
@@ -619,8 +820,8 @@ impl Instance {
         // Explorer Mode: "no enemies or obstacles" (FFXIV Console Games Wiki, *Duty Finder*): the zone's enemies were
         // left out as the instance was made (`Instance::new`), and its director's (bosses, adds) aren't spawned either.
         if self
-            .content_settings
-            .is_some_and(|settings| settings.contains(DutyFinderSetting::EXPLORER_MODE))
+            .content_settings()
+            .contains(DutyFinderSetting::EXPLORER_MODE)
             && spawn
                 .character_data_flags
                 .contains(kawari::ipc::zone::CharacterDataFlag::HOSTILE)
@@ -985,7 +1186,7 @@ impl Instance {
         duration: Duration,
         data: QueuedTaskData,
     ) {
-        self.queued_task.push(QueuedTask {
+        self.queued_tasks.push(QueuedTask {
             point: Instant::now() + duration,
             from_id,
             from_actor_id,
@@ -995,7 +1196,7 @@ impl Instance {
 
     /// Finds all tasks relevant to a given actor.
     pub fn find_tasks(&self, for_actor_id: ObjectId) -> Vec<QueuedTask> {
-        self.queued_task
+        self.queued_tasks
             .iter()
             .filter(|x| x.from_actor_id == for_actor_id)
             .cloned()
@@ -1004,7 +1205,7 @@ impl Instance {
 
     pub fn cancel_task(&mut self, network: Arc<Mutex<NetworkState>>, task: &QueuedTask) {
         // Delete the selected task:
-        self.queued_task.retain(|x| x != task);
+        self.queued_tasks.retain(|x| x != task);
 
         // Then actually do the work:
         if let QueuedTaskData::CastAction { request, .. } = &task.data {
@@ -1029,7 +1230,7 @@ impl Instance {
         why: EventActionInterruption,
     ) {
         let mut interrupted = Vec::new();
-        self.queued_task.retain(|task| {
+        self.queued_tasks.retain(|task| {
             if task.from_actor_id == actor_id
                 && let QueuedTaskData::QuestEventAction { id } = task.data
             {
@@ -1062,7 +1263,7 @@ impl Instance {
     // NOTE: this currently does *not* call cancel_action, so be careful if you're porting from cancel_task!
     pub fn retain_tasks(&mut self, f: impl Fn(&QueuedTask) -> bool) {
         // Delete the selected tasks
-        self.queued_task.retain(f);
+        self.queued_tasks.retain(f);
     }
 
     /// Cancels all queued actions for this actor.
@@ -1070,7 +1271,7 @@ impl Instance {
     /// Returns the actions that were being cast.
     pub fn cancel_actor_casts(&mut self, actor_id: ObjectId) -> Vec<u32> {
         let mut cancelled = Vec::new();
-        self.queued_task.retain(|task| {
+        self.queued_tasks.retain(|task| {
             if task.from_actor_id == actor_id
                 && let QueuedTaskData::CastAction { request, .. } = &task.data
             {
@@ -1085,7 +1286,7 @@ impl Instance {
 
     pub fn cancel_actor_tasks(&mut self, actor_id: ObjectId) {
         // Delete the selected task:
-        self.queued_task.retain(|x| x.from_actor_id != actor_id);
+        self.queued_tasks.retain(|x| x.from_actor_id != actor_id);
     }
 
     /// Returns the actor ID (if any) of the spawned EObj by it's instance ID in the layout.
@@ -1305,6 +1506,22 @@ impl Instance {
             }
         }
     }
+
+    /// The zone as a connection and its scripts know it, with this instance's weather, query and duty.
+    pub fn lua_zone(&self) -> crate::lua::LuaZone {
+        let mut zone = self.zone.to_lua_zone(self.weather_id, self.query);
+        zone.content_finder_condition_id = self.content_finder_condition_id;
+        zone
+    }
+
+    pub fn content_settings(&self) -> DutyFinderSetting {
+        match self.query {
+            InstanceQuery::InstancedContent {
+                content_settings, ..
+            } => content_settings,
+            _ => Default::default(),
+        }
+    }
 }
 
 /// Removes the actor from this instance, and terminates the directors from the client.
@@ -1371,6 +1588,15 @@ pub fn remove_actor_from_instance(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_query_uniqueness() {
+        // Public should match
+        assert_eq!(InstanceQuery::Public, InstanceQuery::Public);
+
+        // Unique instances will never match against each other
+        assert_ne!(InstanceQuery::UniqueInstance, InstanceQuery::UniqueInstance);
+    }
 
     fn object(base_id: u32, layout_id: u32) -> SpawnObject {
         SpawnObject {

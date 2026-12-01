@@ -6,15 +6,15 @@ use crate::{
         DesiredHousingInventoryPages, EQUIP_RESTRICTED, Item, Storage, get_next_free_slot,
     },
 };
+use kawari::ipc::zone::{InventoryActionAck, InventoryActionAckAction, TradingAction};
 use kawari::{
     common::{
-        ContainerType, ERR_INVENTORY_ADD_FAILED, INVENTORY_ACTION_ACK_GENERAL,
-        INVENTORY_ACTION_ACK_SHOP, ItemOperationKind, LegacyEquipmentModelId, ObjectId,
-        WeaponModelId,
+        ContainerType, ERR_INVENTORY_ADD_FAILED, HandlerId, ItemOperationKind,
+        LegacyEquipmentModelId, LogMessageType, ObjectId, WeaponModelId,
     },
     ipc::zone::{
-        ActorControlCategory, ContainerInfo, CurrencyInfo, Equip, ItemInfo, ItemOperation,
-        ServerZoneIpcData, ServerZoneIpcSegment,
+        ActorControlCategory, ContainerInfo, CurrencyInfo, Equip, EventLogMessage, ItemInfo,
+        ItemOperation, ServerZoneIpcData, ServerZoneIpcSegment,
     },
 };
 
@@ -390,7 +390,7 @@ impl ZoneConnection {
             ],
         });
         self.send_ipc_self(ipc).await;
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_GENERAL, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
             .await;
         self.send_inventory().await;
     }
@@ -431,7 +431,7 @@ impl ZoneConnection {
             self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
             return;
         }
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_GENERAL, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
             .await;
         self.send_inventory().await;
         self.actor_control_self(ActorControlCategory::LogMessage {
@@ -531,7 +531,7 @@ impl ZoneConnection {
                 self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
                 continue;
             };
-            self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_GENERAL, 0)
+            self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
                 .await;
             self.send_inventory_slot(placed.0, placed.1).await;
             self.actor_control_self(ActorControlCategory::LogMessage {
@@ -607,7 +607,7 @@ impl ZoneConnection {
         .await;
         self.item_used_up(coffer_id).await;
         if let Some((container, slot)) = self.player_data.inventory.add_obtained_item_at(item) {
-            self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_SHOP, 0)
+            self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
                 .await;
             self.send_inventory_slot(container, slot).await;
         }
@@ -631,7 +631,7 @@ impl ZoneConnection {
             self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
             return;
         };
-        self.send_inventory_ack(u32::MAX, INVENTORY_ACTION_ACK_GENERAL, 0)
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
             .await;
         self.send_inventory_slot(placed.0, placed.1).await;
         self.actor_control_self(ActorControlCategory::LogMessage {
@@ -670,13 +670,22 @@ impl ZoneConnection {
         self.obtain_loot(id).await;
     }
 
-    pub async fn send_inventory_ack(&mut self, sequence: u32, action_type: u8, unk1: u8) {
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryActionAck {
-            sequence,
-            action_type,
-            equipped_items_inventory_type: ContainerType::Inventory0, // TODO: wrong!!
-            unk1,
-        });
+    /// An InventoryActionAck with this context and action (upstream's `InventoryActionAck`; the fork's callers'
+    /// are all `General`, 7, or `Discard`, 6, with nothing else set, as retail's.)
+    pub async fn send_inventory_ack(
+        &mut self,
+        context_id: u32,
+        action: InventoryActionAckAction,
+        trading_action: u8,
+    ) {
+        debug_assert_eq!(trading_action, 0);
+        let ipc =
+            ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
+                context_id,
+                action,
+                trading_action: TradingAction::Unknown0,
+                equipped_items_inventory_type: ContainerType::Inventory0, // TODO: wrong!!
+            }));
         self.send_ipc_self(ipc).await;
         self.player_data.item_sequence += 1;
     }
@@ -684,13 +693,16 @@ impl ZoneConnection {
     pub async fn send_inventory_transaction_finish(
         &mut self,
         operation_type: ItemOperationKind,
-        unk2: u32,
+        packet_count: u8,
     ) {
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryTransactionFinish {
             sequence: self.player_data.item_sequence,
             sequence_repeat: self.player_data.item_sequence,
             operation_type,
-            unk2,
+            unk1: 0,
+            packet_count,
+            unk2: 0,
+            unk3: 0,
         });
         self.send_ipc_self(ipc).await;
         self.player_data.item_sequence += 1;
@@ -1035,7 +1047,10 @@ impl ZoneConnection {
             } else {
                 ItemOperationKind::EquipMannequin
             },
-            unk2: ((count + 1) & 0xFF) << 8,
+            unk1: 0,
+            packet_count: (count + 1) as u8,
+            unk2: 0,
+            unk3: 0,
         });
         self.send_ipc_self(ipc).await;
 
@@ -1058,6 +1073,24 @@ impl ZoneConnection {
 
         // Then finally, resend stats.
         self.send_stats().await;
+    }
+
+    pub async fn send_item_obtained_message(
+        &mut self,
+        handler_id: HandlerId,
+        item_id: u32,
+        item_quantity: u32,
+        price_per_item: u32,
+        message_type: LogMessageType,
+    ) {
+        let ipc = EventLogMessage {
+            handler_id,
+            message_type: message_type as u32,
+            params: vec![item_id, item_quantity, item_quantity * price_per_item],
+        }
+        .package()
+        .unwrap();
+        self.send_ipc_self(ipc).await;
     }
 }
 

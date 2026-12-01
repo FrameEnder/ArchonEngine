@@ -5,17 +5,17 @@ use parking_lot::Mutex;
 use physis::savedata::chardat::CustomizeData;
 
 use crate::{
-    GameData, PlayerData, RemakeMode, StatusEffects,
+    GameData, PlayerData, RemakeMode, StatusEffects, ToServer,
     common::adjust_quest_id,
     inventory::{CrystalKind, CurrencyKind},
     zone_connection::BaseParameters,
 };
 use kawari::{
-    common::{ObjectTypeId, ObjectTypeKind, Position, WarpType},
+    common::{HouseId, Position, WarpType},
     ipc::zone::{
-        ActorControlCategory, ActorControlSelf, ActorSetPos, EventType, GrandCompany, OnlineStatus,
-        SceneFlags, ServerNoticeFlags, ServerNoticeMessage, ServerZoneIpcData,
-        ServerZoneIpcSegment, WalkInEvent,
+        ActorControlCategory, ActorControlSelf, ActorSetPos, EventLogMessage, EventType,
+        GrandCompany, OnlineStatus, SceneFlags, ServerNoticeFlags, ServerNoticeMessage,
+        ServerZoneIpcData, ServerZoneIpcSegment, WalkInEvent,
     },
     packet::PacketSegment,
 };
@@ -167,8 +167,8 @@ impl LuaPlayer {
         self.queued_tasks.push(LuaTask::BeginLogOut);
     }
 
-    pub fn finish_event(&mut self) {
-        self.queued_tasks.push(LuaTask::FinishEvent {});
+    pub fn finish_event(&mut self, nested_args: Vec<i32>) {
+        self.queued_tasks.push(LuaTask::FinishEvent { nested_args });
     }
 
     /// Whether the event's script has so far done nothing but end it (or nothing at all). The end is taken back
@@ -178,7 +178,7 @@ impl LuaPlayer {
         let unanswered = self
             .queued_tasks
             .iter()
-            .all(|task| matches!(task, LuaTask::FinishEvent {}));
+            .all(|task| matches!(task, LuaTask::FinishEvent { .. }));
         if unanswered {
             self.queued_tasks.clear();
         }
@@ -195,10 +195,11 @@ impl LuaPlayer {
             .push(LuaTask::UnlockClassJob { classjob_id });
     }
 
-    fn warp_aetheryte(&mut self, aetheryte_id: u32, housing_aethernet: bool, teleport: bool) {
+    /// `teleport`: the Teleport spell (retail's warp type 4, which ends the teleport animation), rather than an
+    /// aethernet or housing move.
+    fn warp_aetheryte(&mut self, aetheryte_id: u32, teleport: bool) {
         self.queued_tasks.push(LuaTask::WarpAetheryte {
             aetheryte_id,
-            housing_aethernet,
             teleport,
         });
     }
@@ -240,7 +241,11 @@ impl LuaPlayer {
     }
 
     fn change_weather(&mut self, id: u8) {
-        self.queued_tasks.push(LuaTask::ChangeWeather { id });
+        self.queued_tasks
+            .push(LuaTask::ToServer(ToServer::ChangeWeather(
+                self.player_data.character.actor_id,
+                id,
+            )));
     }
 
     pub fn modify_currency(&mut self, id: CurrencyKind, amount: i32, send_client_update: bool) {
@@ -448,15 +453,25 @@ impl LuaPlayer {
 
     fn move_to_pop_range(&mut self, id: u32, warp_type: WarpType) {
         self.queued_tasks
-            .push(LuaTask::MoveToPopRange { id, warp_type });
+            .push(LuaTask::ToServer(ToServer::MoveToPopRange(
+                self.player_data.character.actor_id,
+                id,
+                warp_type,
+            )));
     }
 
     fn set_hp(&mut self, hp: u32) {
-        self.queued_tasks.push(LuaTask::SetHP { hp });
+        self.queued_tasks.push(LuaTask::ToServer(ToServer::SetHP(
+            self.player_data.character.actor_id,
+            hp,
+        )));
     }
 
     fn set_mp(&mut self, mp: u16) {
-        self.queued_tasks.push(LuaTask::SetMP { mp });
+        self.queued_tasks.push(LuaTask::ToServer(ToServer::SetMP(
+            self.player_data.character.actor_id,
+            mp,
+        )));
     }
 
     fn start_talk_event(&mut self) {
@@ -542,6 +557,7 @@ impl LuaPlayer {
         table.set("fail_event", details.fail_event)?;
         table.set("cutscene", details.start_cutscene)?;
         table.set("gil", details.gil)?;
+        table.set("residential", details.residential)?;
         Ok(table)
     }
 
@@ -655,7 +671,9 @@ impl LuaPlayer {
     }
 
     fn kill(&mut self) {
-        self.queued_tasks.push(LuaTask::Kill {});
+        self.queued_tasks.push(LuaTask::ToServer(ToServer::Kill(
+            self.player_data.character.actor_id,
+        )));
     }
 
     fn set_online_status(&mut self, online_status_id: u8) {
@@ -741,14 +759,20 @@ impl LuaPlayer {
     }
 
     fn change_territory_pop_range(&mut self, territory_id: u16, pop_range_id: u32) {
-        self.queued_tasks.push(LuaTask::WarpPopRange {
-            territory_id,
-            pop_range_id,
-        });
+        self.queued_tasks
+            .push(LuaTask::ToServer(ToServer::WarpPopRange(
+                self.player_data.character.actor_id,
+                territory_id,
+                pop_range_id,
+                WarpType::Normal,
+            )));
     }
 
     fn remove_cooldowns(&mut self) {
-        self.queued_tasks.push(LuaTask::RemoveCooldowns {});
+        self.queued_tasks
+            .push(LuaTask::ToServer(ToServer::RemoveCooldowns(
+                self.player_data.character.actor_id,
+            )));
     }
 
     fn toggle_howto(&mut self, value: bool, id: u32) {
@@ -778,11 +802,17 @@ impl LuaPlayer {
     }
 
     fn jump(&mut self, name: String) {
-        self.queued_tasks.push(LuaTask::Jump { name });
+        self.queued_tasks.push(LuaTask::ToServer(ToServer::Jump(
+            self.player_data.character.actor_id,
+            name,
+        )));
     }
 
     fn call(&mut self, name: String) {
-        self.queued_tasks.push(LuaTask::Call { name });
+        self.queued_tasks.push(LuaTask::ToServer(ToServer::Call(
+            self.player_data.character.actor_id,
+            name,
+        )));
     }
 
     fn finish_dyeing(&mut self) {
@@ -822,6 +852,46 @@ impl LuaPlayer {
         // TODO: check quest requirements too
 
         self.current_level >= level
+    }
+
+    fn change_territory_housing_ward(&mut self, territory_id: u16, pop_range_id: u32, ward: u16) {
+        self.queued_tasks
+            .push(LuaTask::ToServer(ToServer::WarpHousingWard(
+                self.player_data.character.actor_id,
+                territory_id,
+                pop_range_id,
+                ward,
+            )));
+    }
+
+    fn change_territory_house(&mut self, _house_id: u32) {
+        self.queued_tasks
+            .push(LuaTask::ToServer(ToServer::WarpHouse(
+                self.player_data.character.actor_id,
+                HouseId::default(), // TODO: pass HouseId from Lua when that's actually implemented :)
+            )));
+    }
+
+    fn show_screenimage(&mut self, screen_image: u32) {
+        let ipc =
+            ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
+                category: ActorControlCategory::ShowScreenImage {
+                    screen_image,
+                    target_actor_id: Default::default(), // TODO: Allow a target?
+                },
+            }));
+
+        create_ipc_self(self, ipc, self.player_data.character.actor_id);
+    }
+
+    fn send_eventlogmessage(&mut self, message_type: u32) {
+        let ipc = EventLogMessage {
+            message_type,
+            ..Default::default()
+        }
+        .package()
+        .unwrap();
+        create_ipc_self(self, ipc, self.player_data.character.actor_id);
     }
 }
 
@@ -938,8 +1008,8 @@ impl UserData for LuaPlayer {
             this.begin_log_out();
             Ok(())
         });
-        methods.add_method_mut("finish_event", |_, this, _: ()| {
-            this.finish_event();
+        methods.add_method_mut("finish_event", |lua, this, nested_args: Value| {
+            this.finish_event(lua.from_value(nested_args).unwrap_or_default());
             Ok(())
         });
         methods.add_method_mut("event_unanswered", |_, this, _: ()| {
@@ -951,8 +1021,8 @@ impl UserData for LuaPlayer {
         });
         methods.add_method_mut(
             "warp_aetheryte",
-            |_, this, (aetheryte_id, housing_aethernet, teleport): (u32, bool, Option<bool>)| {
-                this.warp_aetheryte(aetheryte_id, housing_aethernet, teleport.unwrap_or(false));
+            |_, this, (aetheryte_id, teleport): (u32, Option<bool>)| {
+                this.warp_aetheryte(aetheryte_id, teleport.unwrap_or(false));
                 Ok(())
             },
         );
@@ -1604,10 +1674,6 @@ impl UserData for LuaPlayer {
             this.finish_dyeing();
             Ok(())
         });
-        methods.add_method_mut("get_territory_fate_rank", |_, this, _: ()| {
-            this.finish_dyeing();
-            Ok(())
-        });
         methods.add_method_mut("get_territory_fate_rank", |lua, this, _: ()| {
             Ok(this.get_territory_fate_rank(lua.globals().get("GAME_DATA").unwrap()))
         });
@@ -1643,15 +1709,28 @@ impl UserData for LuaPlayer {
             this.queued_tasks.push(LuaTask::GiveAchievementCertificates);
             Ok(())
         });
+        methods.add_method_mut(
+            "change_territory_housing_ward",
+            |_, this, (territory_id, pop_range_id, ward): (u16, u32, u16)| {
+                this.change_territory_housing_ward(territory_id, pop_range_id, ward);
+                Ok(())
+            },
+        );
+        methods.add_method_mut("change_territory_house", |_, this, house_id: u32| {
+            this.change_territory_house(house_id);
+            Ok(())
+        });
+        methods.add_method_mut("show_screenimage", |_, this, id: u32| {
+            this.show_screenimage(id);
+            Ok(())
+        });
+        methods.add_method_mut("send_eventlogmessage", |_, this, message_type: u32| {
+            this.send_eventlogmessage(message_type);
+            Ok(())
+        });
     }
 
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("id", |_, this| {
-            Ok(ObjectTypeId {
-                object_id: this.player_data.character.actor_id,
-                object_type: ObjectTypeKind::None,
-            })
-        });
         fields.add_field_method_get("teleport_query", |_, this| {
             Ok(this.player_data.teleport_query.clone())
         });
@@ -1662,9 +1741,6 @@ impl UserData for LuaPlayer {
             Ok(this.player_data.inventory.clone())
         });
         fields.add_field_method_get("zone", |_, this| Ok(this.zone_data.clone()));
-        fields.add_field_method_get("gil", |_, this| {
-            Ok(this.player_data.inventory.currency.gil.quantity)
-        });
         fields.add_field_method_get("saw_inn_wakeup", |_, this| {
             Ok(this.player_data.saw_inn_wakeup)
         });
@@ -1680,6 +1756,9 @@ impl UserData for LuaPlayer {
             Ok(this.player_data.customize.chara_make.clone())
         });
         fields.add_field_method_get("level", |_, this| Ok(this.current_level));
+        fields.add_field_method_get("content_id", |_, this| {
+            Ok(this.player_data.character.content_id)
+        });
         fields.add_field_method_get("classjob", |_, this| Ok(this.classjob));
         fields.add_field_method_get("is_player", |_, this| Ok(this.is_player));
         fields.add_field_method_get("hp", |_, this| Ok(this.hp));

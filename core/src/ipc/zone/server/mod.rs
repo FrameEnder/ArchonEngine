@@ -101,7 +101,7 @@ pub use free_company::FcHierarchy;
 
 mod actor_move;
 use crate::common::{
-    DeepDungeonRoomFlag, HandlerId, LandData, ObjectTypeId, Position, read_packed_position,
+    DeepDungeonRoomFlag, HandlerId, ObjectTypeId, Position, read_packed_position,
     read_quantized_rotation, write_packed_position, write_quantized_rotation,
 };
 use crate::constants::{
@@ -123,21 +123,24 @@ mod apartment_list;
 pub use apartment_list::{ApartmentList, ApartmentListEntry};
 
 mod house_list;
-pub use house_list::{House, HouseExterior, HouseList, HouseStatus};
+pub use house_list::{House, HouseExterior, HouseList};
 
 mod housing_ward;
-pub use housing_ward::{HousingWardInfo, HousingWardSummaryItem};
+pub use housing_ward::{
+    ApartmentBuildingState, HousingWardInfo, HousingWardSummaryItem,
+    UpdateMapMarkersForWardDivision, WardDivision, WardDivisionInfo, WardMapInfo, WardMapInfoFlags,
+};
 
 mod housing_interior_furniture;
 pub use housing_interior_furniture::{
     Furniture, FurnitureList, FurnitureTranslatedForObserver, HousingInteriorDetails,
 };
 
-mod housing_occupied_land_info;
-pub use housing_occupied_land_info::HousingOccupiedLandInfo;
+mod estate_profile;
+pub use estate_profile::EstateProfile;
 
-mod housing_vacant_land_info;
-pub use housing_vacant_land_info::HousingVacantLandInfo;
+mod plot_acquire_info;
+pub use plot_acquire_info::PlotAcquireInfo;
 
 mod housing_estate_greeting;
 pub use housing_estate_greeting::HousingEstateGreeting;
@@ -213,6 +216,12 @@ pub use dice_roll_result::ZoneDiceRollResult;
 
 mod event_log_message;
 pub use event_log_message::EventLogMessage;
+
+mod owned_housing;
+pub use owned_housing::OwnedHousing;
+
+mod inventory_action_ack;
+pub use inventory_action_ack::{InventoryActionAck, InventoryActionAckAction, TradingAction};
 
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ContainerType, ItemOperationKind, ObjectId, read_bool_from, read_string,
@@ -317,15 +326,7 @@ pub enum ServerZoneIpcData {
     ActorControlTarget(ActorControlTarget),
     CurrencyCrystalInfo(CurrencyInfo),
     Config(Config),
-    InventoryActionAck {
-        sequence: u32, // TODO: FFXIVClientStructs thinks is this "context_id", what does that mean...?
-        action_type: u8,
-        #[brw(pad_after = 2)] // not read
-        unk1: u8,
-        /// Only used if `action_type` is 3??
-        #[brw(pad_after = 6)] // not read
-        equipped_items_inventory_type: ContainerType,
-    },
+    InventoryActionAck(InventoryActionAck),
     PingSyncReply {
         timestamp: u32,
         #[brw(pad_after = 24)]
@@ -381,8 +382,14 @@ pub enum ServerZoneIpcData {
         sequence_repeat: u32,
         /// The operation that's finishing.'
         operation_type: ItemOperationKind,
-        /// Unknown, seems to always be 0x00000200.
-        unk2: u32,
+        /// Seems to be empty.
+        unk1: u8,
+        /// Number of preceding InventoryTransaction packets, plus this one.
+        packet_count: u8,
+        /// Seems to be empty.
+        unk2: u8,
+        /// Seems to be empty.
+        unk3: u8,
     },
     /// The client's handler (ClientStructs' `PacketDispatcher.HandleQueueUpdatePacket`, `QueueUpdatePacket`) reads
     /// every field below; the layout is from what it reads (`kawari-opcodescan layouts`, 2026.10.16).
@@ -640,8 +647,8 @@ pub enum ServerZoneIpcData {
     QuestTracker(QuestTracker),
     HouseList(HouseList),
     HousingWardInfo(HousingWardInfo),
-    HousingOccupiedLandInfo(HousingOccupiedLandInfo),
-    HousingVacantLandInfo(HousingVacantLandInfo),
+    EstateProfile(EstateProfile),
+    PlotAcquireInfo(PlotAcquireInfo),
     HousingEstateGreeting(HousingEstateGreeting),
     SupportDeskNotification {
         unk1: [u8; 16],
@@ -691,7 +698,7 @@ pub enum ServerZoneIpcData {
     GoldSaucerInformation {
         unk: [u8; 40],
     },
-    UnkContentFinder {
+    ClearContentFinder {
         unk: [u8; 16],
     },
     TrustInformation(TrustInformation),
@@ -1073,20 +1080,7 @@ pub enum ServerZoneIpcData {
         index: u8,
     },
     FurnitureList(FurnitureList),
-    OwnedHousing {
-        #[brw(pad_after = 8)] // believe these are always empty?
-        unk1: LandData,
-        #[brw(pad_after = 8)]
-        unk2: LandData,
-        #[brw(pad_after = 8)]
-        unk3: LandData,
-        unk4: LandData,
-        #[brw(pad_after = 8)]
-        unk5: LandData,
-        /// Your apartment unit.
-        #[brw(pad_after = 8)]
-        apartment: LandData,
-    },
+    OwnedHousing(OwnedHousing),
     UpdateFittingShop {
         /// Corresponds to the DisplayId column in the FittingShopCategoryItem Excel sheet.
         #[brw(pad_after = 8)] // empty
@@ -1097,7 +1091,7 @@ pub enum ServerZoneIpcData {
         #[brw(pad_size_to = 80)]
         unk: Vec<u8>,
     },
-    UnkClassRelated {
+    PlayerClassInfo {
         #[brw(pad_after = 3)]
         classjob_id: u8,
         class_level: u16,
@@ -1861,6 +1855,19 @@ pub enum ServerZoneIpcData {
         #[brw(pad_size_to = 4 * 376)]
         fellowships: Vec<FellowshipSearchInfo>,
     },
+    UpdateMapMarkersForWardDivision(UpdateMapMarkersForWardDivision),
+    PlotPriceInfo {
+        /// The price of the plot in question.
+        plot_price: u32,
+        /// The next time at which the price will decrease during FCFS purchase periods (deprecated/unused since Endwalker).
+        next_devaluation_timestamp: u32,
+    },
+    UpdateLandData {
+        #[brw(pad_after = 7)]
+        estate_type: crate::common::EstateType, // Values 3 and 5 are not valid in this context
+        #[brw(pad_after = 4)]
+        land_data: crate::common::LandData,
+    },
 }
 
 #[cfg(test)]
@@ -1973,7 +1980,10 @@ mod tests {
             sequence: 0x84482,
             sequence_repeat: 0x84482,
             operation_type: ItemOperationKind::EquipMannequin,
-            unk2: 0xc00,
+            unk1: 0,
+            packet_count: 0xc,
+            unk2: 0,
+            unk3: 0,
         });
         // 0xfc and 0x17a on 2026.10.16.
         assert_eq!(
@@ -1984,7 +1994,10 @@ mod tests {
             sequence: 0x73266,
             sequence_repeat: 0x73266,
             operation_type: ItemOperationKind::GearsetGlamour,
-            unk2: 0xc00,
+            unk1: 0,
+            packet_count: 0xc,
+            unk2: 0,
+            unk3: 0,
         });
         assert_eq!(finish[2], BASE_INVENTORY_ACTION + 144);
     }

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use mlua::{LuaSerdeExt, UserData, UserDataFields};
+use mlua::{UserData, UserDataFields};
 
 use kawari::{
     common::{ObjectId, Position, TerritoryIntendedUse},
@@ -8,21 +8,29 @@ use kawari::{
     packet::PacketSegment,
 };
 
+use crate::InstanceQuery;
+
 use super::QueueSegments;
 
+/// A strange concentration of Instance and Zone data, this is given by the server state.
 #[derive(Debug, Default, Clone)]
 pub struct LuaZone {
     pub zone_id: u16,
-    pub weather_id: u16,
+    pub query: InstanceQuery,
+    // TODO: this is not updated when changed by the server state!
+    pub weather_id: u8,
     pub internal_name: String,
     pub region_name: String,
     pub place_name: String,
     pub intended_use: TerritoryIntendedUse,
-    pub map_id: u16,
     pub queued_segments: Vec<PacketSegment<ServerZoneIpcSegment>>,
-    // NOTE: These are here to be accessed in Lua via the injected BASE_ID
+    /// Used to pass BASE_ID to Lua.
     pub cached_npc_base_ids: HashMap<ObjectId, u32>,
+    /// The base IDs of the map's own event objects (aetherytes and shards), by layout ID (`Zone::cached_eobj_base_ids`.)
     pub cached_eobj_base_ids: HashMap<u32, u32>,
+    /// The instance's duty (ContentFinderCondition), 0 for none: `query`'s for instanced content, a quest battle's
+    /// own too (`Instance::lua_zone`.)
+    pub content_finder_condition_id: u16,
     pub cached_pop_ranges: HashMap<u32, (Position, f32)>,
 }
 
@@ -33,7 +41,14 @@ impl UserData for LuaZone {
         fields.add_field_method_get("internal_name", |_, this| Ok(this.internal_name.clone()));
         fields.add_field_method_get("region_name", |_, this| Ok(this.region_name.clone()));
         fields.add_field_method_get("place_name", |_, this| Ok(this.place_name.clone()));
-        fields.add_field_method_get("intended_use", |lua, this| lua.to_value(&this.intended_use));
+        fields.add_field_method_get("intended_use", |_, this| Ok(this.intended_use));
+        fields.add_field_method_get("ward", |_, this| {
+            if let InstanceQuery::Ward { ward } = this.query {
+                Ok(mlua::Value::Integer(ward as i64))
+            } else {
+                Ok(mlua::Value::Nil)
+            }
+        });
     }
 }
 

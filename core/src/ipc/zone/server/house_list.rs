@@ -1,11 +1,17 @@
-use crate::{common::HousingFlag, ipc::zone::PlotSize};
+use crate::{
+    common::{HousingFlag, PlotState},
+    ipc::zone::{PlotSize, WardDivisionInfo},
+};
 use binrw::binrw;
+
+#[cfg(feature = "server")]
+use serde_derive::{Deserialize, Serialize};
 
 #[binrw]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct House {
     pub plot_size: PlotSize,
-    pub status: HouseStatus,
+    pub status: PlotState,
     #[brw(pad_after = 1)]
     pub flags: HousingFlag,
     pub fc_id: u32,
@@ -14,19 +20,9 @@ pub struct House {
     pub exterior: HouseExterior,
 }
 
-#[binrw]
-#[brw(repr = u8)]
-#[derive(Clone, Copy, Debug, Default)]
-pub enum HouseStatus {
-    None = 0,
-    #[default]
-    UpForAuction = 1,
-    UnderConstruction = 2,
-    HouseBuilt = 3,
-}
-
 /// Represents a House's "pattern ids", or in other words, what models make up the house's exterior. All values are an index into the HousingExterior Excel sheet.
 #[binrw]
+#[cfg_attr(feature = "server", derive(Deserialize, Serialize))]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct HouseExterior {
     /// The roof's style.
@@ -49,8 +45,16 @@ pub struct HouseExterior {
     pub colors: HouseExteriorColors,
 }
 
+impl HouseExterior {
+    // TODO: There might be a better way to do this?
+    pub fn is_under_construction(&self) -> bool {
+        self.roof_id == 0 || self.walls_id == 0 || self.windows_id == 0 || self.door_id == 0
+    }
+}
+
 /// Represents a HouseExterior's dyes/stains.
 #[binrw]
+#[cfg_attr(feature = "server", derive(Deserialize, Serialize))]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct HouseExteriorColors {
     /// The roof.
@@ -79,8 +83,8 @@ pub struct HouseList {
     pub territory_type_id: u16,
     pub world_id: u16,
 
-    #[brw(pad_after = 4)] // seems empty
-    pub subdivision: u32,
+    #[brw(pad_after = 6)] // Empty
+    pub division_info: WardDivisionInfo,
 
     pub houses: [House; 30],
 }

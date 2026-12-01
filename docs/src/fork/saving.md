@@ -41,6 +41,22 @@ the client removed. Removals are logged.
 * Because autosave writes `time_played_minutes`, ArchonEngine ControlPanel's play coins (earned from playtime) keep up
   while people play. See [ArchonEngine ControlPanel](kawari-web.md#shop).
 
+## Upstream changes its schema in place
+
+Upstream keeps one migration, `current_world`, and edits it when its schema changes (2026-11: `volatile.query`, where
+an instance's `InstanceQuery` is saved, and the tables `house`, `house_exterior`, `house_interior`, `house_ban_list`
+and `house_shared_tenants`). Diesel has run `current_world` on an existing `world.db` already and never runs it again,
+so the merged server read a column the database didn't have, and no character's volatile row would have loaded.
+SQLite adds no column "if it isn't there", and a new database gets them from `current_world`, so a migration of the
+fork's can't add them either.
+
+`database::catch_up_with_current_world` (run after the migrations as the database is opened) reads `current_world`'s
+`CREATE TABLE`s, makes the tables the database doesn't have and adds the columns it doesn't have, empty (`''` for
+text, 0 otherwise), and logs what it added: "The database was made before upstream changed its schema: added …". What
+reads such a column takes the empty value as its default (`InstanceQuery`: a public instance). It does nothing on a
+database that's up to date, and the next change upstream makes in place needs nothing new. A key column can't be
+added (it says so in the log). Test `a_database_from_before_upstream_s_schema_change_catches_up`.
+
 ## Other things saved by the fork
 
 New columns come as migrations in `servers/world/migrations/`. **Each needs its own version**: Diesel takes the part
