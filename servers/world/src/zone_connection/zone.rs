@@ -346,8 +346,6 @@ impl ZoneConnection {
     }
 
     pub async fn populate_ward(&mut self, zone_id: u16, ward_id: u16, subdivision: bool) {
-        println!("!!! Subdivision: {subdivision}");
-
         // First, send some house info!
         let mut houses = [House::default(); 30];
         let mut division_map_markers = [WardMapInfo::default(); 30];
