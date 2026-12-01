@@ -204,8 +204,6 @@ pub struct ZoneConnection {
     pub fate_motivation_npcs: HashMap<ObjectId, u16>,
     /// Used only for the local player's PlayerSpawn.
     pub content_handler_id: Option<HandlerId>,
-    /// Whether the player is teleporting to an aetheryte in a housing subdivision.
-    pub entering_subdivision: bool,
     /// Used to pass BASE_ID to Lua.
     pub cached_eobj_base_ids: HashMap<u32, u32>,
     /// Used to access args2 in Lua.

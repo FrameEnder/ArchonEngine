@@ -40,7 +40,7 @@ use kawari::{
     },
 };
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum MapGimmick {
     /// Seen for final boss triggers in Sastasha
     Generic,
@@ -61,7 +61,7 @@ pub enum MapGimmick {
 }
 
 /// Simpler form of a MapRange object designed for collision detection.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct MapRange {
     /// Trigger box shape.
     pub trigger_box_shape: TriggerBoxShape,
@@ -83,6 +83,55 @@ pub struct MapRange {
     pub entrance: bool,
     /// What FATE this MapRange is associated with, if any.
     pub fate: Option<u32>,
+    /// Whether this belongs to the housing subdivision.
+    pub housing_subdivision: bool,
+}
+
+impl MapRange {
+    pub fn contains(&self, position: Vec3A) -> bool {
+        match self.trigger_box_shape {
+            TriggerBoxShape::Box => {
+                // TODO: support oriented boxes (this is used by sanctuary boundaries, for some reason)
+                let min_x = self.position.x - (self.scale[0]);
+                let max_x = self.position.x + (self.scale[0]);
+
+                let min_y = self.position.y - (self.scale[1]);
+                let max_y = self.position.y + (self.scale[1]);
+
+                let min_z = self.position.z - (self.scale[2]);
+                let max_z = self.position.z + (self.scale[2]);
+
+                position.x >= min_x
+                    && position.x <= max_x
+                    && position.y >= min_y
+                    && position.y <= max_y
+                    && position.z >= min_z
+                    && position.z <= max_z
+            }
+            TriggerBoxShape::Cylinder => {
+                // TODO: support arbitrarily-rotated cylinders
+                let length = self.scale[1] * 2.0;
+                let length_sq = f32::powi(length, 2);
+
+                let pt1 = Vec3A::from_array([
+                    self.position.x,
+                    self.position.y - self.scale[1],
+                    self.position.z,
+                ]);
+                let pt2 = Vec3A::from_array([
+                    self.position.x,
+                    self.position.y + self.scale[1],
+                    self.position.z,
+                ]);
+
+                let radius = self.scale[0]; // TODO: support individual radii (if that's even a thing, assert please)
+                let radius_sq = f32::powi(radius, 2);
+
+                cylinder_test(pt1, pt2, length_sq, radius_sq, position) != -1.0
+            }
+            _ => false, // TODO: support other shapes
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -141,14 +190,6 @@ impl Zone {
         let path = format!("bg/{}.lvb", row.Bg);
         if let Ok(lvb) = game_data.resource.parsed::<Lvb>(&path) {
             let mut load_lgb = |path: &str| -> Option<Lgb> {
-                // Skip LGBs that aren't relevant for the server
-                if path.ends_with("bg.lgb")
-                    || path.ends_with("vfx.lgb")
-                    || path.ends_with("sound.lgb")
-                {
-                    return None;
-                }
-
                 let lgb = game_data.resource.parsed::<Lgb>(path);
                 if let Err(e) = &lgb {
                     tracing::warn!("Failed to parse {path}: {e}. Please report this as a bug!")
@@ -248,6 +289,8 @@ impl Zone {
                                     } else {
                                         None
                                     },
+                                    housing_subdivision: map_range.housing_enabled
+                                        && map_range.housing_subdivision == 2,
                                     ..Default::default()
                                 });
                             }
@@ -477,6 +520,11 @@ impl Zone {
             cached_npc_base_ids: self.cached_npc_base_ids.clone(),
             cached_pop_ranges: self.cached_pop_ranges.clone(),
             query,
+            housing_subdivision_map_range: self
+                .map_ranges
+                .iter()
+                .find(|x| x.housing_subdivision)
+                .cloned(),
             ..Default::default()
         }
     }
@@ -752,59 +800,10 @@ impl Zone {
 
     /// Returns a list of MapRanges that overlap this position.
     pub fn get_overlapping_map_ranges(&self, position: Vec3A) -> Vec<&MapRange> {
-        let mut overlapping = Vec::new();
-
-        for map_range in &self.map_ranges {
-            match map_range.trigger_box_shape {
-                TriggerBoxShape::Box => {
-                    // TODO: support oriented boxes (this is used by sanctuary boundaries, for some reason)
-                    let min_x = map_range.position.x - (map_range.scale[0]);
-                    let max_x = map_range.position.x + (map_range.scale[0]);
-
-                    let min_y = map_range.position.y - (map_range.scale[1]);
-                    let max_y = map_range.position.y + (map_range.scale[1]);
-
-                    let min_z = map_range.position.z - (map_range.scale[2]);
-                    let max_z = map_range.position.z + (map_range.scale[2]);
-
-                    if position.x >= min_x
-                        && position.x <= max_x
-                        && position.y >= min_y
-                        && position.y <= max_y
-                        && position.z >= min_z
-                        && position.z <= max_z
-                    {
-                        overlapping.push(map_range);
-                    }
-                }
-                TriggerBoxShape::Cylinder => {
-                    // TODO: support arbitrarily-rotated cylinders
-                    let length = map_range.scale[1] * 2.0;
-                    let length_sq = f32::powi(length, 2);
-
-                    let pt1 = Vec3A::from_array([
-                        map_range.position.x,
-                        map_range.position.y - map_range.scale[1],
-                        map_range.position.z,
-                    ]);
-                    let pt2 = Vec3A::from_array([
-                        map_range.position.x,
-                        map_range.position.y + map_range.scale[1],
-                        map_range.position.z,
-                    ]);
-
-                    let radius = map_range.scale[0]; // TODO: support individual radii (if that's even a thing, assert please)
-                    let radius_sq = f32::powi(radius, 2);
-
-                    if cylinder_test(pt1, pt2, length_sq, radius_sq, position) != -1.0 {
-                        overlapping.push(map_range);
-                    }
-                }
-                _ => {} // TODO: support other box shapes
-            }
-        }
-
-        overlapping
+        self.map_ranges
+            .iter()
+            .filter(|x| x.contains(position))
+            .collect()
     }
 }
 

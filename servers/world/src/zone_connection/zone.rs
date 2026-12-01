@@ -287,7 +287,9 @@ impl ZoneConnection {
         if lua_zone.intended_use == TerritoryIntendedUse::HousingOutdoor
             && let InstanceQuery::Ward { ward } = lua_zone.query
         {
-            self.populate_ward(lua_zone.zone_id, ward).await;
+            let subdivision = lua_zone.in_subdivision(exit_position);
+            self.populate_ward(lua_zone.zone_id, ward, subdivision)
+                .await;
         }
 
         if lua_zone.intended_use == TerritoryIntendedUse::HousingIndoor
@@ -349,13 +351,15 @@ impl ZoneConnection {
         self.initial_login = false;
     }
 
-    pub async fn populate_ward(&mut self, zone_id: u16, ward_id: u16) {
+    pub async fn populate_ward(&mut self, zone_id: u16, ward_id: u16, subdivision: bool) {
+        println!("!!! Subdivision: {subdivision}");
+
         // First, send some house info!
         let mut houses = [House::default(); 30];
         let mut division_map_markers = [WardMapInfo::default(); 30];
         let division_info = WardDivisionInfo {
             apartment_building_state: ApartmentBuildingState::IsOwn, // TODO: Get our actual apartment state from the db
-            ward_division: if self.entering_subdivision {
+            ward_division: if subdivision {
                 WardDivision::SubDivision
             } else {
                 WardDivision::MainDivision
@@ -368,12 +372,11 @@ impl ZoneConnection {
             let mut gamedata = self.game_data.lock();
             let all_houses = database.find_houses_in_ward(&mut gamedata, zone_id, ward_id);
             // TODO: Furniture is always empty for now, see database/housing.rs
-            furniture =
-                database.find_furniture_in_ward(zone_id, ward_id, self.entering_subdivision);
+            furniture = database.find_furniture_in_ward(zone_id, ward_id, subdivision);
 
             // First get the ranges of the division we're entering, and the opposite division we're NOT entering.
             // `database.find_houses_in_ward` returns all 60 plots in order, so we can safely divide it up in halves.
-            let (main_range, opposite_range) = if self.entering_subdivision {
+            let (main_range, opposite_range) = if subdivision {
                 (30..all_houses.len(), 0..30)
             } else {
                 (0..30, 30..all_houses.len())
@@ -429,7 +432,7 @@ impl ZoneConnection {
             ServerZoneIpcData::UpdateMapMarkersForWardDivision(UpdateMapMarkersForWardDivision {
                 ward_division_info: WardDivisionInfo {
                     apartment_building_state: ApartmentBuildingState::None, // TODO: Get the apartment state for the opposite division
-                    ward_division: if self.entering_subdivision {
+                    ward_division: if subdivision {
                         WardDivision::MainDivision
                     } else {
                         WardDivision::SubDivision
@@ -454,8 +457,6 @@ impl ZoneConnection {
             )))
             .await;
         }
-
-        self.entering_subdivision = false; // TODO: Not sure if we'll need to reset this here but it should be okay for now
     }
 
     /// Request to teleport the player to the given `warp_id`, which is an index in the Warp Excel sheet.
@@ -500,18 +501,14 @@ impl ZoneConnection {
                 .await;
         }
 
-        self.entering_subdivision = false;
-
         // If we're using the housing aethernet, we need to inform the client about the division they're going to.
         if let InstanceQuery::Ward { ward } = zone.query {
-            {
+            let subdivision = {
                 let mut gamedata = self.game_data.lock();
-                if gamedata.is_subdivision_aetheryte(aetheryte_id) {
-                    self.entering_subdivision = true;
-                }
-            }
-            self.populate_ward(self.player_data.volatile.zone_id as u16, ward)
-                .await;
+                gamedata.is_subdivision_aetheryte(aetheryte_id)
+            };
+
+            self.populate_ward(zone.zone_id, ward, subdivision).await;
         }
     }
 

@@ -8,7 +8,7 @@ use kawari::{
     packet::PacketSegment,
 };
 
-use crate::InstanceQuery;
+use crate::{InstanceQuery, MapRange};
 
 use super::QueueSegments;
 
@@ -27,6 +27,17 @@ pub struct LuaZone {
     /// Used to pass BASE_ID to Lua.
     pub cached_npc_base_ids: HashMap<ObjectId, u32>,
     pub cached_pop_ranges: HashMap<u32, (Position, f32)>,
+    pub housing_subdivision_map_range: Option<MapRange>,
+}
+
+impl LuaZone {
+    pub fn in_subdivision(&self, position: Position) -> bool {
+        if let Some(map_range) = &self.housing_subdivision_map_range {
+            map_range.contains(position.0)
+        } else {
+            false
+        }
+    }
 }
 
 impl UserData for LuaZone {

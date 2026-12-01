@@ -75,6 +75,7 @@ mod social;
 mod spawn_allocator;
 mod task;
 mod zone;
+pub use zone::MapRange;
 
 #[derive(Default, Debug, Clone)]
 struct ClientState {
