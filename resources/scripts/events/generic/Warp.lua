@@ -12,8 +12,9 @@
 -- * Yes (results[1] == 1) on a warp with a StartCutscene (the airships) plays scene 1000 (retail's flags 0x482402, warp
 --   31: the cutscene of the flight), then warps. The fare (WarpCondition's Gil) is taken as the warp goes (retail's
 --   gil slot update came with PrepareZoning: Aleport's 40 gil, Limsa Lominsa to Ul'dah's 120.)
--- * Yes on a warp to a housing ward (the residential ferry skippers; upstream Kawari's) opens the housing menu, the
---   HousingExitRange event nested with the ward's territory, which warps itself or says to leave by this warp.
+-- * Yes on a residential ferry skipper's warp (upstream Kawari's: one that goes to a housing ward, or is in one, going
+--   out or to another) opens the housing menu, the HousingExitRange event nested with the warp's territory, which
+--   warps itself or says to leave by this warp.
 
 CONTINUES_AFTER_NESTED = true
 
@@ -56,9 +57,12 @@ end
 
 function onReturn(scene, results, player)
     if scene == SCENE_QUESTION and results[1] == 1 then
-        if warp ~= nil and warp.residential then
+        -- This should use a residental menu if:
+        -- * You are going *to* a ward, for Ferry Skippers goig in (to a ward)
+        -- * You are *in* a ward already, for Ferry Skippers going out (into the world) or going to another housing territory
+        local target_territory = GAME_DATA:get_warp_territory_type(EVENT_ID)
+        if internal_housing_row(target_territory) ~= nil or internal_housing_row(player.zone.id) ~= nil then
             -- open the housing menu
-            local target_territory = GAME_DATA:get_warp_territory_type(EVENT_ID)
             player:start_event(HOUSING_EXIT_RANGE, EVENT_TYPE_NEST, 0)
             player:play_scene(0, HIDE_HOTBAR | NO_DEFAULT_CAMERA, {target_territory})
             return
@@ -82,12 +86,11 @@ end
 function onNestedEventFinished(handler, results, player)
     if handler == HANDLER_TYPE_EXIT_RANGE then
         if results[1] == 1 then
-            if results[2] == -1 then
-                -- ExitRange told us to warp out of the residental district
-                go(player)
-            else
-                player:finish_event()
-            end
+            -- ExitRange told us to warp out of the residental district (the event ends after the warp's
+            -- PrepareZoning, `go`.)
+            go(player)
+        else
+            player:finish_event()
         end
         return
     end

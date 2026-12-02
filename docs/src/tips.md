@@ -14,7 +14,7 @@ With Kawari we have numerous options to aid exploration without a client-side pl
 
 ## Importing your character from retail
 
-It's possible to import an existing character from the retail server using [Auracite](https://auracite.xiv.zone). You can upload the backup ZIP on the account management page.
+It's possible to import an existing character from the retail server using [Auracite](https://github.com/redstrate/Auracite). You can upload the backup ZIP on the account management page.
 
 ## Legacy Mark/Tattoo
 

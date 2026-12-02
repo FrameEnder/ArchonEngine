@@ -103,8 +103,6 @@ impl ZoneConnection {
             self.send_ipc_self(ipc).await;
             // Retail sends PlayerStats after the list, with the party bonus of who it shows.
             self.set_party_bonus(&classjobs).await;
-
-            self.is_party_leader = self.player_data.character.actor_id == leader_actor_id;
         } else {
             // If there's no data, then we're the one who left.
             let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PartyList {
@@ -122,7 +120,6 @@ impl ZoneConnection {
             self.set_party_bonus(&[]).await;
 
             self.party_id = 0;
-            self.is_party_leader = false;
         }
 
         // TODO:

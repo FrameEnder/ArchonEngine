@@ -119,3 +119,7 @@ end
 function onReturn(scene, results, player)
     sceneFinished(scene, results, player)
 end
+
+function onNestedEventFinished(handler, results, player)
+    player:finish_event()
+end

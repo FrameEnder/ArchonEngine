@@ -94,6 +94,7 @@ use icarus::{Tribe::TribeSheet, Warp::WarpSheet};
 use kawari::ipc::zone::{CommonSpawn, DamageElement};
 use parking_lot::Mutex;
 use physis::equipment::EquipSlotCategory;
+use physis::layer::WardDivision;
 use physis::race::{Gender, Race, Tribe};
 use physis::resource::{Resource, ResourceResolver, SqPackResource, UnpackedResource};
 use physis::savedata::chardat::CustomizeData;
@@ -1185,12 +1186,6 @@ impl GameData {
             success_event: row.ConditionSuccessEvent,
             fail_event: row.ConditionFailEvent,
             start_cutscene: row.StartCutscene,
-            residential: self
-                .territory_type_sheet
-                .row(row.TerritoryType as u32)
-                .is_some_and(|territory| {
-                    territory.TerritoryIntendedUse == TerritoryIntendedUse::HousingOutdoor as u8
-                }),
             ..Default::default()
         };
         if row.WarpCondition != 0 {
@@ -1590,13 +1585,15 @@ impl GameData {
             .collect()
     }
 
-    pub fn is_subdivision_aetheryte(&mut self, aetheryte_id: u32) -> bool {
-        if let Some(row) = self.housing_aethernet_sheet.row(aetheryte_id) {
+    pub fn get_aetheryte_division(&mut self, aetheryte_id: u32) -> WardDivision {
+        if let Some(row) = self.housing_aethernet_sheet.row(aetheryte_id)
+            && row.Order >= 8
+        {
             // For now at least, all subdivision aetherytes have a value of 8 or higher.
-            return row.Order >= 8;
+            WardDivision::SubDivision
+        } else {
+            WardDivision::MainDivision
         }
-
-        false
     }
 
     /// Checks if it's a big Aetheryte (true) or just a shard (false.)
@@ -5137,8 +5134,6 @@ pub struct WarpDetails {
     pub any_quest: bool,
     pub gil: u32,
     pub class_level: u16,
-    /// It goes to a housing ward (its territory's intended use): the residential ferries, which ask which ward.
-    pub residential: bool,
 }
 
 /// One leg of a teleport's cost between two TerritoryTypeTelepo points (x, y, expansion, relay): the map distance (x

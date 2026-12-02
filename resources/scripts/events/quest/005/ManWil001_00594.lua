@@ -71,3 +71,7 @@ function onYield(scene, id, results, player)
 
     player:finish_event()
 end
+
+function onNestedEventFinished(handler, results, player)
+    player:finish_event()
+end

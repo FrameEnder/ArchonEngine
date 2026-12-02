@@ -8757,6 +8757,2112 @@
      "kawari"
     ]
    }
+  },
+  "2026.11.03.0000.0000": {
+   "ClientChatIpcType": {
+    "100": [
+     "SendTellMessage",
+     1080,
+     "kawari"
+    ],
+    "101": [
+     "SendPartyMessage",
+     1032,
+     "kawari"
+    ],
+    "104": [
+     "GetChannelList",
+     8,
+     "kawari"
+    ],
+    "107": [
+     "SendAllianceMessage",
+     1032,
+     "kawari"
+    ],
+    "109": [
+     "SendCWLinkshellMessage",
+     1040,
+     "kawari"
+    ],
+    "111": [
+     "DiceRollParty",
+     48,
+     "kawari"
+    ],
+    "112": [
+     "DiceRollCWLS",
+     48,
+     "kawari"
+    ]
+   },
+   "ClientLobbyIpcType": {
+    "11": [
+     "CharaMake",
+     496,
+     "kawari"
+    ],
+    "3": [
+     "ServiceLogin",
+     88,
+     "kawari"
+    ],
+    "4": [
+     "GameLogin",
+     32,
+     "kawari"
+    ],
+    "5": [
+     "LoginEx",
+     1144,
+     "kawari"
+    ],
+    "6": [
+     "ShandaLogin",
+     1456,
+     "kawari"
+    ]
+   },
+   "ClientZoneIpcType": {
+    "101": [
+     "CreateFellowship",
+     64,
+     "kawari"
+    ],
+    "106": [
+     "RequestFellowships",
+     8,
+     "kawari"
+    ],
+    "116": [
+     "SearchPlayers",
+     176,
+     "kawari"
+    ],
+    "1182": [
+     "SetFreeCompanyGreeting",
+     200,
+     "kawari"
+    ],
+    "1222": [
+     "EventYieldHandler16",
+     72,
+     "kawari"
+    ],
+    "123": [
+     "CrossRealmListingsRequest1",
+     56,
+     "kawari"
+    ],
+    "1239": [
+     "EventYieldHandler128",
+     520,
+     "kawari"
+    ],
+    "146": [
+     "SetClientLanguage",
+     8,
+     "kawari"
+    ],
+    "148": [
+     "SocialListRequest",
+     16,
+     "kawari"
+    ],
+    "1487": [
+     "EquipGearset2",
+     128,
+     "kawari"
+    ],
+    "155": [
+     "RequestPlaytime",
+     8,
+     "kawari"
+    ],
+    "1665": [
+     "RequestFreeCompanyShortMessage",
+     16,
+     "kawari"
+    ],
+    "169": [
+     "EventReturnHandler8",
+     40,
+     "kawari"
+    ],
+    "1706": [
+     "UnkSocialEvent",
+     8,
+     "kawari"
+    ],
+    "171": [
+     "SaveGlamourPlate",
+     248,
+     "fork"
+    ],
+    "185": [
+     "RequestAdventurerPlate",
+     16,
+     "kawari"
+    ],
+    "186": [
+     "LootRoll",
+     16,
+     "fork"
+    ],
+    "200": [
+     "QueueDuties",
+     40,
+     "kawari"
+    ],
+    "217": [
+     "RewardDeliveryRequest",
+     8,
+     "kawari"
+    ],
+    "220": [
+     "RequestSearchInfo",
+     24,
+     "kawari"
+    ],
+    "252": [
+     "LeaveCrossworldLinkshell",
+     8,
+     "kawari"
+    ],
+    "256": [
+     "EventReturnHandler16",
+     72,
+     "fork"
+    ],
+    "257": [
+     "InviteCharacter",
+     48,
+     "kawari"
+    ],
+    "260": [
+     "LogOut",
+     8,
+     "kawari"
+    ],
+    "277": [
+     "RemoveCWLSMember",
+     16,
+     "kawari"
+    ],
+    "281": [
+     "EventYieldHandler2",
+     16,
+     "kawari"
+    ],
+    "288": [
+     "ShareStrategyBoard",
+     1184,
+     "kawari"
+    ],
+    "310": [
+     "RideShootingScore",
+     16,
+     "fork"
+    ],
+    "318": [
+     "ItemOperation",
+     48,
+     "kawari"
+    ],
+    "336": [
+     "PartyLeave",
+     8,
+     "kawari"
+    ],
+    "342": [
+     "SendLetter",
+     688,
+     "kawari"
+    ],
+    "351": [
+     "RequestMailbox",
+     8,
+     "kawari"
+    ],
+    "352": [
+     "PerformanceNote",
+     24,
+     "kawari"
+    ],
+    "354": [
+     "ViewLetter",
+     16,
+     "kawari"
+    ],
+    "373": [
+     "CrossRealmListingsRequest2",
+     40,
+     "kawari"
+    ],
+    "376": [
+     "Trade",
+     16,
+     "kawari"
+    ],
+    "386": [
+     "RealtimeStrategyBoardFinished",
+     8,
+     "kawari"
+    ],
+    "388": [
+     "InviteReply",
+     16,
+     "kawari"
+    ],
+    "396": [
+     "InviteReply2",
+     48,
+     "kawari"
+    ],
+    "422": [
+     "EventReturnHandler2",
+     16,
+     "kawari"
+    ],
+    "424": [
+     "EditSearchInfo",
+     216,
+     "kawari"
+    ],
+    "425": [
+     "FinishLoading",
+     72,
+     "kawari"
+    ],
+    "427": [
+     "CrossworldLinkshellMemberListRequest",
+     16,
+     "kawari"
+    ],
+    "443": [
+     "SendChatMessage",
+     1056,
+     "kawari"
+    ],
+    "444": [
+     "GMCommandName",
+     52,
+     "kawari"
+    ],
+    "446": [
+     "SetCWLSMemberRank",
+     24,
+     "kawari"
+    ],
+    "448": [
+     "UpdateAdventurerPlate",
+     200,
+     "fork"
+    ],
+    "452": [
+     "PlaceFurniture",
+     40,
+     "kawari"
+    ],
+    "467": [
+     "WorldInteraction",
+     32,
+     "kawari"
+    ],
+    "471": [
+     "RequestBlacklist",
+     8,
+     "kawari"
+    ],
+    "472": [
+     "ContentFinderAction",
+     8,
+     "kawari"
+    ],
+    "491": [
+     "SetFriendGroupIcon",
+     16,
+     "kawari"
+    ],
+    "495": [
+     "CreateNewCrossworldLinkshell",
+     32,
+     "kawari"
+    ],
+    "496": [
+     "TakeLetterAttachments",
+     64,
+     "kawari"
+    ],
+    "514": [
+     "RemoveFriend",
+     48,
+     "kawari"
+    ],
+    "524": [
+     "GMCommandName2",
+     40,
+     "kawari"
+    ],
+    "528": [
+     "SearchFellowshipsJoin",
+     8,
+     "kawari"
+    ],
+    "533": [
+     "QueueRoulette",
+     24,
+     "kawari"
+    ],
+    "537": [
+     "ViewCrossRealmListing",
+     16,
+     "kawari"
+    ],
+    "550": [
+     "FallFromArena",
+     24,
+     "kawari"
+    ],
+    "555": [
+     "UpdatePositionHandler",
+     24,
+     "kawari"
+    ],
+    "557": [
+     "SetAdventurerPlatePortrait",
+     56,
+     "fork"
+    ],
+    "562": [
+     "RequestCrossworldLinkshells",
+     8,
+     "kawari"
+    ],
+    "565": [
+     "ClientTrigger",
+     32,
+     "kawari"
+    ],
+    "578": [
+     "InitiateReadyCheck",
+     8,
+     "kawari"
+    ],
+    "586": [
+     "EnterTerritoryEvent",
+     8,
+     "kawari"
+    ],
+    "594": [
+     "RequestRetainerSaleHistory",
+     8,
+     "fork"
+    ],
+    "597": [
+     "DisbandCrossworldLinkshell",
+     8,
+     "kawari"
+    ],
+    "605": [
+     "PartyMemberKick",
+     48,
+     "kawari"
+    ],
+    "612": [
+     "PartyDisband",
+     8,
+     "kawari"
+    ],
+    "615": [
+     "InviteCharacterToCWLS",
+     24,
+     "kawari"
+    ],
+    "623": [
+     "ActionRequestGroundTargeted",
+     24,
+     "fork"
+    ],
+    "630": [
+     "MarketBoardPurchaseHandler",
+     40,
+     "fork"
+    ],
+    "644": [
+     "StrategyBoardUpdate",
+     64,
+     "kawari"
+    ],
+    "645": [
+     "EditSearchInfo",
+     216,
+     "fork"
+    ],
+    "646": [
+     "NewDiscovery",
+     16,
+     "kawari"
+    ],
+    "650": [
+     "RequestPlayerRetainerInfo",
+     8,
+     "fork"
+    ],
+    "652": [
+     "SetRetainerAppearance",
+     32,
+     "fork"
+    ],
+    "667": [
+     "GMCommand",
+     32,
+     "kawari"
+    ],
+    "679": [
+     "ChocoboTaxiCheckpoint",
+     8,
+     "fork"
+    ],
+    "699": [
+     "RequestOwnSearchInfo",
+     8,
+     "kawari"
+    ],
+    "706": [
+     "CheckCWLinkshellNameAvailability",
+     40,
+     "kawari"
+    ],
+    "708": [
+     "RequestCharaInfoFromContentIds",
+     80,
+     "kawari"
+    ],
+    "713": [
+     "StartEmoteEvent",
+     16,
+     "fork"
+    ],
+    "714": [
+     "Disconnected",
+     8,
+     "kawari"
+    ],
+    "727": [
+     "ReadyCheckResponse",
+     8,
+     "kawari"
+    ],
+    "735": [
+     "EventYieldHandler4",
+     24,
+     "kawari"
+    ],
+    "739": [
+     "ApplyFieldMarkerPreset",
+     104,
+     "kawari"
+    ],
+    "741": [
+     "StartCountdown",
+     40,
+     "kawari"
+    ],
+    "755": [
+     "EquipGearsetGlamour",
+     128,
+     "fork"
+    ],
+    "776": [
+     "EventYieldText24",
+     24,
+     "fork"
+    ],
+    "779": [
+     "ChocoboTaxiArrived",
+     8,
+     "fork"
+    ],
+    "800": [
+     "OpenTreasure",
+     8,
+     "kawari"
+    ],
+    "806": [
+     "EventReturnHandler128",
+     520,
+     "fork"
+    ],
+    "810": [
+     "RequestRecruitingPartyCount",
+     8,
+     "kawari"
+    ],
+    "834": [
+     "StrategyBoardReceived",
+     16,
+     "kawari"
+    ],
+    "838": [
+     "PartyChangeLeader",
+     48,
+     "kawari"
+    ],
+    "839": [
+     "MarketBoardOpened",
+     8,
+     "fork"
+    ],
+    "842": [
+     "TranslateFurniture",
+     32,
+     "kawari"
+    ],
+    "850": [
+     "RenameCrossworldLinkshell",
+     40,
+     "kawari"
+    ],
+    "853": [
+     "StartTalkEvent",
+     16,
+     "kawari"
+    ],
+    "854": [
+     "UnkMarketBoardRequest2",
+     8,
+     "kawari"
+    ],
+    "872": [
+     "PingSync",
+     32,
+     "kawari"
+    ],
+    "878": [
+     "UnkCall2",
+     8,
+     "kawari"
+    ],
+    "881": [
+     "DeleteLetter",
+     16,
+     "kawari"
+    ],
+    "882": [
+     "ActionRequest",
+     32,
+     "kawari"
+    ],
+    "891": [
+     "StartWalkInEvent",
+     24,
+     "kawari"
+    ],
+    "899": [
+     "SearchFellowships",
+     112,
+     "kawari"
+    ],
+    "901": [
+     "EventYieldHandler32",
+     136,
+     "kawari"
+    ],
+    "902": [
+     "WalkOutsideEvent",
+     24,
+     "kawari"
+    ],
+    "903": [
+     "RequestMarketBoardItems",
+     136,
+     "kawari"
+    ],
+    "909": [
+     "Config",
+     8,
+     "kawari"
+    ],
+    "916": [
+     "StandardControlsPivot",
+     8,
+     "kawari"
+    ],
+    "934": [
+     "Dive",
+     32,
+     "kawari"
+    ],
+    "938": [
+     "UpdatePositionHandlerInstance",
+     40,
+     "kawari"
+    ],
+    "941": [
+     "ZoneJump",
+     24,
+     "kawari"
+    ],
+    "946": [
+     "CreateLocalLinkshellRequest",
+     40,
+     "kawari"
+    ],
+    "947": [
+     "EventYieldText16",
+     16,
+     "fork"
+    ],
+    "952": [
+     "InitRequest",
+     120,
+     "kawari"
+    ],
+    "967": [
+     "UnkMarketBoardRequest1",
+     8,
+     "kawari"
+    ],
+    "972": [
+     "EquipGearset",
+     72,
+     "kawari"
+    ],
+    "984": [
+     "LinkshellInviteReply",
+     16,
+     "kawari"
+    ],
+    "986": [
+     "DyeInformation",
+     24,
+     "kawari"
+    ]
+   },
+   "CustomIpcType": {
+    "1": [
+     "RequestCreateCharacter",
+     1064,
+     "kawari"
+    ],
+    "10": [
+     "CharacterDeleted",
+     1,
+     "kawari"
+    ],
+    "11": [
+     "ImportCharacter",
+     136,
+     "kawari"
+    ],
+    "12": [
+     "RemakeCharacter",
+     1032,
+     "kawari"
+    ],
+    "13": [
+     "CharacterRemade",
+     8,
+     "kawari"
+    ],
+    "14": [
+     "CharacterImported",
+     128,
+     "kawari"
+    ],
+    "15": [
+     "DeleteServiceAccount",
+     8,
+     "kawari"
+    ],
+    "16": [
+     "RequestFullCharacterList",
+     0,
+     "kawari"
+    ],
+    "17": [
+     "FullCharacterListResponse",
+     1024,
+     "kawari"
+    ],
+    "18": [
+     "ReloadFestivals",
+     0,
+     "kawari"
+    ],
+    "19": [
+     "SpawnBattleNpc",
+     4,
+     "kawari"
+    ],
+    "2": [
+     "CharacterCreated",
+     12,
+     "kawari"
+    ],
+    "3": [
+     "GetActorId",
+     8,
+     "kawari"
+    ],
+    "4": [
+     "ActorIdFound",
+     4,
+     "kawari"
+    ],
+    "5": [
+     "CheckNameIsAvailable",
+     32,
+     "kawari"
+    ],
+    "6": [
+     "NameIsAvailableResponse",
+     1,
+     "kawari"
+    ],
+    "7": [
+     "RequestCharacterList",
+     8,
+     "kawari"
+    ],
+    "8": [
+     "RequestCharacterListResponse",
+     9473,
+     "kawari"
+    ],
+    "9": [
+     "DeleteCharacter",
+     8,
+     "kawari"
+    ]
+   },
+   "ServerChatIpcType": {
+    "100": [
+     "TellMessage",
+     1080,
+     "kawari"
+    ],
+    "101": [
+     "PartyMessage",
+     1088,
+     "kawari"
+    ],
+    "105": [
+     "GetChannelListResponse",
+     768,
+     "kawari"
+    ],
+    "108": [
+     "AllianceMessage",
+     1056,
+     "kawari"
+    ],
+    "109": [
+     "AllianceMessageEcho",
+     1032,
+     "kawari"
+    ],
+    "112": [
+     "TellNotFoundError",
+     56,
+     "kawari"
+    ],
+    "113": [
+     "CWLinkshellMessageEcho",
+     1040,
+     "kawari"
+    ],
+    "114": [
+     "CWLinkshellMessage",
+     1096,
+     "kawari"
+    ],
+    "2": [
+     "LoginReply",
+     8,
+     "kawari"
+    ],
+    "200": [
+     "JoinChannelResult",
+     32,
+     "kawari"
+    ],
+    "300": [
+     "FreeCompanyEvent",
+     104,
+     "kawari"
+    ],
+    "301": [
+     "ChatDiceRollResult",
+     64,
+     "kawari"
+    ]
+   },
+   "ServerLobbyIpcType": {
+    "12": [
+     "LoginReply",
+     656,
+     "kawari"
+    ],
+    "13": [
+     "ServiceLoginReply",
+     2472,
+     "kawari"
+    ],
+    "14": [
+     "CharaMakeReply",
+     2568,
+     "kawari"
+    ],
+    "15": [
+     "GameLoginReply",
+     160,
+     "kawari"
+    ],
+    "2": [
+     "NackReply",
+     536,
+     "kawari"
+    ],
+    "21": [
+     "DistWorldInfo",
+     528,
+     "kawari"
+    ],
+    "22": [
+     "XiCharacterInfo",
+     496,
+     "kawari"
+    ],
+    "23": [
+     "DistRetainerInfo",
+     536,
+     "kawari"
+    ]
+   },
+   "ServerZoneIpcType": {
+    "103": [
+     "ClearContentFinder",
+     16,
+     "kawari"
+    ],
+    "106": [
+     "CrossworldLinkshellJoinedSelf",
+     48,
+     "kawari"
+    ],
+    "109": [
+     "EventScene16",
+     96,
+     "kawari"
+    ],
+    "112": [
+     "EndStrategyBoardSession",
+     16,
+     "kawari"
+    ],
+    "114": [
+     "EventScene32",
+     160,
+     "kawari"
+    ],
+    "122": [
+     "Condition",
+     16,
+     "kawari"
+    ],
+    "131": [
+     "OccultCrescentSetup",
+     160,
+     "kawari"
+    ],
+    "132": [
+     "EventResume4",
+     24,
+     "kawari"
+    ],
+    "138": [
+     "RideShootingEnd",
+     40,
+     "fork"
+    ],
+    "141": [
+     "PlotPriceInfo",
+     8,
+     "kawari"
+    ],
+    "142": [
+     "Blacklist",
+     968,
+     "kawari"
+    ],
+    "146": [
+     "PingSyncReply",
+     32,
+     "kawari"
+    ],
+    "151": [
+     "DirectorMapEffect",
+     16,
+     "kawari"
+    ],
+    "158": [
+     "SearchFellowshipsResults",
+     1520,
+     "kawari"
+    ],
+    "159": [
+     "TitleList",
+     112,
+     "kawari"
+    ],
+    "165": [
+     "EventResume16",
+     72,
+     "fork"
+    ],
+    "168": [
+     "PortraitsInformation",
+     56,
+     "kawari"
+    ],
+    "169": [
+     "ActorControlSelf",
+     40,
+     "kawari"
+    ],
+    "171": [
+     "ZoneInit",
+     136,
+     "kawari"
+    ],
+    "174": [
+     "ActorMove",
+     16,
+     "kawari"
+    ],
+    "175": [
+     "UpdateQuest",
+     24,
+     "kawari"
+    ],
+    "181": [
+     "MarketBoardOfferings",
+     1448,
+     "kawari"
+    ],
+    "182": [
+     "EventFinish",
+     16,
+     "kawari"
+    ],
+    "183": [
+     "ExteriorFurniturePlaced",
+     32,
+     "kawari"
+    ],
+    "188": [
+     "Config",
+     8,
+     "kawari"
+    ],
+    "196": [
+     "CrossworldLinkshellMemberList",
+     464,
+     "kawari"
+    ],
+    "197": [
+     "DirectorSetupMapEffects64",
+     136,
+     "kawari"
+    ],
+    "199": [
+     "LogOutComplete",
+     8,
+     "kawari"
+    ],
+    "202": [
+     "UnkSocialResponse",
+     80,
+     "kawari"
+    ],
+    "203": [
+     "DutySupportContent",
+     8,
+     "fork"
+    ],
+    "210": [
+     "SpawnTreasure",
+     112,
+     "kawari"
+    ],
+    "219": [
+     "SpawnObject",
+     64,
+     "kawari"
+    ],
+    "222": [
+     "SpectatorList",
+     36,
+     "kawari"
+    ],
+    "230": [
+     "NewCrossworldLinkshell",
+     64,
+     "kawari"
+    ],
+    "233": [
+     "WaymarkUpdate",
+     16,
+     "kawari"
+    ],
+    "236": [
+     "DirectorPopupMessage",
+     40,
+     "kawari"
+    ],
+    "239": [
+     "Letter",
+     616,
+     "kawari"
+    ],
+    "243": [
+     "KeyboundOver",
+     8,
+     "fork"
+    ],
+    "246": [
+     "Playtime",
+     8,
+     "kawari"
+    ],
+    "247": [
+     "UpdateMapMarkers32",
+     424,
+     "kawari"
+    ],
+    "250": [
+     "UpdateMapMarkers16",
+     216,
+     "kawari"
+    ],
+    "254": [
+     "LootRollResult",
+     16,
+     "fork"
+    ],
+    "256": [
+     "ActorControlTarget",
+     32,
+     "kawari"
+    ],
+    "258": [
+     "UpdateLandData",
+     24,
+     "kawari"
+    ],
+    "259": [
+     "SocialList",
+     1136,
+     "kawari"
+    ],
+    "260": [
+     "UnkContentFinder2",
+     16,
+     "kawari"
+    ],
+    "261": [
+     "HousingInteriorDetails",
+     56,
+     "kawari"
+    ],
+    "263": [
+     "MarketBoardPurchase",
+     16,
+     "fork"
+    ],
+    "264": [
+     "EventScene4",
+     48,
+     "kawari"
+    ],
+    "265": [
+     "GlamourPlateUpdated",
+     80,
+     "fork"
+    ],
+    "267": [
+     "DeleteObject",
+     8,
+     "kawari"
+    ],
+    "268": [
+     "Linkshells",
+     448,
+     "kawari"
+    ],
+    "269": [
+     "UpdateRecastTimes",
+     640,
+     "kawari"
+    ],
+    "273": [
+     "RecordGatheringLog",
+     8,
+     "kawari"
+    ],
+    "275": [
+     "GoldSaucerInformation",
+     40,
+     "kawari"
+    ],
+    "297": [
+     "UpdateMapMarkers4",
+     56,
+     "kawari"
+    ],
+    "298": [
+     "LootItem",
+     56,
+     "fork"
+    ],
+    "299": [
+     "TreasureFadeOut",
+     8,
+     "kawari"
+    ],
+    "301": [
+     "PlayerClassInfo",
+     8,
+     "kawari"
+    ],
+    "304": [
+     "ForcedMoveTowards",
+     8,
+     "fork"
+    ],
+    "305": [
+     "LotteryDailyBoard",
+     136,
+     "fork"
+    ],
+    "315": [
+     "UpdateInventorySlot",
+     64,
+     "kawari"
+    ],
+    "319": [
+     "HousingEstateGreeting",
+     208,
+     "kawari"
+    ],
+    "320": [
+     "CrossworldLinkshellMemberLeft",
+     64,
+     "kawari"
+    ],
+    "325": [
+     "PartyUpdate",
+     104,
+     "kawari"
+    ],
+    "3260": [
+     "SupportDeskNotification",
+     16,
+     "kawari"
+    ],
+    "328": [
+     "UpdateMapMarkers8",
+     112,
+     "kawari"
+    ],
+    "339": [
+     "LetterUpdate",
+     144,
+     "kawari"
+    ],
+    "340": [
+     "CrossRealmListingsOverview",
+     48,
+     "kawari"
+    ],
+    "346": [
+     "GlamourPlates",
+     1440,
+     "fork"
+    ],
+    "349": [
+     "StatusEffectList",
+     384,
+     "kawari"
+    ],
+    "352": [
+     "ActorCast",
+     32,
+     "kawari"
+    ],
+    "353": [
+     "UnkResponse2",
+     8,
+     "kawari"
+    ],
+    "355": [
+     "GrandCompanyInfo",
+     8,
+     "kawari"
+    ],
+    "367": [
+     "ContentFinderUpdate",
+     40,
+     "kawari"
+    ],
+    "370": [
+     "Equip",
+     72,
+     "kawari"
+    ],
+    "371": [
+     "AdventurerPlate",
+     480,
+     "kawari"
+    ],
+    "372": [
+     "LootList",
+     88,
+     "fork"
+    ],
+    "373": [
+     "StrategyBoardUpdate",
+     64,
+     "kawari"
+    ],
+    "374": [
+     "SpawnNpc",
+     656,
+     "kawari"
+    ],
+    "375": [
+     "FieldMarkerPreset",
+     104,
+     "kawari"
+    ],
+    "384": [
+     "ZoneDiceRollResult",
+     64,
+     "kawari"
+    ],
+    "385": [
+     "CrossworldLinkshellJoined2",
+     56,
+     "kawari"
+    ],
+    "395": [
+     "ChallengeLogCategory",
+     80,
+     "fork"
+    ],
+    "398": [
+     "PlayerStats",
+     144,
+     "kawari"
+    ],
+    "400": [
+     "ActionEffect1",
+     124,
+     "kawari"
+    ],
+    "408": [
+     "ContainerInfo",
+     16,
+     "kawari"
+    ],
+    "412": [
+     "NpcTradeTaken",
+     56,
+     "fork"
+    ],
+    "413": [
+     "KeyboundSetup",
+     48,
+     "fork"
+    ],
+    "418": [
+     "EorzeanTimeOffset",
+     8,
+     "kawari"
+    ],
+    "419": [
+     "CraftingLog",
+     808,
+     "kawari"
+    ],
+    "424": [
+     "ChocoboTaxiStart",
+     16,
+     "fork"
+    ],
+    "430": [
+     "PlayerSetup",
+     2952,
+     "kawari"
+    ],
+    "433": [
+     "DirectorSetupMapEffects128",
+     264,
+     "kawari"
+    ],
+    "436": [
+     "KeyboundGauge",
+     24,
+     "fork"
+    ],
+    "439": [
+     "LootResult",
+     16,
+     "fork"
+    ],
+    "442": [
+     "DeleteActor",
+     8,
+     "kawari"
+    ],
+    "445": [
+     "FriendRemoved",
+     48,
+     "kawari"
+    ],
+    "455": [
+     "PlotAcquireInfo",
+     40,
+     "kawari"
+    ],
+    "456": [
+     "DeepDungeonChests",
+     32,
+     "kawari"
+    ],
+    "460": [
+     "UpdateClassInfo",
+     16,
+     "kawari"
+    ],
+    "463": [
+     "LevequestCompleteList",
+     232,
+     "kawari"
+    ],
+    "464": [
+     "OpenedTreasure",
+     24,
+     "kawari"
+    ],
+    "466": [
+     "EventLogMessage4",
+     32,
+     "kawari"
+    ],
+    "467": [
+     "FreeCompanyHierarchy",
+     1440,
+     "kawari"
+    ],
+    "470": [
+     "CWLinkshellNameAvailability",
+     40,
+     "kawari"
+    ],
+    "474": [
+     "SetPlayerCustomizeData",
+     26,
+     "kawari"
+    ],
+    "478": [
+     "EventLogMessage2",
+     24,
+     "kawari"
+    ],
+    "485": [
+     "EventScene255",
+     1052,
+     "kawari"
+    ],
+    "488": [
+     "InviteCharacterResult",
+     48,
+     "kawari"
+    ],
+    "489": [
+     "Mogpendium",
+     144,
+     "kawari"
+    ],
+    "491": [
+     "MarketBoardHistory",
+     968,
+     "kawari"
+    ],
+    "496": [
+     "ChatMessage",
+     1080,
+     "kawari"
+    ],
+    "502": [
+     "RetainerInfo",
+     80,
+     "kawari"
+    ],
+    "508": [
+     "DeepDungeonMap",
+     56,
+     "kawari"
+    ],
+    "511": [
+     "EventResume2",
+     16,
+     "kawari"
+    ],
+    "515": [
+     "DuelInformation",
+     64,
+     "kawari"
+    ],
+    "517": [
+     "RetainerSaleHistory",
+     1048,
+     "fork"
+    ],
+    "518": [
+     "EstateProfile",
+     280,
+     "kawari"
+    ],
+    "523": [
+     "EventScene2",
+     40,
+     "kawari"
+    ],
+    "531": [
+     "CrossworldLinkshellMemberRank",
+     64,
+     "kawari"
+    ],
+    "534": [
+     "GatheringPointPhases",
+     160,
+     "fork"
+    ],
+    "537": [
+     "CrossRealmListings",
+     1616,
+     "kawari"
+    ],
+    "539": [
+     "PlayerRetainerInfo",
+     480,
+     "fork"
+    ],
+    "540": [
+     "SetSearchInfo",
+     216,
+     "kawari"
+    ],
+    "541": [
+     "DirectorVars",
+     24,
+     "kawari"
+    ],
+    "543": [
+     "UnkDirector2",
+     24,
+     "kawari"
+    ],
+    "555": [
+     "FreeCompanyShortMessage",
+     120,
+     "kawari"
+    ],
+    "561": [
+     "EventScene8",
+     64,
+     "kawari"
+    ],
+    "562": [
+     "ShowLinkshellError",
+     24,
+     "kawari"
+    ],
+    "563": [
+     "AoeEffect8",
+     636,
+     "kawari"
+    ],
+    "565": [
+     "FreeCompanyHeader",
+     80,
+     "kawari"
+    ],
+    "571": [
+     "RetainerStateNotice",
+     8,
+     "fork"
+    ],
+    "574": [
+     "CrossRealmListingInformation",
+     464,
+     "kawari"
+    ],
+    "578": [
+     "SearchPlayersResult",
+     8,
+     "kawari"
+    ],
+    "585": [
+     "GatheringLog",
+     104,
+     "kawari"
+    ],
+    "586": [
+     "EffectResultBasic",
+     24,
+     "kawari"
+    ],
+    "593": [
+     "RetainerInfoEnd",
+     24,
+     "kawari"
+    ],
+    "601": [
+     "TrustInformation",
+     728,
+     "kawari"
+    ],
+    "603": [
+     "EventResume8",
+     40,
+     "kawari"
+    ],
+    "604": [
+     "Countdown",
+     64,
+     "kawari"
+    ],
+    "606": [
+     "RecordCraftingLog",
+     8,
+     "fork"
+    ],
+    "613": [
+     "MarketBoardHits",
+     8,
+     "kawari"
+    ],
+    "618": [
+     "LootMessage",
+     32,
+     "fork"
+    ],
+    "624": [
+     "HousingWardInfo",
+     2416,
+     "kawari"
+    ],
+    "626": [
+     "CrossworldLinkshellsEx",
+     520,
+     "kawari"
+    ],
+    "633": [
+     "EventNotice2",
+     16,
+     "fork"
+    ],
+    "636": [
+     "ItemMarketBoardSummary",
+     8,
+     "fork"
+    ],
+    "637": [
+     "OwnedHousing",
+     136,
+     "kawari"
+    ],
+    "638": [
+     "InteriorFurniturePlaced",
+     32,
+     "kawari"
+    ],
+    "640": [
+     "SetOnlineStatus",
+     8,
+     "kawari"
+    ],
+    "642": [
+     "GlamourDresser",
+     2408,
+     "fork"
+    ],
+    "646": [
+     "FreeCompanyGreeting",
+     200,
+     "kawari"
+    ],
+    "649": [
+     "ExamineCharacterInformation",
+     944,
+     "kawari"
+    ],
+    "659": [
+     "EffectResult",
+     96,
+     "kawari"
+    ],
+    "663": [
+     "RecruitingPartyCount",
+     968,
+     "kawari"
+    ],
+    "664": [
+     "RetainerState",
+     56,
+     "fork"
+    ],
+    "665": [
+     "AcceptQuest",
+     8,
+     "kawari"
+    ],
+    "675": [
+     "FinishQuest",
+     8,
+     "kawari"
+    ],
+    "683": [
+     "SearchFellowshipsNoResults",
+     24,
+     "kawari"
+    ],
+    "686": [
+     "CraftingActionPreviews",
+     424,
+     "fork"
+    ],
+    "687": [
+     "QuestTracker",
+     24,
+     "kawari"
+    ],
+    "688": [
+     "PrepareZoning",
+     16,
+     "kawari"
+    ],
+    "691": [
+     "FreeCompanyInfo",
+     80,
+     "kawari"
+    ],
+    "703": [
+     "EventScene128",
+     544,
+     "kawari"
+    ],
+    "705": [
+     "InventoryActionAck",
+     16,
+     "kawari"
+    ],
+    "709": [
+     "FurnitureTranslatedForObserver",
+     24,
+     "kawari"
+    ],
+    "711": [
+     "CrossworldLinkshellRenamed",
+     88,
+     "kawari"
+    ],
+    "712": [
+     "StrategyBoard",
+     1184,
+     "kawari"
+    ],
+    "714": [
+     "StrategyBoardReceivedAck",
+     16,
+     "kawari"
+    ],
+    "715": [
+     "ContentFinderCommencing",
+     24,
+     "kawari"
+    ],
+    "722": [
+     "UnkJobGauge",
+     8,
+     "kawari"
+    ],
+    "728": [
+     "InitResponse",
+     16,
+     "kawari"
+    ],
+    "729": [
+     "LegacyQuestList",
+     40,
+     "kawari"
+    ],
+    "730": [
+     "EnmityList",
+     72,
+     "kawari"
+    ],
+    "735": [
+     "ActorControl",
+     24,
+     "kawari"
+    ],
+    "736": [
+     "CrossworldLinkshellInvite",
+     128,
+     "kawari"
+    ],
+    "739": [
+     "FirstAttack",
+     16,
+     "kawari"
+    ],
+    "740": [
+     "UpdateFittingShop",
+     16,
+     "kawari"
+    ],
+    "741": [
+     "MailboxPreview",
+     1168,
+     "kawari"
+    ],
+    "742": [
+     "UnkDirector1",
+     32,
+     "kawari"
+    ],
+    "748": [
+     "CurrencyCrystalInfo",
+     24,
+     "kawari"
+    ],
+    "751": [
+     "InviteUpdate",
+     72,
+     "kawari"
+    ],
+    "757": [
+     "InitializeObfuscation",
+     16,
+     "kawari"
+    ],
+    "760": [
+     "StatusEffectListPlayerDouble",
+     720,
+     "kawari"
+    ],
+    "762": [
+     "ItemMarketBoardInfo",
+     32,
+     "fork"
+    ],
+    "763": [
+     "ServerNoticeMessage",
+     776,
+     "kawari"
+    ],
+    "764": [
+     "SpawnPlayer",
+     664,
+     "kawari"
+    ],
+    "767": [
+     "MailboxStatus",
+     16,
+     "kawari"
+    ],
+    "768": [
+     "CompanionName",
+     40,
+     "fork"
+    ],
+    "773": [
+     "UpdateMapMarkersForWardDivision",
+     96,
+     "kawari"
+    ],
+    "775": [
+     "ApartmentList",
+     1584,
+     "kawari"
+    ],
+    "786": [
+     "PlayerName",
+     40,
+     "kawari"
+    ],
+    "791": [
+     "HouseList",
+     1216,
+     "kawari"
+    ],
+    "796": [
+     "ScenarioGuide",
+     32,
+     "kawari"
+    ],
+    "799": [
+     "CrossworldLinkshells",
+     456,
+     "kawari"
+    ],
+    "800": [
+     "StatusEffectListDouble",
+     720,
+     "kawari"
+    ],
+    "803": [
+     "ActorGauge",
+     16,
+     "kawari"
+    ],
+    "804": [
+     "DutySupportInformation",
+     80,
+     "kawari"
+    ],
+    "811": [
+     "FurnitureList",
+     2416,
+     "kawari"
+    ],
+    "818": [
+     "BeginStrategyBoardSession",
+     16,
+     "kawari"
+    ],
+    "829": [
+     "InventoryTransaction",
+     48,
+     "kawari"
+    ],
+    "831": [
+     "InviteReplyResult",
+     48,
+     "kawari"
+    ],
+    "833": [
+     "ArmoireInfo",
+     504,
+     "fork"
+    ],
+    "835": [
+     "ForcedMoveEnd",
+     8,
+     "fork"
+    ],
+    "836": [
+     "EventScene64",
+     288,
+     "kawari"
+    ],
+    "837": [
+     "NpcYell",
+     32,
+     "kawari"
+    ],
+    "839": [
+     "FriendGroupIcon",
+     16,
+     "kawari"
+    ],
+    "860": [
+     "ArmoireContents",
+     136,
+     "fork"
+    ],
+    "861": [
+     "StatusEffectList3",
+     360,
+     "kawari"
+    ],
+    "864": [
+     "QuestCompleteList",
+     816,
+     "kawari"
+    ],
+    "867": [
+     "WalkInEvent",
+     24,
+     "kawari"
+    ],
+    "873": [
+     "SharedFATEInformation",
+     16,
+     "kawari"
+    ],
+    "876": [
+     "Mount",
+     16,
+     "kawari"
+    ],
+    "882": [
+     "FreeCompanyActivityList",
+     528,
+     "kawari"
+    ],
+    "884": [
+     "UnkFate",
+     24,
+     "kawari"
+    ],
+    "888": [
+     "PartyMemberPortraits",
+     184,
+     "kawari"
+    ],
+    "889": [
+     "DailyQuests",
+     56,
+     "kawari"
+    ],
+    "890": [
+     "LocationDiscovered",
+     8,
+     "kawari"
+    ],
+    "906": [
+     "DeepDungeonSetup",
+     24,
+     "kawari"
+    ],
+    "909": [
+     "GatheringChainCount",
+     8,
+     "fork"
+    ],
+    "918": [
+     "QuestActiveList",
+     480,
+     "kawari"
+    ],
+    "921": [
+     "EventNotice4",
+     24,
+     "fork"
+    ],
+    "922": [
+     "GatheringPointPhase",
+     8,
+     "fork"
+    ],
+    "927": [
+     "EventStart",
+     24,
+     "kawari"
+    ],
+    "930": [
+     "OtherSearchInfo",
+     424,
+     "kawari"
+    ],
+    "934": [
+     "ActorSetPos",
+     24,
+     "kawari"
+    ],
+    "940": [
+     "UpdateHpMpTp",
+     8,
+     "kawari"
+    ],
+    "944": [
+     "InventoryTransactionFinish",
+     16,
+     "kawari"
+    ],
+    "946": [
+     "PartyMemberPositions",
+     64,
+     "kawari"
+    ],
+    "954": [
+     "MarketBoardItems",
+     176,
+     "kawari"
+    ],
+    "959": [
+     "ContentFinderFound",
+     40,
+     "kawari"
+    ],
+    "960": [
+     "WeatherId",
+     8,
+     "kawari"
+    ],
+    "961": [
+     "KeyboundResult",
+     240,
+     "fork"
+    ],
+    "962": [
+     "Fellowships",
+     808,
+     "kawari"
+    ],
+    "964": [
+     "DailyQuestRepeatFlags",
+     8,
+     "kawari"
+    ],
+    "965": [
+     "CharaInfoFromContentIds",
+     568,
+     "kawari"
+    ],
+    "966": [
+     "CrossworldLinkshellDisbanded",
+     40,
+     "kawari"
+    ],
+    "974": [
+     "DeepDungeonParty",
+     20,
+     "kawari"
+    ],
+    "978": [
+     "HaterList",
+     264,
+     "kawari"
+    ],
+    "980": [
+     "HuntingLog",
+     64,
+     "fork"
+    ],
+    "986": [
+     "UpdateItem",
+     64,
+     "kawari"
+    ],
+    "994": [
+     "Achievements",
+     552,
+     "fork"
+    ],
+    "995": [
+     "PartyList",
+     3672,
+     "kawari"
+    ]
+   }
   }
  }
 }

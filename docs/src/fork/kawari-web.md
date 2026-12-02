@@ -50,6 +50,11 @@ spec as `/mnt/c/...`; the pages render). Not run on Windows yet; the PowerShell 
 The rule from [Saving](saving.md#editing-a-character-from-outside) applies: the server saves a logged-in character
 over the database, so direct edits only happen while the character is logged out. Mail is safe at any time.
 
+Moving a logged-out character (`dbtools.teleport_character`: `volatile.zone_id` and `position`) also sets
+`volatile.query` to `"Public"` since 2.37.1, where the database has the column: the server logs a character into the
+instance its saved query names ([Upstream Merges](upstream.md)), and one last saved in an inn room would otherwise come
+into a private copy of the zone it was moved to.
+
 ## Pages (summary)
 
 Home, How to Connect, Feed (called Community in the top bar from 2.19.0) and profiles (character tile boards, private by default), Notifications, Settings,

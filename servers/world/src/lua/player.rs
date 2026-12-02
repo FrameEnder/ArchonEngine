@@ -557,7 +557,6 @@ impl LuaPlayer {
         table.set("fail_event", details.fail_event)?;
         table.set("cutscene", details.start_cutscene)?;
         table.set("gil", details.gil)?;
-        table.set("residential", details.residential)?;
         Ok(table)
     }
 

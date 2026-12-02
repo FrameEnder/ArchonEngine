@@ -12,6 +12,8 @@ with Bob's OK. This page says how a merge is done and what each one changed in t
 2. Where upstream reworked something the fork had built on, **the fork's code moves onto upstream's structure**, and
    the fork's behaviour is kept inside it; where upstream removed something the fork's recorded behaviour still needs,
    it stays, with a comment saying why. The list below is what a later merge has to know.
+   When upstream moved to a new game version, the opcodes are part of the merge: [Fork Opcodes](opcodes.md#after-a-game-patch)
+   has the steps, and upstream's own numbers are checked with the fork's as they come in.
 3. The checks: `cargo check --workspace --all-targets`, the world's and the core's tests, `questkit lint`,
    `lua-syntax`, `battle-sim`, `duty-sim`, `replay`, questkit's own tests, `tools/ci/check-changes.sh`.
 4. Nothing of a merge counts as working until Bob has played it: "Untested" below is the list to play through.
@@ -54,9 +56,9 @@ rearranged. 161 conflicts in 40 files.
 * **`on_talk_connection`** (the fork's, for handlers that answer from the connection before any scene) is still asked
   first.
 * **`Warp.lua`**: the fork's (WarpCondition's talks, the fare, the airship's cutscene, the event ending after the
-  warp's PrepareZoning) with upstream's housing menu. Upstream opens that menu for every warp with a success talk; the
-  fork asks whether the warp's territory is a housing ward (`warp_info`'s `residential`), since Aleport's ferry and
-  the lift to Chocobo Square have success talks too.
+  warp's PrepareZoning) with upstream's housing menu. The menu opens by upstream's test since the merge of 2026-12-02
+  (`internal_housing_row` of the warp's territory or of the zone the player is in); between the two merges the fork
+  asked `warp_info` for a `residential` flag, which is gone.
 * **Flying** in ZoneInit by the zone's aether currents (upstream: everywhere outside duties); ZoneInit's position,
   festival phases and layer filter key; `cleanup_dead_instances` keeping an instance whose navmesh is being made.
 * **`EffectsBuilder:execute_combo`** stays (upstream removed it as unused; the fork's weaponskill scripts use it), and
@@ -82,3 +84,23 @@ Everything above: none of it has been played. First: logging in with a character
 duty alone and its exit; a quest battle, its loss, its win and a logout inside it; Teleport, Return, an aethernet
 shard, an aetheryte ticket (the landing's animation); a lift and Aleport's ferry (`Warp.lua`); a shop's purchase and
 sale; a gearset; the mender; a residential ferry and a ward (upstream's housing, new here).
+
+## 2026-12-02: upstream through `b549c14e3`, patch 7.58h1
+
+18 commits of 2026-12-01: upstream's 7.58h1 (2026.11.25.0000.0000: opcodes, the scrambler's tables, `constants.yml`),
+housing subdivisions told by Physis's `WardDivision` and the map ranges, `Warp.lua`'s conditions mended, the opening
+quests' `onNestedEventFinished`, a trade cancelled when its partner leaves, InventoryTransactionFinish after a
+discard, `ObsfucationData` and `is_party_leader` removed, documentation. Seven files conflicted (`README.md`,
+`gamedata.rs`, `lib.rs`, `main.rs`, `zone_connection/mod.rs`, `party.rs`, `zone.rs`).
+
+| Upstream's change | What it meant for the fork |
+|---|---|
+| **7.58h1's opcodes.** | Checked against Bob's executable before anything was built on them ([Fork Opcodes](opcodes.md#finding-them-on-758h1)): the server's all hold; five of the client's were wrong (UpdatePositionHandlerInstance, ApplyFieldMarkerPreset, EventYieldHandler16 and 32, CreateLocalLinkshellRequest), corrected in `fork_opcodes.yml` with `corrects:` so the build says when upstream mends them. Upstream's EditSearchInfo is right again; the fork's correction of it is gone. All 59 of the fork's own packets have their 7.58h1 numbers. |
+| **`WardDivision`**; `entering_subdivision` gone from the connection, the division read from the map range the player stands in (`get_aetheryte_division`). | `populate_ward` takes the division. The fork kept nothing of the old flag. |
+| **`Warp.lua`**: a warp with conditions ends its event again; the housing menu by `internal_housing_row`. | The fork's script keeps its own flow and takes upstream's test for the menu; `WarpDetails.residential` and Lua's `residential` field are removed. |
+| **The opening quests** (`ManFst001`, `ManSea001`, `ManWil001`) define `onNestedEventFinished` and end the event there. | The same end the fork reached through `onReturn` with scene 255; the scripts now take upstream's call. |
+| **A discard** is followed by InventoryTransactionFinish (`packet_count` 2). | Taken as upstream has it. Not set against a retail discard by the fork. |
+| `ObsfucationData`, `is_party_leader` removed. | Followed; the fork's flush of the queued segments before the obfuscation is switched on stays. |
+
+Kept differently: nothing new. Untested in game: all of it, with the list above; 7.58h1 itself has not been logged
+into.

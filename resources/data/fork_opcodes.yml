@@ -44,9 +44,10 @@ ClientZoneIpcType:
   # retail answered with EventStart of type 2 on the player and the quest's scene. Right after the emote's
   # ClientTrigger.)
   # 713 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 713
+  # 943 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 943
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari, use an emote a quest asks for on its NPC - the 16-byte packet right after the emote, starting with the NPC's ID, then the quest's event ID and the emote.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -59,9 +60,10 @@ ClientZoneIpcType:
   comment: Need, Greed or Pass on one item of an open coffer - the coffer, the item's slot, the choice (1 need, 2 greed, 5 pass.)
   # 766 on 2026.10.16 (Bob's Chronofoil capture of Sastasha, 2026-10-22: 15 rolls, each answered by LootRollResult.)
   # 186 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 186
+  # 157 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 157
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari, open a coffer in a dungeon and press Greed on an item - the 16-byte packet starting with the coffer's ID.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -74,9 +76,10 @@ ClientZoneIpcType:
   comment: A scene finished with up to 16 results, e.g. handing three kinds of items over in a quest's NPC trade (Surveying the Damage.)
   # 856 on 2026.09.15, 200 on 2026.10.06, 555 on 2026.10.16 (read from the game by its finder.)
   # 256 on 2026.11.03 (7.58): finder.
-  opcode: 256
+  # 846 on 2026.11.25 (7.58h1): finder; and the function that builds the returns writes it with the 88-byte size at 0xb33879, where 2026.11.03's (0xb32709) wrote 256.
+  opcode: 846
   size: 72
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: In Surveying the Damage, hand Pauline all three items in one trade (//gm quest incomplete 175, //gm quest accept 175, //gm quest sequence 175 1, then search the four spots in the cave.)
   find:
   # The client picks the EventReturnHandler by how many results a scene has: up to 2, 4, 8, 16... Its 16 case writes
@@ -93,9 +96,10 @@ ClientZoneIpcType:
   # 866 on 2026.10.16 (Bob's Chronofoil capture of 2026-10-24, five syntheses; the client's event-return sender writes it
   # for 65 to 128 results, with the packet's size 0x218.)
   # 806 on 2026.11.03 (7.58): the function that builds it (0xb33431, the same address on 2026.10.16, where it wrote 866) writes 806; the fingerprints say so too.
-  opcode: 806
+  # 842 on 2026.11.25 (7.58h1): fingerprints; the finder narrows it to 625 or 842, and the function that builds the returns writes 842 with the 536-byte size at 0xb339a1, where 2026.11.03's (0xb32831) wrote 806 (625 is the yield's, 0xb33d61).
+  opcode: 842
   size: 520
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari, start a synthesis from the Crafting Log - the 520-byte packet right after the scene that answers the materials chosen.
   find:
   - immediate:
@@ -106,9 +110,10 @@ ClientZoneIpcType:
   comment: The client sets its adventurer plate's portrait (Portraits window), sent back in PortraitsInformation.
   # 107 on 2026.10.06; 431 on 2026.10.16 (read from the game by its finder.)
   # 557 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 557
+  # 687 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 687
   size: 56
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Open the Portraits window, pick a portrait and set it as the adventurer plate's. The server warns about an unknown packet of this size.
   find:
   # The function that sends it writes this opcode and the packet's size with its header (0x48 = 72) before copying the
@@ -121,9 +126,10 @@ ClientZoneIpcType:
   comment: The client saves its adventurer plate (CharaCardData), sent back in AdventurerPlate.
   # 795 on 2026.10.06; 350 on 2026.10.16 (read from the game by its finder.)
   # 448 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 448
+  # 502 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 502
   size: 200
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Open the Adventurer Plate, change something and save it. The server warns about an unknown packet of this size.
   find:
   # The function that sends it writes this opcode, copies the plate and writes the size with its header (0xD8 = 216).
@@ -138,9 +144,10 @@ ClientZoneIpcType:
   # 319 on 2026.10.16 (its send function matched to 2026.10.06's in Bob's ffxiv_dx11.exe for both versions, and sent
   # as the window opened in Bob's bundle of 2026-10-20.)
   # 839 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 839
+  # 400 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 400
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Open the marketboard. The server warns about an unknown 8-byte packet as the window opens.
   find:
   # The function that sends it (as the window opens) writes this opcode and the packet's size with its header (0x18
@@ -155,9 +162,10 @@ ClientZoneIpcType:
   # 245 on 2026.10.16 (FFXIVOpcodes' (7.57h), its send function matched to 2026.10.06's in Bob's ffxiv_dx11.exe for
   # both versions, and the 40-byte packet of Bob's purchases in his bundle of 2026-10-20.)
   # 630 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 630
+  # 337 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 337
   size: 40
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Buy anything on the marketboard. If nothing happens, the server warns about an unknown 40-byte packet - that's this one.
   find:
   # The function that sends it writes this opcode and the packet's size with its header (0x38 = 56), then calls the
@@ -173,18 +181,20 @@ ClientZoneIpcType:
   # no arguments, so its code is the same as other requests, but it sits in the same place among the marketboard
   # senders, 0x640 on like its neighbours.)
   # 650 on 2026.11.03 (7.58): fingerprints only.
-  opcode: 650
+  # 271 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 271
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Call a retainer at a summoning bell (one hired with !retainer hire) and open Sell items in your inventory. The server warns about an unknown 8-byte packet as the window opens.
 - name: RequestRetainerSaleHistory
   comment: The client asks for a retainer's sale history (the retainer's ID) - answered with RetainerSaleHistory.
   # 243 on 2026.09.15, 274 on 2026.10.06 (Bob's Chronofoil captures.)
   # 372 on 2026.10.16 (its send function matched to 2026.10.06's in Bob's ffxiv_dx11.exe for both versions.)
   # 594 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 594
+  # 360 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 360
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Call a retainer at a summoning bell and open their sale history. The server warns about an unknown 8-byte packet holding the retainer's ID.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -200,9 +210,10 @@ ClientZoneIpcType:
   # 492 on 2026.10.16 (FFXIVOpcodes' (7.57h), and its send function matched to 2026.10.06's in Bob's ffxiv_dx11.exe
   # for both versions.)
   # 623 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 623
+  # 607 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 607
   size: 24
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Place Asylum (White Mage) or another ground-targeted action on the ground. The server warns about an unknown 24-byte packet starting with the action's ID.
   find:
   # The function that sends it writes this opcode and the packet's size with its header (0x28 = 40), then the
@@ -216,9 +227,10 @@ ClientZoneIpcType:
   # 670 on 2026.10.06 (Bob's Chronofoil capture of 2026-10-18; the new retainer's SpawnNpc had exactly this.)
   # 463 on 2026.10.16 (its send function matched to 2026.10.06's in Bob's ffxiv_dx11.exe for both versions.)
   # 652 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 652
+  # 869 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 869
   size: 32
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Hire a retainer at a retainer vocate and finish the appearance editor. The server warns about an unknown 32-byte packet.
   find:
   # The function that sends it writes this opcode and the packet's size with its header (0x30 = 48), then copies the
@@ -231,9 +243,10 @@ ClientZoneIpcType:
   comment: A glamour plate saved at the glamour dresser - the plate, which slots are set, and for each the dresser index and container (9999) its item comes from.
   # 156 on 2026.10.16 (Bob's Chronofoil capture of 2026-10-24 in the Hourglass: the 248-byte packet answered by GlamourPlateUpdated.)
   # 171 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 171
+  # 495 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 495
   size: 248
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari at an inn's glamour dresser, open Glamour Plates, put an item on a plate and save it - the 248-byte packet starting with the plate's number.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -247,9 +260,10 @@ ClientZoneIpcType:
   # 605 on 2026.10.16 (Bob's Chronofoil captures of 2026-10-24: gearsets 11 and 17 with plates 9 and 12, each answered
   # with GearSetEquipped and the plate's log lines.) Upstream's EquipGearset2 (1487) is the same size but an old opcode.
   # 755 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 755
+  # 489 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 489
   size: 128
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari, link a glamour plate to a gearset (Gear Set List, right-click) and equip it - the 128-byte packet starting with the gearset's index.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -262,26 +276,29 @@ ClientZoneIpcType:
   comment: An event's text answer of up to 9 bytes - the handler, scene, yield ID, then the text from byte 7 (a chocobo's name in My Little Chocobo.)
   # 945 on 2026.10.16 (Bob's Chronofoil capture 0845b9a2 of 2026-10-29, naming a chocobo Omark.)
   # 947 on 2026.11.03 (7.58): fingerprints only.
-  opcode: 947
+  # 884 on 2026.11.25 (7.58h1): fingerprints; written with the 32-byte size at 0xb33f69, where 2026.11.03's (0xb32df9) wrote 947.
+  opcode: 884
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: In My Little Chocobo, give the chocobo a name of up to 9 letters - the 16-byte packet starting with the quest's event ID.
 - name: EventYieldText24
   comment: An event's text answer of 10 to 17 bytes, laid out as EventYieldText16.
   # 137 on 2026.10.16 (Bob's Chronofoil capture bab8c255 of 2026-10-29, naming a chocobo Vandergum.)
   # 776 on 2026.11.03 (7.58): fingerprints only.
-  opcode: 776
+  # 386 on 2026.11.25 (7.58h1): fingerprints; written with the 40-byte size at 0xb33f8e, where 2026.11.03's (0xb32e1e) wrote 776.
+  opcode: 386
   size: 24
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: In My Little Chocobo, give the chocobo a name of 10 to 17 letters - the 24-byte packet starting with the quest's event ID.
 - name: RideShootingScore
   comment: Air Force One's result as the ride ends - 6, the score, 0-5, then the targets hit (silver, bronze, ruby bombs). Sent again and again until the player leaves.
   # 796 on 2026.10.16 (Bob's Chronofoil captures deaf7e28 and 2c98f9e8 of 2026-10-29: 568 and 626 of them, 16 bytes,
   # from the end of the ride until leaving the duty.)
   # 310 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 310
+  # 488 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 488
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari, play Air Force One to the end - the 16-byte packet sent over and over as the ride ends.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (the client builds it at 0x1957C10 with its
@@ -295,9 +312,10 @@ ClientZoneIpcType:
   # 534 on 2026.10.16 (Bob's Chronofoil captures cc62ad94, 1fac2416 and 2528a32d: one every few seconds of each of the
   # nine rides, 8 bytes, the row first.)
   # 679 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 679
+  # 634 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 634
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari, ride a chocobo porter - the 8-byte packets every few seconds of the ride, starting with the ChocoboTaxi row.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -311,9 +329,10 @@ ClientZoneIpcType:
   # 518 on 2026.10.16 (Bob's Chronofoil captures cc62ad94, 1fac2416 and 2528a32d: once at the end of each of the nine
   # rides, 8 bytes, 13 for ChocoboTaxi 25, 11 for 56, 14 for 57, the last checkpoint's number.)
   # 779 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 779
+  # 487 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 487
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On Kawari, ride a chocobo porter to the end - the 8-byte packet as it arrives, after the last ChocoboTaxiCheckpoint.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -322,14 +341,55 @@ ClientZoneIpcType:
       pattern: C7 45 A0 ?? ?? ?? ?? 45 33 C0 48 C7 45 A8 18 00 00 00
       offset: 3
       width: 4
-- name: EditSearchInfo
-  comment: Correction of upstream's opcode. Their 7.58 opcodes.yml kept 7.57h1's 424, which no client code writes on
-    2026.11.03; the function that builds the 232-byte packet (0x96fa13 on 2026.10.16, writing 424) writes 645 there
-    (0x96fa93), and the fingerprints match it to 645 as well.
-  corrects: 424
-  opcode: 645
-  size: 216
-  found_on: 2026.11.03.0000.0000
+- name: EventYieldHandler16
+  comment: Correction of upstream's opcode. Their 7.58h1 opcodes.yml has 222 (their placeholder 1222 without its 1),
+    which the 2026.11.25 client writes for a 32-byte packet. The function that builds the yields writes 105 with the
+    88-byte size at 0xb33c40, where 2026.11.03's (0xb32ad0) wrote 849.
+  corrects: 222
+  opcode: 105
+  size: 72
+  found_on: 2026.11.25.0000.0000
+- name: EventYieldHandler32
+  comment: Correction of upstream's opcode. Their 362 is the yield of 64 results (written with the 280-byte size at
+    0xb33ce1); the one of 32, the 136 bytes this is, is 301 (0xb33c82, with 152; 2026.11.03's wrote 901 at 0xb32b12),
+    and the fingerprints match it to 301 as well.
+  corrects: 362
+  opcode: 301
+  size: 136
+  found_on: 2026.11.25.0000.0000
+- name: EventYieldHandler128
+  comment: Upstream doesn't know it (their placeholder 1239). The function that builds the yields writes 625 with the
+    536-byte size at 0xb33d61, where 2026.11.03's (0xb32bf1) wrote 760.
+  corrects: 1239
+  opcode: 625
+  size: 520
+  found_on: 2026.11.25.0000.0000
+- name: ApplyFieldMarkerPreset
+  comment: Correction of upstream's opcode. Their 681 is written for an 8-byte packet on 2026.11.25; the function that
+    builds the 120-byte one (0xc0eacd on 2026.11.03, writing 739) writes 439 at 0xc0fba9, and the fingerprints match it
+    to 439 as well.
+  corrects: 681
+  opcode: 439
+  size: 104
+  found_on: 2026.11.25.0000.0000
+- name: CreateLocalLinkshellRequest
+  comment: Correction of upstream's opcode. The packet is an event's text answer of up to 32 bytes (a retainer's name,
+    a linkshell's), built by the function after EventYieldText16's and 24's (0xb32ec0 on 2026.11.03, writing 946 with
+    48 bytes); the same function writes 285 at 0xb340c0 on 2026.11.25. Their 734 is only passed to a helper at
+    0x84bb00 that frames with a 12-byte header (not a zone packet), where 2026.11.03 happened to have 946 too. With
+    734 a retainer couldn't be named.
+  corrects: 734
+  opcode: 285
+  size: 40
+  found_on: 2026.11.25.0000.0000
+- name: UpdatePositionHandlerInstance
+  comment: Correction of upstream's opcode. Their 417 is written for an 8-byte packet on 2026.11.25; the function that
+    builds the 56-byte one, right after UpdatePositionHandler's (0x62aa7d on 2026.11.03, writing 938), writes 466 at
+    0x62c549, and the fingerprints match it to 466 as well. With 417 no movement inside a duty would reach the server.
+  corrects: 417
+  opcode: 466
+  size: 40
+  found_on: 2026.11.25.0000.0000
 
 ServerZoneIpcType:
 - name: ChocoboTaxiStart
@@ -337,9 +397,10 @@ ServerZoneIpcType:
   # 538 on 2026.10.16 (Bob's Chronofoil captures cc62ad94, 1fac2416 and 2528a32d: in all nine rides, 16 bytes, with the
   # Mount packet as the player was put at the start - 25 and 3792350, 56 and 3686766, 57 and 4011314.)
   # 424 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 424
+  # 786 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 786
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Ride a chocobo porter on retail (Kawari Recorder) - the 16-byte packet right after the porter's Mount packet, the ChocoboTaxi row first.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there; its
@@ -353,9 +414,10 @@ ServerZoneIpcType:
   # zone dispatcher case calls the handler's vtable entry 0x1348; GlamourPlates and GlamourPlateUpdated are the next
   # two (0x1350, 0x1358). Finder below.
   # 642 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 642
+  # 374 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 374
   size: 2408
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, open an inn's glamour dresser - the two 2408-byte packets.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -366,9 +428,10 @@ ServerZoneIpcType:
   comment: The 20 glamour plates (12 item IDs, 12 first and 12 second stains each), answering ClientTrigger 2356.
   # 400 on 2026.10.16 (same capture). Finder below.
   # 346 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 346
+  # 492 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 492
   size: 1440
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, open Glamour Plates at a glamour dresser - the 1440-byte packet.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -379,9 +442,10 @@ ServerZoneIpcType:
   comment: One glamour plate after the client saved it - its index, then the plate.
   # 621 on 2026.10.16 (same capture, after SaveGlamourPlate). Finder below.
   # 265 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 265
+  # 923 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 923
   size: 80
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, save a glamour plate - the 80-byte packet starting with its index.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -393,9 +457,10 @@ ServerZoneIpcType:
   # 772 on 2026.10.16 (same capture: answering ClientTrigger 423, its bit for row 204 gone once that was withdrawn.)
   # Its zone dispatcher case calls the handler's vtable entry 0xEB8, ArmoireInfo's is 0xEC0. Finder below.
   # 860 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 860
+  # 770 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 770
   size: 136
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, open an inn's armoire - the 136-byte packet.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -406,9 +471,10 @@ ServerZoneIpcType:
   comment: Sent with ArmoireContents as the armoire opens (ClientTrigger 427) - 1 and zeros on retail, meaning unknown.
   # 445 on 2026.10.16 (same capture). Finder below.
   # 833 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 833
+  # 694 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 694
   size: 504
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, open an inn's armoire - the 504-byte packet.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -419,9 +485,10 @@ ServerZoneIpcType:
   comment: An opened coffer's loot, to the party - the coffer, how many items, the seconds left to roll (three times) and the items.
   # 272 on 2026.10.16 (Bob's Chronofoil capture of Sastasha, 2026-10-22: 15 coffers, just before OpenedTreasure.)
   # 372 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 372
+  # 896 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 896
   size: 88
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, open a coffer in a dungeon - the 88-byte packet starting with the coffer's ID, right before OpenedTreasure.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -432,9 +499,10 @@ ServerZoneIpcType:
   comment: One item of an opened coffer's loot - the coffer, the item, the time left, its slot and whether it's unique; again when the player opens it themselves.
   # 975 on 2026.10.16 (Bob's Chronofoil capture of Sastasha, 2026-10-22: one per item after LootList.)
   # 298 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 298
+  # 257 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 257
   size: 56
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, open a coffer in a dungeon - the 56-byte packets right after LootList, one per item.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -445,9 +513,10 @@ ServerZoneIpcType:
   comment: The answer to the player's LootRoll - the coffer, the slot, then 1 and the roll (need or greed), 4 (passed) or 8 (refused.)
   # 462 on 2026.10.16 (Bob's Chronofoil capture of Sastasha, 2026-10-22: 15, one per LootRoll.)
   # 254 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 254
+  # 230 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 230
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, press Greed on a coffer's item - the 16-byte packet starting with the coffer's ID right after.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -458,9 +527,10 @@ ServerZoneIpcType:
   comment: Who won an item of a coffer - the coffer, the slot, the winner and their roll (0xE0000000 and 0 when everyone passed.)
   # 807 on 2026.10.16 (Bob's Chronofoil capture of Sastasha, 2026-10-22: 18, after each item's last rolls.)
   # 439 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 439
+  # 782 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 782
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, let a coffer's item be rolled for - the 16-byte packet starting with the coffer's ID after the rolls' LootMessages.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -473,9 +543,10 @@ ServerZoneIpcType:
   # 154 on 2026.10.16 (its case in the zone dispatcher matched to 2026.10.06's in Bob's ffxiv_dx11.exe for both
   # versions (the other match, 821, is UpdateClassInfo).)
   # 618 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 618
+  # 773 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 773
   size: 32
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, defeat an enemy that drops an item - the 32-byte packet starting 03000000 right after the kill's EXP.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -486,9 +557,10 @@ ServerZoneIpcType:
   comment: Eight bytes answering ClientTrigger 2650 (the Duty Support window asked for at a duty's entrance) - the DawnContent, then 0.
   # 701 on 2026.10.16 (Bob's Chronofoil capture of 2026-10-23, at Sastasha's entrance: 200, 0, right after the trigger.)
   # 203 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 203
+  # 794 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 794
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, talk to Sastasha's entrance and choose Duty Support - the 8-byte packet right after the client's ClientTrigger 2650.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -499,9 +571,10 @@ ServerZoneIpcType:
   comment: What each of 21 progress and quality actions would do now (efficiency, progress, quality, usable), for the Synthesis window.
   # 347 on 2026.10.16 (Bob's Chronofoil capture of 2026-10-24: before the window opens and with every step.)
   # 686 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 686
+  # 824 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 824
   size: 424
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, start a synthesis - the 424-byte packet just before the scene that opens the Synthesis window.
   find:
   - handler:
@@ -511,9 +584,10 @@ ServerZoneIpcType:
   # 520 on 2026.10.16 (Bob's Chronofoil capture of 2026-10-24: recipe 3812's first synthesis sent [476, 0x08]; its handler,
   # at 0x140B52C90 next to HandleCompletedRecipesPacket, stores the byte at that index of QuestManager's completed recipes.)
   # 606 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 606
+  # 857 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 857
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, make a recipe for the first time - the 8-byte packet after the two synthesis log messages.
   find:
   - handler:
@@ -522,9 +596,10 @@ ServerZoneIpcType:
   comment: How many gathers in a row at a node have succeeded so far (1, 2, 3...; 0 as the node's window closes.)
   # 618 on 2026.10.16 (Bob's Chronofoil capture of 2026-10-24; its handler stores the byte, HandleGatheringSuccessfulChainCountPacket.)
   # 909 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 909
+  # 425 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 425
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, gather a node twice - the 8-byte packet holding 1 after the second gather.
   find:
   - handler:
@@ -535,9 +610,10 @@ ServerZoneIpcType:
   # 160-byte packet of values 0-5, once per login.) 309 on 2026.10.16: the case of its handler (it copies 160 bytes to
   # QuestManager +0x7AC, which the gathering point visibility check reads) in the zone dispatcher of ffxiv_dx11.exe.
   # 534 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 534
+  # 222 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 222
   size: 160
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, log in - the 160-byte packet whose bytes are all 0 to 5.
   find:
   - handler:
@@ -548,9 +624,10 @@ ServerZoneIpcType:
   # dispatcher of ffxiv_dx11.exe; Bob's Chronofoil capture of 2026-10-24 has it six times. Its handler's code is the
   # same as two others', so there's no finder.
   # 922 on 2026.11.03 (7.58): fingerprints only.
-  opcode: 922
+  # 595 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 595
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, use up three nodes of a group - the 8-byte packet (slot, 0-5) as the third closes, with ActorControlSelf 109 for the first.
 - name: HuntingLog
   comment: One Hunting Log - its rank and index, the rank's kill counts, which targets and entries are done, which ranks are open. Twelve at login, one after each kill that counts.
@@ -558,9 +635,10 @@ ServerZoneIpcType:
   # and one after each kill counted in b23b91ef, with ActorControlSelf 542.) Its handler (0xB307F0 on 2026.10.16)
   # starts by reading byte 5, the index; the finder is opcodescan's suggest-finders'.
   # 980 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 980
+  # 898 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 898
   size: 64
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, log in - twelve 64-byte packets, -1 then a rank and 0 to 11, with each index.
   find:
   - handler:
@@ -571,9 +649,10 @@ ServerZoneIpcType:
   # 987 on 2026.10.16 (its case in the zone dispatcher matched to 2026.10.06's in Bob's ffxiv_dx11.exe for both
   # versions.)
   # 571 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 571
+  # 702 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 702
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, call a retainer - the 8-byte packet right before RetainerState.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -587,9 +666,10 @@ ServerZoneIpcType:
   # 735 on 2026.10.16 (FFXIVOpcodes' (7.57h), and its dispatcher case matched to 2026.10.06's in Bob's
   # ffxiv_dx11.exe for both versions.)
   # 664 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 664
+  # 146 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 146
   size: 56
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder or Chronofoil, call a retainer at a summoning bell - the 56-byte packet with their ID and name, right after choosing them.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -602,9 +682,10 @@ ServerZoneIpcType:
   # 715 on 2026.10.16 (FFXIVOpcodes' (7.57h), and its dispatcher case matched to 2026.10.06's in Bob's
   # ffxiv_dx11.exe for both versions.)
   # 539 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 539
+  # 739 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 739
   size: 480
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder or Chronofoil, call a retainer and open Sell items in your inventory - the 480-byte reply.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -617,9 +698,10 @@ ServerZoneIpcType:
   # 471 on 2026.10.16 (FFXIVOpcodes' (7.57h); it shares its dispatcher case with ItemMarketBoardSummary, matched to
   # 2026.10.06's in Bob's ffxiv_dx11.exe for both versions.)
   # 762 on 2026.11.03 (7.58): ItemMarketBoardSummary's case passes the packet to a function that compares its opcode: 636 first (Summary's branch), then 636 + 0x7e = 762, which reads 32 bytes (Info's size); on 2026.10.16 the same function compared 290 (Summary) then 471 (Info).
-  opcode: 762
+  # 913 on 2026.11.25 (7.58h1): the same function's second compare (0xb51dab), whose branch reads 32 bytes; the fingerprints gave the pair (152, 913).
+  opcode: 913
   size: 32
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder or Chronofoil, call a retainer who has items on the market - one 32-byte packet per item after their containers.
 - name: ItemMarketBoardSummary
   comment: How many items a retainer has on the market, after their ItemMarketBoardInfos.
@@ -627,9 +709,10 @@ ServerZoneIpcType:
   # 290 on 2026.10.16 (FFXIVOpcodes' (7.57h); it shares its dispatcher case with ItemMarketBoardInfo, matched to
   # 2026.10.06's in Bob's ffxiv_dx11.exe for both versions.)
   # 636 on 2026.11.03 (7.58): see ItemMarketBoardInfo.
-  opcode: 636
+  # 152 on 2026.11.25 (7.58h1): the function that tells it from ItemMarketBoardInfo by its opcode (0xb51d92; 0xb50df0 on 2026.11.03) compares 152 first (the branch that reads 8 bytes), then 913; the fingerprints gave the pair.
+  opcode: 152
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder or Chronofoil, call a retainer - the 8-byte packet after their containers (sequence, then how many items they have on the market.)
 - name: RetainerSaleHistory
   comment: A retainer's sale history, the reply to RequestRetainerSaleHistory.
@@ -637,9 +720,10 @@ ServerZoneIpcType:
   # 551 on 2026.10.16 (FFXIVOpcodes' (7.57h), and its dispatcher case matched to 2026.10.06's in Bob's
   # ffxiv_dx11.exe for both versions (the other match, 730, is MarketBoardItemListingHistory).)
   # 517 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 517
+  # 682 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 682
   size: 1048
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder or Chronofoil, call a retainer and open their sale history - the 1048-byte reply.
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -652,9 +736,10 @@ ServerZoneIpcType:
   # 353 on 2026.10.16 (FFXIVOpcodes' (7.57h), and its dispatcher case matched to 2026.10.06's in Bob's
   # ffxiv_dx11.exe for both versions.)
   # 263 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 263
+  # 363 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 363
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder or Chronofoil, buy something on the marketboard - the 16-byte packet after the inventory updates (item ID, then quantity.)
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
@@ -666,9 +751,10 @@ ServerZoneIpcType:
   # 386 on 2026.10.06; 834 on 2026.10.16 (one of the five notice opcodes (467, 561, 834, 927, 928) - see below; Bob's
   # Chronofoil capture of 2026-10-20 has the 16-byte notices as 834: Close to Home's, and the aetheryte's.)
   # 633 on 2026.11.03 (7.58): one of the five notice opcodes (392, 584, 633, 866, 921), whose case is one and passes the client only the packet (the argument count is in it), so any of them is handled the same. Retail uses 633 for notices of 0 to 2 arguments (108 in Bob's Kawari Recorder export of 2026-11-12: the Arcanist and Summoner quests); 392 until then.
-  opcode: 633
+  # 239 on 2026.11.25 (7.58h1): one of the five notice opcodes (239, 440, 446, 576, 876), which the client handles the same (finder and fingerprints both give the five). Which one retail sends 0 to 2 arguments with isn't known: there's no retail capture of 7.58h1 yet. 239 is the fork's pick until one says.
+  opcode: 239
   size: 16
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder, kill an enemy a quest counts (e.g. You Shall Not Trespass) - its pop-up is this packet, sent to the quest's handler with 2 args or fewer.
   find:
   # Every size of the notice goes to this one handler, so the finder can only say which opcodes are notices (it confirms
@@ -684,9 +770,10 @@ ServerZoneIpcType:
   # the 24-byte notices are 467 in Bob's Chronofoil capture of 2026-10-20, with 3 arguments.)
   # 921 on 2026.11.03 (7.58): see EventNotice2. Retail uses 921 for notices of 3 arguments (10 in Bob's Kawari Recorder
   # export of 2026-11-12: Grimoire Fandango's and Escape from Castrum Centri's); 584 until then.
-  opcode: 921
+  # 440 on 2026.11.25 (7.58h1): one of the five notice opcodes (239, 440, 446, 576, 876), handled the same by the client. Retail's for 3 to 4 arguments isn't known (no retail capture of 7.58h1 yet); 440 is the fork's pick until one says.
+  opcode: 440
   size: 24
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder, a quest notice with 3 arguments (e.g. in Salvaging the Scene) - sent to the quest's handler.
   find:
   - handler:
@@ -695,9 +782,10 @@ ServerZoneIpcType:
   comment: The completed achievements and the last five, the reply to the client asking for them (client trigger 1001).
   # 991 on 2026.10.06; 985 on 2026.10.16 (read from the game by its finder.)
   # 994 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 994
+  # 921 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 921
   size: 552
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder, open the Achievements window - the reply is this packet.
   find:
   # HandleAchievementsPacket in FFXIVClientStructs.
@@ -707,35 +795,39 @@ ServerZoneIpcType:
   comment: The chocobo companion's name as the server took it - 0, then the name - before an event's text answer is resumed.
   # 157 on 2026.10.16 (Bob's Chronofoil captures 0845b9a2 and bab8c255 of 2026-10-29: My Little Chocobo, both times right before the EventResume.)
   # 768 on 2026.11.03 (7.58): fingerprints only.
-  opcode: 768
+  # 111 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 111
   size: 40
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Record My Little Chocobo's naming on retail (Kawari Recorder) - the 40-byte packet with the name right before the EventResume.
 - name: EventResume16
   comment: Resumes a scene with 9 to 16 parameters.
   # 529 on 2026.10.16 (Bob's Chronofoil capture deaf7e28 of 2026-10-29: Out on a Limb's and The Finer Miner's swings,
   # resume 23 and 24 with 9 parameters, 72 bytes.)
   # 165 on 2026.11.03 (7.58): one of the eight resume opcodes (132, 165, 305, 457, 511, 603, 817, 945; upstream's EventResume2/4/8 are 511, 132 and 603), whose case is one and passes the client only the packet, so any of them is handled the same.
-  opcode: 165
+  # 244 on 2026.11.25 (7.58h1): one of the eight resume opcodes (244, 263, 379, 407, 421, 544, 815, 900: one case, which passes the client only the packet), of which upstream's EventResume2, 4 and 8 are 263, 407 and 421. Retail's isn't known (no retail capture of 7.58h1 yet); 244 is the fork's pick until one says.
+  opcode: 244
   size: 72
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Play Out on a Limb on retail (Kawari Recorder) - each swing is answered with this 72-byte packet to the arcade machine's handler.
 - name: LotteryDailyBoard
   comment: A Mini Cactpot ticket just bought - its day, the cell already showing and the payout table.
   # 326 on 2026.10.16 (Bob's Chronofoil capture deaf7e28 of 2026-10-29: the answer to each ticket bought, 136 bytes.)
   # 305 on 2026.11.03 (7.58): see EventResume16.
-  opcode: 305
+  # 379 on 2026.11.25 (7.58h1): one of the eight resume opcodes (see EventResume16), handled the same by the client. Retail's isn't known (no retail capture of 7.58h1 yet); 379 is the fork's pick until one says.
+  opcode: 379
   size: 136
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Buy a Mini Cactpot ticket on retail (Kawari Recorder) - the 136-byte packet to the broker's handler (0x250000) right after the MGP.
 - name: RideShootingEnd
   comment: Sent as Air Force One ends, before its result - the same 40 bytes in both runs recorded.
   # 318 on 2026.10.16 (Bob's Chronofoil captures deaf7e28 and 2c98f9e8 of 2026-10-29: right after the client's first
   # RideShootingScore, 40 bytes.)
   # 138 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 138
+  # 781 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 781
   size: 40
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Play Air Force One on retail (Kawari Recorder) - the 40-byte packet as the ride ends, right before the director's result scene (11).
   find:
   # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (its handler, 0xB4EBE0.)
@@ -748,9 +840,10 @@ ServerZoneIpcType:
   # yalms a second for 3 s.) Its handler (0xB4E260) stores the first byte as a float and the u32 at 4 as the target in
   # a global movement controller (0x631B80); ForcedMoveEnd's resets the same one.
   # 304 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 304
+  # 433 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 433
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: Fight Lady Amandine in Haukke Manor on retail (Kawari Recorder) - the 8-byte packet [4, the boss] to each player Beguiling Mist (28643) hits.
   find:
   # Its handler (0xB4E260 on 2026.10.16), unique there; it reads 130 on 2026.10.06 (no 10.06 capture to check it with.)
@@ -761,9 +854,10 @@ ServerZoneIpcType:
   # 166 on 2026.10.16 (the same captures: 3.0 s after each ForcedMoveTowards.) Its handler (0xB4E320) resets the
   # movement controller (target 0xE0000000, speed -1) and gives the player back their controls.
   # 835 on 2026.11.03 (7.58): finder and fingerprints.
-  opcode: 835
+  # 280 on 2026.11.25 (7.58h1): finder and fingerprints.
+  opcode: 280
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: The 8-byte packet of zeros 3 s after ForcedMoveTowards, in the same fight.
   find:
   # Its handler (0xB4E320 on 2026.10.16), unique there; it reads 772 on 2026.10.06 (no 10.06 capture to check it with.)
@@ -775,49 +869,55 @@ ServerZoneIpcType:
   # score and 0.535 s later.)
   # 436 on 2026.11.03 (7.58): by its place in the client's second switch over server opcodes (0x20F12C0), whose 775
   # cases stand in the same order in both executables (docs/src/fork/opcodes.md); no finder yet.
-  opcode: 436
+  # 385 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 385
   size: 24
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, type a word in Keybound Brawler - the 24-byte packet right after the director's score (ActorControlSelf 109, 0x1000000A).
 - name: KeyboundSetup
   comment: Keybound Brawler's set-up as the client loads - the empty places, 6, 12743016, 12743021, the run's number, the barrier's HP and the server's time in milliseconds.
   # 503 on 2026.10.16 (the same captures: once a run, 48 bytes, after the client's director trigger 0x10000001 [1] and
   # right before the director's 0x10000009.)
   # 413 on 2026.11.03 (7.58): by its place in the client's second switch, as KeyboundGauge; no finder yet.
-  opcode: 413
+  # 335 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 335
   size: 48
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, enter Keybound Brawler - the 48-byte packet right before the director's begin (ActorControlSelf 109, 0x10000009).
 - name: KeyboundOver
   comment: Keybound Brawler's last packet to a player - 8 zero bytes after the way out's scene ends, before the zone change.
   # 820 on 2026.10.16 (the same captures: once a run, 8 bytes, after scene 11's EventFinish and the Condition that
   # follows it.)
   # 243 on 2026.11.03 (7.58): by its place in the client's second switch, as KeyboundGauge; no finder yet.
-  opcode: 243
+  # 980 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 980
   size: 8
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, finish a game of Keybound Brawler - the 8-byte packet of zeros right after the last scene's EventFinish and Condition.
 - name: KeyboundResult
   comment: Keybound Brawler's result window - the MGC, the coffer and the MGP won, the four players' places and scores, their content and account IDs.
   # 173 on 2026.10.16 (the same captures: once a run, 240 bytes, with the result's LogMessages.)
   # 961 on 2026.11.03 (7.58): by its place in the client's second switch, as KeyboundGauge; no finder yet.
-  opcode: 961
+  # 674 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 674
   size: 240
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, finish a game of Keybound Brawler - the 240-byte packet beginning 1, 52322.
 - name: ChallengeLogCategory
   comment: One category of the Challenge Log - the category, then its entries' progress (zeros for a new character.)
   # 395 on 2026.11.03 (Bob's Chronofoil capture 7a4214b7, 2026-11-17: seven of them, 80 bytes, each answering client
   # trigger 310 with the same category.) No finder yet.
-  opcode: 395
+  # 496 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 496
   size: 80
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, open the Challenge Log and press its tabs - the 80-byte packet after each client trigger 310, starting with the tab's category.
 - name: NpcTradeTaken
   comment: Sent as a quest takes the key items handed over in a trade - 0, 18 and 48 zero bytes.
   # 412 on 2026.11.03 (Bob's Chronofoil captures 7a4214b7, three key-item trades, and 0cafbf61, eight: 56 bytes,
   # after the trade's last scene and before the step's notice or the reward's InventoryActionAck.) No finder yet.
-  opcode: 412
+  # 695 on 2026.11.25 (7.58h1): fingerprints (no finder).
+  opcode: 695
   size: 56
-  found_on: 2026.11.03.0000.0000
+  found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, hand a quest's key item to its NPC - the 56-byte packet (0, 18, zeros) before the quest's update.

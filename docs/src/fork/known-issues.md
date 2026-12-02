@@ -259,7 +259,7 @@ None of it played yet.
   players) still aren't sent, only their timing kept.
 * **Keybound Brawler's duty** loads, plays and takes typing on Bob's client (2026-11-15), and nothing more of it
   has been confirmed. It's built from retail's packets (`events.md`), with unit tests for its rules and its packets:
-  the gauge and result packets' opcodes for 7.58 (436 and 961) were found by their place in the client's code, not
+  the gauge and result packets' opcodes (385 and 674 on 7.58h1) were found by their place in the client's code, not
   from a 7.58 recording (`opcodes.md`). Not known, so not built:
   * **what catches a player** in a warning cast (49529, 49532, 49702): the client says so itself and Kawari answers
     as retail did, but which of the two is "Letterlock" and which "Cryptic Communications", and what a player does
@@ -522,7 +522,31 @@ None of it played yet; the page not used against the running server.
   one use was seen. 431 (BNpcBase 2893's 1.2 s cast) is left out, its effect not recorded; 878's damage type is a
   guess (slashing). None is checked in game.
 
-## Upstream through `fafc3f0` (merged on `upstream-sync` on 2026-12-01, unplayed)
+## Patch 7.58h1 and upstream through `b549c14e3` (merged on `upstream-sync` on 2026-12-02, unplayed)
+
+* The server takes a 7.58h1 client (2026.11.25.0000.0000) only, and nobody has logged into it with one yet. Every
+  opcode, upstream's and the fork's, is read from Bob's executable ([Fork Opcodes](opcodes.md#finding-them-on-758h1));
+  none has been seen from a 7.58h1 client or in a 7.58h1 retail capture (Bob's newest, of 2026-11-30, is still
+  2026.11.03).
+* **EventNotice2 (239), EventNotice4 (440), EventResume16 (244) and LotteryDailyBoard (379)** are picks from groups
+  the client handles identically (239, 440, 446, 576, 876; and 244, 263, 379, 407, 421, 544, 815, 900, of which
+  upstream has 263, 407 and 421): they work whichever retail uses, and a retail capture on 7.58h1 with a quest's
+  progress pop-up, a Mini Cactpot ticket and an arcade machine's swing would say which it is.
+* Five of upstream's client opcodes are corrected in `fork_opcodes.yml` (`corrects:`): UpdatePositionHandlerInstance
+  417 → 466, ApplyFieldMarkerPreset 681 → 439, EventYieldHandler16 222 → 105, EventYieldHandler32 362 → 301,
+  CreateLocalLinkshellRequest (the text answer that names a retainer) 734 → 285; and
+  EventYieldHandler128, which upstream doesn't know, is 625. The build says to remove each once upstream changes its
+  own. Upstream's UnkSocialEvent (706) is written by nothing in the executable the way packets are; left.
+* Six client packets aren't written the way `tools/opcodescan/client_writes.py` reads, so that check says nothing
+  of them. Four were found another way: ReadyCheckResponse 402 and TranslateFurniture 452 from the same function on
+  both executables (0x960f44 → 0x962124, 0x1a48bca → 0x1a49aaa), PingSync 134 from its builder, UpdateAdventurerPlate
+  502 by fingerprint. EquipGearset2 and UnkSocialEvent are upstream's placeholders (unknown to it on 7.58 too).
+* Upstream's sizes for CrossRealmListingsRequest1 and 2 (56 and 40) are shorter than what the client writes (80 and
+  64), on 7.58 too. Left as upstream has them: the Party Finder isn't the fork's.
+* Upstream sends InventoryTransactionFinish after a discard since 7.58h1; the fork hasn't set that against a retail
+  discard.
+
+## Upstream through `fafc3f0` (merged on 2026-12-01, in `master` since 2026-12-02, unplayed)
 
 [Upstream Merges](upstream.md) has what changed. Not known until Bob plays it:
 
@@ -531,8 +555,7 @@ None of it played yet; the page not used against the running server.
   win, a logout inside it), Teleport, Return, an aethernet shard and an aetheryte ticket, a lift and Aleport's ferry, a
   shop, a gearset, the mender.
 * Upstream's housing (wards by number, placards, estates in the database, the residential ferries, estate teleports)
-  is new here and no part of it has been set against a retail capture by the fork. The fork's `Warp.lua` opens the
-  housing menu for a warp whose territory is a housing ward; upstream opens it for every warp with a success talk.
+  is new here and no part of it has been set against a retail capture by the fork.
 * Upstream's zone safety check sends a zone change to a duty's territory, a house or a ward that names no instance to
   New Gridania (132). The fork's duties and quest battles make their instances themselves; a script's
   `change_territory` into such a territory would be turned away. None does today: the 24 territories the fork's
@@ -547,26 +570,15 @@ None of it played yet; the page not used against the running server.
 * Upstream's `Collect.lua` still prints `player.gil`, which upstream removed (its message says nil); left as upstream
   has it.
 * A character saved in a private area (an inn room) before the merge comes back into a public instance of it once.
-* **ArchonEngine ControlPanel moves a character without its query.** `dbtools.py` sets `volatile.zone_id` and
-  `position` for a logged-out character; the server now logs them into the instance their saved `query` names with
-  that zone. A character last saved in an inn room (a unique instance) and moved elsewhere would come into a private
-  copy of the new zone. The ControlPanel has to set `query` to `"Public"` with the zone once this merge is what Bob
-  runs (and only where the column exists). Not done yet: the merge isn't in `master`.
 * Upstream's `clippy.toml` disallows `serde::Deserialize`/`Serialize` (it derives through `serde_derive` now) and
   `std::sync::Mutex`. The fork's own files still derive through `serde` in 16 places and name `std::sync::Mutex` once:
   they build, and only a clippy run complains (the fork's CI runs none).
 
 ## Upstream 7.58 (merged on `upstream-sync` on 2026-11-11)
 
-* The server takes a 7.58 client (2026.11.03.0000.0000) only; nothing of 7.58 has been tried in game yet. Every fork
-  opcode is found for it from Bob's executable ([Fork Opcodes](opcodes.md#finding-them-on-758)), none seen from a 7.58
-  client or in a 7.58 retail recording. EventNotice2/4, EventResume16 and LotteryDailyBoard are members of groups the
-  client handles identically, picked without a recording; a retail capture on 7.58 would say which retail uses.
-* Upstream's EditSearchInfo (424, 7.57h1's) is corrected to 645 in `fork_opcodes.yml` (`corrects`); the build says to
-  remove the correction once upstream changes theirs.
-* The item operations are counted from ItemOperation's opcode + 1 (upstream's finding, 2026-10-31), 319 on 7.58: the
-  fork's retainer, saddlebag, repair and gearset operations keep their offsets from it, unchecked on 7.58. The mail
-  actions are the letter packets' opcodes (upstream's), unchecked on 7.58 too.
+* The item operations are counted from ItemOperation's opcode + 1 (upstream's finding, 2026-10-31), 615 on 7.58h1:
+  the fork's retainer, saddlebag, repair and gearset operations keep their offsets from it. The mail actions are the
+  letter packets' opcodes (upstream's).
 * Upstream's chat distances (Say and custom emotes 20 yalms, Yell 100, Shout everywhere, 2026-11-02) apply to players'
   messages; the world bots' and NPCs' own lines don't go through them.
 

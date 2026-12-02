@@ -80,9 +80,9 @@ use kawari_world::{
 };
 use kawari_world::{
     CLIENT_QUEUE_SIZE, ChatConnection, CustomIpcConnection, Event, EventHandler, GameData,
-    ObsfucationData, QUEST_BATTLE_SCENE_COMPLETE, QUEST_BATTLE_SCENE_FINISH,
-    QUEST_BATTLE_SCENE_FINISH_FLAGS, QUEST_BATTLE_SCENE_FLAGS, RIDE_SHOOTING_OPENING_FLAGS,
-    RIDE_SHOOTING_OPENING_VALUE, Roulette, TeleportReason, ZoneConnection,
+    QUEST_BATTLE_SCENE_COMPLETE, QUEST_BATTLE_SCENE_FINISH, QUEST_BATTLE_SCENE_FINISH_FLAGS,
+    QUEST_BATTLE_SCENE_FLAGS, RIDE_SHOOTING_OPENING_FLAGS, RIDE_SHOOTING_OPENING_VALUE, Roulette,
+    TeleportReason, ZoneConnection,
 };
 
 use mlua::Function;
@@ -205,7 +205,6 @@ async fn initial_setup(
                     game_data: game_data.clone(),
                     last_keep_alive: Instant::now(),
                     gracefully_logged_out: false,
-                    obsfucation_data: ObsfucationData::default(),
                     queued_content: None,
                     duty_support: None,
                     duty_settings: None,
@@ -238,7 +237,6 @@ async fn initial_setup(
                     shown_items: Default::default(),
                     inventory_shown: false,
                     gearset_equipped: false,
-                    is_party_leader: false,
                     synced_level: None,
                     synced_item_level: None,
                     synced_fate: None,
@@ -270,7 +268,6 @@ async fn initial_setup(
                     quest_battle_finish_scene: None,
                     quest_battle_finish_log: None,
                     quest_battle_finish_flags: QUEST_BATTLE_SCENE_FINISH_FLAGS,
-                    entering_subdivision: false,
                     cached_eobj_base_ids: HashMap::new(),
                     cached_eobj_args2: HashMap::new(),
                     exp_chain: (0, None),
@@ -2718,6 +2715,20 @@ async fn process_packet(
                                     },
                                 );
                                 connection.send_ipc_self(ipc).await;
+
+                                // TODO: This is probably needed at the end of every chain of item transactions, not just discarding?
+                                let ipc = ServerZoneIpcSegment::new(
+                                    ServerZoneIpcData::InventoryTransactionFinish {
+                                        sequence: connection.player_data.item_sequence,
+                                        sequence_repeat: connection.player_data.item_sequence,
+                                        operation_type: ItemOperationKind::Update,
+                                        unk1: 0,
+                                        packet_count: 2,
+                                        unk2: 0,
+                                        unk3: 0,
+                                    },
+                                );
+                                connection.send_ipc_self(ipc).await;
                             }
 
                             let ipc = ServerZoneIpcSegment::new(
@@ -3800,7 +3811,7 @@ async fn process_packet(
                             let ipc = ServerZoneIpcSegment::new(
                                 ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
                                     context_id: *sequence,
-                                    action: InventoryActionAckAction::Trading,
+                                    action: InventoryActionAckAction::General,
                                     trading_action,
                                     ..Default::default()
                                 }),

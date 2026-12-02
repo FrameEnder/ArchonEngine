@@ -152,14 +152,6 @@ pub struct PlayerData {
     pub customize: Customize,
 }
 
-/// Various obsfucation-related bits like the seeds and keys for this connection.
-#[derive(Debug, Default, Clone)]
-pub struct ObsfucationData {
-    pub seed1: u8,
-    pub seed2: u8,
-    pub seed3: u32,
-}
-
 #[derive(Clone, Copy, Debug)]
 pub struct OldLocation {
     pub zone_id: u16,
@@ -190,7 +182,6 @@ pub struct ZoneConnection {
     pub active_minion: u32,
     /// The player's party id number, used for networking party-related events
     pub party_id: u64,
-    pub is_party_leader: bool,
     /// The player's status when connecting/reconnecting. If true, they need to rejoin their party.
     pub rejoining_party: bool,
     /// The player's currently active quests.
@@ -204,8 +195,6 @@ pub struct ZoneConnection {
 
     /// Whether the player was gracefully logged out
     pub gracefully_logged_out: bool,
-
-    pub obsfucation_data: ObsfucationData,
 
     // TODO: support more than one content in the queue
     pub queued_content: Option<u16>,
@@ -335,8 +324,6 @@ pub struct ZoneConnection {
     /// The scene flags `quest_battle_finish_scene` is played with (`QUEST_BATTLE_SCENE_FINISH_FLAGS` unless its
     /// director gives others.)
     pub quest_battle_finish_flags: u32,
-    /// Whether the player is teleporting to an aetheryte in a housing subdivision.
-    pub entering_subdivision: bool,
     /// Used to pass BASE_ID to Lua.
     pub cached_eobj_base_ids: HashMap<u32, u32>,
     /// Used to access args2 in Lua.

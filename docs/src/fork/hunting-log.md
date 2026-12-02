@@ -29,7 +29,7 @@ their class's). An entry is a MonsterNote row, whose targets are MonsterNoteTarg
 | a class's | ClassJob × 10,000 + rank × 10 + entry + 1 (60002: the Conjurer's rank 1 entry 2; 260001 Arcanist 01, 290001 Rogue 01) | 5 | EXP (60002: 180, as retail gave; 75 to 21,500) | EXP: 2,500, 10,000, 20,000, 30,000, 40,000 (ParamGrow's `HuntingLogExpReward`, rows 1, 10, 20, 30, 40; the wiki's rank bonuses) |
 | a company's | company × 1,000,000 + the same (1000001 Maelstrom 01) | 3 (30 of its 50 rows are used) | seals (240 to 1,619) | seals: 1,181, 2,141, 3,603 (ParamGrow's `MonsterNoteSeals`, rows 1, 10, 20) |
 
-**HuntingLog** (server opcode 385 on 2026.10.16, 980 on 2026.11.03, 64 bytes, `fork_opcodes.yml`; the client's
+**HuntingLog** (server opcode 385 on 2026.10.16, 980 on 2026.11.03, 898 on 2026.11.25, 64 bytes, `fork_opcodes.yml`; the client's
 MonsterNoteManager rank info), one log:
 
 | Bytes | Field |

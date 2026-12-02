@@ -154,6 +154,7 @@ mod task;
 mod world_bots;
 mod world_turn;
 mod zone;
+pub use zone::MapRange;
 
 #[derive(Default, Debug, Clone)]
 struct ClientState {

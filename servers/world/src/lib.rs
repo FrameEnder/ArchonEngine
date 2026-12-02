@@ -23,8 +23,8 @@ use kawari::constants::{CLASSJOB_ARRAY_SIZE, SHARED_FATES_SIZE};
 use serde_derive::{Deserialize, Serialize};
 pub use zone_connection::quest::{MAP_MARKERS_CHANGED, MAP_MARKERS_ZONE_IN};
 pub use zone_connection::{
-    GearUse, MaterializeRequest, ObsfucationData, OldLocation, PlayerData,
-    RIDE_SHOOTING_OPENING_FLAGS, RIDE_SHOOTING_OPENING_VALUE, TeleportReason, ZoneConnection,
+    GearUse, MaterializeRequest, OldLocation, PlayerData, RIDE_SHOOTING_OPENING_FLAGS,
+    RIDE_SHOOTING_OPENING_VALUE, TeleportReason, ZoneConnection,
 };
 
 mod database;
@@ -57,7 +57,8 @@ pub use status_effects::StatusEffects;
 
 mod server;
 pub use server::{
-    InstanceQuery, Party, chosen_members, daily, duty_finder, game_events, server_main_loop,
+    InstanceQuery, MapRange, Party, chosen_members, daily, duty_finder, game_events,
+    server_main_loop,
 };
 
 mod custom_ipc_connection;

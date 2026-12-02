@@ -128,7 +128,7 @@ pub use house_list::{House, HouseExterior, HouseList};
 mod housing_ward;
 pub use housing_ward::{
     ApartmentBuildingState, HousingWardInfo, HousingWardSummaryItem,
-    UpdateMapMarkersForWardDivision, WardDivision, WardDivisionInfo, WardMapInfo, WardMapInfoFlags,
+    UpdateMapMarkersForWardDivision, WardDivisionInfo, WardMapInfo, WardMapInfoFlags,
 };
 
 mod housing_interior_furniture;

@@ -95,6 +95,12 @@ the server's startup scan (see [Opcodes](opcodes.md)), and explores the executab
 | `paths <dispatcher RVA>` | Each opcode's case and where its path ends, as the matcher follows it |
 | `layouts <opcodes.yml> <fork_opcodes.yml> <game version> <core/src> <out folder> [<ClientStructs folder>]` | Maps each zone packet's fields from the client's handlers and builders and compares them with Kawari's structs; see [Packet Layouts from the Client](packet-layouts.md) |
 
+Two Python scripts beside it, for after a patch ([Fork Opcodes](opcodes.md#after-a-game-patch)):
+`compare_layouts.py <old>/layouts.json <new>/layouts.json` (a packet whose handler reads a different amount than on
+the old version) and, since 2026-12-02, `client_writes.py <exe> opcodes.yml fork_opcodes.yml` (every client packet
+as the game writes it, the opcode and then the size: one written only with another size is another packet's number;
+`--near <opcode>` lists the writes around one).
+
 Keep the executable outside the repository.
 
 ## sdbrelay (`tools/sdbrelay`)
