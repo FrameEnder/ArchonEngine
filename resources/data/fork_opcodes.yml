@@ -751,8 +751,10 @@ ServerZoneIpcType:
   # 386 on 2026.10.06; 834 on 2026.10.16 (one of the five notice opcodes (467, 561, 834, 927, 928) - see below; Bob's
   # Chronofoil capture of 2026-10-20 has the 16-byte notices as 834: Close to Home's, and the aetheryte's.)
   # 633 on 2026.11.03 (7.58): one of the five notice opcodes (392, 584, 633, 866, 921), whose case is one and passes the client only the packet (the argument count is in it), so any of them is handled the same. Retail uses 633 for notices of 0 to 2 arguments (108 in Bob's Kawari Recorder export of 2026-11-12: the Arcanist and Summoner quests); 392 until then.
-  # 239 on 2026.11.25 (7.58h1): one of the five notice opcodes (239, 440, 446, 576, 876), which the client handles the same (finder and fingerprints both give the five). Which one retail sends 0 to 2 arguments with isn't known: there's no retail capture of 7.58h1 yet. 239 is the fork's pick until one says.
-  opcode: 239
+  # 440 on 2026.11.25 (7.58h1): one of the five notice opcodes (239, 440, 446, 576, 876), which the client handles the
+  # same (finder and fingerprints both give the five). Retail's: 49 notices of 0 to 2 arguments in Bob's Chronofoil
+  # capture 94c18fec (2026-12-02, the first of 7.58h1). The fork's pick before it, 239, was wrong.
+  opcode: 440
   size: 16
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder, kill an enemy a quest counts (e.g. You Shall Not Trespass) - its pop-up is this packet, sent to the quest's handler with 2 args or fewer.
@@ -770,8 +772,9 @@ ServerZoneIpcType:
   # the 24-byte notices are 467 in Bob's Chronofoil capture of 2026-10-20, with 3 arguments.)
   # 921 on 2026.11.03 (7.58): see EventNotice2. Retail uses 921 for notices of 3 arguments (10 in Bob's Kawari Recorder
   # export of 2026-11-12: Grimoire Fandango's and Escape from Castrum Centri's); 584 until then.
-  # 440 on 2026.11.25 (7.58h1): one of the five notice opcodes (239, 440, 446, 576, 876), handled the same by the client. Retail's for 3 to 4 arguments isn't known (no retail capture of 7.58h1 yet); 440 is the fork's pick until one says.
-  opcode: 440
+  # 446 on 2026.11.25 (7.58h1): see EventNotice2. Retail's: 4 notices of 3 arguments in Bob's Chronofoil capture
+  # 94c18fec (2026-12-02). The fork's pick before it, 440, is retail's EventNotice2.
+  opcode: 446
   size: 24
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with the Kawari Recorder, a quest notice with 3 arguments (e.g. in Salvaging the Scene) - sent to the quest's handler.

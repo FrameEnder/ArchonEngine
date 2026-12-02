@@ -528,15 +528,18 @@ None of it played yet; the page not used against the running server.
   `527791975`): the login, Limsa Lominsa, Western Thanalan, the Waking Sands and back, a `!mark`, and nothing in the
   log's problem lines but the Waking Sands' navmesh (below, known). That is all of 7.58h1 that has been played; every
   other opcode, upstream's and the fork's, is as read from his executable
-  ([Fork Opcodes](opcodes.md#finding-them-on-758h1)), and no 7.58h1 retail capture exists yet (Bob's newest, of
-  2026-11-30, is still 2026.11.03).
+  ([Fork Opcodes](opcodes.md#finding-them-on-758h1)). The first 7.58h1 retail capture (94c18fec, 2026-12-02) agrees
+  with every packet of both files it holds (123 of them), the two notices apart, which it corrected.
 * Client packets nothing names, seen in that session: 764 and 758 (8 bytes each, at login), 980 (632 bytes) and 583
   (32 bytes) on entering a zone. Each is a request the client builds itself (`client_writes.py --near`); what they
   ask isn't known, and nothing was seen to wait for an answer.
-* **EventNotice2 (239), EventNotice4 (440), EventResume16 (244) and LotteryDailyBoard (379)** are picks from groups
-  the client handles identically (239, 440, 446, 576, 876; and 244, 263, 379, 407, 421, 544, 815, 900, of which
-  upstream has 263, 407 and 421): they work whichever retail uses, and a retail capture on 7.58h1 with a quest's
-  progress pop-up, a Mini Cactpot ticket and an arcade machine's swing would say which it is.
+* **EventResume16 (244) and LotteryDailyBoard (379)** are picks from a group the client handles identically (244,
+  263, 379, 407, 421, 544, 815, 900, of which upstream has 263, 407 and 421): they work whichever retail uses, and a
+  retail capture on 7.58h1 with a Mini Cactpot ticket and an arcade machine's swing would say which it is. (The
+  notices were picks too until capture 94c18fec: 440 and 446.)
+* Retail packets nothing names, in capture 94c18fec: 24 server opcodes (328 with 104 bytes and 542 with 808, 17 times
+  each, at every zone change; 559, 598, 809, 837 a dozen times or more) and five client ones (758, 764, 822, 593,
+  990, 8 bytes each). The same kind of gap as on every version; none is asked for by anything the fork does.
 * Five of upstream's client opcodes are corrected in `fork_opcodes.yml` (`corrects:`): UpdatePositionHandlerInstance
   417 → 466, ApplyFieldMarkerPreset 681 → 439, EventYieldHandler16 222 → 105, EventYieldHandler32 362 → 301,
   CreateLocalLinkshellRequest (the text answer that names a retainer) 734 → 285; and

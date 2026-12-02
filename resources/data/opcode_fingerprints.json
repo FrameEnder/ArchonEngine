@@ -2387,7 +2387,7 @@
     {
       "kind": "ServerZoneIpcType",
       "name": "EventNotice2",
-      "opcode": 239,
+      "opcode": 440,
       "case": "b2c8306d5f4671427558f345573cfaea7871f1bf10e705ae",
       "case_group": 5,
       "handler_at": 11750944,
@@ -2401,15 +2401,15 @@
     {
       "kind": "ServerZoneIpcType",
       "name": "EventNotice4",
-      "opcode": 440,
+      "opcode": 446,
       "case": "b2c8306d5f4671427558f345573cfaea7871f1bf10e705ae",
       "case_group": 5,
       "handler_at": 11750944,
       "end": "b2c8306d5f4671427558f345573cfaea7871f1bf10e705ae",
       "end_group": 5,
       "sub": {
-        "end": "b461bd4c8af8357f5f275185f2ea564c34390c396cea595cc5e35ac9",
-        "group": 2
+        "end": "8af8357f5f275185f2ea564c34390c396cea595cc5e35ac9",
+        "group": 3
       }
     },
     {
