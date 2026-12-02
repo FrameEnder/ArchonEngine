@@ -3194,6 +3194,30 @@ class TranscribeTest(unittest.TestCase):
         ungated = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
         self.assertNotIn("if results[1] ~= 1 then", ungated.split("scene == 1 then", 1)[1].split("elseif", 1)[0])
 
+    def test_a_nibble_that_moves_with_the_count(self):
+        """Three objects to search in any order, with what's left to find in UI8BH (3, then 2, then 1): the value goes
+        with the count, not with the object retail happened to search at that count. Bob's capture 1277d60a
+        (2026-12-02): five quests' scripts gave each object the value his order had given it."""
+        dump = {"quest_id": QUEST, "script": "SubTst001_09999", "name": "Test",
+                "params": [{"name": "ACTOR0", "value": 1001}, {"name": "EOBJECT0", "value": 2001},
+                           {"name": "EOBJECT1", "value": 2002}, {"name": "EOBJECT2", "value": 2003}]}
+
+        def search(base, what, scene, sequence, variables, count):
+            return {"talk": base, "what": what, "scenes": [{"scene": scene, "flags": "0x2001", "results": [0, 0]}],
+                    "expect": {"sequence": sequence, "vars": variables, "notices": [[0, [count, 3]]]}}
+        fixture = {"quest": QUEST, "script": "SubTst001_09999",
+                   "params": {"ACTOR0": 1001, "EOBJECT0": 2001, "EOBJECT1": 2002, "EOBJECT2": 2003}, "steps": [
+                       {"talk": 1001, "what": "ACTOR0",
+                        "scenes": [{"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": True}],
+                        "expect": {"sequence": 1, "vars": "003000000000", "notices": []}},
+                       search(2002, "EOBJECT1", 2, 1, "012000000040", 1),
+                       search(2001, "EOBJECT0", 1, 1, "021000000" + "0c0", 2),
+                       search(2003, "EOBJECT2", 3, 255, "000000000000", 3)]}
+        text = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
+        self.assertEqual(text.count("setVar(player, 1, true, 3 - count)"), 3, text)
+        self.assertNotIn("setVar(player, 1, true, 2)", text)
+        self.assertNotIn("setVar(player, 1, true, 1)", text)
+
     def test_flags(self):
         self.assertEqual(transcribe.flags_lua(0x2001), "NO_DEFAULT_CAMERA | HIDE_HOTBAR")
         self.assertEqual(transcribe.flags_lua(0xF8402EFB), "SET_BASE | HIDE_HOTBAR")

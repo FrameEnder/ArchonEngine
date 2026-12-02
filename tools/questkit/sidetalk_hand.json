@@ -42,5 +42,11 @@
  "3883": {"why": "Sequence 1: the desperate refugee's 2 (recorded), the enemies' messages 3 to 9, the terrified refugee's line 10, ACTOR2 to 5 the empty scenes 11 to 14, as 16 and 17 to 20 are in sequence 2.",
   "lines": {"1009049": {"1": 10}, "1009051": {"1": null}, "1009052": {"1": null}, "1009053": {"1": null}, "1009054": {"1": null}}},
  "4522": {"why": "Every sequence from 2 on has Biggs, Wedge and EOBJECT0 as three empty scenes after its first row's (6 to 8, 11 to 13, 15 to 17, 20 to 22, 26 to 28, 31 to 33), then the passage's question; the ranges' rows (5010000) have none.",
-  "lines": {"1006669": {"3": null, "4": null, "5": null, "7": null}, "1006670": {"5": null}}}
+  "lines": {"1006669": {"3": null, "4": null, "5": null, "7": null}, "1006670": {"5": null}}},
+ "813": {"why": "Sequence 2: the four dancers' 5 to 8 (recorded, each a line of GALA to GALD), then the carriage driver's 9 (BASHA's line), the carriage's 10 and 11 (empty).",
+  "lines": {"1006274": {"2": 9}}},
+ "852": {"why": "Sequence 255: Gegeruju's reward 42 (recorded), then the pitiless poacher's 43 (POACHER's line); the rest are his men's empty scenes.",
+  "lines": {"1006320": {"255": 43}}},
+ "853": {"why": "Sequence 1: the range's pop-up message 2 (recorded), then the bleeders' and the snipper shell's empty scenes 3 and 4; the shell has nothing to say until sequence 2 (5, recorded).",
+  "lines": {"1007563": {"1": null}}}
 }

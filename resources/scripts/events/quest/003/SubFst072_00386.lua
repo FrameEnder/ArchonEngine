@@ -59,6 +59,28 @@ function setFlag(player, flag)
     player:set_quest_var(EVENT_ID, 5, player:get_quest_var(EVENT_ID, 5) | (0x80 >> (flag - 1)))
 end
 
+-- By hand (2026-12-02): sequence 2's three deliveries in any order. Each takes its item (ACTOR1's in UI8CH, ACTOR2's
+-- in UI8CL, ACTOR3's in UI8DH, where sequence 1 put them), leaves the actor's mark (UI8AL, UI8BH; ACTOR3's wasn't
+-- seen, the quest moving on with it: UI8BL) and counts in UI8AH with notice 1; the third: sequence 255, everything
+-- cleared. The transcription set each variable to what the recorded order gave it (retail's values); these rules give
+-- the same for that order.
+function delivered(player, mark, item)
+    local count = getVar(player, 0, true) + 1
+    player:event_notice(EVENT_ID, 1, { count, 3 })
+    if count >= 3 then
+        for byte = 0, 5 do
+            if player:get_quest_var(EVENT_ID, byte) ~= 0 then
+                player:set_quest_var(EVENT_ID, byte, 0)
+            end
+        end
+        player:quest_sequence(EVENT_ID, 255)
+        return
+    end
+    setVar(player, 0, true, count)
+    setVar(player, mark[1], mark[2], 1)
+    setVar(player, item[1], item[2], 0)
+end
+
 function onTalk(target, player)
     local sequence = player:get_quest_sequence(EVENT_ID)
     step = nil
@@ -78,15 +100,15 @@ function onTalk(target, player)
         step = 4
         play(player, 1, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
-    elseif sequence == 2 and BASE_ID == ACTOR1 then
+    elseif sequence == 2 and BASE_ID == ACTOR1 and getVar(player, 0, false) == 0 then
         step = 5
         play(player, 4, HIDE_HOTBAR)
         return
-    elseif sequence == 2 and BASE_ID == ACTOR2 then
+    elseif sequence == 2 and BASE_ID == ACTOR2 and getVar(player, 1, true) == 0 then
         step = 6
         play(player, 5, HIDE_HOTBAR)
         return
-    elseif sequence == 2 and BASE_ID == ACTOR3 then
+    elseif sequence == 2 and BASE_ID == ACTOR3 and getVar(player, 1, false) == 0 then
         step = 7
         play(player, 6, HIDE_HOTBAR)
         return
@@ -180,6 +202,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 2)
         else
             setVar(player, 0, true, count)
+            setVar(player, 2, true, 1) -- UI8CH: its item, by hand (2026-12-02; sequence 2 begins with it there)
             setFlag(player, 1)  -- not seen on retail (its step was the last): the next free one
         end
     elseif step == 5 and scene == 4 then
@@ -190,9 +213,7 @@ function sceneFinished(scene, results, player)
         play(player, 94, HIDE_HOTBAR)
         return
     elseif step == 5 and scene == 94 then
-        player:event_notice(EVENT_ID, 1, { 1, 3 })
-        player:set_quest_var(EVENT_ID, 0, 0x11) -- UI8A
-        player:set_quest_var(EVENT_ID, 2, 0x01) -- UI8C
+        delivered(player, { 0, false }, { 2, true })
     elseif step == 6 and scene == 5 then
         if results[1] ~= 1 then
             player:finish_event()
@@ -201,10 +222,7 @@ function sceneFinished(scene, results, player)
         play(player, 92, HIDE_HOTBAR)
         return
     elseif step == 6 and scene == 92 then
-        player:event_notice(EVENT_ID, 1, { 2, 3 })
-        player:set_quest_var(EVENT_ID, 0, 0x21) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x10) -- UI8B
-        player:set_quest_var(EVENT_ID, 2, 0x00) -- UI8C
+        delivered(player, { 1, true }, { 2, false })
     elseif step == 7 and scene == 6 then
         if results[1] ~= 1 then
             player:finish_event()
@@ -213,11 +231,7 @@ function sceneFinished(scene, results, player)
         play(player, 90, HIDE_HOTBAR)
         return
     elseif step == 7 and scene == 90 then
-        player:event_notice(EVENT_ID, 1, { 3, 3 })
-        player:set_quest_var(EVENT_ID, 0, 0x00) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
-        player:set_quest_var(EVENT_ID, 3, 0x00) -- UI8D
-        player:quest_sequence(EVENT_ID, 255)
+        delivered(player, { 1, false }, { 3, true })
     elseif step == 8 and scene == 7 then
         if results[1] ~= 1 then
             -- The reward window closed: the quest stays open.

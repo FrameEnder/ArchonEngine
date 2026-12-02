@@ -238,11 +238,19 @@ retail changed when the last one ends. Header: one line per step, by sequence. I
   `change_territory`. Completing comes before the move, as on retail.
 * **Any order**: talks, emotes or key item uses of one sequence that count up one nibble, each setting one BitFlag8,
   the last moving the quest on, become one group (the last one's flag is the next free one, as retail clears it):
-  any order works, notices as a `{ count, needed }` template or each target's own. Kills of one sequence that count
+  any order works, notices as a `{ count, needed }` template or each target's own. A nibble two or more of the
+  group's steps set to the count plus or minus the same number (the items left, the items in hand) is written as
+  that in every member (`running`, 2026-12-02): until then each member kept the value retail's order had given it,
+  right only in that order (found in five quests of Bob's capture 1277d60a; thirteen older scripts transcribed
+  again, test `test_a_nibble_that_moves_with_the_count`). A nibble one member alone sets is that member's mark. Kills of one sequence that count
   one nibble likewise (`KILLS_<sequence>`), by layout for the quest's enemies and by BNpcBase for open-world ones.
 * **Left to do by hand**: what retail didn't show (lines in sequences nobody talked in, the client's gating in
   IsAcceptEvent) and steps whose counting doesn't fit (two counters at once, Dressed for Conquest's two hauls; a key
-  item that brings enemies out and counts when they fall, Drowning Out the Voices).
+  item that brings enemies out and counts when they fall, Drowning Out the Voices). **Such a step comes out as
+  retail's order, literally** (each kill or talk sets the variables that run had after it): read every sequence with
+  two or more steps that the header's last lines don't call "any order", and write its rule (objects with their own
+  counters and flags: Pests in the Pillars, 837, whose IsAcceptEvent names them, and 127, 160, 378, 864, 862 and
+  386's deliveries, rewritten that way on 2026-12-02).
 
 Checked on the 50 quests of Connor's captures: 48 replay with no hand edits (1001 and 3871 were finished by hand).
 

@@ -56,24 +56,78 @@ function onTalk(target, player)
     player:finish_event()
 end
 
-function onBNpcKill(base_id, layout_id, player)
-    local sequence = player:get_quest_sequence(EVENT_ID)
-    if sequence == 1 and layout_id == ENEMY0 then
-        player:event_notice(EVENT_ID, 0, { 1, 3 })
-        player:set_quest_var(EVENT_ID, 0, 0x11) -- UI8A
-        player:set_quest_var(EVENT_ID, 5, 0x80) -- UI8F
-    elseif sequence == 1 and layout_id == ENEMY1 then
-        player:event_notice(EVENT_ID, 0, { 2, 3 })
-        player:set_quest_var(EVENT_ID, 0, 0x21) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x10) -- UI8B
-        player:set_quest_var(EVENT_ID, 5, 0xC0) -- UI8F
-    elseif sequence == 1 and layout_id == ENEMY2 then
-        player:event_notice(EVENT_ID, 0, { 3, 3 })
-        player:set_quest_var(EVENT_ID, 0, 0x00) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
-        player:set_quest_var(EVENT_ID, 5, 0x00) -- UI8F
-        player:quest_sequence(EVENT_ID, 255)
+-- Quest variables: UI8A..F are bytes 0..5, H is the high nibble and L the low one.
+function getVar(player, byte, high)
+    local value = player:get_quest_var(EVENT_ID, byte)
+    if high then
+        return value >> 4
     end
+    return value & 0x0F
+end
+
+function setVar(player, byte, high, nibble)
+    local value = player:get_quest_var(EVENT_ID, byte)
+    if high then
+        value = (value & 0x0F) | (nibble << 4)
+    else
+        value = (value & 0xF0) | nibble
+    end
+    player:set_quest_var(EVENT_ID, byte, value)
+end
+
+-- BitFlag8: flag 1 is the top bit of UI8F, as retail sets it.
+function hasFlag(player, flag)
+    return (player:get_quest_var(EVENT_ID, 5) & (0x80 >> (flag - 1))) ~= 0
+end
+
+function setFlag(player, flag)
+    player:set_quest_var(EVENT_ID, 5, player:get_quest_var(EVENT_ID, 5) | (0x80 >> (flag - 1)))
+end
+
+-- By hand (2026-12-02): the objects' enemies, each object's with their own counter and BitFlag8, so the objects work
+-- in any order. The transcription set every variable to what the recorded order gave it at each kill (retail's
+-- values, the fixture's), which was only right in that order; these rules give the same values for it. Found with
+-- Pests in the Pillars (837), whose client script names its counters the same way.
+GROUPS = {
+    { enemies = { ENEMY0 }, byte = 0, high = false, flag = 1 }, -- UI8AL
+    { enemies = { ENEMY1 }, byte = 1, high = true, flag = 2 }, -- UI8BH
+    { enemies = { ENEMY2 }, byte = 1, high = false, flag = 3 }, -- UI8BL (not seen: the quest moved on with it)
+}
+
+function onBNpcKill(base_id, layout_id, player)
+    if player:get_quest_sequence(EVENT_ID) ~= 1 then
+        return
+    end
+    local group = nil
+    for _, candidate in ipairs(GROUPS) do
+        for _, enemy in ipairs(candidate.enemies) do
+            if enemy == layout_id then
+                group = candidate
+            end
+        end
+    end
+    if group == nil or hasFlag(player, group.flag) then
+        return
+    end
+    local count = getVar(player, group.byte, group.high) + 1
+    if count < #group.enemies then
+        setVar(player, group.byte, group.high, count)
+        return
+    end
+    local done = getVar(player, 0, true) + 1 -- UI8AH: the objects done
+    player:event_notice(EVENT_ID, 0, { done, #GROUPS })
+    if done >= #GROUPS then
+        for byte = 0, 5 do
+            if player:get_quest_var(EVENT_ID, byte) ~= 0 then
+                player:set_quest_var(EVENT_ID, byte, 0)
+            end
+        end
+        player:quest_sequence(EVENT_ID, 255)
+        return
+    end
+    setVar(player, group.byte, group.high, count)
+    setVar(player, 0, true, done)
+    setFlag(player, group.flag)
 end
 
 function onEventActionCast(player)

@@ -163,8 +163,8 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, true, count)
+            setVar(player, 2, true, count) -- UI8CH: moves with the count
             setVar(player, 1, false, 2) -- UI8BL
-            setVar(player, 2, true, 1) -- UI8CH
             setFlag(player, 3)
         end
     elseif step == 5 and scene == 5 then
@@ -186,8 +186,8 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, true, count)
+            setVar(player, 2, true, count) -- UI8CH: moves with the count
             setVar(player, 1, true, 2) -- UI8BH
-            setVar(player, 2, true, 2) -- UI8CH
             setFlag(player, 2)
         end
     elseif step == 8 and scene == 2 then
@@ -209,6 +209,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, true, count)
+            setVar(player, 2, true, count) -- UI8CH: moves with the count
             setFlag(player, 1)  -- not seen on retail (its step was the last): the next free one
         end
     elseif step == 11 and scene == 11 then

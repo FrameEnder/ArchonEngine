@@ -1,0 +1,21 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "969": {
+            "players": 56
+        }
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "quest 851's enemy (BNpcBase 1891, BNpcName 1979, layout 4293303, layer QB_GaiUsb310_001): level 33, 1582 HP, brought out as the destination's scenes end, with the quest already at sequence 255. It casts 969 (0.7 s, interruptible) on its target every 3.1 s instead of auto-attacking, as the wind sprites do, and nothing else in the 14 s it lived: 54-58 to a level 52 Paladin (Bob's Chronofoil capture 1277d60a, 2026-12-02, `questkit chronofoil --battle 0.3`). Hitbox not recorded.",
+    "rotation": {
+        "pace": 3.1,
+        "actions": [
+            {
+                "action": 969,
+                "every": 3.1,
+                "comment": "4 uses, first 1.7 s after it came out, every 3.1 s; 0.7 s cast"
+            }
+        ]
+    }
+}

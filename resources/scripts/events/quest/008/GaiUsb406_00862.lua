@@ -29,6 +29,59 @@ function play(player, scene, flags, params)
     player:play_scene(scene, flags, params or {})
 end
 
+-- By hand (2026-12-02): the three claws and the three arrowheads, each kind and each object in any order. The
+-- transcription set every variable to what the recorded order gave it (retail's values, the fixture's); these rules
+-- give the same values for that order. Each kind: its notice and the icon it shows, its counter and where its items
+-- are kept (byte, high nibble), and the byte its objects' flags are in with the first object's bit (retail: the
+-- claws' in UI8E from 0x80, the arrowheads' in UI8F from 0x40; the third arrowhead's wasn't seen, the quest moving on
+-- with it.) A kind's third: UI8AH counts the kinds done; both: sequence 255 with only the items (UI8B) kept.
+CLAWS = { notice = 0, icon = 22301, count = { 0, false }, items = { 1, false }, flags = 4, first = 0x80 }
+ARROWHEADS = { notice = 1, icon = 27241, count = { 2, true }, items = { 1, true }, flags = 5, first = 0x40 }
+EACH = 3
+
+function getVar(player, byte, high)
+    local value = player:get_quest_var(EVENT_ID, byte)
+    if high then
+        return value >> 4
+    end
+    return value & 0x0F
+end
+
+function setVar(player, byte, high, nibble)
+    local value = player:get_quest_var(EVENT_ID, byte)
+    if high then
+        value = (value & 0x0F) | (nibble << 4)
+    else
+        value = (value & 0xF0) | nibble
+    end
+    player:set_quest_var(EVENT_ID, byte, value)
+end
+
+function found(player, kind, index)
+    return (player:get_quest_var(EVENT_ID, kind.flags) & (kind.first >> (index - 1))) ~= 0
+end
+
+function collected(player, kind, index)
+    local count = getVar(player, kind.count[1], kind.count[2]) + 1
+    player:event_notice(EVENT_ID, kind.notice, { count, EACH, kind.icon })
+    setVar(player, kind.items[1], kind.items[2], count)
+    if count >= EACH and getVar(player, 0, true) >= 1 then
+        -- The other kind was done already: only the items stay.
+        for _, byte in ipairs({ 0, 2, 3, 4, 5 }) do
+            if player:get_quest_var(EVENT_ID, byte) ~= 0 then
+                player:set_quest_var(EVENT_ID, byte, 0)
+            end
+        end
+        player:quest_sequence(EVENT_ID, 255)
+        return
+    end
+    setVar(player, kind.count[1], kind.count[2], count)
+    player:set_quest_var(EVENT_ID, kind.flags, player:get_quest_var(EVENT_ID, kind.flags) | (kind.first >> (index - 1)))
+    if count >= EACH then
+        setVar(player, 0, true, getVar(player, 0, true) + 1) -- UI8AH: the kinds done
+    end
+end
+
 function onTalk(target, player)
     local sequence = player:get_quest_sequence(EVENT_ID)
     step = nil
@@ -36,27 +89,27 @@ function onTalk(target, player)
         step = 1
         play(player, 0, HIDE_HOTBAR)
         return
-    elseif sequence == 1 and BASE_ID == EOBJECT0 then
+    elseif sequence == 1 and BASE_ID == EOBJECT0 and not found(player, CLAWS, 1) then
         step = 2
         play(player, 2, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
-    elseif sequence == 1 and BASE_ID == EOBJECT3 then
+    elseif sequence == 1 and BASE_ID == EOBJECT3 and not found(player, ARROWHEADS, 1) then
         step = 3
         play(player, 14, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
-    elseif sequence == 1 and BASE_ID == EOBJECT4 then
+    elseif sequence == 1 and BASE_ID == EOBJECT4 and not found(player, ARROWHEADS, 2) then
         step = 4
         play(player, 16, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
-    elseif sequence == 1 and BASE_ID == EOBJECT1 then
+    elseif sequence == 1 and BASE_ID == EOBJECT1 and not found(player, CLAWS, 2) then
         step = 5
         play(player, 4, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
-    elseif sequence == 1 and BASE_ID == EOBJECT2 then
+    elseif sequence == 1 and BASE_ID == EOBJECT2 and not found(player, CLAWS, 3) then
         step = 6
         play(player, 6, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
-    elseif sequence == 1 and BASE_ID == EOBJECT5 then
+    elseif sequence == 1 and BASE_ID == EOBJECT5 and not found(player, ARROWHEADS, 3) then
         step = 7
         play(player, 18, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
@@ -99,58 +152,37 @@ function sceneFinished(scene, results, player)
         player:event_action(EVENT_ACTION_SEARCH)
         return
     elseif step == 2 and scene == 3 then
-        player:event_notice(EVENT_ID, 0, { 1, 3, 22301 })
-        player:set_quest_var(EVENT_ID, 0, 0x01) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x01) -- UI8B
-        player:set_quest_var(EVENT_ID, 4, 0x80) -- UI8E
+        collected(player, CLAWS, 1)
     elseif step == 3 and scene == 14 then
         after_bar = { scene = 15, flags = NO_DEFAULT_CAMERA | HIDE_HOTBAR }
         player:event_action(EVENT_ACTION_SEARCH)
         return
     elseif step == 3 and scene == 15 then
-        player:event_notice(EVENT_ID, 1, { 1, 3, 27241 })
-        player:set_quest_var(EVENT_ID, 1, 0x11) -- UI8B
-        player:set_quest_var(EVENT_ID, 2, 0x10) -- UI8C
-        player:set_quest_var(EVENT_ID, 5, 0x40) -- UI8F
+        collected(player, ARROWHEADS, 1)
     elseif step == 4 and scene == 16 then
         after_bar = { scene = 17, flags = NO_DEFAULT_CAMERA | HIDE_HOTBAR }
         player:event_action(EVENT_ACTION_SEARCH)
         return
     elseif step == 4 and scene == 17 then
-        player:event_notice(EVENT_ID, 1, { 2, 3, 27241 })
-        player:set_quest_var(EVENT_ID, 1, 0x21) -- UI8B
-        player:set_quest_var(EVENT_ID, 2, 0x20) -- UI8C
-        player:set_quest_var(EVENT_ID, 5, 0x60) -- UI8F
+        collected(player, ARROWHEADS, 2)
     elseif step == 5 and scene == 4 then
         after_bar = { scene = 5, flags = NO_DEFAULT_CAMERA | HIDE_HOTBAR }
         player:event_action(EVENT_ACTION_SEARCH)
         return
     elseif step == 5 and scene == 5 then
-        player:event_notice(EVENT_ID, 0, { 2, 3, 22301 })
-        player:set_quest_var(EVENT_ID, 0, 0x02) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x22) -- UI8B
-        player:set_quest_var(EVENT_ID, 4, 0xC0) -- UI8E
+        collected(player, CLAWS, 2)
     elseif step == 6 and scene == 6 then
         after_bar = { scene = 7, flags = NO_DEFAULT_CAMERA | HIDE_HOTBAR }
         player:event_action(EVENT_ACTION_SEARCH)
         return
     elseif step == 6 and scene == 7 then
-        player:event_notice(EVENT_ID, 0, { 3, 3, 22301 })
-        player:set_quest_var(EVENT_ID, 0, 0x13) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x23) -- UI8B
-        player:set_quest_var(EVENT_ID, 4, 0xE0) -- UI8E
+        collected(player, CLAWS, 3)
     elseif step == 7 and scene == 18 then
         after_bar = { scene = 19, flags = NO_DEFAULT_CAMERA | HIDE_HOTBAR }
         player:event_action(EVENT_ACTION_SEARCH)
         return
     elseif step == 7 and scene == 19 then
-        player:event_notice(EVENT_ID, 1, { 3, 3, 27241 })
-        player:set_quest_var(EVENT_ID, 0, 0x00) -- UI8A
-        player:set_quest_var(EVENT_ID, 1, 0x33) -- UI8B
-        player:set_quest_var(EVENT_ID, 2, 0x00) -- UI8C
-        player:set_quest_var(EVENT_ID, 4, 0x00) -- UI8E
-        player:set_quest_var(EVENT_ID, 5, 0x00) -- UI8F
-        player:quest_sequence(EVENT_ID, 255)
+        collected(player, ARROWHEADS, 3)
     elseif step == 8 and scene == 20 then
         if results[1] ~= 1 then
             player:finish_event()

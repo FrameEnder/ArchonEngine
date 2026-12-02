@@ -533,6 +533,16 @@ None of it played yet; the page not used against the running server.
 * Client packets nothing names, seen in that session: 764 and 758 (8 bytes each, at login), 980 (632 bytes) and 583
   (32 bytes) on entering a zone. Each is a request the client builds itself (`client_writes.py --near`); what they
   ask isn't known, and nothing was seen to wait for an answer.
+* **Transcribed quests that may still hold retail's order literally** (a sequence with several steps that the
+  transcription didn't make a group of; found on 2026-12-02, when five of capture 1277d60a's did and six older ones
+  were rewritten): Search and Seizure (230: four spots, each a range, an enemy and a writ; its third spot's counter
+  moved with a talk in the one recording, which no rule explains yet) is known to; 311, 736, 803, 1162 and 3871 were
+  finished by hand before and 223, 224, 227 and 229 hold hand-written counts, none re-read since. In another order
+  than the recorded one such a script sets the wrong variables: the journal's counts and the objects' sparkles go
+  wrong, though the quest still ends when the recorded last step is done.
+* The enemies of capture 1277d60a's side quests (18 in six `QB_GaiUsb*` layers of Eastern La Noscea) are as retail
+  spawned them (level, HP, flags, spot); what they hit for was recorded on a level 52 Paladin, twenty levels over
+  them, so the two new timelines' `recorded_amounts` are low for a character of the quests' level. Unplayed.
 * Quests done on Bob's retail character at the start of capture 1277d60a that have no script here and that no quest
   in `quests_finished_with.json` finishes: 156, 159, 198, 374, 382, 675, 1039, 1042, 1043, 1046, 1136. Either played
   outside the captures or finished with another quest; not known which. Whether Call of the Sea's successors (3872,

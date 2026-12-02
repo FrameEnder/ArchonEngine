@@ -1,0 +1,29 @@
+{
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "players": 107
+        },
+        "566": {
+            "players": 291.5
+        }
+    },
+    "timepoints": [
+        {
+            "time": 8.4,
+            "every": 10.9,
+            "data": {
+                "type": "action",
+                "action_id": 566,
+                "target": "target"
+            },
+            "comment": "2.2 s cast on its target: started 8.4, 19.3, 30.2, 39.1 and 50.0 s after it came out (one fight)"
+        }
+    ],
+    "animation_locks": {
+        "566": 2.1
+    },
+    "timeline_always_plays": false,
+    "comment": "quest 834's enemy (BNpcBase 2189, BNpcName 1995, layout 4293258, layer QB_GaiUsb203_001): level 32, 8685 HP, brought out by the shoreline's bar; auto-attack 870 every 3.0 s, 566 about every 10.9 s, from its pull (`from_pull`). From Bob's Chronofoil capture 1277d60a (2026-12-02, a level 52 Paladin, one fight of 63 s), `questkit chronofoil --battle 0.3`: `players` is the median damage to him (870: 101-111 and a critical 160; 566: 280-296), so a character of the quest's level takes less here than on retail would be known for. Hitbox not recorded."
+}

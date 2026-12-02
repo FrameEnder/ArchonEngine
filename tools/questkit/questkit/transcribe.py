@@ -318,7 +318,27 @@ class Transcript:
                         templates.append([[n, ["count" if a == count else "needed" if a == len(members) else str(a)
                                                for a in args]] for n, args in h.notices])
                     group["members"].append({"handler": h, "flag": flags[id(h)], "extras": extras,
-                                             "guessed": h in final})
+                                             "guessed": h in final, "count": count})
+                # A nibble that moves with the count whichever member it is (the items left, the items in hand): set
+                # in two or more of the counting steps, each time the count plus or minus the same number. Written
+                # as that, in every member: retail's order gave each member one value of it, and the transcription
+                # used to keep that value for the member (Pests in the Pillars and four others of capture 1277d60a,
+                # 2026-12-02: wrong in any other order.) A member's own mark is set by that member alone.
+                running = {}
+                seen: dict[tuple, list] = {}
+                for member in group["members"]:
+                    for b, hi, value in member["extras"]:
+                        seen.setdefault((b, hi), []).append((member["count"], value))
+                for nibble, values in seen.items():
+                    if len(values) < 2:
+                        continue
+                    if len({value - count for count, value in values}) == 1:
+                        running[nibble] = ("count", values[0][1] - values[0][0])
+                    elif len({value + count for count, value in values}) == 1:
+                        running[nibble] = ("less", values[0][1] + values[0][0])
+                group["running"] = running
+                for member in group["members"]:
+                    member["extras"] = [e for e in member["extras"] if (e[0], e[1]) not in running]
                 group["template"] = templates[0] if templates and all(t == templates[0] for t in templates) \
                     and any("count" in a for _, args in templates[0] for a in args) else None
                 groups.append(group)
@@ -345,6 +365,11 @@ class Transcript:
             lines.append(f"{indent}    player:quest_sequence(EVENT_ID, {final.after_sequence})")
         lines.append(f"{indent}else")
         lines.append(f"{indent}    setVar(player, {byte}, {h}, count)")
+        for (b, hi), (kind, number) in sorted(group.get("running", {}).items()):
+            value = (f"{number} - count" if kind == "less" else "count" if number == 0
+                     else f"count + {number}" if number > 0 else f"count - {-number}")
+            lines.append(f"{indent}    setVar(player, {b}, {'true' if hi else 'false'}, {value}) "
+                         f"-- UI8{'ABCDEF'[b]}{'H' if hi else 'L'}: moves with the count")
         for b, hi, value in member["extras"]:
             lines.append(f"{indent}    setVar(player, {b}, {'true' if hi else 'false'}, {value}) "
                          f"-- UI8{'ABCDEF'[b]}{'H' if hi else 'L'}")

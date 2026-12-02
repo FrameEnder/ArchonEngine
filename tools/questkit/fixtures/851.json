@@ -1,0 +1,57 @@
+{
+  "quest": 851,
+  "script": "GaiUsb310_00851",
+  "source": "Bob's Chronofoil capture 1277d60a (2026-12-02, game 2026.11.25)",
+  "params": {
+    "ACTOR0": 1006273,
+    "ENEMY0": 133,
+    "ITEM0": 2000660,
+    "EOBJECT0": 2002063,
+    "ENEMY1": 4293303,
+    "EVENT_ACTION_SEARCH": 1
+  },
+  "steps": [
+    {
+      "talk": 1006273,
+      "layout": 4258385,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [133, 3966368],
+      "expect": {"sequence": 1, "vars": "001000000000", "notices": [[0, [1, 3, 21262]]]}
+    },
+    {
+      "kill": [133, 3966375],
+      "expect": {"sequence": 1, "vars": "002000000000", "notices": [[0, [2, 3, 21262]]]}
+    },
+    {
+      "kill": [133, 3966380],
+      "expect": {"sequence": 2, "vars": "003000000000", "notices": [[0, [3, 3, 21262]]]}
+    },
+    {
+      "talk": 2002063,
+      "layout": 4293301,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 3, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "spawns": [4293303],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1006273,
+      "layout": 4258385,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

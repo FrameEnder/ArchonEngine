@@ -137,7 +137,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, false, count)
-            setVar(player, 1, true, 1) -- UI8BH
+            setVar(player, 1, true, count) -- UI8BH: moves with the count
             setFlag(player, 1)
         end
     elseif step == 3 and scene == 2 then
@@ -157,7 +157,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, false, count)
-            setVar(player, 1, true, 2) -- UI8BH
+            setVar(player, 1, true, count) -- UI8BH: moves with the count
             setFlag(player, 2)
         end
     elseif step == 4 and scene == 3 then
@@ -177,7 +177,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, false, count)
-            setVar(player, 1, true, 3) -- UI8BH
+            setVar(player, 1, true, count) -- UI8BH: moves with the count
             setFlag(player, 3)
         end
     elseif step == 5 and scene == 4 then
@@ -197,7 +197,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, false, count)
-            setVar(player, 1, true, 4) -- UI8BH
+            setVar(player, 1, true, count) -- UI8BH: moves with the count
             setFlag(player, 4)
         end
     elseif step == 6 and scene == 5 then
@@ -217,7 +217,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, false, count)
-            setVar(player, 1, true, 5) -- UI8BH
+            setVar(player, 1, true, count) -- UI8BH: moves with the count
             setFlag(player, 5)
         end
     elseif step == 7 and scene == 6 then
@@ -237,6 +237,7 @@ function sceneFinished(scene, results, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, false, count)
+            setVar(player, 1, true, count) -- UI8BH: moves with the count
             setFlag(player, 6)  -- not seen on retail (its step was the last): the next free one
         end
     elseif step == 8 and scene == 7 then

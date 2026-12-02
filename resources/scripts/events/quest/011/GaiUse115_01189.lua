@@ -1,12 +1,13 @@
 -- Quest: Hail to the King, Kupo
 --
--- Transcribed by questkit from the client's quest script (kawari-questdump) and Connor's Chronofoil capture af05916c (2026-11-07/09) (fixture tools/questkit/fixtures/1189.json):
+-- Transcribed by questkit from the client's quest script (kawari-questdump) and Connor's Chronofoil capture af05916c (2026-11-07/09) and Bob's 1277d60a (2026-12-02; fixtures tools/questkit/fixtures/1189.json and 1189-1277d60a.json):
 -- Sequence 0:
 --   ACTOR0 (Vorsaile Heuloix): scene 0 (HIDE_HOTBAR, a yield), 1 (HIDE_HOTBAR) -> accepted, sequence 1
 -- Sequence 1:
 --   ACTOR6 (silent conjurer): scene 7 (HIDE_HOTBAR, a yield), zone 205
 --   ACTOR1 (Kan-E-Senna): scene 2 (SET_BASE | HIDE_HOTBAR) -> sequence 255, notices [[0, [1, 1]]]
 -- Sequence 255:
+--   ACTOR6 (silent conjurer): scene 12 (HIDE_HOTBAR)
 --   ACTOR7 (E-Sumi-Yan): scene 8 (HIDE_HOTBAR, a yield) -> completed
 
 -- What retail sets UI8A to when a reward window is closed (414, 680, 840, 855, 960.)
@@ -40,8 +41,12 @@ function onTalk(target, player)
         step = 3
         play(player, 2, SET_BASE | HIDE_HOTBAR)
         return
-    elseif sequence == 255 and BASE_ID == ACTOR7 then
+    elseif sequence == 255 and BASE_ID == ACTOR6 then
         step = 4
+        play(player, 12, HIDE_HOTBAR)
+        return
+    elseif sequence == 255 and BASE_ID == ACTOR7 then
+        step = 5
         play(player, 8, HIDE_HOTBAR)
         return
     end
@@ -75,7 +80,8 @@ function sceneFinished(scene, results, player)
     elseif step == 3 and scene == 2 then
         player:event_notice(EVENT_ID, 0, { 1, 1 })
         player:quest_sequence(EVENT_ID, 255)
-    elseif step == 4 and scene == 8 then
+    elseif step == 4 and scene == 12 then
+    elseif step == 5 and scene == 8 then
         if results[1] ~= 1 then
             -- The reward window closed: the quest stays open.
             if player:get_quest_var(EVENT_ID, 0) ~= REWARD_CLOSED then
