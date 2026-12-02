@@ -1568,6 +1568,42 @@ fn a_quest_marked_done_by_its_number_is_that_quest() {
     assert!(!repair_quests_marked_as_zero(&mut completed));
 }
 
+/// Bob's mark of 2026-12-02 in the Waking Sands ("waking sands is on the wrong layer phase", no quest open): the
+/// server sent layer filter 92223, The Ultimate Weapon's (4522) from sequence 7, though he had finished it. 92224
+/// waits for 524, which retail finishes with 4522; his character finished 4522 before the script did that
+/// (2026-11-29), so it never had 524. The pair is in `quests_finished_with.json` now and a character is caught up
+/// with that table at login.
+#[test]
+fn a_character_from_before_a_quest_pair_was_known_gets_it_at_login() {
+    use crate::layer_filters::filter_key;
+    use crate::zone_connection::quest::{catch_up_finished_with, finished_with};
+    use kawari::constants::COMPLETED_QUEST_BITMASK_SIZE;
+    const WAKING_SANDS: u16 = 212;
+
+    // His character's main scenario as the harness gave it: through 4522, with 1036 (4521's pair) but not 524.
+    let mut completed = crate::bitmask::QuestBitmask::<COMPLETED_QUEST_BITMASK_SIZE>::default();
+    for quest in [
+        245, 517, 518, 519, 520, 521, 522, 876, 1036, 1037, 4521, 4522,
+    ] {
+        completed.set(quest);
+    }
+    let key = |completed: &crate::bitmask::QuestBitmask<COMPLETED_QUEST_BITMASK_SIZE>| {
+        filter_key(WAKING_SANDS, |quest, _, _| completed.contains(quest))
+    };
+    assert_eq!(key(&completed), 92223);
+
+    let marked = catch_up_finished_with(&mut completed);
+    assert!(marked.contains(&524), "{marked:?}");
+    assert!(completed.contains(524));
+    // Retail's key once 524 is done (ActorSetPos after its FinishQuest; ZoneInit at later visits, capture 9a97b234.)
+    assert_eq!(key(&completed), 92224);
+    // Only the pairs of quests that are done: 3871 isn't, so 1003 stays.
+    assert_eq!(finished_with(3871), vec![1003]);
+    assert!(!completed.contains(1003));
+    // Nothing the second time.
+    assert!(catch_up_finished_with(&mut completed).is_empty());
+}
+
 /// Bob's report and bundle of 2026-11-13: with Drowning Out the Voices (1001) and Acting the Part (1002) both underway,
 /// 1001 stayed on the Main Scenario Guide once done. Fool Me Twice (1004) after it also waits on Dressed for Conquest
 /// (3871, after 1002), so nothing was available after 1001 and no guide was sent. Retail (Bob's Chronofoil capture

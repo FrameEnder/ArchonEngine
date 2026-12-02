@@ -524,10 +524,15 @@ None of it played yet; the page not used against the running server.
 
 ## Patch 7.58h1 and upstream through `b549c14e3` (merged on `upstream-sync` on 2026-12-02, unplayed)
 
-* The server takes a 7.58h1 client (2026.11.25.0000.0000) only, and nobody has logged into it with one yet. Every
-  opcode, upstream's and the fork's, is read from Bob's executable ([Fork Opcodes](opcodes.md#finding-them-on-758h1));
-  none has been seen from a 7.58h1 client or in a 7.58h1 retail capture (Bob's newest, of 2026-11-30, is still
-  2026.11.03).
+* The server takes a 7.58h1 client (2026.11.25.0000.0000) only. Bob logged in with one on 2026-12-02 (build
+  `527791975`): the login, Limsa Lominsa, Western Thanalan, the Waking Sands and back, a `!mark`, and nothing in the
+  log's problem lines but the Waking Sands' navmesh (below, known). That is all of 7.58h1 that has been played; every
+  other opcode, upstream's and the fork's, is as read from his executable
+  ([Fork Opcodes](opcodes.md#finding-them-on-758h1)), and no 7.58h1 retail capture exists yet (Bob's newest, of
+  2026-11-30, is still 2026.11.03).
+* Client packets nothing names, seen in that session: 764 and 758 (8 bytes each, at login), 980 (632 bytes) and 583
+  (32 bytes) on entering a zone. Each is a request the client builds itself (`client_writes.py --near`); what they
+  ask isn't known, and nothing was seen to wait for an answer.
 * **EventNotice2 (239), EventNotice4 (440), EventResume16 (244) and LotteryDailyBoard (379)** are picks from groups
   the client handles identically (239, 440, 446, 576, 876; and 244, 263, 379, 407, 421, 544, 815, 900, of which
   upstream has 263, 407 and 421): they work whichever retail uses, and a retail capture on 7.58h1 with a quest's

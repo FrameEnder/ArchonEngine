@@ -197,6 +197,7 @@ impl ZoneConnection {
 
     pub async fn send_quest_information(&mut self) {
         repair_quests_marked_as_zero(&mut self.player_data.quest.completed);
+        catch_up_finished_with(&mut self.player_data.quest.completed);
         self.send_active_quests().await;
 
         // quest complete list
@@ -1386,6 +1387,49 @@ pub fn finished_with(quest: u16) -> Vec<u16> {
     table.get(&quest).cloned().unwrap_or_default()
 }
 
+/// Every quest with others retail finishes with it, in ascending order.
+fn quests_finishing_others() -> Vec<u16> {
+    // The table is small: asking each quest in the bitmask's range would be 5,000 lookups for the same answer.
+    static KEYS: std::sync::OnceLock<Vec<u16>> = std::sync::OnceLock::new();
+    KEYS.get_or_init(|| {
+        let mut keys: Vec<u16> = (0..=u16::MAX)
+            .filter(|quest| !finished_with(*quest).is_empty())
+            .collect();
+        keys.sort_unstable();
+        keys
+    })
+    .clone()
+}
+
+/// Marks done the quests retail finishes with one this character has done (`finished_with`) where they aren't: a
+/// character that finished the quest before its pair was known here never got them. Bob's mark of 2026-12-02 in the
+/// Waking Sands ("on the wrong layer phase"): his character had finished The Ultimate Weapon (4522) before
+/// 2026-11-29, when its script began finishing 524 with it, so the layer filter stayed at 92223 (92224 waits for 524)
+/// and the client, which draws the place's people from the quests it knows are done, stayed a step behind too. Called
+/// before the completed quests are sent at login. Returns what it marked.
+pub fn catch_up_finished_with(
+    completed: &mut crate::bitmask::QuestBitmask<COMPLETED_QUEST_BITMASK_SIZE>,
+) -> Vec<u16> {
+    let mut marked = Vec::new();
+    for quest in quests_finishing_others() {
+        if !completed.contains(quest as u32) {
+            continue;
+        }
+        for other in finished_with(quest) {
+            if !completed.contains(other as u32) {
+                completed.set(other as u32);
+                marked.push(other);
+            }
+        }
+    }
+    if !marked.is_empty() {
+        tracing::info!(
+            "Marked {marked:?} done: retail finishes them with quests this character has finished"
+        );
+    }
+    marked
+}
+
 #[cfg(test)]
 mod finished_with_tests {
     use super::finished_with;
@@ -1400,6 +1444,8 @@ mod finished_with_tests {
         assert_eq!(finished_with(1553), vec![1016]);
         // 4521 (Operation Archon) then the old 1036 (667a68c5.)
         assert_eq!(finished_with(4521), vec![1036]);
+        // 4522 (The Ultimate Weapon) then 524 (9ba7d981, 50e72631, 6320ae56.)
+        assert_eq!(finished_with(4522), vec![524]);
     }
 }
 
