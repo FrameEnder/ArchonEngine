@@ -1,0 +1,38 @@
+{
+  "quest": 115,
+  "script": "SubSea005_00115",
+  "source": "Bob's Chronofoil capture 94c18fec (2026-12-02, game 2026.11.25)",
+  "params": {"ACTOR0": 1000898, "ITEM0": 2000449, "ACTOR1": 1001023, "ACTOR2": 1001537},
+  "steps": [
+    {
+      "talk": 1000898,
+      "layout": 2470117,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "002000000000", "notices": []}
+    },
+    {
+      "talk": 1001023,
+      "layout": 4037971,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 2000449, 1, 0, 0, 0]},
+        {"scene": 3, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "001000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1001537,
+      "layout": 3277403,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [1, 2000449, 1, 0, 0, 0]},
+        {"scene": 5, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -180,6 +180,25 @@ From Bob's 2026.11.25 `ffxiv_dx11.exe` (built 2026-11-24; sent 2026-12-02) and h
 * **`clientlogic.py`** reads the same rules from 11.25 as from 11.03 (`client_rules.rs` unchanged). The item operations
   count from ItemOperation's opcode + 1 by themselves (615 now); the scrambler's tables are upstream's.
 
+### What each 7.58h1 number rests on
+
+Bob, 2026-12-02, after the notices: "if you got such simple opcodes wrong I can only imagine the countless others".
+The two notices weren't misread from the executable: it cannot tell them apart (five opcodes share one handler), the
+entries said so, and a wrong member changes nothing in game, only how a retail capture reads. But the question is
+fair, so every number was gone through again by what it rests on:
+
+| What | How many | Rests on |
+|---|---|---|
+| Server opcodes with one possible answer | 226 of 243 | The fingerprints match one handler on 2026.11.25, and the match run backwards (11.25 → 11.03) gives the old number back: 0 wrong either way. |
+| Server opcodes the executable can't tell apart | 17, in six groups | Retail's capture 94c18fec settles eight (EventNotice2 440, EventNotice4 446, InitResponse 851, PingSyncReply 798, InventoryTransaction 573, InventoryTransactionFinish 147, CurrencyCrystalInfo 380, UpdateItem 752: each seen at its size); ItemMarketBoardInfo and Summary by the sizes their branches read. **Left unconfirmed: upstream's EventResume2, 4 and 8, Mogpendium and SearchFellowshipsResults, and the fork's EventResume16 and LotteryDailyBoard**; the resumes and the board share a handler, so a wrong member still works. |
+| Client opcodes | 113 of 122 | Written by the executable with their own size (`client_writes.py`). Three more with a longer size than upstream's layout, as on 11.03; ReadyCheckResponse, TranslateFurniture and PingSync read from their builders; UpdateAdventurerPlate by fingerprint; two are upstream's placeholders. |
+| Seen on retail 7.58h1 | 123 packets | Every packet of capture 94c18fec that either file names (100 from the server, 23 from the client) is at the file's size, CrossRealmListingsRequest2 apart; 11 of them the fork's. |
+| New in upstream's 7.58h1, no earlier fingerprint | 6 | SupportDeskNotification, EstateProfile, PlotAcquireInfo, PlotPriceInfo, UpdateMapMarkersForWardDivision, UpdateLandData: upstream's word alone (its housing packets). |
+
+So what could still be wrong is the seven names in bold and the six housing packets; nothing else is a pick. The
+fork's packets a capture hasn't shown yet (54 of 65: loot, retainers, the market board, glamour, the taxi, Keybound
+Brawler) each have a single match in the executable.
+
 ## Finding them on 7.58
 
 From Bob's 2026.11.03 `ffxiv_dx11.exe` (2026-11-11) and his 2026.10.16 one, with `kawari-opcodescan` and capstone:

@@ -224,14 +224,6 @@
       },
       "scenes": [
         {
-          "scene": 7,
-          "flags": "0x2001",
-          "results": [
-            1,
-            0
-          ]
-        },
-        {
           "scene": 8,
           "flags": "0x2001",
           "results": [
@@ -248,7 +240,7 @@
           ]
         }
       ],
-      "note": "scenes 8 (0x2001) and 9 (0xF8486EFB) from the field fight of 2026-11-12 09:53 (Recorder 2.7 logs EventPlay in a fight); scene 7 before the bar was before it began"
+      "note": "scenes 8 (0x2001) and 9 (0xF8486EFB) from the field fight of 2026-11-12 09:53 (Recorder 2.7 logs EventPlay in a fight); no scene 7: retail's whole talk is 8, the bar, 9 (Chronofoil capture 94c18fec, 2026-12-02)"
     },
     {
       "talk": 1000909,

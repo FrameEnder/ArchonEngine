@@ -1,0 +1,163 @@
+{
+  "quest": 118,
+  "script": "SubSea008_00118",
+  "source": "Bob's Chronofoil capture 94c18fec (2026-12-02, game 2026.11.25)",
+  "params": {
+    "ACTOR0": 1000916,
+    "ACTOR1": 1000915,
+    "ITEM0": 2000451,
+    "ACTOR2": 1000938,
+    "ACTOR3": 1000947
+  },
+  "steps": [
+    {
+      "talk": 1000916,
+      "layout": 4097322,
+      "what": "ACTOR0",
+      "scenes": [
+        {
+          "scene": 0,
+          "flags": "0x2000",
+          "results": [
+            1,
+            0,
+            0
+          ],
+          "yield": true
+        },
+        {
+          "scene": 1,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 1,
+        "vars": "000000000000",
+        "notices": []
+      }
+    },
+    {
+      "talk": 1000915,
+      "layout": 4055708,
+      "what": "ACTOR1",
+      "scenes": [
+        {
+          "scene": 2,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 2,
+        "vars": "000200000000",
+        "notices": [
+          [
+            0,
+            [
+              25919
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "talk": 1000947,
+      "layout": 1673087,
+      "what": "ACTOR3",
+      "scenes": [
+        {
+          "scene": 5,
+          "flags": "0x2000",
+          "results": [
+            1,
+            0,
+            0
+          ],
+          "yield": true
+        },
+        {
+          "scene": 6,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 2,
+        "vars": "101100000040",
+        "notices": [
+          [
+            2,
+            []
+          ]
+        ]
+      }
+    },
+    {
+      "talk": 1000938,
+      "layout": 1673103,
+      "what": "ACTOR2",
+      "scenes": [
+        {
+          "scene": 3,
+          "flags": "0x2000",
+          "results": [
+            1,
+            0,
+            0
+          ],
+          "yield": true
+        },
+        {
+          "scene": 4,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 255,
+        "vars": "000000000000",
+        "notices": [
+          [
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    {
+      "talk": 1000915,
+      "layout": 4055708,
+      "what": "ACTOR1",
+      "scenes": [
+        {
+          "scene": 7,
+          "flags": "0x2000",
+          "results": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "yield": true
+        }
+      ],
+      "expect": {
+        "completed": true,
+        "notices": []
+      }
+    }
+  ]
+}

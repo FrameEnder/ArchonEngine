@@ -1,0 +1,69 @@
+{
+  "quest": 452,
+  "script": "ClsAcn011_00452",
+  "source": "Bob's Chronofoil capture 94c18fec (2026-12-02, game 2026.11.25)",
+  "params": {
+    "CLASSJOB": 26,
+    "ACTOR0": 1000895,
+    "ACTOR1": 1000909,
+    "LOGMESSAGE_MONSTER_NOTE_PAGE_UNLOCK": 1016,
+    "UNLOCK_IMAGE_CLASS_ACN": 45,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "GEARSET_UNLOCK": 1905,
+    "HOW_TO_JOB": 94
+  },
+  "steps": [
+    {
+      "talk": 1000895,
+      "layout": 1673275,
+      "what": "ACTOR0",
+      "scenes": [
+        {
+          "scene": 0,
+          "flags": "0x2000",
+          "results": [
+            1,
+            0,
+            0
+          ],
+          "yield": true
+        },
+        {
+          "scene": 1,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 255,
+        "vars": "000000000000",
+        "notices": []
+      }
+    },
+    {
+      "talk": 1000909,
+      "layout": 2470123,
+      "what": "ACTOR1",
+      "scenes": [
+        {
+          "scene": 2,
+          "flags": "0xf8482efb",
+          "results": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "yield": true
+        }
+      ],
+      "expect": {
+        "completed": true,
+        "notices": []
+      }
+    }
+  ]
+}

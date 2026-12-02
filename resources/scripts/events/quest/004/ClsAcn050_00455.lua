@@ -14,9 +14,12 @@
 --               from the recording) come out. Each down counts in UI8AL (the client's IsAcceptEvent counts them below
 --               2); the second: notice 3, sequence 4, UI8AL cleared. EOBJECT1 (the other crates) has scenes 5 and 6
 --               and nothing else.
--- Sequence 4:   EOBJECT2 (a practice crate): scene 7, EVENT_ACTION_PROCESS_UPPER_MIDDLE's bar, scene 8, then ITEM0 in
---               UI8BH (where the client's GetEventItems lists it), notice 4 [21003], sequence 255, and K'lyhia's
---               cutscene (scene 9). EOBJECT1 has scenes 10 and 11.
+-- Sequence 4:   EOBJECT2 (a practice crate): scene 8, EVENT_ACTION_PROCESS_UPPER_MIDDLE's bar, K'lyhia's cutscene
+--               (scene 9), and when that ends ITEM0 in UI8BH (where the client's GetEventItems lists it), notice 4
+--               [21003] and sequence 255: Bob's Chronofoil capture 94c18fec (2026-12-02), the first to show the whole
+--               talk. Until then the script played scene 7 before the bar and 8 after it, and changed the quest
+--               before the cutscene: the Recorder export had caught only 8 and 9. Scene 7 (empty in the client's
+--               script, as 8) wasn't played. EOBJECT1 has scenes 10 and 11.
 -- Sequence 255: ACTOR0 takes ITEM0 (scene 12, NpcTrade: 1 when handed over), then the reward (scene 13, QuestReward.)
 
 SCENE_OFFER = 0
@@ -26,8 +29,7 @@ SCENE_CRATES = 3
 SCENE_CRATES_FOUND = 4
 SCENE_OTHER_CRATES = 5
 SCENE_OTHER_CRATES_AFTER = 6
-SCENE_CRATE = 7
-SCENE_CRATE_FOUND = 8
+SCENE_CRATE = 8
 SCENE_KLYHIA = 9
 SCENE_OTHER_CRATES_LATER = 10
 SCENE_OTHER_CRATES_LATER_AFTER = 11
@@ -44,7 +46,8 @@ ENEMIES = {
 }
 KILLS_NEEDED = 3
 KINDS = 2
-SLUGS = { ENEMY2, ENEMY3 }
+-- In retail's order (ENEMY3's SpawnNpc first in Bob's Chronofoil capture 94c18fec, 2026-12-02.)
+SLUGS = { ENEMY3, ENEMY2 }
 ICON_ITEM0 = 21003 -- notice 4's argument (Bob's recording)
 
 function getVar(player, byte, high)
@@ -105,7 +108,7 @@ function onEventActionCast(player)
     end
     local scene = searching
     searching = nil
-    play(player, scene, OBJECT_FLAGS)
+    play(player, scene, scene == SCENE_KLYHIA and CUTSCENE_FLAGS or OBJECT_FLAGS)
 end
 
 function onBNpcKill(base_id, layout_id, player)
@@ -181,15 +184,13 @@ function sceneFinished(scene, results, player)
         play(player, SCENE_OTHER_CRATES_LATER_AFTER, OBJECT_FLAGS)
         return
     elseif scene == SCENE_CRATE then
-        searching = SCENE_CRATE_FOUND
+        searching = SCENE_KLYHIA
         player:event_action(EVENT_ACTION_PROCESS_UPPER_MIDDLE)
         return
-    elseif scene == SCENE_CRATE_FOUND then
+    elseif scene == SCENE_KLYHIA then
         player:set_quest_var(EVENT_ID, 1, 0x10) -- ITEM0 in UI8BH
         player:event_notice(EVENT_ID, 4, { ICON_ITEM0 })
         player:quest_sequence(EVENT_ID, 255)
-        play(player, SCENE_KLYHIA, CUTSCENE_FLAGS)
-        return
     elseif scene == SCENE_TRADE then
         -- 1 when the item was handed over, nothing when the window was closed.
         if results[1] == 1 then
