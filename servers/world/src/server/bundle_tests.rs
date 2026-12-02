@@ -1918,6 +1918,55 @@ fn a_battle_npc_a_key_item_took_goes_without_being_defeated() {
     assert!(world.sent(player).is_empty());
 }
 
+/// The Gifted (1192), Bob's Chronofoil capture a6893e03 (2026-12-02): he fell twice to the last ambush, and each time
+/// the ambushers still standing faded as he did (ActorControl 607 `[itself, 1, 0]`) and were deleted 1.06 s later,
+/// undefeated; walking back in brought all four out again. Here they stayed, hurt, and weren't brought out again.
+#[test]
+fn a_fallen_player_s_quest_enemies_leave() {
+    use crate::server::actor::{QUEST_ENEMY_GONE_AFTER, kill_actor};
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 4.0, 290.0]);
+    let other = world.player(PLAYER + 1, [1.0, 4.0, 290.0]);
+    let ambusher = world.enemy(ENEMY, [3.0, 4.0, 288.0], 1812);
+    let someone_elses = world.enemy(ENEMY + 1, [3.0, 4.0, 289.0], 1812);
+    let wild = world.enemy(ENEMY + 2, [3.0, 4.0, 291.0], 1812);
+    for (npc, owner) in [(ambusher, player), (someone_elses, other)] {
+        if let Some(NetworkedActor::Npc { spawn, enmity, .. }) = world.instance.find_actor_mut(npc)
+        {
+            spawn.common.owner_id = owner;
+            enmity.insert(owner, 1);
+        }
+        world.instance.quest_spawned_npcs.insert(npc);
+    }
+    world.sent(player);
+
+    kill_actor(world.network.clone(), &mut world.instance, player);
+
+    let out_of_it = |world: &TestWorld, npc| match world.instance.find_actor(npc) {
+        Some(NetworkedActor::Npc { state, .. }) => *state == NpcState::Dead,
+        _ => panic!("it's still there until its despawn"),
+    };
+    assert!(out_of_it(&world, ambusher));
+    assert!(!out_of_it(&world, someone_elses));
+    assert!(!out_of_it(&world, wild));
+    assert!(!world.instance.quest_spawned_npcs.contains(&ambusher));
+    assert!(world.instance.quest_spawned_npcs.contains(&someone_elses));
+    // Faded, and gone 1.06 s later with nothing to come back.
+    let faded = world.sent(player).iter().any(|message| {
+        control_from(message, ambusher, |category| {
+            matches!(category, ActorControlCategory::FadeOut { actor, kind: 1, .. } if *actor == ambusher)
+        })
+    });
+    assert!(faded);
+    assert!(world.instance.queued_tasks.iter().any(|task| {
+        matches!(
+            task.data,
+            crate::server::QueuedTaskData::DeadDespawn { actor_id, respawn_layout_id: None } if actor_id == ambusher
+        )
+    }));
+    assert_eq!(QUEST_ENEMY_GONE_AFTER.as_millis(), 1060);
+}
+
 /// Shocking Discoveries (805), Bob's Chronofoil capture b58bf0d5 (2026-11-23): the quest's ITEM0 used on a zu egg takes
 /// it quietly, ActorControl 607 with the quest's event and its DeleteActor 1.11 s later, nothing between: no Kill, no
 /// EffectResult (`event_item_effects.json`'s `quiet`).

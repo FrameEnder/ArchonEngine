@@ -10933,7 +10933,7 @@
     "105": [
      "EventYieldHandler16",
      72,
-     "fork"
+     "kawari"
     ],
     "108": [
      "StandardControlsPivot",
@@ -10943,11 +10943,6 @@
     "121": [
      "CreateNewCrossworldLinkshell",
      32,
-     "kawari"
-    ],
-    "1239": [
-     "EventYieldHandler128",
-     520,
      "kawari"
     ],
     "126": [
@@ -11015,11 +11010,6 @@
      16,
      "kawari"
     ],
-    "222": [
-     "EventYieldHandler16",
-     72,
-     "kawari"
-    ],
     "236": [
      "Trade",
      16,
@@ -11058,7 +11048,7 @@
     "285": [
      "CreateLocalLinkshellRequest",
      40,
-     "fork"
+     "kawari"
     ],
     "293": [
      "ClientTrigger",
@@ -11068,7 +11058,7 @@
     "301": [
      "EventYieldHandler32",
      136,
-     "fork"
+     "kawari"
     ],
     "304": [
      "RequestMailbox",
@@ -11130,11 +11120,6 @@
      8,
      "fork"
     ],
-    "362": [
-     "EventYieldHandler32",
-     136,
-     "kawari"
-    ],
     "373": [
      "EventReturnHandler8",
      40,
@@ -11165,11 +11150,6 @@
      176,
      "kawari"
     ],
-    "417": [
-     "UpdatePositionHandlerInstance",
-     40,
-     "kawari"
-    ],
     "423": [
      "RequestRecruitingPartyCount",
      8,
@@ -11178,7 +11158,7 @@
     "439": [
      "ApplyFieldMarkerPreset",
      104,
-     "fork"
+     "kawari"
     ],
     "448": [
      "EventReturnHandler2",
@@ -11208,7 +11188,7 @@
     "466": [
      "UpdatePositionHandlerInstance",
      40,
-     "fork"
+     "kawari"
     ],
     "473": [
      "RenameCrossworldLinkshell",
@@ -11328,7 +11308,7 @@
     "625": [
      "EventYieldHandler128",
      520,
-     "fork"
+     "kawari"
     ],
     "634": [
      "ChocoboTaxiCheckpoint",
@@ -11353,11 +11333,6 @@
     "679": [
      "PartyMemberKick",
      48,
-     "kawari"
-    ],
-    "681": [
-     "ApplyFieldMarkerPreset",
-     104,
      "kawari"
     ],
     "683": [
@@ -11413,11 +11388,6 @@
     "732": [
      "OpenTreasure",
      8,
-     "kawari"
-    ],
-    "734": [
-     "CreateLocalLinkshellRequest",
-     40,
      "kawari"
     ],
     "749": [
@@ -11840,7 +11810,7 @@
     ],
     "157": [
      "StatusEffectListDouble",
-     720,
+     744,
      "kawari"
     ],
     "166": [
@@ -12215,7 +12185,7 @@
     ],
     "436": [
      "EventScene255",
-     1052,
+     1048,
      "kawari"
     ],
     "437": [

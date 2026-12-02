@@ -181,6 +181,17 @@ From Bob's 2026.11.25 `ffxiv_dx11.exe` (built 2026-11-24; sent 2026-12-02) and h
 * **`clientlogic.py`** reads the same rules from 11.25 as from 11.03 (`client_rules.rs` unchanged). The item operations
   count from ItemOperation's opcode + 1 by themselves (615 now); the scrambler's tables are upstream's.
 
+### Sizes upstream has wrong (`corrects_size`)
+
+An entry with `corrects_size` (the size upstream has) and `size` (retail's) changes only the size of upstream's
+packet, while upstream still has the wrong one (`core/build.rs`; questkit's table follows, and applies `corrects`
+too since 2026-12-02: until then a corrected packet kept its old number's name when a capture was read). From Bob's
+Chronofoil capture a6893e03 (2026-12-02): **EventScene255** is 1048 bytes, not 1052 (the 4 bytes after the smaller
+ones' parameters aren't there; Kawari wrote them, in any scene with more than 128 parameters), and
+**StatusEffectListDouble** 744, not 720 (the eight-player trial's, one after each party member's StatusEffectList,
+all zeros there; nothing here sends it). The same capture has upstream's **EventResume2 at 263** (two of 16 bytes),
+the first of the resume group seen on 7.58h1.
+
 ### What each 7.58h1 number rests on
 
 Bob, 2026-12-02, after the notices: "if you got such simple opcodes wrong I can only imagine the countless others".

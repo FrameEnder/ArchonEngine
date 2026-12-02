@@ -91,6 +91,17 @@ function onTalk(target, player)
     player:finish_event()
 end
 
+-- By hand (2026-12-02): an ambush begun again starts its count again. Bob fell twice to the last one (his Chronofoil
+-- capture a6893e03): the ambushers still standing left as he fell (the server's `quest_enemies_leave`), walking back
+-- into the range played its scene and brought all four out again, and, the second time, with two already counted,
+-- retail first set UI8AL back to 0 (an UpdateQuest 0.36 s into the scene, before the spawns.) The same for the two
+-- ambushes before it, which count the same way.
+function beginAmbush(player)
+    if player:get_quest_var(EVENT_ID, 0) ~= 0 then
+        player:set_quest_var(EVENT_ID, 0, 0)
+    end
+end
+
 function onEnterTrigger(player, arg)
     local sequence = player:get_quest_sequence(EVENT_ID)
     step = nil
@@ -194,22 +205,29 @@ function sceneFinished(scene, results, player)
         player:event_notice(EVENT_ID, 1, {})
         player:quest_sequence(EVENT_ID, 3)
     elseif step == 4 and scene == 9 then
+        beginAmbush(player)
         player:spawn_quest_bnpc(ENEMY2)
         player:spawn_quest_bnpc(ENEMY1)
         player:spawn_quest_bnpc(ENEMY0)
     elseif step == 8 and scene == 14 then
         player:spawn_quest_bnpc(ENEMY3)
     elseif step == 10 and scene == 19 then
+        beginAmbush(player)
         player:spawn_quest_bnpc(ENEMY5)
         player:spawn_quest_bnpc(ENEMY4)
     elseif step == 13 and scene == 24 then
+        beginAmbush(player)
         player:spawn_quest_bnpc(ENEMY9)
         player:spawn_quest_bnpc(ENEMY8)
         player:spawn_quest_bnpc(ENEMY7)
         player:spawn_quest_bnpc(ENEMY6)
     elseif step == 18 and scene == 30 then
-        player:event_notice(EVENT_ID, 6, {})
-        player:quest_sequence(EVENT_ID, 255)
+        -- By hand (2026-12-02): the cutscene broken off changes nothing (retail: error code 57 3.3 s after the last
+        -- ambusher fell, still in the fight, and the talk again 4 s later went through; Bob's capture a6893e03.)
+        if player.scene_error_code == 0 then
+            player:event_notice(EVENT_ID, 6, {})
+            player:quest_sequence(EVENT_ID, 255)
+        end
     elseif step == 19 and scene == 34 then
         if results[1] ~= 1 then
             -- The reward window closed: the quest stays open.

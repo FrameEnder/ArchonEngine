@@ -13533,6 +13533,78 @@
                         "z": 25.252
                     },
                     "rotation": 1.6588
+                },
+                {
+                    "data": {
+                        "base_id": 2486,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 1035,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 703,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147,
+                        "character_data_flags": 2
+                    },
+                    "layout_id": 4515582,
+                    "position": {
+                        "x": -182.452,
+                        "y": 1.569,
+                        "z": 141.314
+                    },
+                    "rotation": 0.5336
+                },
+                {
+                    "data": {
+                        "base_id": 2485,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 2071,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 702,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147,
+                        "character_data_flags": 2
+                    },
+                    "layout_id": 4515581,
+                    "position": {
+                        "x": -151.476,
+                        "y": 0.217,
+                        "z": 156.268
+                    },
+                    "rotation": -1.9136
+                },
+                {
+                    "data": {
+                        "base_id": 2485,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 2071,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 702,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147,
+                        "character_data_flags": 2
+                    },
+                    "layout_id": 4515580,
+                    "position": {
+                        "x": -173.195,
+                        "y": -1.182,
+                        "z": 169.729
+                    },
+                    "rotation": 3.1123
                 }
             ]
         },

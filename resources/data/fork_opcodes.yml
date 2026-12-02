@@ -629,6 +629,18 @@ ServerZoneIpcType:
   size: 8
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, use up three nodes of a group - the 8-byte packet (slot, 0-5) as the third closes, with ActorControlSelf 109 for the first.
+- name: EventScene255
+  comment: Correction of upstream's size. Retail's is 1048 bytes, the 28 before the parameters and 255 of them, with
+    none of the 4 bytes that follow the smaller ones' (three in Bob's Chronofoil capture a6893e03, 2026-12-02, each
+    with 221 parameters; the opcode is upstream's.) Kawari wrote 1052.
+  corrects_size: 1052
+  size: 1048
+- name: StatusEffectListDouble
+  comment: Correction of upstream's size. Retail's is 744 bytes (1,144 in capture a6893e03, all in the eight-player
+    trial, one for each party member after their StatusEffectList, every byte zero there.) Nothing sends or reads it
+    here.
+  corrects_size: 720
+  size: 744
 - name: UpdateMapMarkers2
   comment: The quest givers' map markers when there are one or two - the smallest of upstream's UpdateMapMarkers4 to 32 (the count, two icons, two layout IDs, two event IDs, a byte each).
   # 598 on 2026.11.25 (7.58h1): Bob's Chronofoil capture 1277d60a (2026-12-02), 52 times between ActorControlSelf 511

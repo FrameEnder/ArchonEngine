@@ -81,7 +81,9 @@ pub struct EventScene {
     #[bw(calc = params.len() as u8)]
     params_count: u8,
     // Extra padding seems needed after or the client will seemingly softlock even with 2 params, possibly used for alignment?
-    #[brw(pad_after = 4)]
+    // Fork: the 255-parameter packet has none (retail's is 1048 bytes, Bob's Chronofoil capture a6893e03: the packet
+    // is a multiple of 8 either way.)
+    #[brw(pad_after = if max_params == 255 { 0 } else { 4 })]
     #[br(count = params_count)]
     #[brw(pad_size_to = 4 * max_params)]
     pub params: Vec<u32>,

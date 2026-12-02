@@ -510,6 +510,14 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         true,
     );
 
+    // What their quests had brought out for them goes with them.
+    if matches!(
+        instance.find_actor(actor_id),
+        Some(NetworkedActor::Player { .. })
+    ) {
+        quest_enemies_leave(&mut network, instance, actor_id);
+    }
+
     // Then, play the death animation.
     {
         let ac = ActorControlCategory::Kill { animation_id: 0 };
@@ -679,6 +687,83 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
     }
 }
 
+/// How long after its fade a quest's enemy is taken away when its player falls (retail: 1.06 s, eleven of them.)
+pub const QUEST_ENEMY_GONE_AFTER: Duration = Duration::from_millis(1060);
+
+/// The enemies a quest brought out for this player (`spawn_quest_bnpc`: theirs as `owner_id`) that still stand leave:
+/// retail fades each as the player falls (ActorControl 607 `[itself, 1, 0]`, with its weapon put away and its fight
+/// and target over) and deletes it 1.06 s later; none is defeated, nothing is counted. Bob's Chronofoil capture
+/// a6893e03 (2026-12-02), The Gifted's last ambush lost twice: the four, then the two still standing, each time at
+/// the moment of his death; walking back into the range brought all four out again and set the count back to none
+/// (the quest's script.) Until then the survivors stood where they were, hurt, and being "already out" weren't
+/// brought out again. Returns who left.
+pub fn quest_enemies_leave(
+    network: &mut NetworkState,
+    instance: &mut Instance,
+    owner: ObjectId,
+) -> Vec<ObjectId> {
+    let leaving: Vec<ObjectId> = instance
+        .quest_spawned_npcs
+        .iter()
+        .copied()
+        .filter(|id| {
+            matches!(
+                instance.find_actor(*id),
+                Some(NetworkedActor::Npc { state, spawn, .. })
+                    if *state != NpcState::Dead && spawn.common.owner_id == owner
+            )
+        })
+        .collect();
+    for &actor_id in &leaving {
+        for action_id in instance.cancel_actor_casts(actor_id) {
+            network.send_ac_in_range_inclusive_instance(
+                instance,
+                actor_id,
+                ActorControlCategory::CancelCast {
+                    unk1: 538,
+                    unk2: 1,
+                    action_id,
+                    unk3: 0,
+                },
+            );
+        }
+        instance.cancel_actor_tasks(actor_id);
+        instance.quest_spawned_npcs.remove(&actor_id);
+        if let Some(NetworkedActor::Npc {
+            state,
+            enmity,
+            cast,
+            ..
+        }) = instance.find_actor_mut(actor_id)
+        {
+            // Out of the fight: it does nothing more until it's taken away.
+            *state = NpcState::Dead;
+            enmity.clear();
+            *cast = None;
+        }
+        network.send_ac_in_range_inclusive_instance(
+            instance,
+            actor_id,
+            ActorControlCategory::FadeOut {
+                actor: actor_id,
+                kind: 1,
+                unk: 0,
+                time: 0,
+            },
+        );
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            QUEST_ENEMY_GONE_AFTER,
+            QueuedTaskData::DeadDespawn {
+                actor_id,
+                respawn_layout_id: None,
+            },
+        );
+    }
+    leaving
+}
+
 /// A battle NPC a key item took goes (`event_item_effects.json`'s `captures`; Don't Let the Cat out of the Bag's
 /// hecatoncheir, Bob's Chronofoil capture 651981e7): retail's ActorControl 2 `[2]` and 14 `[0]`, an EffectResult with
 /// its health at 0, and its DeleteActor 0.49 s later. It isn't defeated: no Defeated, no kill counted for anyone, no
@@ -792,6 +877,15 @@ fn credit_battle_npc_kill(
                 }
             }
         }
+    }
+
+    // What a quest brought out for a player (`spawn_quest_bnpc`: the quest as its handler, the player its owner) is
+    // told to that player whoever felled it: You Have Selected Regicide's escort fell to an
+    // ambusher and retail's quest said so to the player with its Defeated (event LogMessage 3703; Bob's Chronofoil
+    // capture a6893e03, 2026-12-02.)
+    let owner = spawn.common.owner_id;
+    if spawn.common.handler_id.0 != 0 && is_player_here(owner) && !credited.contains(&owner) {
+        credited.push(owner);
     }
 
     let drops_gil = drops_gil(instance, actor_id);

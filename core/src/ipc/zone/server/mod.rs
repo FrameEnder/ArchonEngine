@@ -1748,7 +1748,8 @@ pub enum ServerZoneIpcData {
         unk: [u8; 24],
     },
     StatusEffectListDouble {
-        unk: [u8; 720],
+        // Fork: 744, retail's size (`fork_opcodes.yml`'s `corrects_size`.)
+        unk: [u8; 744],
     },
     StatusEffectListPlayerDouble {
         unk: [u8; 720],

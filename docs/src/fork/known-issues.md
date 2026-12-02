@@ -986,9 +986,19 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   quests, not recorded as retail must; a quest done out of the story's order (with `!quest` or ArchonEngine
   ControlPanel) could put the guide on an earlier step. Steps before the city's last quests and after We Come in Peace
   weren't in a capture. We Come in Peace (3856) isn't scripted.
-* **Layer filter keys after A Realm Reborn** (2026-11-19): Connor's capture af05916c, read whole with `--layers`, names
-  keys the table hasn't: the Waking Sands' 96535 and 96536 (after 1191, 1192 and 3878) and the Rising Stones' (351:
-  96654 to 100185, after 3878 to 1448). Not in `layer_keys.json` yet (the test would fail); 2.x's story isn't played.
+* **Layer filter keys, where a step wasn't captured** (the table has every key any capture names since 2026-12-02,
+  the Rising Stones' with them): the Waking Sands' 96535 is given from On the Properties of Primals (1191) reaching
+  255, the first it was seen, but no capture was in the Sands between It's Possibly a Primal's end and then; the
+  Rising Stones' 98264 likewise from 3882 at sequence 3 and 98268 from 1363 at 255; 98266 was never sent. What the
+  Sands show after Build on the Stone (3878) ends wasn't captured (96536 stays). A visit in one of those gaps would
+  say.
+* **A quest's enemies when their player leaves without falling** (walks far off, teleports, logs out): they stay.
+  Retail's leave when the player falls (built 2026-12-02, `quest_enemies_leave`); what it does in the other cases
+  isn't in a capture.
+* **You Have Selected Regicide's escort** (1190): the escort comes out, its fall is told (LogMessage 3703) and
+  ACTOR6 brings it back, as retail's; whether it walks with the player and stops to fight as retail's did (it kept
+  about 6 yalms behind, with nine lines said along the way, ActorControl 407 every 8.6 s in a fight) depends on its
+  Behavior row (1113) and wasn't played. The ambushes of ranges 2 to 4 are Connor's run's, 5 and 6 Bob's.
 * **Map effects' barriers** (2026-11-21; on Bob's server they never worked until 2026-11-22: `kawari-navimesh` read
   ContentFinderCondition without a language and found none): only those in `resources/data/map_effect_barriers.json`
   are gimmicks (Castrum Meridianum's 0, 1, 5 and 6, from its script's packs; the Praetorium's 2, 3, 4 and 5 since

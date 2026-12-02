@@ -341,6 +341,19 @@ def _current_opcodes() -> tuple[str, dict]:
     fork = yaml.safe_load((data / "fork_opcodes.yml").read_text()) or {}
     for kind, entries in fork.items():
         for entry in entries or []:
+            # The fork's corrections of upstream's table, as the build applies them (core/build.rs): a size while
+            # upstream has the wrong one (`corrects_size`), an opcode while it has the wrong one (`corrects`.)
+            if entry.get("corrects_size") is not None:
+                for opcode, (name, size, how) in list(table[kind].items()):
+                    if name == entry["name"] and size == entry["corrects_size"]:
+                        table[kind][opcode] = (name, entry.get("size"), how)
+                continue
+            if entry.get("corrects") is not None:
+                wrong = table[kind].get(entry["corrects"])
+                if wrong and wrong[0] == entry["name"] and entry.get("found_on") == version:
+                    del table[kind][entry["corrects"]]
+                    table[kind][entry["opcode"]] = (entry["name"], entry.get("size") or wrong[1], "kawari")
+                continue
             if entry.get("opcode") is not None and entry.get("found_on") == version:
                 table[kind].setdefault(entry["opcode"], (entry["name"], entry.get("size"), "fork"))
     return version, table

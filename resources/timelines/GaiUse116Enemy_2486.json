@@ -1,0 +1,24 @@
+{
+    "autoattack_action_id": 872,
+    "recorded_amounts": {
+        "872": {
+            "npcs": 31.5
+        }
+    },
+    "rotation": {
+        "pace": 27.4,
+        "actions": [
+            {
+                "action": 364,
+                "every": 27.4,
+                "first_uses": [
+                    10.0
+                ],
+                "comment": "2 uses (10.0 and 37.4 s after it came out); instant, on its target, no damage"
+            }
+        ]
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Quest 1190's (GaiUse116) quest enemy, BNpcBase 2486 (BNpcName 703, level 50, 1035 HP), one of the three of the seventh range (EVENTRANGE6, layout 4515582), which Connor's run never walked into: auto-attacking with 872 every 3.0 s (30-33 to the escort it went for) and 364 twice. Bob's Chronofoil capture a6893e03 (2026-12-02), `questkit chronofoil --battle 0.9`, one fight of 40 s: `npcs` is the median damage to the escort. What it does to a player wasn't seen. Hitbox not recorded."
+}

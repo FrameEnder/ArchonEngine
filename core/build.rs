@@ -133,6 +133,29 @@ fn merge_fork_opcodes(opcodes: &mut Value) -> Vec<ForkOpcode> {
 
             // A correction of upstream's opcode for this version (`corrects`: the opcode upstream still has.) It only
             // applies while upstream has that number, so their next update takes over again by itself.
+            // A correction of upstream's size for a packet whose opcode is theirs (`corrects_size`: the size upstream
+            // still has, `size`: what retail's packet is.) It applies while upstream has that size.
+            if let Some(wrong) = entry
+                .get("corrects_size")
+                .and_then(|wrong| wrong.as_u64())
+            {
+                let upstream = list
+                    .iter_mut()
+                    .find(|known| known.get("name").and_then(|known| known.as_str()) == Some(name));
+                let ours = entry.get("size").and_then(|size| size.as_u64());
+                match (upstream, ours) {
+                    (Some(upstream), Some(ours))
+                        if upstream.get("size").and_then(|size| size.as_u64()) == Some(wrong) =>
+                    {
+                        upstream["size"] = ours.into();
+                    }
+                    _ => println!(
+                        "cargo::warning=fork_opcodes.yml's size correction of {kind}::{name} no longer applies (upstream hasn't {wrong} for it): remove it."
+                    ),
+                }
+                continue;
+            }
+
             if let Some(wrong) = entry.get("corrects").and_then(|wrong| wrong.as_u64()) {
                 let upstream = list
                     .iter_mut()

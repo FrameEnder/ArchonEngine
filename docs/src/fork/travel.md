@@ -256,6 +256,18 @@ part is the key (the table's, here) and the quest state (with the quests retail 
 Kupo (1189) sends you from the conjurer at its door (scene 7, pop range 3877982), had key 0 and nothing spawned by
 the server: Kan-E-Senna there (layout 3877984) is the zone's own, shown by the client for the quest.
 
+**The Rising Stones (351) and the Sands after A Realm Reborn** (2026-12-02, Bob: "we have a new sub area called the
+rising stones to look out for layer shifting on ... you failed to do that with the waking sands"): the table has
+every key Bob's and Connor's captures name, ahead of the quests being played. The Sands: 96535 from 1191 at 255,
+96536 from 1192 at sequence 2 (Urianger's cutscene: the ActorSetPos carries it, and the server warps the player where
+they stand when a key changes within a visit). The Rising Stones: 96654 at the first visit (3878 at 255), 98263 as
+3879 is accepted, 98264 with 3882 at 3, 98265 as it reaches 255, 98267 when 1355 is completed, 98268 with 1363 at
+255, 100185 as 1448 is accepted. **How a new sub-area is kept right**: `questkit chronofoil <captures> --layers
+--save` on every capture as it comes in fails on a key the table doesn't give, and the keys it saves
+(`layer_keys.json`, 143 observations) are replayed by questkit's tests against the table, so a later change can't
+lose one; where a key's first sighting leaves a gap (no visit between two steps), the entry says so and Known Issues
+lists it.
+
 **Checked against every capture.** The key had been in two captures for three days when Bob found it missing in
 game: each key until then was added by hand when a bundle showed the Sands wrong. `questkit chronofoil <captures>
 --layers` reads every key a capture's server named (ZoneInit and the player's ActorSetPos) with the quests as the

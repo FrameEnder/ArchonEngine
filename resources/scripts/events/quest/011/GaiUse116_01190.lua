@@ -58,6 +58,14 @@ function onTalk(target, player)
         step = 4
         play(player, 8, HIDE_HOTBAR)
         return
+    elseif sequence == 4 and BASE_ID == ACTOR6 then
+        -- By hand (2026-12-02): Kuplo Kopp again, when the one walking with you is lost. Bob's Chronofoil capture
+        -- a6893e03: his escort (ENEMY0) fell to the first ambush, LogMessage 3703 said so, and talking to ACTOR6
+        -- played scene 17 and brought the escort out again 1.7 s on; the ranges' ambushes came again as he walked
+        -- into them. (With the escort still out the talk is the same line and brings out nobody new.)
+        step = 100
+        play(player, 17, HIDE_HOTBAR)
+        return
     elseif sequence == 4 and BASE_ID == EOBJECT0 then
         step = 10
         play(player, 9, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
@@ -76,6 +84,14 @@ function onTalk(target, player)
         return
     end
     player:finish_event()
+end
+
+-- By hand (2026-12-02): the escort (ENEMY0) falling is told to the one it walked with (the server credits a quest's
+-- NPC's owner with its defeat): retail's event LogMessage 3703 with its Defeated (Bob's capture a6893e03.)
+function onBNpcKill(base_id, layout_id, player)
+    if layout_id == ENEMY0 and player:get_quest_sequence(EVENT_ID) == 4 then
+        player:event_log_message(EVENT_ID, LOGMESSAGE0, {})
+    end
 end
 
 function onEnterTrigger(player, arg)
@@ -104,6 +120,12 @@ function onEnterTrigger(player, arg)
     elseif sequence == 4 and arg == EVENTRANGE5 then
         step = 9
         play(player, 15, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        return
+    elseif sequence == 4 and arg == EVENTRANGE6 then
+        -- By hand (2026-12-02): the seventh range, which Connor's run never walked into (Bob's capture a6893e03:
+        -- scene 16, then ENEMY11, ENEMY13 and ENEMY12 in that order.)
+        step = 101
+        play(player, 16, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
     end
     player:finish_event()
@@ -162,6 +184,8 @@ function sceneFinished(scene, results, player)
     elseif step == 3 and scene == 3 then
         player:event_notice(EVENT_ID, 1, {})
         player:quest_sequence(EVENT_ID, 3)
+    elseif step == 100 and scene == 17 then
+        player:spawn_quest_bnpc(ENEMY0)
     elseif step == 4 and scene == 8 then
         player:spawn_quest_bnpc(ENEMY0)
         player:unlock(565)
@@ -178,6 +202,10 @@ function sceneFinished(scene, results, player)
     elseif step == 8 and scene == 14 then
         player:spawn_quest_bnpc(ENEMY7)
         player:spawn_quest_bnpc(ENEMY6)
+    elseif step == 101 and scene == 16 then
+        player:spawn_quest_bnpc(ENEMY11)
+        player:spawn_quest_bnpc(ENEMY13)
+        player:spawn_quest_bnpc(ENEMY12)
     elseif step == 9 and scene == 15 then
         player:spawn_quest_bnpc(ENEMY10)
         player:spawn_quest_bnpc(ENEMY9)

@@ -335,6 +335,19 @@ reads every drop-in as the server does.
 When editing a drop-in JSON, splice the new layer into the text: rewriting it through a JSON library changes how every
 float is written.
 
+**When their player falls, they leave** (`actor::quest_enemies_leave`, from `kill_actor`, since 2026-12-02): each one
+still standing fades (ActorControl 607 `[itself, 1, 0]`), is out of the fight, and is deleted 1.06 s later, undefeated
+and uncounted. Bob's Chronofoil capture a6893e03: The Gifted's (1192) last ambush lost twice, eleven ambushers gone
+this way. Walking back into the range plays its scene and brings all of them out again, and the script sets the
+ambush's count back to none first (retail's UpdateQuest 0.36 s into the scene; `beginAmbush`). Until then the
+survivors stayed, hurt, and being "already out" weren't brought out again. Test
+`a_fallen_player_s_quest_enemies_leave`.
+
+**Its owner is told of its fall whoever felled it** (`credit_battle_npc_kill`): You Have Selected Regicide's (1190)
+escort is the quest's own battle NPC; when an ambusher killed it retail sent the quest's LogMessage 3703 with its
+Defeated, and talking to ACTOR6 (scene 17) brought it out again (the same capture). The script's `onBNpcKill` for
+ENEMY0 and its ACTOR6 branch in sequence 4.
+
 ### Watching a cutscene
 
 Around every scene with `SceneFlags::CONDITION_CUTSCENE` (0x400) retail puts the player in a cutscene state and takes
@@ -782,9 +795,9 @@ Every quest here has a replay fixture in `tools/questkit/fixtures/` and passes `
 | 1037 | A Hero in Need | `010/GaiUsc902_01037` | client script (2026-11-09), Connor's Chronofoil capture e834e436 (`1037.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 255; ACTOR1 (2 0xf8402efb) completes it. |
 | 1175 | The Price of Principles | `011/GaiUse101_01175` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1175.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1 0xf8402efb) → 1; ACTOR1 (2); ACTOR2 (3); ACTOR3 (4); ACTOR4 (5); ACTOR5 (6) → 255; ACTOR6 (8 0xf8402efb) completes it; any order: sequence 1's 5 talks. |
 | 1189 | Hail to the King, Kupo | `011/GaiUse115_01189` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1189.json`) and Bob's 1277d60a (2026-12-02, game 2026.11.25; `1189-1277d60a.json`: the same steps, and the conjurer's line at sequence 255, scene 12, which the script now plays itself); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR6 (7); ACTOR1 (2 0xf8402efb) → 255; ACTOR7 (8) completes it. |
-| 1190 | You Have Selected Regicide | `011/GaiUse116_01190` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1190.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR1 (2) → 2; EVENTRANGE0 (3 0xf8402fff) → 3; ACTOR6 (8) → 4; EVENTRANGE1 (11); EVENTRANGE2 (12); EVENTRANGE3 (13); EVENTRANGE4 (14); EVENTRANGE5 (15); EOBJECT0 (9) → 5; ACTOR7 (20) → 6; EOBJECT2 (23, bar, 24, 25 0xf8402fff) → 7; INSTANCEDUNGEON0 cleared → 8; zoning in (32 0xf8402efb) → 255; ACTOR9 (35) completes it. The duty's clear lets out at POPRANGE0 in TERRITORYTYPE0 (`set_duty_exit`). |
+| 1190 | You Have Selected Regicide | `011/GaiUse116_01190` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1190.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR1 (2) → 2; EVENTRANGE0 (3 0xf8402fff) → 3; ACTOR6 (8) → 4; EVENTRANGE1 (11); EVENTRANGE2 (12); EVENTRANGE3 (13); EVENTRANGE4 (14); EVENTRANGE5 (15); EOBJECT0 (9) → 5; ACTOR7 (20) → 6; EOBJECT2 (23, bar, 24, 25 0xf8402fff) → 7; INSTANCEDUNGEON0 cleared → 8; zoning in (32 0xf8402efb) → 255; ACTOR9 (35) completes it. The duty's clear lets out at POPRANGE0 in TERRITORYTYPE0 (`set_duty_exit`). Bob's capture a6893e03 (2026-12-02; `1190-a6893e03.json`) added by hand: EVENTRANGE6 (16) with its three, the escort's fall (LogMessage 3703) and ACTOR6 again in sequence 4 (17) bringing it back. |
 | 1191 | On the Properties of Primals | `011/GaiUse117_01191` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1191.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR5 (6); ACTOR1 (2 0xf8402fff) → 255; ACTOR6 (8) completes it. |
-| 1192 | The Gifted | `011/GaiUse118_01192` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1192.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR1 (2, 3 0xf8402efb) → 2; EVENTRANGE0 (4 0xf8402eff) → 3; EVENTRANGE1 (9); ENEMY1 falls; ENEMY2 falls; ENEMY0 falls → 4; EVENTRANGE2 (14); ENEMY3 falls → 5; EVENTRANGE3 (19); ENEMY5 falls; ENEMY4 falls → 6; EVENTRANGE4 (24); ENEMY8 falls; ENEMY9 falls; ENEMY7 falls; ENEMY6 falls → 7; ACTOR4 (30 0xf8402efb) → 255; ACTOR0 (34) completes it; counted kills: sequence 3's 3, sequence 5's 2, sequence 6's 4. |
+| 1192 | The Gifted | `011/GaiUse118_01192` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1192.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR1 (2, 3 0xf8402efb) → 2; EVENTRANGE0 (4 0xf8402eff) → 3; EVENTRANGE1 (9); ENEMY1 falls; ENEMY2 falls; ENEMY0 falls → 4; EVENTRANGE2 (14); ENEMY3 falls → 5; EVENTRANGE3 (19); ENEMY5 falls; ENEMY4 falls → 6; EVENTRANGE4 (24); ENEMY8 falls; ENEMY9 falls; ENEMY7 falls; ENEMY6 falls → 7; ACTOR4 (30 0xf8402efb) → 255; ACTOR0 (34) completes it; counted kills: sequence 3's 3, sequence 5's 2, sequence 6's 4. Bob's capture a6893e03 (`1192-a6893e03.json`: the last ambush lost twice) added by hand: an ambush begun again counts from none (`beginAmbush`), and the Ascian's cutscene broken off (error 57) changes nothing. |
 | 1346 | A Final Temptation | `013/GaiUse202_01346` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1346.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR2 (3 0xf8402fff) → 2; EOBJECT0 (6, bar, 7); ENEMY0 falls; ENEMY1 falls; ENEMY2 falls; ENEMY3 falls → 3; ACTOR3 (11 0xf8406fff) → 255; ACTOR2 (14 0xf8402fff) completes it; counted kills: sequence 2's 4. |
 | 38 | Parsemontrenomics | `000/SubFst012_00038` | client script (2026-11-18), Bob's Chronofoil capture dba9b575 (`38.json`); transcribed (`questkit transcribe`) | ACTOR0 (0) → 1; ACTOR3 (3) → 1; ACTOR2 (2) → 1; ACTOR1 (1) → 255; ACTOR4 (4, 100) completes it |
 | 221 | Leves of Hawthorne | `002/SubFst071_00221` | client script (2026-11-25), Bob's Chronofoil capture b9af1bb2 (2026-11-24, from sequence 1: `221.json`); by hand | ACTOR0 (the Hawthorne Hut's levemete) offers it (scenes 0, 1, 2: unverified, no capture of the offer), sequence 1; meanwhile ACTOR0 is scene 5; completing a levequest (`onLeveCompleted`: retail's was Leve 573, the quest's LEVE) sets 255, no notice; ACTOR0's scenes 3 and 4 (a yield) complete it. Retail ran the levemete's turn-in of the leve between 3 and 4 (the levequest system's, not built). No variables. |
@@ -1186,7 +1199,8 @@ the others in ascending order, back to back, flags 1 and 1. Kawari does the same
 for them), from `resources/data/quests_finished_with.json`: 37 quests and the 57 they finish (397 with 398 and 402
 with 404 since 2026-11-17; The Ultimate Weapon, 4522, with 524 since 2026-12-02, in its script alone before; Moving
 On, 3874, with 1176 and 1177, All Things in Time, 3875, with 1178, Laying the Foundation, 3876, with 1179 to 1187,
-1561 and 1562, and It's Possibly a Primal, 3877, with 1188, from Bob's capture 1277d60a of 2026-12-02; every pair of
+1561 and 1562, It's Possibly a Primal, 3877, with 1188, and Build on the Stone, 3878, with 1193, from Bob's captures
+1277d60a, e1d1701b and a6893e03 of 2026-12-02 (38 quests and 58 with it); every pair of
 the table agrees with the quests his retail character had done when that capture began), read from Bob's
 Chronofoil captures (June to November 2026; a FinishQuest at the same moment as another's for a quest with no talk,
 scene or update of its own in the capture, seen in one to three captures each). Before, they stayed unfinished: none
