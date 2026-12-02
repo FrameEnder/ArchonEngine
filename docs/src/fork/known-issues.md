@@ -3,6 +3,27 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## Thornmarch (Hard) (2026-12-02, unplayed)
+
+Built from one retail run (Bob's Chronofoil capture a6893e03; `dungeons.md`), and not played in game. What that run
+doesn't show, so is a guess or missing:
+
+* **After the king's third call**: he fell 4.1 s after bases 14624 and 14622 were brought. Here they do what each did
+  in its wave (the towers, then 29211), and the three calls come again every 158.7 s. A party slower than retail's
+  eight sees this part.
+* **A moogle's second cast** where it fell before one: 14620's 29216, 14622's 29211, 14623's 29191, 14624's 29193 and
+  14626's 29214 come again every 20 s (the towers every 30 s), a guess; 14621's and 14625's were seen twice.
+* **A tower nobody stands in**: Boss Mod's 29195 on everyone, at 1092, never seen. **Event object 2002791** after
+  14626's 29207 is there for its 18.1 s and does nothing to whoever stands in it (nobody did).
+* **Never seen at all**: actions 29198 to 29202, 29208, 29209, 29212 and 29619 of Boss Mod's module; a wipe (here
+  everything as at the start); 29216's damage (it caught no one: 29215's).
+* **The bots**: sent to the towers two by two and away from the three rounds as retail's players went, and to whoever
+  the stack is on; for the spread they stand as they stood, so those close together are caught by each other's. The enemies'
+  hitboxes and ranges aren't recorded.
+* The capture has `KeyboundOver` and `FirstAttack` among its packets' names (16 and 81 of them): two opcode numbers
+  the tables give those names carry something else on retail (8 and 16 bytes, the second as each actor's fight
+  begins and ends). Not looked into.
+
 ## The Jade Stoa (2026-11-24, unplayed)
 
 From one unsynced run of two players (Bob's capture 84700114, [Dungeons](dungeons.md#the-jade-stoa)):
@@ -813,10 +834,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   ground is (the boss walked on it, under the ground Bob saw) isn't known: he's kept on the upper floor now, but the
   territory's layout wasn't looked at. Its drop-in names its territory because 1049's level isn't known here. **5061** (The Ultimate
   Weapon's last battle) is built since 2026-11-17 from two retail runs and not played in game (`quest-battles.md`;
-  65 is since 2026-11-12). **Not scripted**: the duties Castrum
-  Meridianum (InstanceContent 15, 3873), the Praetorium (86) and the Porta Decumana (20082, 4522), Thornmarch (Hard)
-  (20011, 1190) and the Whorleater (Hard) (20017, 1361): their quests move on when one is cleared and let out where
-  retail did (`set_duty_exit`), but the duties themselves don't exist yet.
+  65 is since 2026-11-12). **Not scripted**: the Whorleater (Hard) (InstanceContent 20017, quest 1361): its quest moves on
+  when it's cleared and lets out where retail did (`set_duty_exit`), but the duty itself doesn't exist yet. (Castrum
+  Meridianum, the Praetorium, the Porta Decumana and, since 2026-12-02, Thornmarch (Hard) are in `dungeons.md`.)
 * **The 21 main scenario quests of 2026-11-06** (518, 876, 878, 883, 884, 886, 887, 889, 890, 897, 910, 911, 912, 924,
   927, 938, 939, 940, 941, 3868, 3869; Bob's dumps and his two characters' runs, Chronofoil 130088ec and 3c56e09f):
   untested in game; a third character's run (Chronofoil 21f967d2, 2026-11-07, 876 before 518) matched every step,

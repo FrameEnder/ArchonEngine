@@ -1,0 +1,22 @@
+{
+    "hitbox_radius": 0.5,
+    "autoattack_action_id": 872,
+    "from_pull": true,
+    "timeline_always_plays": false,
+    "recorded_amounts": {
+        "872": {
+            "players": 572
+        },
+        "29196": {
+            "players": 2043
+        },
+        "29210": {
+            "players": 1070
+        },
+        "29217": {
+            "players": 2008
+        }
+    },
+    "timepoints": [],
+    "comment": "Thornmarch (Hard)'s king (BNpcBase 14627, BNpcName 725, layout 9135952): level 50, 335016 HP, brought once the seven have fallen. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (872) every 3.0 s for 364 to 624 to a tank (with a second hit of 126 to 203 three times: effect 28 with 7 between, not understood); every cast of his is on the director's clock from his coming (content/cfc_66.lua): 29217 (5.7 s: 1261 to 2204 to all eight), 29188, 29189, 29190 (3.7 s, each bringing some of the seven back), 29203 (2.7 s, with a helper's 29204), 29210 (4.7 s: 465 to 1362 to all eight), 29196 (8.7 s, 20 yalms round him: 1721 and 2365 with status 1789), 29205 (4.7 s, with a helper's 29206). Hitbox and range not recorded."
+}

@@ -721,6 +721,16 @@ pub enum LuaDirectorTask {
         who: u32,
         held: bool,
     },
+    /// `director:lie_fallen`: a BNpc that isn't faded out and taken away when it falls (`Instance::lies_fallen`), or
+    /// is again (`lies` false).
+    LieFallen {
+        who: u32,
+        lies: bool,
+    },
+    /// `director:raise_bnpc`: one that lay where it fell gets up, whole (`actor::raise_npc`).
+    RaiseBattleNpc {
+        who: u32,
+    },
     /// A BNpc's auto-attacks stopped (`held`) or let go again (`Instance::attacks_held`): its timeline and its moves
     /// go on. Cape Westwind's boss never auto-attacked while the four were out or in his last part (six retail
     /// runs), with players in his reach in both.
@@ -2011,6 +2021,17 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        methods.add_method_mut("lie_fallen", |_, this, (who, lies): (u32, Option<bool>)| {
+            this.tasks.push(LuaDirectorTask::LieFallen {
+                who,
+                lies: lies.unwrap_or(true),
+            });
+            Ok(())
+        });
+        methods.add_method_mut("raise_bnpc", |_, this, who: u32| {
+            this.tasks.push(LuaDirectorTask::RaiseBattleNpc { who });
+            Ok(())
+        });
         methods.add_method_mut("hold_bnpc", |_, this, (who, held): (u32, Option<bool>)| {
             this.tasks.push(LuaDirectorTask::HoldBattleNpc {
                 who,
@@ -5247,6 +5268,24 @@ fn run_director_tasks(
                 } else {
                     instance.attacks_held.remove(&actor_id);
                 }
+            }
+            LuaDirectorTask::LieFallen { who, lies } => {
+                let Some(actor_id) = resolve_bnpc(instance, *who) else {
+                    tracing::warn!("Failed to find bnpc {who} for LieFallen!");
+                    continue;
+                };
+                if *lies {
+                    instance.lies_fallen.insert(actor_id);
+                } else {
+                    instance.lies_fallen.remove(&actor_id);
+                }
+            }
+            LuaDirectorTask::RaiseBattleNpc { who } => {
+                let Some(actor_id) = resolve_bnpc(instance, *who) else {
+                    tracing::warn!("Failed to find bnpc {who} to raise!");
+                    continue;
+                };
+                crate::server::actor::raise_npc(network.clone(), instance, actor_id);
             }
             LuaDirectorTask::HoldBattleNpc { who, held } => {
                 let Some(actor_id) = resolve_bnpc(instance, *who) else {

@@ -635,6 +635,11 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         return;
     }
 
+    // One its director has lie where it falls (`director:lie_fallen`) isn't faded out or taken away.
+    if instance.lies_fallen.contains(&actor_id) {
+        return;
+    }
+
     // Queue up despawn if this is an NPC
     if let Some(actor) = instance.find_actor_mut(actor_id)
         && let NetworkedActor::Npc {
@@ -685,6 +690,47 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
             },
         );
     }
+}
+
+/// An NPC that lay where it fell (`Instance::lies_fallen`) gets up, whole: retail's Thornmarch (Hard) moogles, all
+/// seven at once 6.1 s after the last fell, each with ActorControl SetMode `[1]` and its full health in its status
+/// list (Bob's Chronofoil capture a6893e03, 2026-12-02: 25760 of 25760 where the list at its death had 0.) It hates
+/// no one and has no target; whether it's targetable or held is the director's to say. Returns whether it was down.
+pub fn raise_npc(
+    network: Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+) -> bool {
+    let Some(NetworkedActor::Npc {
+        state,
+        enmity,
+        spawn,
+        ..
+    }) = instance.find_actor_mut(actor_id)
+    else {
+        return false;
+    };
+    if *state != NpcState::Dead {
+        return false;
+    }
+    *state = NpcState::Wander;
+    enmity.clear();
+    spawn.common.health_points = spawn.common.max_health_points;
+    spawn.common.target_id = Default::default();
+    {
+        let mut network = network.lock();
+        set_character_mode(
+            instance,
+            &mut network,
+            actor_id,
+            CharacterMode::Normal,
+            0,
+            true,
+        );
+    }
+    update_actor_hp_mp(network.clone(), instance, actor_id);
+    crate::server::effect::process_effects_list(network, instance, actor_id);
+    true
 }
 
 /// How long after its fade a quest's enemy is taken away when its player falls (retail: 1.06 s, eleven of them.)

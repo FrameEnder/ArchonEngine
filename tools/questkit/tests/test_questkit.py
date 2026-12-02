@@ -1498,6 +1498,113 @@ class FrameworkScriptTest(unittest.TestCase):
         return [args for n, args in self.calls if n == name]
 
 
+class ThornmarchHardTest(FrameworkScriptTest):
+    """Thornmarch (Hard) (`cfc_66.lua`), what `duty-sim` can't play: the towers by who stands in them, and a wipe, which
+    sends the trial back to its first moogle (so `duty-sim` has no stretch to rehearse: the fixture's
+    `wipe_restarts`)."""
+
+    SCRIPT = "cfc_66.lua"
+    WAVES = [[9135959], [9135958, 9135956], [9135957, 9135954], [9135955, 9135953]]
+
+    def tick(self, seconds, where=(0.0, 14.0)):
+        for _ in range(int(seconds * 2)):
+            self.update({"player": {"x": where[0], "y": 0.0, "z": where[1], "id": 1}})
+
+    def begin(self):
+        g = self.lua.globals()
+        g.onCommence(self.director)
+        self.tick(3.0)
+
+    def fell(self, waves):
+        g = self.lua.globals()
+        for wave in waves:
+            for layout in wave:
+                g.onActorDeath(self.director, layout, None)
+            self.tick(1.0)
+
+    def test_the_first_goes_for_the_party_two_seconds_in(self):
+        self.begin()
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [33804])
+        self.assertEqual([args[0] for args in self.named("set_hate")], [9135959])
+        # Each of the seven lies where it falls; the other six are held and untargetable till their wave.
+        self.assertEqual(len(self.named("lie_fallen")), 7)
+        self.assertEqual(len(self.named("hold_bnpc")), 6 + 12)
+
+    def test_a_wave_comes_as_the_one_before_has_all_fallen(self):
+        self.begin()
+        g = self.lua.globals()
+        g.onActorDeath(self.director, 9135959, None)
+        self.assertEqual(self.named("command"), [[0x80000002, self.named("command")[0][1]]])
+        self.assertEqual(list(self.named("command")[0][1].values()), [1])
+        self.tick(1.0)
+        self.assertEqual(sorted(args[0] for args in self.named("join_fight")), [9135956, 9135958])
+        # One of two fallen: no wave yet.
+        g.onActorDeath(self.director, 9135956, None)
+        self.assertEqual(len(self.named("command")), 1)
+        g.onActorDeath(self.director, 9135958, None)
+        self.assertEqual(len(self.named("command")), 2)
+
+    def towers(self, where):
+        self.begin()
+        self.fell(self.WAVES[:3])
+        self.calls.clear()
+        self.lua.globals().onActorCast(self.director, 9135955, 29193, 0, 0, 0, 0)
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [33809])
+        self.tick(4.5, where)
+        return [tuple(args[:3]) for args in self.named("map_effect")]
+
+    def test_a_tower_shows_who_stands_in_it(self):
+        # North of the middle, in the first tower (map effect 8.)
+        effects = self.towers((0.0, -9.0))
+        self.assertEqual(effects[:8], [(0, 1, 4), (8, 2, 1), (1, 1, 4), (9, 2, 1), (2, 1, 4), (10, 2, 1), (3, 1, 4),
+                                       (11, 2, 1)])
+        self.assertEqual(effects[8:], [(8, 32, 16)])
+        self.tick(2.0, (1.0, 1.0))
+        self.assertEqual(tuple(self.named("map_effect")[-1][:3]), (8, 64, 1))
+        self.tick(1.0, (9.0, 1.0))
+        self.assertEqual(tuple(self.named("map_effect")[-1][:3]), (9, 32, 16))
+        self.calls.clear()
+        self.tick(6.0, (9.0, 1.0))
+        # Gone, then a helper from each: 29194 where someone stood, 29195 from the three empty ones.
+        self.assertEqual([tuple(args[:3]) for args in self.named("map_effect")],
+                         [(8, 8, 4), (9, 8, 4), (10, 8, 4), (11, 8, 4)])
+        self.assertEqual([args[1] for args in self.named("actor_use_action")], [29195, 29194, 29195, 29195])
+
+    def test_the_king_comes_once_the_seven_have_fallen(self):
+        self.begin()
+        self.fell(self.WAVES)
+        self.assertEqual(self.named("set_bgm"), [[1]])
+        self.tick(9.0)
+        self.assertEqual(len(self.named("raise_bnpc")), 7)
+        self.assertNotIn(9135952, [args[0] for args in self.named("spawn_bnpc")])
+        self.tick(10.0)
+        self.assertIn(9135952, [args[0] for args in self.named("spawn_bnpc")])
+        self.assertEqual(self.named("set_bgm"), [[1], [179]])
+
+    def test_a_wipe_sends_it_back_to_the_first_moogle(self):
+        self.begin()
+        self.fell(self.WAVES)
+        self.tick(40.0)
+        self.assertEqual(self.lua.globals().part, "king")
+        g = self.lua.globals()
+        self.calls.clear()
+        g.onPartyWipe(self.director)
+        self.assertEqual(g.part, "wait")
+        spawned = [args[0] for args in self.named("spawn_bnpc")]
+        self.assertEqual(spawned[:7], [9135959, 9135958, 9135957, 9135956, 9135955, 9135954, 9135953])
+        self.assertNotIn(9135952, spawned)
+        self.assertIn([9135952], self.named("despawn_bnpc"))
+        # Nothing of the king's clock comes after it.
+        self.tick(30.0)
+        self.assertEqual(self.named("actor_use_action"), [])
+        self.assertEqual(self.named("battle_talk"), [])
+        g.onDutyRecommence(self.director)
+        self.tick(3.0)
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [33804])
+        g.onActorDeath(self.director, 9135959, None)
+        self.assertEqual(list(self.named("command")[0][1].values()), [1])
+
+
 class BossWallsOpenAtTheStartTest(unittest.TestCase):
     """Every duty on the dungeon framework opens its bosses' walls as it begins: retail spawned them open (event state
     7) and closed each 15 s into its fight. The Praetorium's stood closed from the start in Kawari, the first boss's

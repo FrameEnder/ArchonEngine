@@ -3197,3 +3197,73 @@ fn the_last_battle_s_ally_reaches_the_fallen_and_its_blessing_multiplies_damage(
     // (With a healer's quest battle status, which a quest's solo duty gives too now.)
     assert!((damage_dealt_multiplier(&[1041, 3123], DamageType::Magic) - 3.25).abs() < 0.001);
 }
+
+/// Thornmarch (Hard), Bob's Chronofoil capture a6893e03 (2026-12-02): each of the seven lay where it fell (Kill,
+/// SetMode `[2]`, Defeated 2.05 s on; no fade and no DeleteActor), and 6.1 s after the last fell all seven were up,
+/// SetMode `[1]` with 25760 of 25760 in their status lists. Kawari faded and took away every NPC that fell.
+#[test]
+fn an_npc_its_director_has_lie_where_it_falls_can_be_raised() {
+    use crate::server::actor::{kill_actor, raise_npc};
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 10.0]);
+    let moogle = world.enemy(ENEMY, [0.0, 0.0, -6.0], 25760);
+    let other = world.enemy(ENEMY + 1, [6.0, 0.0, 3.0], 25760);
+    world.instance.lies_fallen.insert(moogle);
+    for npc in [moogle, other] {
+        if let Some(NetworkedActor::Npc { spawn, enmity, .. }) = world.instance.find_actor_mut(npc)
+        {
+            spawn.common.health_points = 0;
+            enmity.insert(player, 1);
+        }
+        kill_actor(world.network.clone(), &mut world.instance, npc);
+    }
+    let fades = |world: &TestWorld, npc| {
+        world.instance.queued_tasks.iter().any(|task| {
+            matches!(task.data, crate::server::QueuedTaskData::DeadFadeOut { actor_id, .. } if actor_id == npc)
+        })
+    };
+    assert!(!fades(&world, moogle));
+    assert!(fades(&world, other));
+    // Not up while it stands.
+    assert!(!raise_npc(
+        world.network.clone(),
+        &mut world.instance,
+        player
+    ));
+    world.sent(player);
+
+    assert!(raise_npc(
+        world.network.clone(),
+        &mut world.instance,
+        moogle
+    ));
+    let Some(NetworkedActor::Npc {
+        state,
+        enmity,
+        spawn,
+        ..
+    }) = world.instance.find_actor(moogle)
+    else {
+        panic!("it lay there");
+    };
+    assert_eq!(*state, NpcState::Wander);
+    assert!(enmity.is_empty());
+    assert_eq!(spawn.common.health_points, 25760);
+    let up = world.sent(player).iter().any(|message| {
+        control_from(message, moogle, |category| {
+            matches!(
+                category,
+                ActorControlCategory::SetMode {
+                    mode: CharacterMode::Normal,
+                    ..
+                }
+            )
+        })
+    });
+    assert!(up);
+    assert!(!raise_npc(
+        world.network.clone(),
+        &mut world.instance,
+        moogle
+    ));
+}

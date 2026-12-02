@@ -1,0 +1,25 @@
+{
+    "hitbox_radius": 0.5,
+    "autoattack_action_id": 29187,
+    "from_pull": true,
+    "timeline_always_plays": false,
+    "attack_range": 15.0,
+    "recorded_amounts": {
+        "29187": {
+            "players": 586
+        }
+    },
+    "timepoints": [
+        {
+            "time": 6.75,
+            "data": {
+                "type": "action",
+                "action_id": 29191,
+                "target": "itself"
+            },
+            "comment": "6.75 s after it comes (a 2.7 s cast on itself: the helpers' 29192 on each of the party 1.07 s after it lands, the director's). Whether it comes again isn't recorded (it fell first): every 20 s here, a guess.",
+            "every": 20.0
+        }
+    ],
+    "comment": "Thornmarch (Hard)'s second wave's other moogle (BNpcBase 14623, BNpcName 721, layout 9135956): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Its auto-attack is 29187, from a distance (it stood 10 to 15 yalms from the tank), every 3.0 s for 574 to 611; 29191 6.75 s in. With its king: 29191 again, the director's."
+}

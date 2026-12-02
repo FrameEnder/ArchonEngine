@@ -1,0 +1,24 @@
+{
+    "hitbox_radius": 0.5,
+    "autoattack_action_id": 872,
+    "from_pull": true,
+    "timeline_always_plays": false,
+    "recorded_amounts": {
+        "872": {
+            "players": 612
+        }
+    },
+    "timepoints": [
+        {
+            "time": 6.75,
+            "data": {
+                "type": "action",
+                "action_id": 29193,
+                "target": "itself"
+            },
+            "comment": "6.75 s after it comes (a 2.7 s cast on itself: the four towers 1.1 s after it lands, the director's). Whether it comes again isn't recorded (it fell 17 s later): every 30 s here, a guess",
+            "every": 30.0
+        }
+    ],
+    "comment": "Thornmarch (Hard)'s fourth wave's moogle (BNpcBase 14624, BNpcName 722, layout 9135955): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (872) every 3.0 s for 501 to 632; 29193 6.75 s in. What it does with its king wasn't seen."
+}

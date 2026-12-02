@@ -1,0 +1,31 @@
+{
+    "hitbox_radius": 0.5,
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "timeline_always_plays": false,
+    "recorded_amounts": {
+        "870": {
+            "players": 614
+        },
+        "29207": {
+            "players": 1141
+        },
+        "29214": {
+            "players": 2027
+        }
+    },
+    "timepoints": [
+        {
+            "time": 18.8,
+            "data": {
+                "type": "action",
+                "action_id": 29214,
+                "target": "target",
+                "lockon": 218
+            },
+            "comment": "18.8 s after it comes (a 4.7 s cast on its target with Lockon 218 over them: 2027 to a tank). Whether it comes again isn't recorded (it fell first): every 20 s here, a guess.",
+            "every": 20.0
+        }
+    ],
+    "comment": "Thornmarch (Hard)'s fourth wave's other moogle (BNpcBase 14626, BNpcName 724, layout 9135953): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (870) every 3.0 s for 591 to 1125; 29214 18.8 s in. With its king: 29207 from the middle (4.7 s, 8 yalms round it: 1141 and status 1789 for 60 s), the director's."
+}

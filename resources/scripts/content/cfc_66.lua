@@ -1,0 +1,678 @@
+-- Thornmarch (Hard) (ContentFinderCondition 66, InstanceContent 20011, territory 1067, director 0x80034E2B): a trial
+-- for a full party of eight (two tanks, two healers, four damage dealers), level 50.
+--
+-- One retail run: Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: a level 50 Summoner with seven other
+-- players, won in one go, 247 s from the duty's beginning to the king's fall); `questkit chronofoil --battle` and the
+-- visit's packets. Numbers only. Its ShortCode isn't known without the game's sheets, hence the file's name.
+--
+-- Who's there (drop-in `territory_1067.json`, all the director's): seven moogles (bases 14620 to 14626, BNpcNames
+-- 718 to 724, 25760 HP each) round the middle from the start, the first to be seen and fought, the other six unseen
+-- and untargetable (display flags 393224) until their wave; twelve helpers (base 9020, layout 9135968) in the middle;
+-- the king (base 14627, BNpcName 725, 335016 HP) once the seven have fallen.
+--
+-- The seven, in four waves (seconds from the duty's beginning):
+--   * 2.0: talk 33804, and 14620 goes for the party. Each wave comes the moment the one before has all fallen
+--     (14.6, 39.6 and 62.9 s in): SetTargetable, its lines (NpcYell), the director's 0x80000002 with the count of waves
+--     fallen, ActionTimeline 4561 0.09 s later; 14621 and 14623, then 14622 and 14625, then 14624 and 14626.
+--   * What each does is its timeline's (`ThornmarchHardMoogle_<base>.json`); round them, the director's: the helpers'
+--     29192 on each of the party 1.07 s after 14623's 29191 lands, and the four towers 1.1 s after 14624's 29193
+--     lands (map effects 8 to 11, north, east, south and west of the middle, 10 yalms out; a helper's 29194 on
+--     whoever stands in each 8.05 s later.)
+--   * Each lies where it falls (Kill, Defeated and untargetable 2.05 s later: `director:lie_fallen`.) As the last
+--     falls (91.2): talk 33805 and the director's music 1. 8.1 s later all seven are up, whole and untargetable, and
+--     walk home; 11.1 s: talk 33806 and music 179, ActionTimeline 2508 on six and 2509 on 14624 (again 2.15 s later);
+--     14.1 s: 14626's line 1982; 18.4 s: the king, in the middle.
+--
+-- The king, on one clock from his coming (`KING_CLOCK`; retail's fell 137.1 s into it): shown 0.76 s in (Appear with
+-- 142), talk 33803 and his 29217 at 4.8, targetable at 5.8, talk 33807 and the seven hidden (ActionTimeline 7737) at
+-- 13.8, his first auto-attack at 17.8. Then three times he walks to a spot, says a line and casts (29188, 29189,
+-- 29190), and 1.5 s after it lands some of the seven are put on their spots, shown (4561), cast and are hidden again
+-- (7737) 2.1 s after their cast lands:
+--   * 22.9, from (0, -8): 14626's 29207 from the middle (event object 2002791 there for 18.1 s after) and 14623's
+--     29191 with the helpers' 29192; his own 29203 with a helper's 29204 on one of the party, and 29210;
+--   * 72.1, from (0, -12): his 29196 round himself, 14621's 29197 from the south-west 2.5 s later and 14620's from
+--     the south-east 2.5 s after that, 14625's 29213 from the middle; his 29205 with a helper's 29206 on his target,
+--     and 29210;
+--   * 126.6, from the middle: 14624 and 14622 put 5 yalms east and west, 8 north. He fell 4.1 s later.
+--
+-- Not known, so guessed or left out (also in `known-issues.md`): what 14624 and 14622 do with their king (here what
+-- each did in its wave: the towers 5 s after they're shown, 29211 11 s after that) and anything of his after 137 s
+-- (here the three again, each as before, every 158.7 s: 29210's gap after the second); a moogle's casts after its
+-- first where it fell before a second (its timeline says which); a tower nobody stands in (Boss Mod's 29195 on
+-- everyone); what event object 2002791 does to whoever stands in it (nothing here); a wipe (everything as at the
+-- start, and the first moogle 2 s after the duty begins again.)
+
+-- Written with the dungeon framework (content/lib/Dungeon.lua, loaded first) for its party, clock and helpers; the
+-- seven and their king aren't a framework boss (nothing pulls them: the fight begins by itself.)
+
+-- Which way players face as they come in: north, at the seven (all eight players' spawns in the capture, 3.139 at
+-- (0.1, 0, 14.9); the capturing player's first position update came too late to say.)
+ENTRANCE_ROTATION = 3.1416
+
+MOOGLES = { 9135959, 9135958, 9135957, 9135956, 9135955, 9135954, 9135953 } -- bases 14620 to 14626
+M_14620, M_14621, M_14622, M_14623, M_14624, M_14625, M_14626 = 9135959, 9135958, 9135957, 9135956, 9135955, 9135954,
+    9135953
+KING = 9135952
+HELPER = 9135968
+HELPER_COUNT = 12
+
+FLOOR = 0.0
+MIDDLE = { x = 0.0, y = 0.0, z = 0.0 }
+-- Where each stands at the start, and walks back to once up again.
+HOME = {
+    [M_14620] = { 0.0, -6.0 }, [M_14621] = { -6.0, 3.0 }, [M_14622] = { 0.0, 6.0 }, [M_14623] = { 6.0, 3.0 },
+    [M_14624] = { 6.0, -3.0 }, [M_14625] = { 0.0, 0.0 }, [M_14626] = { -6.0, -3.0 },
+}
+NAME = { [M_14620] = 718, [M_14621] = 719, [M_14622] = 720, [M_14623] = 721, [M_14624] = 722, [M_14625] = 723,
+         [M_14626] = 724 }
+NAME_KING = 725
+NAME_UNSEEN = 11461
+
+-- The waves, each one's lines as it comes and as it falls (NpcYell.)
+WAVES = { { M_14620 }, { M_14621, M_14623 }, { M_14622, M_14625 }, { M_14624, M_14626 } }
+LINE_COMES = { [M_14621] = 1950, [M_14623] = 1960, [M_14622] = 1955, [M_14625] = 1973, [M_14624] = 1965,
+               [M_14626] = 1978 }
+LINE_FALLS = { [M_14620] = 1947, [M_14621] = 1952, [M_14623] = 1962, [M_14622] = 1957, [M_14625] = 1975,
+               [M_14624] = 1967, [M_14626] = 1980 }
+FIRST_GOES_AFTER = 2.0
+TALK_FIRST = 33804
+TALK_FIRST_MS = 5000
+-- The director's count of waves fallen (ActorControlSelf 109 with 0x80000002.)
+COMMAND_WAVES = 0x80000002
+TIMELINE_SHOWN = 4561
+TIMELINE_HIDDEN = 7737
+SHOWN_AFTER = 0.09
+-- Untargetable with its Defeated, 2.05 s after it falls.
+UNTARGETABLE_AFTER = 2.05
+
+-- From the last moogle's fall.
+TALK_ALL_FALLEN = 33805
+BGM_ALL_FALLEN = 1
+UP_AFTER = 8.1
+TALK_KING_NEAR = 33806
+BGM_KING = 179
+KING_NEAR_AFTER = 11.1
+TIMELINE_CHEER = 2508
+TIMELINE_CHEER_14624 = 2509
+CHEER_AFTER = 11.23
+CHEER_AGAIN_AFTER = 13.38
+LINE_KING_NEAR = 1982
+LINE_KING_NEAR_AFTER = 14.14
+KING_COMES_AFTER = 18.44
+WALK = 90 -- ActorMove's speed byte, retail's for their way home
+
+-- The helpers' round the seven's casts.
+ACTION_SPREAD_CALL = 29191
+ACTION_SPREAD = 29192
+SPREAD_AFTER = 3.77 -- from 29191's beginning: its 2.7 s, and 1.07 s
+LOCKON_SPREAD = 311
+ACTION_TOWERS_CALL = 29193
+ACTION_TOWER = 29194
+ACTION_TOWER_EMPTY = 29195
+TOWERS_AFTER = 4.1 -- from 29193's beginning: its 3.0 s to the landing, and 1.1 s
+TOWERS_FOR = 8.05
+TALK_TOWERS = 33809
+TALK_TOWERS_MS = 7000
+TOWER_RADIUS = 5.0
+-- Map effects 8 to 11 (and 0 to 3 with them as they come), { index, x, z }.
+TOWERS = { { 8, 0.0, -10.0 }, { 9, 10.0, 0.0 }, { 10, 0.0, 10.0 }, { 11, -10.0, 0.0 } }
+-- { timeline, state }: as they come (0 to 3: 1, 4), someone in one, no one in it, gone 0.09 s before 29194.
+TOWER_COMES = { 2, 1 }
+TOWER_COMES_OTHER = { 1, 4 }
+TOWER_STOOD_IN = { 32, 16 }
+TOWER_EMPTY = { 64, 1 }
+TOWER_GONE = { 8, 4 }
+-- Two of the party to each tower, by role (the player goes where they like.)
+TOWER_SPOTS = { tank = { 0.0, -10.0 }, healer = { 0.0, 10.0 }, melee = { 10.0, 0.0 }, ranged = { -10.0, 0.0 },
+                dps = { 10.0, 0.0 }, dps2 = { -10.0, 0.0 } }
+
+-- The king's own.
+ACTION_ALL = 29217
+ACTION_RAIDWIDE = 29210
+ACTION_STACK_CALL = 29203
+ACTION_STACK = 29204
+STACK_AFTER = 4.16 -- from 29203's beginning: its 3.0 s, and 1.16 s
+STACK_FOR = 5.9
+LOCKON_STACK = 93
+ACTION_TANKS_CALL = 29205
+ACTION_TANKS = 29206
+LOCKON_TANKS = 259
+ACTION_ROUND_KING = 29196
+ACTION_ROUND_MOOGLE = 29197
+ACTION_POOL = 29207
+ACTION_BREATH = 29213
+ACTION_MOOGLE_ALL = 29211
+EOBJ_POOL = 2002791
+EOBJ_POOL_ARGS = 0x00500003
+EOBJ_POOL_FLAGS = 5
+POOL_AFTER = 5.8 -- from 29207's beginning: its 5.0 s, and 0.8 s
+POOL_FOR = 18.1
+APPEAR_TIMELINE = 142
+APPEAR_AFTER = 0.76
+KING_RUN = 9.0 -- yalms a second to his spot (2.8 yalms every 0.31 s)
+KING_BUSY = 1.7
+-- The three round casts, 2.5 s apart: out of the king's and the south-west one's at the east edge until his lands,
+-- then to where he stands, out of the south-east one's (seven of the eight did so: 20.3 to 23.5 yalms from him at
+-- his landing, 21 to 24 from the last at its.)
+ROUND_FIRST_SPOT = { 19.6, -5.2 }
+ROUND_FIRST_FOR = 9.2
+ROUND_LAST_SPOT = { -1.0, -14.0 }
+ROUND_LAST_FOR = 5.2
+
+CUTSCENE_END = 402
+CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
+
+-- The king's clock: { seconds from his coming, what, ... }.
+--   "talk", text, ms     "walk", x, z     "king", action     "bring", { { layout, x, z }... }, line's layout, line
+--   "yell", layout, line     "cast", layout, action, facing someone     "hide", layout     "fn", name
+-- `again` (seconds): the row comes again every `KING_AGAIN` after it.
+KING_AGAIN = 158.65
+KING_CLOCK = {
+    { 4.75, "talk", 33803, 3000 },
+    { 4.83, "king", ACTION_ALL },
+    { 5.77, "fn", "kingTargetable" },
+    { 13.78, "talk", 33807, 3000 },
+    { 13.86, "fn", "hideSeven" },
+    { 13.9, "fn", "kingFights" },
+    -- The first: 14626 and 14623.
+    { 22.95, "talk", 33800, 5000, again = true },
+    { 22.95, "walk", 0.0, -8.0, again = true },
+    { 24.73, "king", 29188, again = true },
+    { 30.18, "bring", { { M_14626, 0.0, 0.0 }, { M_14623, 5.0, 0.0 } }, { { M_14626, 13788 }, { M_14623, 1963 } },
+      again = true },
+    { 35.14, "yell", M_14626, 1981, again = true },
+    { 35.23, "cast", M_14626, ACTION_POOL, again = true },
+    { 37.86, "king", ACTION_STACK_CALL, again = true },
+    { 42.33, "hide", M_14626, again = true },
+    { 46.26, "cast", M_14623, ACTION_SPREAD_CALL, again = true },
+    { 57.02, "king", ACTION_RAIDWIDE, again = true },
+    { 58.37, "hide", M_14623, again = true },
+    -- The second: 14620, 14621 and 14625.
+    { 72.13, "talk", 33801, 5000, again = true },
+    { 72.13, "walk", 0.0, -12.0, again = true },
+    { 72.97, "king", 29189, again = true },
+    { 78.40, "bring", { { M_14620, 10.39, 6.0 }, { M_14621, -10.39, 6.0 }, { M_14625, 0.0, 0.1 } }, {}, again = true },
+    { 83.03, "yell", KING, 13781, again = true },
+    { 83.12, "king", ACTION_ROUND_KING, again = true },
+    { 83.12, "fn", "awayFromTheRounds", again = true },
+    { 85.56, "yell", M_14621, 13783, again = true },
+    { 85.65, "cast", M_14621, ACTION_ROUND_MOOGLE, again = true },
+    { 88.06, "yell", M_14620, 13782, again = true },
+    { 88.15, "cast", M_14620, ACTION_ROUND_MOOGLE, again = true },
+    { 96.37, "yell", M_14625, 13787, again = true },
+    { 96.77, "hide", M_14621, again = true },
+    { 97.17, "cast", M_14625, ACTION_BREATH, true, again = true },
+    { 99.26, "hide", M_14620, again = true },
+    { 101.34, "king", ACTION_TANKS_CALL, again = true },
+    { 104.28, "hide", M_14625, again = true },
+    { 111.48, "king", ACTION_RAIDWIDE, again = true },
+    -- The third: 14624 and 14622. Retail's king fell 4.1 s after they were brought: from here on a guess (above.)
+    { 126.60, "talk", 33802, 5000, again = true },
+    { 126.60, "walk", 0.0, 0.0, again = true },
+    { 127.57, "king", 29190, again = true },
+    { 133.04, "bring", { { M_14624, 5.0, -8.0 }, { M_14622, -5.0, -8.0 } }, { { M_14624, 13789 } }, again = true },
+    { 138.0, "cast", M_14624, ACTION_TOWERS_CALL, again = true },
+    { 143.1, "hide", M_14624, again = true },
+    { 149.0, "cast", M_14622, ACTION_MOOGLE_ALL, again = true },
+    { 156.1, "hide", M_14622, again = true },
+    { 166.1, "king", ACTION_RAIDWIDE, again = true },
+}
+
+DUNGEON = Dungeon.new()
+D = DUNGEON
+
+-- "wait" (before the duty begins or after a wipe), "seven", "between" (the seven fallen, the king to come), "king",
+-- "over".
+part = "wait"
+wave = 0
+fallen = {}
+moogle = {} -- layout -> actor ID
+king = nil
+helpers = {}
+towers = nil
+king_target = nil
+
+-- The party is whoever is in the arena (21 yalms round the middle.)
+D.in_the_party = function(actor)
+    return actor.x * actor.x + actor.z * actor.z <= 30.0 * 30.0
+end
+
+function talk(director, speaker, name, text, ms)
+    director:battle_talk(speaker, name, text, 0, ms)
+end
+
+function bringAll(director)
+    part = "wait"
+    wave = 0
+    fallen = {}
+    moogle = {}
+    king = nil
+    towers = nil
+    for i, layout in ipairs(MOOGLES) do
+        moogle[layout] = director:spawn_bnpc(layout) or layout
+        director:lie_fallen(moogle[layout])
+        -- None notices anyone by itself: each fights when its wave comes.
+        director:set_notice(layout, false)
+        if i > 1 then
+            director:hold_bnpc(moogle[layout])
+            director:set_targetable(moogle[layout], false, true)
+        end
+    end
+    helpers = {}
+    for i = 1, HELPER_COUNT do
+        helpers[i] = director:spawn_bnpc(HELPER, MIDDLE.x, FLOOR, MIDDLE.z, 0.0) or HELPER
+        director:hold_bnpc(helpers[i])
+    end
+    D.helpers = helpers
+    D.next_helper = 0
+end
+
+function begin(director)
+    if part ~= "wait" then
+        return
+    end
+    part = "seven"
+    wave = 1
+    talk(director, M_14620, NAME[M_14620], TALK_FIRST, TALK_FIRST_MS)
+    director:set_notice(M_14620, true)
+    director:set_hate(M_14620, nil)
+end
+
+-- The next wave: targetable, its lines with the fallen one's, the count of waves fallen, shown 0.09 s later, and
+-- after whoever the one before was after.
+function nextWave(director, after)
+    wave = wave + 1
+    local these = WAVES[wave]
+    for _, layout in ipairs(these) do
+        director:hold_bnpc(moogle[layout], false)
+        director:set_targetable(moogle[layout], true)
+        director:yell(layout, LINE_COMES[layout])
+    end
+    director:command(COMMAND_WAVES, { wave - 1 })
+    D:after(SHOWN_AFTER, function(d)
+        if part ~= "seven" then
+            return
+        end
+        for _, layout in ipairs(these) do
+            d:play_action_timeline(layout, TIMELINE_SHOWN)
+            d:set_notice(layout, true)
+            d:join_fight(layout, after)
+        end
+    end)
+end
+
+function moogleFell(director, layout)
+    fallen[layout] = true
+    director:yell(layout, LINE_FALLS[layout])
+    local who = moogle[layout]
+    D:after(UNTARGETABLE_AFTER, function(d)
+        d:set_targetable(who, false)
+        d:hold_bnpc(who)
+    end)
+    for _, other in ipairs(WAVES[wave] or {}) do
+        if not fallen[other] then
+            return
+        end
+    end
+    if wave < #WAVES then
+        nextWave(director, layout)
+    else
+        allFallen(director)
+    end
+end
+
+-- The seven fallen: they get up, walk home and cheer, and the king comes.
+function allFallen(director)
+    part = "between"
+    towers = nil
+    director:party_positions(nil)
+    talk(director, M_14620, NAME[M_14620], TALK_ALL_FALLEN, 3000)
+    director:set_bgm(BGM_ALL_FALLEN)
+    D:after(UP_AFTER, function(d)
+        for _, layout in ipairs(MOOGLES) do
+            d:raise_bnpc(moogle[layout])
+            d:hold_bnpc(moogle[layout])
+            d:set_targetable(moogle[layout], false)
+            d:move_bnpc(moogle[layout], HOME[layout][1], FLOOR, HOME[layout][2], 0.0, WALK)
+        end
+    end)
+    D:after(KING_NEAR_AFTER, function(d)
+        talk(d, M_14620, NAME_UNSEEN, TALK_KING_NEAR, 3000)
+        d:set_bgm(BGM_KING)
+    end)
+    D:after(CHEER_AFTER, function(d)
+        for _, layout in ipairs(MOOGLES) do
+            d:play_action_timeline(layout, layout == M_14624 and TIMELINE_CHEER_14624 or TIMELINE_CHEER)
+        end
+    end)
+    D:after(CHEER_AGAIN_AFTER, function(d)
+        d:play_action_timeline(M_14624, TIMELINE_CHEER_14624)
+    end)
+    D:after(LINE_KING_NEAR_AFTER, function(d)
+        d:yell(M_14626, LINE_KING_NEAR)
+    end)
+    D:after(KING_COMES_AFTER, bringKing)
+end
+
+function bringKing(director)
+    if part ~= "between" then
+        return
+    end
+    part = "king"
+    king = director:spawn_bnpc(KING, MIDDLE.x, FLOOR, MIDDLE.z, 0.0) or KING
+    -- He stands and casts until the seven are hidden: nobody's after him, and he after nobody, till then.
+    director:hold_bnpc(king)
+    director:set_targetable(king, false, true)
+    director:appear_bnpc(king, APPEAR_TIMELINE, APPEAR_AFTER)
+    kingClock(director, 0)
+end
+
+-- The clock's rows from now; those that come again, `KING_AGAIN` after each.
+function kingClock(director, round)
+    local rows = {}
+    for _, row in ipairs(KING_CLOCK) do
+        if round == 0 or row.again then
+            rows[#rows + 1] = row
+        end
+    end
+    D:schedule(director, rows, function() return part == "king" end, kingStep)
+    D:after(KING_AGAIN, function(d)
+        if part == "king" then
+            kingClock(d, round + 1)
+        end
+    end)
+end
+
+function kingTargetable(director)
+    director:set_targetable(king, true)
+end
+
+function hideSeven(director)
+    for _, layout in ipairs(MOOGLES) do
+        director:play_action_timeline(layout, TIMELINE_HIDDEN)
+    end
+end
+
+-- He fights: after whoever the party's hits have him hate, or whoever he notices.
+function kingFights(director)
+    director:hold_bnpc(king, false)
+    director:set_notice(KING, true)
+end
+
+function someoneOfTheParty()
+    if #D.party == 0 then
+        return nil
+    end
+    return D.party[math.random(#D.party)]
+end
+
+function facing(from_x, from_z, to)
+    if to == nil then
+        return 0.0
+    end
+    return math.atan(to.x - from_x, to.z - from_z)
+end
+
+moogle_at = {}
+function kingStep(director, row)
+    local what = row[2]
+    if what == "talk" then
+        talk(director, KING, NAME_KING, row[3], row[4])
+    elseif what == "walk" then
+        director:busy_bnpc(KING, KING_BUSY)
+        director:sweep_bnpc(KING, row[3], FLOOR, row[4], KING_RUN, 0)
+    elseif what == "king" then
+        kingCasts(director, row[3])
+    elseif what == "bring" then
+        for _, one in ipairs(row[3]) do
+            moogle_at[one[1]] = { x = one[2], z = one[3] }
+            director:warp_bnpc(moogle[one[1]], one[2], FLOOR, one[3], 0.0)
+        end
+        for _, line in ipairs(row[4]) do
+            director:yell(line[1], line[2])
+        end
+        local these = row[3]
+        D:after(0.04, function(d)
+            for _, one in ipairs(these) do
+                d:play_action_timeline(one[1], TIMELINE_SHOWN)
+            end
+        end)
+    elseif what == "yell" then
+        director:yell(row[3], row[4])
+    elseif what == "hide" then
+        director:play_action_timeline(row[3], TIMELINE_HIDDEN)
+    elseif what == "cast" then
+        moogleCasts(director, row[3], row[4], row[5])
+    elseif what == "fn" then
+        _G[row[3]](director)
+    end
+end
+
+function kingCasts(director, action)
+    director:actor_use_action(king, action)
+    if action == ACTION_STACK_CALL then
+        D:after(STACK_AFTER, stack)
+    elseif action == ACTION_TANKS_CALL then
+        local helper = D:helperAt(director, MIDDLE.x, FLOOR, MIDDLE.z)
+        if helper ~= nil and king_target ~= nil then
+            director:actor_use_action(helper, ACTION_TANKS, king_target)
+            D:lockon(director, king_target, LOCKON_TANKS)
+        end
+    end
+end
+
+-- A helper's 29204 on one of the party, who all stand with them for it.
+function stack(director)
+    if part ~= "king" then
+        return
+    end
+    local whom = someoneOfTheParty()
+    local helper = D:helperAt(director, MIDDLE.x, FLOOR, MIDDLE.z)
+    if whom == nil or helper == nil then
+        return
+    end
+    director:actor_use_action(helper, ACTION_STACK, whom.id)
+    D:lockon(director, whom.id, LOCKON_STACK)
+    local spot = { whom.x, whom.z }
+    director:party_positions({ tank = spot, healer = spot, melee = spot, ranged = spot, dps = spot, dps2 = spot },
+        STACK_FOR)
+end
+
+function awayFromTheRounds(director)
+    local first, last = ROUND_FIRST_SPOT, ROUND_LAST_SPOT
+    director:party_positions({ tank = first, healer = first, melee = first, ranged = first, dps = first,
+                               dps2 = first }, ROUND_FIRST_FOR)
+    D:after(ROUND_FIRST_FOR, function(d)
+        if part == "king" then
+            d:party_positions({ tank = last, healer = last, melee = last, ranged = last, dps = last, dps2 = last },
+                ROUND_LAST_FOR)
+        end
+    end)
+end
+
+-- One of the seven casts with its king, from where it was put (facing someone for its 29213.)
+function moogleCasts(director, layout, action, at_someone)
+    local at = moogle_at[layout] or MIDDLE
+    if at_someone then
+        director:warp_bnpc(moogle[layout], at.x, FLOOR, at.z, facing(at.x, at.z, someoneOfTheParty()))
+    end
+    director:actor_use_action(moogle[layout], action)
+    afterCast(director, action)
+end
+
+-- What the director does round a cast of the seven's, in their waves or with their king.
+function afterCast(director, action)
+    local during = part
+    if action == ACTION_SPREAD_CALL then
+        D:after(SPREAD_AFTER, function(d)
+            if part == during then
+                D:helpersOnEach(d, ACTION_SPREAD, FLOOR, { lockon = LOCKON_SPREAD, at = MIDDLE })
+            end
+        end)
+    elseif action == ACTION_TOWERS_CALL then
+        D:after(TOWERS_AFTER, function(d)
+            if part == during then
+                bringTowers(d)
+            end
+        end)
+    elseif action == ACTION_POOL then
+        local at = moogle_at[M_14626] or MIDDLE
+        D:after(POOL_AFTER, function(d)
+            if part == during then
+                d:spawn_eobj(EOBJ_POOL, { x = at.x, y = FLOOR, z = at.z }, EOBJ_POOL_ARGS, 0, EOBJ_POOL_FLAGS)
+            end
+        end)
+        D:after(POOL_AFTER + POOL_FOR, function(d)
+            d:delete_eobj(EOBJ_POOL)
+        end)
+    end
+end
+
+-- The four towers: there for 8.05 s, each showing whether someone stands in it; then a helper's 29194 from each
+-- stood in, 29195 for one that isn't.
+function bringTowers(director)
+    towers = { stood = {}, during = part }
+    for i, tower in ipairs(TOWERS) do
+        director:map_effect(i - 1, TOWER_COMES_OTHER[1], TOWER_COMES_OTHER[2])
+        director:map_effect(tower[1], TOWER_COMES[1], TOWER_COMES[2])
+    end
+    director:party_positions(TOWER_SPOTS, TOWERS_FOR + 0.3)
+    watchTowers(director)
+    D:after(TOWERS_FOR - 0.09, function(d)
+        if towers == nil then
+            return
+        end
+        for _, tower in ipairs(TOWERS) do
+            d:map_effect(tower[1], TOWER_GONE[1], TOWER_GONE[2])
+        end
+    end)
+    D:after(TOWERS_FOR, function(d)
+        if towers == nil then
+            return
+        end
+        watchTowers(d)
+        local stood = towers.stood
+        towers = nil
+        for i, tower in ipairs(TOWERS) do
+            local helper = D:helperAt(d, tower[2], FLOOR, tower[3])
+            if helper ~= nil then
+                d:actor_use_action(helper, stood[i] and ACTION_TOWER or ACTION_TOWER_EMPTY)
+            end
+        end
+    end)
+end
+
+function watchTowers(director)
+    if towers == nil then
+        return
+    end
+    for i, tower in ipairs(TOWERS) do
+        local at = { x = tower[2], z = tower[3] }
+        local stood = D:anyone(function(member) return Dungeon.within(member, at, TOWER_RADIUS) end)
+        if stood ~= (towers.stood[i] or false) then
+            towers.stood[i] = stood
+            local effect = stood and TOWER_STOOD_IN or TOWER_EMPTY
+            director:map_effect(tower[1], effect[1], effect[2])
+        end
+    end
+end
+
+function clear(director)
+    for _, layout in ipairs(MOOGLES) do
+        director:despawn_bnpc(layout)
+    end
+    director:despawn_bnpc(KING)
+    for _, helper in ipairs(helpers) do
+        director:despawn_bnpc(helper)
+    end
+    helpers = {}
+    D.helpers = {}
+    director:delete_eobj(EOBJ_POOL)
+    director:party_positions(nil)
+    if towers ~= nil then
+        for _, tower in ipairs(TOWERS) do
+            director:map_effect(tower[1], TOWER_GONE[1], TOWER_GONE[2])
+        end
+        towers = nil
+    end
+end
+
+-- ---- What the server calls ----
+
+function onSetup(director)
+    director:set_sequence(1)
+    bringAll(director)
+end
+
+function onCommence(director)
+    D:after(FIRST_GOES_AFTER, begin)
+end
+
+function onDutyRecommence(director)
+    D:after(FIRST_GOES_AFTER, begin)
+end
+
+function onActorCast(director, layout_id, action_id, actor_id, x, y, z)
+    -- (With their king the director has them cast, and does what goes with it there.)
+    if part == "seven" and (action_id == ACTION_SPREAD_CALL or action_id == ACTION_TOWERS_CALL) then
+        if action_id == ACTION_TOWERS_CALL then
+            -- Its line as its cast begins (0.09 s before it.)
+            talk(director, M_14624, NAME[M_14624], TALK_TOWERS, TALK_TOWERS_MS)
+        end
+        afterCast(director, action_id)
+    end
+end
+
+function onUpdate(director, health, player_health, info)
+    D:update(director, health, player_health, info, function(d)
+        local him = D.info[KING]
+        king_target = him and (him.target_id or him.target) or nil
+        watchTowers(d)
+    end)
+end
+
+function onActorDeath(director, layout_id, position)
+    if part == "seven" and LINE_FALLS[layout_id] ~= nil and not fallen[layout_id] then
+        moogleFell(director, layout_id)
+    elseif layout_id == KING and part == "king" then
+        part = "over"
+        D.later = {}
+        D.timed = {}
+        clearAfterKing(director)
+        director:play_cutscene(CUTSCENE_END, CUTSCENE_END_PARAMS)
+        director:complete_duty()
+    end
+end
+
+-- As he falls the seven and the helpers are taken away (DeleteActor for all nineteen 0.09 s after the closing scene
+-- began.)
+function clearAfterKing(director)
+    for _, layout in ipairs(MOOGLES) do
+        director:despawn_bnpc(layout)
+    end
+    for _, helper in ipairs(helpers) do
+        director:despawn_bnpc(helper)
+    end
+    helpers = {}
+    D.helpers = {}
+    director:delete_eobj(EOBJ_POOL)
+    director:party_positions(nil)
+    towers = nil
+end
+
+-- Everyone down: everything as at the start (retail's wasn't seen.)
+function onPartyWipe(director)
+    if part == "over" then
+        return
+    end
+    D:wipe(director)
+    D.timed = {}
+    clear(director)
+    director:set_bgm(0)
+    bringAll(director)
+end
+
+-- No shortcuts in a trial.
+function getDebugShortcut(id)
+    return 0
+end

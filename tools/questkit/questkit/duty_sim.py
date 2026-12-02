@@ -265,7 +265,7 @@ def save(fixture: dict, path: Path) -> Path:
     """One life, one position path a line: readable diffs, small files."""
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = ["{"]
-    for key in ("duty", "script", "source", "tolerance", "tolerances", "once", "ranges"):
+    for key in ("duty", "script", "source", "wipe_restarts", "tolerance", "tolerances", "once", "ranges"):
         if key in fixture:
             lines.append(f' {json.dumps(key)}: {json.dumps(fixture[key])},')
     lines.append(' "npcs": {')
@@ -818,7 +818,11 @@ def rehearse_wipes(fixture: dict, name: str = "") -> SimResult:
     except Exception as error:  # Lua errors
         result.error = f"script error: {str(error).strip().splitlines()[0]}"
         return result
-    for layout, pulled, fell in _fights(fixture):
+    # A duty a wipe sends back to its very beginning (`wipe_restarts`: Thornmarch (Hard), whose king comes only once
+    # the seven have fallen again) has no stretch of a boss's fight to play again from its pull: its script's own test
+    # rehearses the wipe (`ThornmarchHardTest`).
+    fights = [] if fixture.get("wipe_restarts") else _fights(fixture)
+    for layout, pulled, fell in fights:
         # Its music started again with a track it had at its pull: pulled more than once on retail, its first go isn't a
         # whole fight. A fight that changes its music as it goes doesn't (the Jade Stoa's 522, 1 and 523, one pull.)
         before = {e[2] for e in fixture["events"] if e[1] == "bgm" and e[2] and e[0] <= pulled + 1.0}

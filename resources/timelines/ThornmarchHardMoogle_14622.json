@@ -1,0 +1,27 @@
+{
+    "hitbox_radius": 0.5,
+    "autoattack_action_id": 872,
+    "from_pull": true,
+    "timeline_always_plays": false,
+    "recorded_amounts": {
+        "872": {
+            "players": 628
+        },
+        "29211": {
+            "players": 1092
+        }
+    },
+    "timepoints": [
+        {
+            "time": 6.8,
+            "data": {
+                "type": "action",
+                "action_id": 29211,
+                "target": "itself"
+            },
+            "comment": "6.8 s after it comes (a 4.7 s cast: 680 to 1389 to all eight). Whether it comes again isn't recorded (it fell first): every 20 s here, a guess.",
+            "every": 20.0
+        }
+    ],
+    "comment": "Thornmarch (Hard)'s third wave's moogle (BNpcBase 14622, BNpcName 720, layout 9135957): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (872) every 3 to 4 s for 504 to 776; 29211 6.8 s in, on everyone. What it does with its king wasn't seen (he fell 4.1 s after it was brought)."
+}

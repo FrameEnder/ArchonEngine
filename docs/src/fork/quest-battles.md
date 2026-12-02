@@ -2160,6 +2160,8 @@ it is played in game yet.
 |---|---|
 | `set_health_floor(npc, hp)` | Damage (hits and damage over time) leaves the NPC at `hp` at the least; 0 takes the floor away (`Instance::health_floors`). Retail's boss stopped at 1 HP twice. Test `a_director_s_floor_holds_an_npc_s_health`. |
 | `set_health(npc, hp)` | The NPC's health set outright, full with no `hp`: back to 24609 after the four fell, 13373 as 28881 landed. |
+| `lie_fallen(npc, lies)` | (2026-12-02) The NPC (actor ID or layout ID) lies where it falls: its death is as any other (Kill, Defeated, `onActorDeath`) but it isn't faded out and taken away after (`Instance::lies_fallen`); `lies` false undoes it. Thornmarch (Hard)'s seven, which lay until their king came ([Dungeons](dungeons.md#thornmarch-hard)). |
+| `raise_bnpc(npc)` | (2026-12-02) One that lies fallen gets up: its health full, hating no one, with no target, ActorControl SetMode `[1]` and its health to everyone (`actor::raise_npc`); whether it's targetable or held is the script's to say. Nothing for one that stands. |
 | `command(id, args)` | One of the director's commands by number, ActorControlSelf 109 `[director, id, args…]` (up to seven): `0x10000001 [text]` and `0x10000002 [text]`, InstanceContentTextData rows 33420-33422, which came as each part of the fight was set (what each shows wasn't checked.) |
 
 **The fight** (times from the talk that begins each part; the pull is talk 33400). The boss (layout 9082104, base

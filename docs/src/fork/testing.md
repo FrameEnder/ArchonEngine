@@ -115,6 +115,11 @@ Then two checks:
   begins as it came: Sastasha's Chopper, pulled within a second of appearing, was gone in those updates and after
   someone at once in the second go, so never seen home (2026-11-21).
 
+A fixture with `wipe_restarts` (since 2026-12-02) is a duty a wipe sends back to its very beginning, whose last boss
+isn't there until everything before it has fallen again: Thornmarch (Hard), `66-a6893e03`. It has no stretch of a
+boss's fight to play again from its pull, so no wipe is rehearsed for it here; its script's own test does it
+(`ThornmarchHardTest`, `test_questkit.py`).
+
 **What's written down** (`duties/known.json`, by fixture): the problems a run has now. `duty-sim` passes when each
 run has exactly those: a new one fails, and so does one that no longer happens until it's taken off the list
 (`--update-known`), so the list stays what's true. 21 fixtures, two a duty (three for the Bowl of Embers), 28 s.

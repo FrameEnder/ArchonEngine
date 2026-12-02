@@ -24,6 +24,7 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | The Porta Decumana | 830 | 1048 | `content/w1d5_battle.lua` | four runs with Duty Support (the fourth Bob's 6320ae56 of 2026-11-18, a Paladin): Connor's af05916c (2026-11-09), Bob's 9ba7d981 and 50e72631 (2026-11-17) |
 | The Praetorium | 16 | 1044 | `content/w1d5_re.lua` | five runs with Duty Support (Connor's af05916c, Bob's 9ba7d981 twice, 50e72631 and 6320ae56): the two lifts and three more objects, six cutscenes, the ride on the armour (Mount 17, action 1128), three bosses with their helpers, the last one's second part with its four and the gauge. No layout dump. **Unplayed** ([below](#the-praetorium)) |
 | The Jade Stoa (Byakko) | 290 | 746 | `content/cfc_290.lua` | one run unsynced (Bob's 84700114, a level 88 White Mage and a friend's level 86 Gunbreaker, 2026-11-24): Byakko's two parts, Hakutei, the intermission, the seizings and throws, the orbs, the eight circles. **Unplayed** ([below](#the-jade-stoa)) |
+| Thornmarch (Hard) | 66 | 1067 | `content/cfc_66.lua` | one run with seven other players (Bob's a6893e03, a level 50 Summoner, 2026-12-02): the seven moogles in four waves, their king and the three times he brings some of them back, the towers, the spread, the stack and the three rounds. **Unplayed** ([below](#thornmarch-hard)) |
 
 Every duty script in this table is checked against AutoDuty's route for its territory (`questkit autoduty`, see
 [questkit](questkit.md)): on 2026-11-13 each names every object AutoDuty uses, and Sastasha's keys are the one
@@ -2251,6 +2252,97 @@ duty fixture `290-84700114` (226 events matched; Byakko's fall written in by han
 at the last look), a wipe rehearsed. **Unplayed.** Known differences in the fixture: retail's fourth orb wave of the
 last part had 30 orbs, not 33, and three came as he fell; Hakutei was there from zone-in, hidden (display flags
 0x60008), and shown by his 9679, whose effect of kind 61 Kawari doesn't know: he's spawned as he comes here.
+
+## Thornmarch (Hard)
+
+ContentFinderCondition 66, territory 1067, InstanceContent 20011 (director 0x80034E2B), level 50, **a full party of
+eight**: two tanks, two healers, four damage dealers. Hail to the King, Kupo (1190) sends the player there. Built on
+2026-12-02 from one retail run, Bob's Chronofoil capture a6893e03 (visit 0.15: his level 50 Summoner with seven other
+players, won at the first attempt, the king falling 247 s after the duty began); `questkit chronofoil --battle`, the
+visit's packets, and Boss Mod's module for which action is what (`RealmReborn/Trial/T08ThornmarchH`). **Untested in
+game.** Its ShortCode isn't known here, so the script is `content/cfc_66.lua`; its drop-in `territory_1067.json`.
+
+**The party.** The Duty Finder fills what's missing by the duty's ContentMemberType, as it does for Castrum
+Meridianum and the Praetorium (`party_bot::fill_duty_party`): alone, a damage dealer gets two tanks, two healers and
+three damage dealers. Retail's eight came in at (0.1, 0, 14.9) facing north, inside the entrance circle (event object
+2000182, layout 4377979, hidden as the duty begins.)
+
+**Who's there** (all `nonpop`, brought by the director):
+
+| Layout | Base | BNpcName | HP | Where | What |
+|---|---|---|---|---|---|
+| 9135959 | 14620 | 718 | 25760 | (0, -6) | The first: seen and targetable from the start (display flags 262144) |
+| 9135958 | 14621 | 719 | 25760 | (-6, 3) | The second wave's; unseen and untargetable until then (393224, as the Porta Decumana's three), as the five below |
+| 9135956 | 14623 | 721 | 25760 | (6, 3) | The second wave's other, which attacks from a distance (29187) |
+| 9135957 | 14622 | 720 | 25760 | (0, 6) | The third wave's |
+| 9135954 | 14625 | 723 | 25760 | (0, 0) | The third wave's other, which only casts |
+| 9135955 | 14624 | 722 | 25760 | (6, -3) | The fourth wave's |
+| 9135953 | 14626 | 724 | 25760 | (-6, -3) | The fourth wave's other |
+| 9135968 | 9020 | 718 | 44 | (0, 0) | Twelve helpers; they never move (each cast names its target or is aimed) |
+| 9135952 | 14627 | 725 | 335016 | (0, 0) | The king, brought once the seven have fallen (262187: shown by Appear with ActionTimeline 142) |
+
+**The seven** (seconds from the duty's beginning, DutyCommence; nothing pulls them):
+
+| When | What |
+|---|---|
+| 2.0 | Talk 33804 (BNpcName 718), and 14620 goes for the party. Its auto-attacks (870) every 3.0 s, 29216 (2.7 s, 6 yalms round it) 8.1 s in |
+| 14.6 | **A wave comes the moment the one before has all fallen** (its Kill, not its Defeated 2.05 s later): each of the new ones SetTargetable and its line (NpcYell), the fallen one's line, the director's 0x80000002 with the count of waves fallen (1, 2, 3), and ActionTimeline 4561 on each 0.09 s later, which shows it. 14621 (lines 1950, falling 1952): 29215 (4.7 s, a quarter circle of 20 yalms: 1741 and status 1789 for 60 s) 8.3 s in and every 10.7 s. 14623 (1960, 1962): 29191 (2.7 s) 6.75 s in, and **1.07 s after it lands a helper's 29192 on each of the party** (5.7 s, Lockon 311 over each, 6 yalms round each: 1067 to 1558, the tanks 439 to 718; nobody was caught by another's) |
+| 39.6 | 14622 (1955, 1957): 29211 (4.7 s: 680 to 1389 to all eight) 6.8 s in. 14625 (1973, 1975): 29213 (4.7 s, a third of a circle of 30 yalms, facing someone: no damage, **status 3080 for 12 s, 415 to 441 every 3 s**; it took Bob's Summoner from 1908 to 0) 7.0 s in and every 10.2 s; it never auto-attacks |
+| 62.9 | 14624 (1965, 1967): 29193 (2.7 s) 6.75 s in with talk 33809 (BNpcName 722, 7 s), and **the towers** 1.1 s after it lands (below). 14626 (1978, 1980): 29214 (4.7 s on its target, Lockon 218: 2027 to a tank) 18.8 s in |
+| 91.2 | The last falls: talk 33805 and the director's music 1 |
+| 99.3 | **All seven are up**: SetMode `[1]`, SetTargetable 0 and each one's status list with 25760 of 25760 (0 since its fall); they walk to where they stood at the start (ActorMoves, speed 90) |
+| 102.3 | Talk 33806 (BNpcName 11461) and music 179; 0.13 s later ActionTimeline 2508 on six and 2509 on 14624 (again 2.15 s after); 14626's line 1982 at 105.4 |
+| 109.7 | The king, in the middle |
+
+**They lie where they fall.** Each fallen moogle had Kill, SetMode `[2]` and its status list at 0, then Defeated and
+SetTargetable 0 2.05 s later, and nothing more: no fade, no DeleteActor. Kawari faded and removed every NPC that fell,
+so `director:lie_fallen(npc)` (`Instance::lies_fallen`, `actor::kill_actor`) leaves one lying, and
+`director:raise_bnpc(npc)` (`actor::raise_npc`) gets it up as retail's were: whole, hating no one, SetMode `[1]`. Test
+`an_npc_its_director_has_lie_where_it_falls_can_be_raised`.
+
+**The towers** (29193): map effects 8, 9, 10 and 11 are the towers 10 yalms north, east, south and west of the middle
+(which is which from who stood where: 10 went on, off and on as a healer stepped in, out and in of the south one), and
+each landing's place is in its AoeEffect8 ((-10, 0), (0, 10), (10, 0), (0, -10).) As they come: 0 to 3 to timeline 1,
+state 4, and 8 to 11 to timeline 2, state 1. **Each shows whether someone stands in it**: timeline 32, state 16 as
+someone steps in, timeline 64, state 1 as the last steps out. 7.96 s after they come all four go (timeline 8, state 4)
+and 0.09 s later a helper's 29194 lands from each on whoever stands in it (5 yalms: 164 to 294; all four were stood in,
+by one or two). Here the party's bots go two to a tower by role (`party_positions`: tanks north, healers south, melee
+east, ranged west), and a tower nobody stands in gets 29195 instead, on everyone, as Boss Mod has it (never seen:
+1092, a guess).
+
+**The king**, one clock from his coming (`KING_CLOCK`; seconds from then, retail's fell at 137.1):
+
+| When | What |
+|---|---|
+| 0.76 | Appear (ActorControl 36 `[1, 142]`) |
+| 4.75 | Talk 33803; 29217 (5.7 s: 1984 to 2204 to all eight, the tanks 1261) |
+| 5.77 | SetTargetable |
+| 13.8 | Talk 33807; ActionTimeline 7737 on all seven, which hides them. His first auto-attack (872, every 3.0 s: 364 to 624 to a tank) at 17.8 |
+| 22.9 | **The first call.** Talk 33800; he runs to (0, -8) and casts 29188 (3.7 s) at 24.7. **1.5 s after it lands** 14626 is put in the middle and 14623 5 yalms east of it (ActorSetPos; lines 13788 and 1963; 4561 0.05 s later). 14626: line 1981 and 29207 at 35.2 (4.7 s, 8 yalms round it: 1141 and 1789 to the one within 7.3 yalms), event object 2002791 there 0.8 s after it lands for 18.1 s, hidden (7737) 2.1 s after its landing. 14623: 29191 at 46.3 and the helpers' 29192 on each as before, hidden at 58.4 |
+| 37.9 | His 29203 (2.7 s); 1.17 s after it lands **a helper's 29204 on one of the party** (5.7 s, Lockon 93, 6 yalms round them: 2055 to 2139 to five, 1295 and 1351 to the tanks, 7 in it) |
+| 57.0 | His 29210 (4.7 s: 984 to 1362, the tanks 465 to 762) |
+| 72.1 | **The second call.** Talk 33801; to (0, -12), 29189 at 73.0. 1.5 s after it lands 14620 at (10.39, 6), 14621 at (-10.39, 6), 14625 at (0, 0.1) |
+| 83.1 | **Three rounds, 2.5 s apart**: his 29196 (line 13781; 8.7 s, 20 yalms round him: the two it caught stood 16.5 and 19.1 yalms away, the others 20.3 and more; 1721 and 2365 with 1789), 14621's 29197 at 85.65 (line 13783; the same round itself: 1193 and 3197) and 14620's at 88.15 (13782; it caught no one). Nowhere in the arena is out of all three at once: seven of the eight stood at the east edge until his landed, then ran to where he stood, 21 to 24 yalms from the last. The bots are sent the same way (`awayFromTheRounds`) |
+| 97.2 | 14625's 29213 from the middle (line 13787 0.8 s before), facing someone |
+| 101.3 | His 29205 (4.7 s) and, the same moment, **a helper's 29206 on his target** (Lockon 259, 6 yalms: 2673 and 2021 to the two tanks) |
+| 111.5 | His 29210 |
+| 126.6 | **The third call.** Talk 33802; to the middle, 29190 at 127.6. 1.5 s after it lands 14624 at (5, -8) and 14622 at (-5, -8) (line 13789). He fell 4.1 s later |
+| his fall | The seven and the helpers taken away, the closing cutscene (scene 3 with cutscene 402 and `[1, 18, 0, 0]`), the duty complete |
+
+**Not known, so guessed or left out** (also in `known-issues.md`): what 14624 and 14622 do after the third call (here
+what each did in its wave: the towers 5 s after they come, 29211 11 s later); anything of the king's past 137 s (here
+the three calls again every 158.7 s); a moogle's second cast where it fell before one (every 20 s here, the towers
+every 30 s: each timeline says so); 29195; what event object 2002791 does to whoever stands in it (nothing here); the
+second hit in three of his auto-attacks (effect 28 with 7, then 126 to 203); effect 16 with 1232 on a Samurai in
+three landings (theirs, it seems); Boss Mod's ten more actions that never came (29198 to 29202, 29208, 29209, 29212,
+29619); a wipe (everything as at the start, the first moogle 2 s after the duty begins again: retail's wasn't seen);
+how the bots do with the spread (each in its own circle only if they stand apart). The damage is retail's to level 50
+players in level 50 gear.
+
+**Tests**: duty fixture `66-a6893e03` (`questkit duty-sim`: 46 of retail's events: the talks, every ActionTimeline on
+the seven, the music, the king's coming, the completion; its `wipe_restarts` says a wipe has no boss's stretch to play
+again), `ThornmarchHardTest` (`test_questkit.py`: the first moogle, the waves, the towers by who stands in them, the
+king's coming, a wipe), `an_npc_its_director_has_lie_where_it_falls_can_be_raised` (`bundle_tests.rs`).
 
 ## At a wipe, duty by duty (2026-11-10)
 

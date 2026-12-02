@@ -1,0 +1,222 @@
+{
+    "appends": "territory/1067",
+    "layers": [
+        {
+            "name": "THORNMARCH_HARD",
+            "territories": [
+                1067
+            ],
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 14620,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 25760,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 718,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262144
+                    },
+                    "layout_id": 9135959,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": -6.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 14621,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 25760,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 719,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 393224
+                    },
+                    "layout_id": 9135958,
+                    "position": {
+                        "x": -6.0,
+                        "y": 0.0,
+                        "z": 3.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 14622,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 25760,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 720,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 393224
+                    },
+                    "layout_id": 9135957,
+                    "position": {
+                        "x": 0.0,
+                        "y": -0.0,
+                        "z": 6.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 14623,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 25760,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 721,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 393224
+                    },
+                    "layout_id": 9135956,
+                    "position": {
+                        "x": 6.0,
+                        "y": -0.0,
+                        "z": 3.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 14624,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 25760,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 722,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 393224
+                    },
+                    "layout_id": 9135955,
+                    "position": {
+                        "x": 6.0,
+                        "y": 0.0,
+                        "z": -3.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 14625,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 25760,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 723,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 393224
+                    },
+                    "layout_id": 9135954,
+                    "position": {
+                        "x": 0.0,
+                        "y": -0.0,
+                        "z": 0.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 14626,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 25760,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 724,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 393224
+                    },
+                    "layout_id": 9135953,
+                    "position": {
+                        "x": -6.0,
+                        "y": 0.0,
+                        "z": -3.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 14627,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 335016,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 725,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262187
+                    },
+                    "layout_id": 9135952,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": -0.0
+                },
+                {
+                    "data": {
+                        "base_id": 9020,
+                        "gimmick_id": 0,
+                        "hostile": false,
+                        "hp": 44,
+                        "level": 1,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 718,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "stationary": true,
+                        "display_flags": 262152,
+                        "character_data_flags": 1
+                    },
+                    "layout_id": 9135968,
+                    "position": {
+                        "x": 0.0,
+                        "y": -0.0,
+                        "z": 0.0
+                    },
+                    "rotation": -0.0
+                }
+            ]
+        }
+    ]
+}

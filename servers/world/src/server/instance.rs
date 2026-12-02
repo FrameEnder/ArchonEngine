@@ -265,6 +265,10 @@ pub struct Instance {
     pub held_npcs: std::collections::HashSet<ObjectId>,
     /// NPCs whose director has stopped their auto-attacks (`director:hold_attacks`): they cast and move as ever.
     pub attacks_held: std::collections::HashSet<ObjectId>,
+    /// NPCs that lie where they fall (`director:lie_fallen`): not faded out or taken away after their death, so the
+    /// director can get them up again (`director:raise_bnpc`). Thornmarch (Hard)'s seven, which lay until their king
+    /// came (Bob's Chronofoil capture a6893e03.)
+    pub lies_fallen: std::collections::HashSet<ObjectId>,
     /// BNpcs a director keeps in front of another wherever it goes (`director:attach_bnpc`): each one's parent and how
     /// far before it (`director::keep_attached`.)
     pub attached_npcs: HashMap<ObjectId, (ObjectId, f32)>,

@@ -135,10 +135,7 @@ fn merge_fork_opcodes(opcodes: &mut Value) -> Vec<ForkOpcode> {
             // applies while upstream has that number, so their next update takes over again by itself.
             // A correction of upstream's size for a packet whose opcode is theirs (`corrects_size`: the size upstream
             // still has, `size`: what retail's packet is.) It applies while upstream has that size.
-            if let Some(wrong) = entry
-                .get("corrects_size")
-                .and_then(|wrong| wrong.as_u64())
-            {
+            if let Some(wrong) = entry.get("corrects_size").and_then(|wrong| wrong.as_u64()) {
                 let upstream = list
                     .iter_mut()
                     .find(|known| known.get("name").and_then(|known| known.as_str()) == Some(name));
