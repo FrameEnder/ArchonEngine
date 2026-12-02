@@ -12428,6 +12428,11 @@
      8,
      "fork"
     ],
+    "598": [
+     "UpdateMapMarkers2",
+     32,
+     "fork"
+    ],
     "600": [
      "InteriorFurniturePlaced",
      32,

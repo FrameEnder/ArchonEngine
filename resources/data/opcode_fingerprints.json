@@ -2306,6 +2306,16 @@
     },
     {
       "kind": "ServerZoneIpcType",
+      "name": "UpdateMapMarkers2",
+      "opcode": 598,
+      "case": "c75ee443bc1bdbf54218bcfe6574550ab9c2e04c53a93505211c935f10e705ae",
+      "case_group": 1,
+      "handler_at": 11751792,
+      "end": "c75ee443bc1bdbf54218bcfe6574550ab9c2e04c53a93505211c935f10e705ae",
+      "end_group": 1
+    },
+    {
+      "kind": "ServerZoneIpcType",
       "name": "HuntingLog",
       "opcode": 898,
       "case": "59326ac09f5703775d6d18ba10e705ae",

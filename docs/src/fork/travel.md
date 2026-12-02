@@ -246,6 +246,16 @@ sequence 255, a visit at sequence 1 not having been captured.
 ended and it went to sequence 1. `questkit chronofoil --layers --save` named it as the capture came in; the entry is
 from the quest's acceptance.
 
+**After The Ultimate Weapon** (Bob's Chronofoil capture 1277d60a, 2026-12-02, game 2026.11.25): **92224** at login,
+in the ActorSetPos of Moving On's (3874) cutscene, and in ZoneInit with All Things in Time (3875) at 255 and with
+It's Possibly a Primal (3877) at sequence 2: the key doesn't move through 3874 to 3877, though Bob saw the place
+change on retail ("I noticed a layer shift for waking sands"). What changed is the client's doing: the people of a
+layer also wait for their quests, which the client reads from the quests it knows done or underway, so the server's
+part is the key (the table's, here) and the quest state (with the quests retail finishes alongside,
+[Quests finished together](quests.md#quests-finished-together)). The Lotus Stand (205), where Hail to the King,
+Kupo (1189) sends you from the conjurer at its door (scene 7, pop range 3877982), had key 0 and nothing spawned by
+the server: Kan-E-Senna there (layout 3877984) is the zone's own, shown by the client for the quest.
+
 **Checked against every capture.** The key had been in two captures for three days when Bob found it missing in
 game: each key until then was added by hand when a bundle showed the Sands wrong. `questkit chronofoil <captures>
 --layers` reads every key a capture's server named (ZoneInit and the player's ActorSetPos) with the quests as the

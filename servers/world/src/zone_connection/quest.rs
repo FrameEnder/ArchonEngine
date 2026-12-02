@@ -157,7 +157,8 @@ impl ZoneConnection {
 
     /// The map markers for the quests the player could take up in this zone (`GameData::quest_map_markers`), as
     /// retail sends them (Bob's Chronofoil captures da424662 and d3379099): ActorControlSelf 511 with `flags`, the
-    /// markers in the smallest UpdateMapMarkers that holds them (4, 8, 16 or 32; none when there are none), then 512.
+    /// markers in the smallest UpdateMapMarkers that holds them (2, 4, 8, 16 or 32; none when there are none), then
+    /// 512.
     /// Retail's flags: 63 a moment after entering a zone, 27 as a quest is completed (before its journal update, the
     /// list without it and with what it opened), 1 otherwise: twice on a class change and after inventory changes.
     /// The client works out from them more than the map: Kawari sent none at all, and the guide's class quest below
@@ -184,7 +185,10 @@ impl ZoneConnection {
         for chunk in markers.chunks(32) {
             let list = MapMarkers::new(chunk);
             let data = match chunk.len() {
-                0..=4 => ServerZoneIpcData::UpdateMapMarkers4(list),
+                // One or two: retail's 32-byte packet (capture 1277d60a: 52 of them, UpdateMapMarkers4 only for three
+                // and four.)
+                0..=2 => ServerZoneIpcData::UpdateMapMarkers2(list),
+                3..=4 => ServerZoneIpcData::UpdateMapMarkers4(list),
                 5..=8 => ServerZoneIpcData::UpdateMapMarkers8(list),
                 9..=16 => ServerZoneIpcData::UpdateMapMarkers16(list),
                 _ => ServerZoneIpcData::UpdateMapMarkers32(list),
@@ -1446,6 +1450,16 @@ mod finished_with_tests {
         assert_eq!(finished_with(4521), vec![1036]);
         // 4522 (The Ultimate Weapon) then 524 (9ba7d981, 50e72631, 6320ae56.)
         assert_eq!(finished_with(4522), vec![524]);
+        // Moving On to It's Possibly a Primal, in the order of retail's FinishQuests (1277d60a, 2026-12-02.)
+        assert_eq!(finished_with(3874), vec![1176, 1177]);
+        assert_eq!(finished_with(3875), vec![1178]);
+        assert_eq!(
+            finished_with(3876),
+            vec![
+                1179, 1180, 1181, 1182, 1183, 1184, 1185, 1186, 1187, 1561, 1562
+            ]
+        );
+        assert_eq!(finished_with(3877), vec![1188]);
     }
 }
 

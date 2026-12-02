@@ -533,6 +533,10 @@ None of it played yet; the page not used against the running server.
 * Client packets nothing names, seen in that session: 764 and 758 (8 bytes each, at login), 980 (632 bytes) and 583
   (32 bytes) on entering a zone. Each is a request the client builds itself (`client_writes.py --near`); what they
   ask isn't known, and nothing was seen to wait for an answer.
+* Quests done on Bob's retail character at the start of capture 1277d60a that have no script here and that no quest
+  in `quests_finished_with.json` finishes: 156, 159, 198, 374, 382, 675, 1039, 1042, 1043, 1046, 1136. Either played
+  outside the captures or finished with another quest; not known which. Whether Call of the Sea's successors (3872,
+  3873) finish old quests with them isn't in a capture either.
 * **EventResume16 (244) and LotteryDailyBoard (379)** are picks from a group the client handles identically (244,
   263, 379, 407, 421, 544, 815, 900, of which upstream has 263, 407 and 421): they work whichever retail uses, and a
   retail capture on 7.58h1 with a Mini Cactpot ticket and an arcade machine's swing would say which it is. (The
@@ -1032,14 +1036,6 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * **Making a Name** (111) is the only way out of the Limsa opening's zone (181) in Kawari, as in Bob's retail run; if
   some other exit exists on retail, it isn't recorded. Its ferry back (scene 15, sequence 2) is from the client script
   only. Retail sent no AcceptQuest for it, only the journal update; Kawari's `accept_quest` always sends one.
-* Retail tells a new Limsa Lominsa character who to talk to next (an unnamed server packet, opcode 533 on 7.57h1:
-  a count, then each offer's ID, the NPC's layout ID and the quest, e.g. Close to Home and quest 111 after Coming to
-  Limsa Lominsa). Kawari doesn't send it. It's the two-marker size of upstream's UpdateMapMarkers4/8/16/32 (32 bytes:
-  the count, then two map icons, two layout IDs, two quest row IDs, 4 bytes of padding; 2,600 of them in Bob's 10.16
-  captures, in every zone, at zone-ins and after quest steps). Its icons are 71021 (732), 71001 (179), 71141 (135),
-  71151 (53) and a few others, and none of its quests was one the player had accepted (only 63 were accepted later, 61
-  of them 71001s): they look like offers to pick up. Which quests a zone shows needs the Quest sheet (the issuer and its
-  Level, the icon's EventIconType), which isn't here to check against; its 7.58 opcode isn't found either.
 * **The Gridanian Envoy** (507) and **Call of the Sea** (674) were written from Sapphire and the recording without the
   client's script: dump them in the Quest Lab to check the scene numbers. Envoy's arrival positions are Sapphire's.
 * Story quests stop after **Call of the Sea** (674), which hands over to Limsa Lominsa.

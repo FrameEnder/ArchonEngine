@@ -629,6 +629,18 @@ ServerZoneIpcType:
   size: 8
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, use up three nodes of a group - the 8-byte packet (slot, 0-5) as the third closes, with ActorControlSelf 109 for the first.
+- name: UpdateMapMarkers2
+  comment: The quest givers' map markers when there are one or two - the smallest of upstream's UpdateMapMarkers4 to 32 (the count, two icons, two layout IDs, two event IDs, a byte each).
+  # 598 on 2026.11.25 (7.58h1): Bob's Chronofoil capture 1277d60a (2026-12-02), 52 times between ActorControlSelf 511
+  # and 512 with a count of 1 or 2, where UpdateMapMarkers4 only held 3 or 4 (and 22 times in 94c18fec.) Not found
+  # from the executable first: the capture named it. It was 145 on 2026.10.06 (capture fef41136, four of them),
+  # overlooked then; Kawari sent UpdateMapMarkers4 for one or two until now.
+  # The executable agrees: 598's case calls the handler of UpdateMapMarkers4, 8, 16 and 32 (0xB35170 on 2026.11.25),
+  # and the fingerprint recorded from it matches 598 alone.
+  opcode: 598
+  size: 32
+  found_on: 2026.11.25.0000.0000
+  how_to_find: On retail with Chronofoil, enter a zone where one or two quests are on offer - the 32-byte packet between ActorControlSelf 511 and 512, a count then icons (71021, 71141).
 - name: HuntingLog
   comment: One Hunting Log - its rank and index, the rank's kill counts, which targets and entries are done, which ranks are open. Twelve at login, one after each kill that counts.
   # 385 on 2026.10.16 (Bob's Chronofoil captures: the twelve 64-byte packets at every login, index 0 to 11 at byte 5,
