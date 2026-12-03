@@ -3333,8 +3333,24 @@ fn a_quest_s_escort_follows_and_never_fights() {
     }
     turn(&mut world, 8.0);
     turn(&mut world, 8.1);
+    // Where they walked is kept, for his way where the navmesh has none (Bob's mark of 2026-12-03: he stopped at a
+    // gate his owner had walked through.)
+    assert_eq!(
+        world
+            .instance
+            .footsteps
+            .get(&player)
+            .map(|steps| steps.len()),
+        Some(2)
+    );
     assert!(!world.instance.held_npcs.contains(&kuplo));
     assert_eq!(state_of(&world).0, NpcState::Follow);
+    // Walking after them doesn't put him on their enemy list (Bob, 2026-12-03: he was on it.)
+    assert!(crate::server::npc_behavior::out_of_the_fight(
+        &world.instance,
+        kuplo,
+        &NpcState::Follow
+    ));
     // There: he stands again.
     if let Some(actor) = world.instance.find_actor_mut(kuplo) {
         actor.get_common_spawn_mut().position.0.z = 9.3;

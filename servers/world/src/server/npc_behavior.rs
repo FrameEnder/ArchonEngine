@@ -876,12 +876,22 @@ pub fn npc_behavior(
 
     // Each party bot's player's footsteps (`Instance::footsteps`), for its way round where it has none
     // (`by_the_footsteps`.)
+    // A quest's escort likewise by its owner's (`server/escort.rs`): You Have Selected Regicide's stopped at the
+    // gate west of the Hawthorne Hut, where the navmesh ends and the zone's collision has a wall its owner had just
+    // walked through (Bob's mark of 2026-12-03.)
     let bot_trails: HashMap<ObjectId, Vec<Vec3A>> = instance
         .party_bots
         .iter()
-        .filter_map(|(id, bot)| {
-            let steps = instance.footsteps.get(&bot.leader)?;
-            Some((*id, steps.iter().copied().collect()))
+        .map(|(id, bot)| (*id, bot.leader))
+        .chain(
+            instance
+                .escorts
+                .iter()
+                .map(|(id, escort)| (*id, escort.owner)),
+        )
+        .filter_map(|(id, leader)| {
+            let steps = instance.footsteps.get(&leader)?;
+            Some((id, steps.iter().copied().collect()))
         })
         .collect();
     // const pass
@@ -1873,10 +1883,9 @@ pub fn npc_behavior(
                                 let way = |a: Vec3A, b: Vec3A| {
                                     walkers_way(navmesh, sight.as_deref(), a, b)
                                 };
-                                let round =
-                                    party_bot.then(|| bot_trails.get(id)).flatten().and_then(
-                                        |trail| by_the_footsteps(trail, current_pos, goal, way),
-                                    );
+                                let round = bot_trails.get(id).and_then(|trail| {
+                                    by_the_footsteps(trail, current_pos, goal, way)
+                                });
                                 if flat_distance(current_pos, end) > 1.0 || round.is_some() {
                                     tracing::info!(
                                         "NPC {} (layout {}) at {current_pos}: the navmesh stops at {end} on its way to {goal}, and a wall is between; {}",
@@ -2775,7 +2784,7 @@ pub(crate) fn show_target_taken(
 }
 
 /// Whether an NPC shows no fight yet: neither its target nor its battle stance, nor a place on anyone's hater list (so no
-/// one is put in combat by it). The dead and a director's helpers (`hold_bnpc`); and everyone before the duty begins
+/// one is put in combat by it). The dead, a director's helpers (`hold_bnpc`) and quest escorts; and everyone before the duty begins
 /// (`Instance::awaiting_commence`): retail's player was out of combat through Notorious Biggs' opening (Bob's
 /// Chronofoil capture 689b15da), Kawari's in combat before it started (Bob's bundle 20261111-194208.)
 pub(crate) fn out_of_the_fight(instance: &Instance, id: ObjectId, state: &NpcState) -> bool {
@@ -2783,6 +2792,9 @@ pub(crate) fn out_of_the_fight(instance: &Instance, id: ObjectId, state: &NpcSta
         || *state == NpcState::AoeTest
         || instance.held_npcs.contains(&id)
         || instance.awaiting_commence
+        // A quest's escort hates no one, and the owner it walks after least of all: following them made them its
+        // target, which put it on their enemy list (Bob, 2026-12-03: "kuplo kopp was showing up on my enimity list".)
+        || instance.escorts.contains_key(&id)
 }
 
 /// A party wipe in a duty (`server/wipe.rs`): every enemy that was fighting, or hurt, goes back to where it began, whole,

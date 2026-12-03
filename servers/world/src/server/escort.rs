@@ -341,6 +341,18 @@ pub fn update_with(
         };
         let distance = flat_distance(position, owner_position);
         let beset = beset(instance, actor_id);
+        // Where its owner walks (`Instance::footsteps`, as a party bot's leader's): where the navmesh ends or the
+        // zone's collision has a wall on its way to them, it goes the way they went (`npc_behavior`'s
+        // `by_the_footsteps`, and through what they walked through.)
+        let steps = instance.footsteps.entry(escort.owner).or_default();
+        if steps.back().is_none_or(|last| {
+            last.distance(owner_position) >= crate::server::party_bot::FOOTSTEP_EVERY
+        }) {
+            steps.push_back(owner_position);
+            while steps.len() > crate::server::party_bot::FOOTSTEPS {
+                steps.pop_front();
+            }
+        }
 
         match escort.phase.clone() {
             Phase::Beset(since, lines) => {

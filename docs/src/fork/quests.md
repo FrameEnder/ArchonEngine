@@ -386,6 +386,18 @@ it; with the next escort range 1's scene and enemy came again. 1190's `ambush()`
 `a_quest_s_escort_follows_and_never_fights` (`bundle_tests.rs`), `its_lines_along_the_way` (`escort.rs`), fixtures
 `1190` and `1190-a6893e03` (`questkit replay` keeps the escort between steps as the connection does).
 
+**Its way** (2026-12-03, Bob's mark: "kuplo kopp now doesn't follow me through the gate, this is a regression of his
+pathing"): the navmesh ends at the gate west of the Hawthorne Hut and the zone's collision has a wall there, so the
+log had "the navmesh stops at [-533.0, 12.4, 66.8] on its way to [-529.1, 11.7, 67.3], and a wall is between; as near
+as the navmesh goes", and he stood there. An escort now keeps its owner's footsteps as a party bot keeps its leader's
+(`Instance::footsteps`) and goes the way they went where it has none of its own, through what they walked through
+(`npc_behavior`'s `by_the_footsteps`).
+
+**Not on its owner's enemy list** (2026-12-03, Bob: "kuplo kopp was showing up on my enimity list so he is still
+seen in some way as a enemy npc"): following makes the owner the escort's target, and every NPC with a target is on
+that target's HaterList. Escorts are now out of the fight as held NPCs are (`npc_behavior::out_of_the_fight`): no
+place on anyone's list, and nobody is put in combat by one.
+
 Not known: what retail does past 38 yalms (Bob: "if the escort target is away from a certain distance ... it will
 stay in place": not in either capture, so not built; a capture of walking far ahead would show it); the escort when
 its owner falls (here it leaves with their other quest NPCs); whether the threshold at the end can be used without it
