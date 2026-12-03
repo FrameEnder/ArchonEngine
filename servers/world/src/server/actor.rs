@@ -635,6 +635,9 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         return;
     }
 
+    // A quest's escort: what was after it turns on its owner.
+    crate::server::escort::fell(instance, actor_id);
+
     // One its director has lie where it falls (`director:lie_fallen`) isn't faded out or taken away.
     if instance.lies_fallen.contains(&actor_id) {
         return;
@@ -775,6 +778,8 @@ pub fn quest_enemies_leave(
         }
         instance.cancel_actor_tasks(actor_id);
         instance.quest_spawned_npcs.remove(&actor_id);
+        // Their escort goes with the rest, and their scripts hear of it.
+        crate::server::escort::left(network, instance, actor_id);
         if let Some(NetworkedActor::Npc {
             state,
             enmity,

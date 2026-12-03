@@ -107,6 +107,7 @@ mod paralysis;
 mod party;
 mod party_bot;
 pub(crate) use party_bot::{CreatorLook, GearRow};
+mod escort;
 mod party_npc;
 mod periodic;
 mod pet;
@@ -821,6 +822,8 @@ fn server_logic_tick(
         for instance in &mut data.instances {
             // Party bots decide what to do before the NPCs move.
             party_bot::update(&network, &game_data, instance);
+            // Quest escorts follow, stand and call out before the NPCs move.
+            escort::update(&network, &game_data, instance, std::time::Instant::now());
             // Pets left far behind (a teleport) go back beside their owner before they walk.
             pet::catch_up(&mut network.lock(), instance);
             // Bots choose for coffers' items, and items whose time is up are decided.
@@ -3960,12 +3963,75 @@ pub async fn server_main_loop(
                     // Quest enemies don't come back as regular monsters once defeated.
                     instance.quest_spawned_npcs.insert(npc_id);
 
-                    // It comes out already after the player who brought it out.
-                    if let Some(NetworkedActor::Npc { enmity, .. }) =
+                    // It comes out already after the player who brought it out, or after the escort walking with
+                    // them (retail's ambushers all went for the escort first, `server/escort.rs`.)
+                    let after = escort::of(instance, from_actor_id).unwrap_or(from_actor_id);
+                    if let Some(NetworkedActor::Npc { enmity, spawn, .. }) =
                         instance.find_actor_mut(npc_id)
                     {
-                        enmity.insert(from_actor_id, 1);
+                        enmity.insert(after, 1);
+                        spawn.common.target_id.object_id = after;
                     }
+                }
+                ToServer::SpawnQuestEscort(
+                    _from_id,
+                    from_actor_id,
+                    layout_id,
+                    quest,
+                    trigger,
+                    lines,
+                ) => {
+                    let mut network = network.lock();
+                    let mut data = data.lock();
+                    let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
+                        return;
+                    };
+                    // One at a time (the last one's body, still fading, doesn't count.)
+                    if escort::of(instance, from_actor_id).is_some() {
+                        return;
+                    }
+                    let Some(mut npc) = instance.zone.get_battle_npc(layout_id) else {
+                        tracing::warn!(
+                            "A quest tried to bring out escort {layout_id}, but it isn't in this zone's drop-ins!"
+                        );
+                        // Its scripts think it's out: it isn't.
+                        network.send_to_by_actor_id(
+                            from_actor_id,
+                            FromServer::QuestEscortGone(layout_id),
+                            DestinationNetwork::ZoneClients,
+                        );
+                        return;
+                    };
+                    // As a quest's enemy (above), but nobody's target: retail's came with its quest and owner alone.
+                    npc.event_npc_instance_id = trigger;
+                    npc.common.handler_id = quest;
+                    npc.common.owner_id = from_actor_id;
+
+                    let npc_id = ObjectId(fastrand::u32(..));
+                    {
+                        let config = get_config();
+                        let mut game_data = game_data.lock();
+                        instance.insert_npc(npc_id, npc, &config, &mut game_data);
+                    }
+                    instance.quest_spawned_npcs.insert(npc_id);
+                    instance.held_npcs.insert(npc_id);
+                    instance.escorts.insert(
+                        npc_id,
+                        escort::Escort::new(
+                            from_actor_id,
+                            layout_id,
+                            lines,
+                            std::time::Instant::now(),
+                        ),
+                    );
+                }
+                ToServer::DismissQuestEscort(from_actor_id) => {
+                    let mut network = network.lock();
+                    let mut data = data.lock();
+                    let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
+                        return;
+                    };
+                    escort::dismiss(&mut network, instance, from_actor_id);
                 }
                 ToServer::SpawnRetainer(
                     from_actor_id,

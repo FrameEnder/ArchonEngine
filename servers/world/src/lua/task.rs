@@ -143,6 +143,13 @@ pub enum LuaTask {
     SpawnQuestBattleNpc {
         layout_id: u32,
     },
+    /// `player:spawn_quest_escort`.
+    SpawnQuestEscort {
+        layout_id: u32,
+        lines: crate::common::EscortLines,
+    },
+    /// `player:dismiss_quest_escort`.
+    DismissQuestEscort,
     /// A summoning bell was used: its list (scene 0), or scene 1001 without retainers.
     OpenSummoningBell,
     /// Call the retainer with this ID (from the bell's list) and play their menu.

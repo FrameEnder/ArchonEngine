@@ -34,6 +34,9 @@ pub struct LuaPlayer {
     /// The error code of the scene that just returned (EventReturnHandler): 0 normally, 50 when the player declined
     /// a yes/no that reports its answer that way (e.g. The Gridanian Envoy's gangplanks; Sapphire, retail captures.)
     pub scene_error_code: u8,
+    /// The quest escort this player has out (`spawn_quest_escort`): its layout ID, and the ambushes it has walked
+    /// into since it came (`escort_ambush`). Kept by the connection between events; `None` once it falls or is gone.
+    pub quest_escort: Option<(u32, Vec<u32>)>,
     /// Whether this is a player (action scripts also run for NPCs, through the same object.)
     pub is_player: bool,
     /// Their HP and MP now and at most, for action and item scripts (potions heal a share of the maximum.)
@@ -1054,6 +1057,57 @@ impl UserData for LuaPlayer {
         });
         methods.add_method_mut("spawn_quest_bnpc", |_, this, layout_id: u32| {
             this.spawn_quest_battle_npc(layout_id);
+            Ok(())
+        });
+        // A quest's escort (`server/escort.rs`): the battle NPC at this layout ID comes out as the player's, walks
+        // behind them and never fights; whatever the quest brings out while it's there goes for it first. `lines`:
+        // `follow` (NpcYell rows along the way, the first as it sets off), `far`, `ambushed`, `fight` (in turn),
+        // `ambushed_timeline`, `fight_timeline` (ActionTimelines.) A new one starts a new go: no ambush walked into.
+        methods.add_method_mut(
+            "spawn_quest_escort",
+            |_, this, (layout_id, lines): (u32, Option<mlua::Table>)| {
+                let mut escort = crate::common::EscortLines::default();
+                if let Some(lines) = lines {
+                    escort.follow = lines.get::<Option<Vec<u32>>>("follow")?.unwrap_or_default();
+                    escort.fight = lines.get::<Option<Vec<u32>>>("fight")?.unwrap_or_default();
+                    escort.far = lines.get::<Option<u32>>("far")?.unwrap_or_default();
+                    escort.ambushed = lines.get::<Option<u32>>("ambushed")?.unwrap_or_default();
+                    escort.ambushed_timeline = lines
+                        .get::<Option<u32>>("ambushed_timeline")?
+                        .unwrap_or_default();
+                    escort.fight_timeline = lines
+                        .get::<Option<u32>>("fight_timeline")?
+                        .unwrap_or_default();
+                }
+                this.quest_escort = Some((layout_id, Vec::new()));
+                this.queued_tasks.push(LuaTask::SpawnQuestEscort {
+                    layout_id,
+                    lines: escort,
+                });
+                Ok(())
+            },
+        );
+        // Whether the player's escort is out (it hasn't fallen, they haven't, and they haven't left the zone.)
+        methods.add_method("escort_out", |_, this, _: ()| {
+            Ok(this.quest_escort.is_some())
+        });
+        // Walking into an ambush with the escort: true the first time for `id` (an event range) since the escort came,
+        // false without an escort or the second time. Retail played the range's scene and brought its enemies out
+        // only then (You Have Selected Regicide, Bob's Chronofoil capture a6893e03.)
+        methods.add_method_mut("escort_ambush", |_, this, id: u32| {
+            let Some((_, ambushes)) = this.quest_escort.as_mut() else {
+                return Ok(false);
+            };
+            if ambushes.contains(&id) {
+                return Ok(false);
+            }
+            ambushes.push(id);
+            Ok(true)
+        });
+        // The escort is where it was going: it's taken away.
+        methods.add_method_mut("dismiss_quest_escort", |_, this, _: ()| {
+            this.quest_escort = None;
+            this.queued_tasks.push(LuaTask::DismissQuestEscort);
             Ok(())
         });
         methods.add_method_mut("open_summoning_bell", |_, this, _: ()| {

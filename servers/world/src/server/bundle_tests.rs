@@ -3267,3 +3267,129 @@ fn an_npc_its_director_has_lie_where_it_falls_can_be_raised() {
         moogle
     ));
 }
+
+/// You Have Selected Regicide's escort (Bob's marks of 2026-12-03: the ambushers went for him, and Kuplo Kopp for
+/// them): a quest's escort stands until its owner is further than it stops from them, never hates anyone, stands and
+/// calls out while something is after it, and what was after it turns on its owner when it falls
+/// (`server/escort.rs`; retail's in Bob's Chronofoil capture a6893e03 and Connor's af05916c.)
+#[test]
+fn a_quest_s_escort_follows_and_never_fights() {
+    use crate::{common::EscortLines, server::escort};
+    use std::time::{Duration, Instant};
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 3.0]);
+    let kuplo = world.enemy(ENEMY, [0.0, 0.0, 0.0], 3883);
+    let ambusher = world.enemy(ENEMY + 1, [10.0, 0.0, 0.0], 2589);
+    let lines = EscortLines {
+        follow: vec![1937, 1939, 1938],
+        far: 1940,
+        ambushed: 1941,
+        ambushed_timeline: 768,
+        fight: vec![1942, 1943, 1944],
+        fight_timeline: 954,
+    };
+    let start = Instant::now();
+    world
+        .instance
+        .escorts
+        .insert(kuplo, escort::Escort::new(player, 4515258, lines, start));
+    let lines_of = |sent: &[FromServer]| -> Vec<u32> {
+        sent.iter()
+            .filter_map(|message| match message {
+                FromServer::PacketSegment(segment, _) => match &segment.data {
+                    ServerZoneIpcData::NpcYell { npc_yell_id, .. } => Some(*npc_yell_id),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect()
+    };
+    let mut turn = |world: &mut TestWorld, seconds: f32| {
+        escort::update_with(
+            &world.network,
+            &mut world.instance,
+            start + Duration::from_secs_f32(seconds),
+            &mut |_| 2359,
+        );
+    };
+    let state_of = |world: &TestWorld| match world.instance.find_actor(kuplo) {
+        Some(NetworkedActor::Npc { state, enmity, .. }) => (state.clone(), enmity.len()),
+        _ => panic!("he's there"),
+    };
+
+    // He waits 5.8 s where he came, held, saying nothing.
+    turn(&mut world, 1.0);
+    assert!(world.instance.held_npcs.contains(&kuplo));
+    assert!(lines_of(&world.sent(player)).is_empty());
+    // Then his first line; his owner is within 4 yalms, so he stands.
+    turn(&mut world, 5.9);
+    assert_eq!(lines_of(&world.sent(player)), vec![1937]);
+    turn(&mut world, 6.0);
+    assert!(world.instance.held_npcs.contains(&kuplo));
+
+    // The owner walks off: at his next look he follows (the NPCs' own walking, to 2.8 yalms from them.)
+    if let Some(actor) = world.instance.find_actor_mut(player) {
+        actor.get_common_spawn_mut().position.0.z = 12.0;
+    }
+    turn(&mut world, 8.0);
+    turn(&mut world, 8.1);
+    assert!(!world.instance.held_npcs.contains(&kuplo));
+    assert_eq!(state_of(&world).0, NpcState::Follow);
+    // There: he stands again.
+    if let Some(actor) = world.instance.find_actor_mut(kuplo) {
+        actor.get_common_spawn_mut().position.0.z = 9.3;
+    }
+    turn(&mut world, 9.0);
+    assert!(world.instance.held_npcs.contains(&kuplo));
+    world.sent(player);
+
+    // Something comes after him: he stands, draws, says his line 0.66 s on, and hates no one back.
+    if let Some(NetworkedActor::Npc { enmity, .. }) = world.instance.find_actor_mut(ambusher) {
+        enmity.insert(kuplo, 1);
+    }
+    if let Some(NetworkedActor::Npc { enmity, state, .. }) = world.instance.find_actor_mut(kuplo) {
+        enmity.insert(ambusher, 100);
+        *state = NpcState::Hate;
+    }
+    turn(&mut world, 10.0);
+    assert!(world.instance.held_npcs.contains(&kuplo));
+    assert_eq!(state_of(&world), (NpcState::Follow, 0));
+    let sent = world.sent(player);
+    assert!(sent.iter().any(|message| {
+        control_from(message, kuplo, |category| {
+            matches!(category, ActorControlCategory::SetBattle { battle: true })
+        })
+    }));
+    turn(&mut world, 10.7);
+    assert_eq!(lines_of(&world.sent(player)), vec![1941]);
+    // Every 8.64 s the next of his fight lines, 0.58 s after its ActionTimeline; none of his lines of the way.
+    turn(&mut world, 18.75);
+    turn(&mut world, 19.4);
+    turn(&mut world, 27.4);
+    turn(&mut world, 28.0);
+    assert_eq!(lines_of(&world.sent(player)), vec![1942, 1943]);
+
+    // The ambusher falls: he sheathes, says his first line and follows on.
+    world.instance.actors.remove(&ambusher);
+    turn(&mut world, 30.0);
+    let sent = world.sent(player);
+    assert_eq!(lines_of(&sent), vec![1937]);
+    assert!(sent.iter().any(|message| {
+        control_from(message, kuplo, |category| {
+            matches!(category, ActorControlCategory::SetBattle { battle: false })
+        })
+    }));
+
+    // He falls to another: it turns on his owner, and he's an escort no more.
+    let other = world.enemy(ENEMY + 2, [1.0, 0.0, 9.0], 2589);
+    if let Some(NetworkedActor::Npc { enmity, .. }) = world.instance.find_actor_mut(other) {
+        enmity.insert(kuplo, 1);
+    }
+    escort::fell(&mut world.instance, kuplo);
+    assert!(world.instance.escorts.is_empty());
+    let Some(NetworkedActor::Npc { enmity, .. }) = world.instance.find_actor(other) else {
+        panic!("it's there");
+    };
+    assert_eq!(enmity.get(&player), Some(&1));
+    assert!(!enmity.contains_key(&kuplo));
+}

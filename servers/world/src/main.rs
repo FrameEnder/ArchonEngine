@@ -4856,6 +4856,17 @@ async fn process_server_msg(
                     .handle_zone_change(position, rotation, &lua_zone, handler_id)
                     .await;
                 lua_player.zone_data = lua_zone;
+                // A quest escort stays behind.
+                lua_player.quest_escort = None;
+            }
+            FromServer::QuestEscortGone(layout_id) => {
+                if lua_player
+                    .quest_escort
+                    .as_ref()
+                    .is_some_and(|(layout, _)| *layout == layout_id)
+                {
+                    lua_player.quest_escort = None;
+                }
             }
             FromServer::TeleportOffered(party_member_index, teleport_info) => {
                 // By default, don't allow the player to go.

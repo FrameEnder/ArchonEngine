@@ -38,6 +38,34 @@ step = nil
 after_bar = nil
 chosen = 0
 
+-- By hand (2026-12-03, Bob's marks: "hostile presences should attacked guarded entity first", "I shouldn't be able to
+-- re-activate the same hostile presence spot in the same run", "I was able to activate hostile presences even though
+-- I was not escorting Kuplo Kopp"): Kuplo Kopp walking with you (ENEMY0) is an escort (`player:spawn_quest_escort`,
+-- server/escort.rs: he follows, never fights, and whatever a range brings out goes for him first.) What he says and
+-- does, from Bob's Chronofoil capture a6893e03 and Connor's af05916c: NpcYell rows along the way (the first as he
+-- sets off), with you far off, as he's ambushed and in turn while something is after him, and the ActionTimelines
+-- before those last two.
+ESCORT = {
+    follow = { 1937, 1939, 1938 },
+    far = 1940,
+    ambushed = 1941,
+    fight = { 1942, 1943, 1944 },
+    ambushed_timeline = 768,
+    fight_timeline = 954,
+}
+
+-- A range's ambush comes only with the escort out, and once for each escort: retail started and finished the
+-- range's event with nothing in it when Bob walked in after his escort had fallen (range 1) and into one he'd
+-- already sprung (range 6), and played it again for the next escort.
+function ambush(player, range, scene, as_step)
+    if not player:escort_ambush(range) then
+        player:finish_event()
+        return
+    end
+    step = as_step
+    play(player, scene, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+end
+
 function play(player, scene, flags, params)
     current_scene = scene
     player:play_scene(scene, flags, params or {})
@@ -62,11 +90,16 @@ function onTalk(target, player)
         -- By hand (2026-12-02): Kuplo Kopp again, when the one walking with you is lost. Bob's Chronofoil capture
         -- a6893e03: his escort (ENEMY0) fell to the first ambush, LogMessage 3703 said so, and talking to ACTOR6
         -- played scene 17 and brought the escort out again 1.7 s on; the ranges' ambushes came again as he walked
-        -- into them. (With the escort still out the talk is the same line and brings out nobody new.)
+        -- into them. (With the escort still out the talk is the same line and brings out nobody new: sceneFinished.)
         step = 100
         play(player, 17, HIDE_HOTBAR)
         return
     elseif sequence == 4 and BASE_ID == EOBJECT0 then
+        -- Only with him there (2026-12-03; retail's without him wasn't tried: both players had him at their side.)
+        if not player:escort_out() then
+            player:finish_event()
+            return
+        end
         step = 10
         play(player, 9, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
@@ -102,30 +135,24 @@ function onEnterTrigger(player, arg)
         play(player, 3, SET_BASE | INVIS_ENPC | INVIS_AETHERYTE | HIDE_HOTBAR)
         return
     elseif sequence == 4 and arg == EVENTRANGE1 then
-        step = 5
-        play(player, 11, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        ambush(player, arg, 11, 5)
         return
     elseif sequence == 4 and arg == EVENTRANGE2 then
-        step = 6
-        play(player, 12, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        ambush(player, arg, 12, 6)
         return
     elseif sequence == 4 and arg == EVENTRANGE3 then
-        step = 7
-        play(player, 13, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        ambush(player, arg, 13, 7)
         return
     elseif sequence == 4 and arg == EVENTRANGE4 then
-        step = 8
-        play(player, 14, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        ambush(player, arg, 14, 8)
         return
     elseif sequence == 4 and arg == EVENTRANGE5 then
-        step = 9
-        play(player, 15, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        ambush(player, arg, 15, 9)
         return
     elseif sequence == 4 and arg == EVENTRANGE6 then
         -- By hand (2026-12-02): the seventh range, which Connor's run never walked into (Bob's capture a6893e03:
         -- scene 16, then ENEMY11, ENEMY13 and ENEMY12 in that order.)
-        step = 101
-        play(player, 16, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        ambush(player, arg, 16, 101)
         return
     end
     player:finish_event()
@@ -185,9 +212,11 @@ function sceneFinished(scene, results, player)
         player:event_notice(EVENT_ID, 1, {})
         player:quest_sequence(EVENT_ID, 3)
     elseif step == 100 and scene == 17 then
-        player:spawn_quest_bnpc(ENEMY0)
+        if not player:escort_out() then
+            player:spawn_quest_escort(ENEMY0, ESCORT)
+        end
     elseif step == 4 and scene == 8 then
-        player:spawn_quest_bnpc(ENEMY0)
+        player:spawn_quest_escort(ENEMY0, ESCORT)
         player:unlock(565)
         player:event_notice(EVENT_ID, 2, {})
         player:quest_sequence(EVENT_ID, 4)
@@ -211,6 +240,9 @@ function sceneFinished(scene, results, player)
         player:spawn_quest_bnpc(ENEMY9)
         player:spawn_quest_bnpc(ENEMY8)
     elseif step == 10 and scene == 9 then
+        -- He's where he was going (retail's was last seen 3.1 s after he stopped by the threshold, as the quest
+        -- moved on.)
+        player:dismiss_quest_escort()
         player:event_notice(EVENT_ID, 3, {})
         player:quest_sequence(EVENT_ID, 5)
     elseif step == 11 and scene == 20 then

@@ -823,6 +823,40 @@ impl ZoneConnection {
         self.send_quest_information().await;
     }
 
+    /// Every active quest's `onBNpcKill` for a battle NPC's fall.
+    fn tell_quests_of_kill(&mut self, lua_player: &mut LuaPlayer, base_id: u32, layout_id: u32) {
+        let quest_ids: Vec<u16> = self
+            .player_data
+            .quest
+            .active
+            .0
+            .iter()
+            .map(|quest| quest.id)
+            .collect();
+
+        // Scripts should see the latest quest state.
+        self.sync_lua_player(lua_player);
+
+        for quest_id in quest_ids {
+            let handler_id = HandlerId::new(HandlerType::Quest, quest_id);
+            let Some(path) = quest_script_path(&self.game_data, handler_id) else {
+                continue;
+            };
+            let Some(handler) = LuaEventHandler::new(
+                handler_id,
+                None,
+                &path,
+                self.game_data.clone(),
+                None,
+                self.database.clone(),
+            ) else {
+                continue;
+            };
+
+            handler.on_battle_npc_killed(lua_player, base_id, layout_id);
+        }
+    }
+
     /// A battle NPC we fought was defeated: gives its EXP, rolls its drops (`battle/Drops.lua`), and lets every
     /// active quest know, so it can count it towards its objectives.
     pub async fn on_battle_npc_killed(
@@ -835,6 +869,18 @@ impl ZoneConnection {
         layout_id: u32,
         level: u8,
     ) {
+        // Their own quest escort fell (the server tells its owner, `credit_battle_npc_kill`): no kill of theirs, so
+        // no EXP, log entry or drops; their quests hear of it (`onBNpcKill`) and it's out no more.
+        let own_escort = lua_player
+            .quest_escort
+            .as_ref()
+            .is_some_and(|(layout, _)| *layout == layout_id && layout_id != 0);
+        if own_escort {
+            lua_player.quest_escort = None;
+            self.tell_quests_of_kill(lua_player, base_id, layout_id);
+            self.process_lua_player(lua_player, events).await;
+            return;
+        }
         let (exp, player_level) = {
             let mut game_data = self.game_data.lock();
             let exp = game_data.get_bnpc_exp(level);
@@ -883,36 +929,7 @@ impl ZoneConnection {
             ))
             .await;
 
-        let quest_ids: Vec<u16> = self
-            .player_data
-            .quest
-            .active
-            .0
-            .iter()
-            .map(|quest| quest.id)
-            .collect();
-
-        // Scripts should see the latest quest state.
-        self.sync_lua_player(lua_player);
-
-        for quest_id in quest_ids {
-            let handler_id = HandlerId::new(HandlerType::Quest, quest_id);
-            let Some(path) = quest_script_path(&self.game_data, handler_id) else {
-                continue;
-            };
-            let Some(handler) = LuaEventHandler::new(
-                handler_id,
-                None,
-                &path,
-                self.game_data.clone(),
-                None,
-                self.database.clone(),
-            ) else {
-                continue;
-            };
-
-            handler.on_battle_npc_killed(lua_player, base_id, layout_id);
-        }
+        self.tell_quests_of_kill(lua_player, base_id, layout_id);
 
         // No drops from enemies for an unrestricted party without Level Sync (coffers still give theirs.)
         if !self.unsynced_unrestricted() {

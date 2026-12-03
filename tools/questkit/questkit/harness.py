@@ -237,6 +237,25 @@ class FakePlayer:
     def spawn_quest_bnpc(self, layout):
         self._h.tasks.append(Task("spawn", layout))
 
+    # A quest's escort (the server's `LuaPlayer::quest_escort`, kept between events): out from `spawn_quest_escort`
+    # until it falls (a kill of its layout) or is sent away; each ambush once for each escort.
+    def spawn_quest_escort(self, layout, lines=None):
+        self._h.escort = (int(layout), set())
+        self._h.tasks.append(Task("spawn", layout))
+
+    def escort_out(self):
+        return self._h.escort is not None
+
+    def escort_ambush(self, ambush):
+        if self._h.escort is None or int(ambush) in self._h.escort[1]:
+            return False
+        self._h.escort[1].add(int(ambush))
+        return True
+
+    def dismiss_quest_escort(self):
+        self._h.escort = None
+        self._h.tasks.append(Task("call", "dismiss_quest_escort", ()))
+
     def join_quest_battle(self, battle, territory):
         self._h.tasks.append(Task("join_battle", battle, territory))
 
@@ -293,6 +312,7 @@ class Harness:
         self.lua = None
         self.copy = World()
         self.tasks: list[Task] = []
+        self.escort: tuple[int, set] | None = None
         self.territory: int | None = None  # where the current step happens, when its fixture says
         # What the fixture knows of the game's data, for `GAME_DATA` (its "game").
         self.game: dict = {}
@@ -567,6 +587,8 @@ class Harness:
     def kill(self, base_id: int, layout_id: int, trace: list | None = None) -> dict:
         self._new_state(None)
         trace = trace if trace is not None else []
+        if self.escort is not None and self.escort[0] == int(layout_id):
+            self.escort = None
         if self.lua.globals().onBNpcKill is None:
             return {"notices": [], "scenes": [], "played": [], "effects": [], "finished": True, "calls": [],
                     "spawned": [], "no_handler": True}

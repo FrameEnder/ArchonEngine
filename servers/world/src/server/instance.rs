@@ -269,6 +269,8 @@ pub struct Instance {
     /// director can get them up again (`director:raise_bnpc`). Thornmarch (Hard)'s seven, which lay until their king
     /// came (Bob's Chronofoil capture a6893e03.)
     pub lies_fallen: std::collections::HashSet<ObjectId>,
+    /// Quest escorts that are out, by their actor (`server/escort.rs`.)
+    pub escorts: HashMap<ObjectId, crate::server::escort::Escort>,
     /// BNpcs a director keeps in front of another wherever it goes (`director:attach_bnpc`): each one's parent and how
     /// far before it (`director::keep_attached`.)
     pub attached_npcs: HashMap<ObjectId, (ObjectId, f32)>,

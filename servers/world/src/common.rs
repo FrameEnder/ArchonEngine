@@ -158,6 +158,9 @@ pub enum FromServer {
     ToggleCondition(Condition, bool),
     /// To inform the connection of the zone they're loading into.
     ChangeZone(Position, f32, LuaZone, Option<HandlerId>),
+    /// The player's quest escort (its layout ID) is gone without having fallen: they fell themselves, or it was taken
+    /// away (`server/escort.rs`.)
+    QuestEscortGone(u32),
     /// We need to inform the recipent about the direct message they're receiving.
     TellMessageReceived(ObjectId, TellMessage),
     /// We need to tell our chat connection that our zone connection has disconnected.
@@ -446,6 +449,22 @@ pub enum BotPartyAction {
     Befriend { content_id: u64, name: String },
 }
 
+/// What a quest's escort says and does (`player:spawn_quest_escort`; `server/escort.rs`): NpcYell rows and
+/// ActionTimelines, 0 or empty for none.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct EscortLines {
+    /// Along the way: the first as it sets off and when a fight round it ends.
+    pub follow: Vec<u32>,
+    /// Along the way with its owner far off.
+    pub far: u32,
+    /// As something comes after it, and the ActionTimeline before it.
+    pub ambushed: u32,
+    pub ambushed_timeline: u32,
+    /// In turn while something is after it, and the ActionTimeline before each.
+    pub fight: Vec<u32>,
+    pub fight_timeline: u32,
+}
+
 #[derive(Debug, Clone)]
 pub enum ToServer {
     /// A new zone connection has started.
@@ -610,6 +629,11 @@ pub enum ToServer {
     /// A quest (the handler) brings out the battle NPC at this layout ID (from the zone's drop-ins), already after this
     /// player; the last u32 is what brought it out (the layout ID of the object searched or the range walked into.)
     SpawnQuestBattleNpc(ClientId, ObjectId, u32, HandlerId, u32),
+    /// A quest brings out its escort for this player: as `SpawnQuestBattleNpc`, but it walks behind them and never
+    /// fights (`server/escort.rs`.)
+    SpawnQuestEscort(ClientId, ObjectId, u32, HandlerId, u32, EscortLines),
+    /// The player's quest escort is where it was going: it's taken away.
+    DismissQuestEscort(ObjectId),
     /// A player (the first ID) called a retainer at a summoning bell (its layout ID), standing at this position: they
     /// appear as this NPC with the second ID, at the bell's spot for retainers if the zone has one.
     SpawnRetainer(ObjectId, ObjectId, Box<SpawnNpc>, u32, Position),

@@ -1017,10 +1017,10 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * **A quest's enemies when their player leaves without falling** (walks far off, teleports, logs out): they stay.
   Retail's leave when the player falls (built 2026-12-02, `quest_enemies_leave`); what it does in the other cases
   isn't in a capture.
-* **You Have Selected Regicide's escort** (1190): the escort comes out, its fall is told (LogMessage 3703) and
-  ACTOR6 brings it back, as retail's; whether it walks with the player and stops to fight as retail's did (it kept
-  about 6 yalms behind, with nine lines said along the way, ActorControl 407 every 8.6 s in a fight) depends on its
-  Behavior row (1113) and wasn't played. The ambushes of ranges 2 to 4 are Connor's run's, 5 and 6 Bob's.
+* **You Have Selected Regicide's escort** (1190; rebuilt 2026-12-03 as a quest escort, `quests.md` "Escorts",
+  unplayed since): what it does when its owner is further off than 38 yalms isn't in a capture (Bob remembers it
+  staying where it is), nor what happens to it when its owner falls, nor whether the threshold can be used without
+  it. The ambushes of ranges 2 to 4 are Connor's run's, 5 and 6 Bob's.
 * **Map effects' barriers** (2026-11-21; on Bob's server they never worked until 2026-11-22: `kawari-navimesh` read
   ContentFinderCondition without a language and found none): only those in `resources/data/map_effect_barriers.json`
   are gimmicks (Castrum Meridianum's 0, 1, 5 and 6, from its script's packs; the Praetorium's 2, 3, 4 and 5 since

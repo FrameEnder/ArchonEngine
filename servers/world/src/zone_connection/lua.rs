@@ -535,6 +535,29 @@ impl ZoneConnection {
                         ))
                         .await;
                 }
+                LuaTask::SpawnQuestEscort { layout_id, lines } => {
+                    let (quest, trigger) = events
+                        .last()
+                        .map(|(_, event)| (event.id, event.actor_id.object_id.0))
+                        .unwrap_or_default();
+                    self.handle
+                        .send(ToServer::SpawnQuestEscort(
+                            self.id,
+                            self.player_data.character.actor_id,
+                            *layout_id,
+                            quest,
+                            trigger,
+                            lines.clone(),
+                        ))
+                        .await;
+                }
+                LuaTask::DismissQuestEscort => {
+                    self.handle
+                        .send(ToServer::DismissQuestEscort(
+                            self.player_data.character.actor_id,
+                        ))
+                        .await;
+                }
                 LuaTask::OpenSummoningBell => {
                     // Without approval (the unlock The Scions of the Seventh Dawn gives), scene 1000; then 1001 with
                     // no retainer yet, or the list.

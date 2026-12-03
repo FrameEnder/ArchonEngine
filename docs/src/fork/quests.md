@@ -348,6 +348,49 @@ escort is the quest's own battle NPC; when an ambusher killed it retail sent the
 Defeated, and talking to ACTOR6 (scene 17) brought it out again (the same capture). The script's `onBNpcKill` for
 ENEMY0 and its ACTOR6 branch in sequence 4.
 
+### Escorts
+
+**A quest's escort** (2026-12-03, `servers/world/src/server/escort.rs`; Bob: "this escort mission needs a complete
+overhaul") is the quest's own battle NPC that walks behind the player and never fights. Until then You Have Selected
+Regicide's Kuplo Kopp (1190) came out as any quest enemy does, after the player: he attacked them, the ambushers went
+for the player, each range's ambush came every time it was walked into, and without him too (Bob's three marks).
+
+`player:spawn_quest_escort(layout, lines)` brings it out as the player's (its quest and owner in its spawn, nobody's
+target), and the server plays it as retail's did in Bob's Chronofoil capture a6893e03 (two goes, the first lost) and
+Connor's af05916c:
+
+| | Retail | Here |
+|---|---|---|
+| It comes | stands where its layout object is 5.7 to 5.9 s, then its first line (NpcYell) with ActorControl 31 `[0]` | 5.8 s |
+| It follows | 6.0 yalms a second to 2.8 yalms from its owner, then stands; it looks again every 1.95 s (each of 36 stretches it stood was 1.9 to 2.0 s or a multiple) and goes on when they're further (it set off at 4.8 to 8.7 yalms) | the NPCs' own walking (`NpcState::Follow`) to 2.8 yalms; on again beyond 4.0 at a look every 1.95 s |
+| Its lines | every 10.0 to 11.8 s out of a fight: the second after the first (12 of 12), then the first or the third; the "far" one when its owner is 19 yalms off or more | every 10.5 s; far beyond 19 |
+| How far | it kept on at 38 yalms, the furthest either player got | nothing makes it give up |
+| Something after it | ToggleWeapon `[1, 1, 0]`, SetBattle `[1]`, SetTarget none; ActionTimeline 768 0.08 s on and its "ambushed" line 0.58 s after; then ActionTimeline 954 and, 0.58 s later, the next fight line every 8.64 s. It stands and never hits back. 0.7 s before the first hit: by who is after it | the same, while any living NPC hates it; it's held, and whatever it's made to hate is forgotten every tick |
+| Nothing after it | at the last one's Kill: ToggleWeapon `[0, 1, 1]`, SetBattle `[0]`, its first line with ActorControl 31, and it follows on | the same |
+| Whoever the quest brings out | all 16 ambushers' first hits were on it; the player takes them by hitting them | `spawn_quest_bnpc` gives the escort the new enemy's first enmity (1) and target when one is out |
+| It falls | Kill, Defeated, the quest's LogMessage to its owner, DeadFadeOut 8.0 s on; what was after it hit its owner 4.5 s later | `escort::fell`: its haters hate its owner (1) instead; the owner's quests hear `onBNpcKill` (no EXP or drops for it) |
+
+**The script's side** (`LuaPlayer::quest_escort`, kept by the connection between events, gone when the escort falls,
+the player falls or leaves the zone, or it's sent away):
+
+| Call | What |
+|---|---|
+| `player:spawn_quest_escort(layout, lines)` | Brings it out and starts a new go. `lines`: `follow` (NpcYell rows, the first as it sets off), `far`, `ambushed`, `fight` (in turn), `ambushed_timeline`, `fight_timeline` |
+| `player:escort_out()` | Whether one is out |
+| `player:escort_ambush(id)` | True the first time for `id` (an event range) with this escort; false without one or the second time |
+| `player:dismiss_quest_escort()` | It's where it was going: taken away |
+
+Retail brought a range's ambush only with the escort out and once for each escort: Bob walked into range 1 after his
+escort had fallen and into range 6 a second time, and each time the range's event started and finished with nothing in
+it; with the next escort range 1's scene and enemy came again. 1190's `ambush()` does that. Tests:
+`a_quest_s_escort_follows_and_never_fights` (`bundle_tests.rs`), `its_lines_along_the_way` (`escort.rs`), fixtures
+`1190` and `1190-a6893e03` (`questkit replay` keeps the escort between steps as the connection does).
+
+Not known: what retail does past 38 yalms (Bob: "if the escort target is away from a certain distance ... it will
+stay in place": not in either capture, so not built; a capture of walking far ahead would show it); the escort when
+its owner falls (here it leaves with their other quest NPCs); whether the threshold at the end can be used without it
+(here not).
+
 ### Watching a cutscene
 
 Around every scene with `SceneFlags::CONDITION_CUTSCENE` (0x400) retail puts the player in a cutscene state and takes
