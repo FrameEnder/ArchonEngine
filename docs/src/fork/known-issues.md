@@ -5,17 +5,19 @@ add one when something is found.
 
 ## Thornmarch (Hard) (2026-12-02, unplayed)
 
-Built from one retail run (Bob's Chronofoil capture a6893e03; `dungeons.md`), and not played in game. What that run
-doesn't show, so is a guess or missing:
+Built from two retail runs (Bob's Chronofoil capture a6893e03 and Connor's af05916c; `dungeons.md`), and not played
+in game. What they don't show, so is a guess or missing:
 
-* **After the king's third call**: he fell 4.1 s after bases 14624 and 14622 were brought. Here they do what each did
+* **After the king's third call**: he fell 4.1 s after bases 14624 and 14622 were brought in Bob's run, and before the call in Connor's. Here they do what each did
   in its wave (the towers, then 29211), and the three calls come again every 158.7 s. A party slower than retail's
   eight sees this part.
-* **A moogle's second cast** where it fell before one: 14620's 29216, 14622's 29211, 14623's 29191, 14624's 29193 and
+* **14622's heal** (29212) was seen once: under a fifth of its health is a reading of two runs, and whether it
+  comes twice isn't known.
+* **A moogle's second cast** where it fell before one in both runs: 14620's 29216, 14622's 29211, 14623's 29191, 14624's 29193 and
   14626's 29214 come again every 20 s (the towers every 30 s), a guess; 14621's and 14625's were seen twice.
 * **A tower nobody stands in**: Boss Mod's 29195 on everyone, at 1092, never seen. **Event object 2002791** after
   14626's 29207 is there for its 18.1 s and does nothing to whoever stands in it (nobody did).
-* **Never seen at all**: actions 29198 to 29202, 29208, 29209, 29212 and 29619 of Boss Mod's module; a wipe (here
+* **Never seen at all**: actions 29198 to 29202, 29208, 29209 and 29619 of Boss Mod's module; a wipe (here
   everything as at the start); 29216's damage (it caught no one: 29215's).
 * **The bots**: sent to the towers two by two and away from the three rounds as retail's players went, and to whoever
   the stack is on; for the spread they stand as they stood, so those close together are caught by each other's. The enemies'

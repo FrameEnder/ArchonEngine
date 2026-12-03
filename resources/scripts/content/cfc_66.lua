@@ -1,9 +1,10 @@
 -- Thornmarch (Hard) (ContentFinderCondition 66, InstanceContent 20011, territory 1067, director 0x80034E2B): a trial
 -- for a full party of eight (two tanks, two healers, four damage dealers), level 50.
 --
--- One retail run: Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: a level 50 Summoner with seven other
--- players, won in one go, 247 s from the duty's beginning to the king's fall); `questkit chronofoil --battle` and the
--- visit's packets. Numbers only. Its ShortCode isn't known without the game's sheets, hence the file's name.
+-- Two retail runs: Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: a level 50 Summoner with seven other
+-- players, the king falling 137.1 s after he came) and Connor's af05916c (visit 0.46: a level 50 White Mage with
+-- seven, 110.0 s); `questkit chronofoil --battle` and the visits' packets. Numbers only. Both were won in one go.
+-- Its ShortCode isn't known without the game's sheets, hence the file's name.
 --
 -- Who's there (drop-in `territory_1067.json`, all the director's): seven moogles (bases 14620 to 14626, BNpcNames
 -- 718 to 724, 25760 HP each) round the middle from the start, the first to be seen and fought, the other six unseen
@@ -35,7 +36,8 @@
 --     and 29210;
 --   * 126.6, from the middle: 14624 and 14622 put 5 yalms east and west, 8 north. He fell 4.1 s later.
 --
--- Not known, so guessed or left out (also in `known-issues.md`): what 14624 and 14622 do with their king (here what
+-- Not known from either run, so guessed or left out (also in `known-issues.md`): what 14624 and 14622 do with
+-- their king (here what
 -- each did in its wave: the towers 5 s after they're shown, 29211 11 s after that) and anything of his after 137 s
 -- (here the three again, each as before, every 158.7 s: 29210's gap after the second); a moogle's casts after its
 -- first where it fell before a second (its timeline says which); a tower nobody stands in (Boss Mod's 29195 on
@@ -74,7 +76,8 @@ LINE_COMES = { [M_14621] = 1950, [M_14623] = 1960, [M_14622] = 1955, [M_14625] =
                [M_14626] = 1978 }
 LINE_FALLS = { [M_14620] = 1947, [M_14621] = 1952, [M_14623] = 1962, [M_14622] = 1957, [M_14625] = 1975,
                [M_14624] = 1967, [M_14626] = 1980 }
-FIRST_GOES_AFTER = 2.0
+-- 2.0 and 2.4 s after the duty began in the two runs.
+FIRST_GOES_AFTER = 2.2
 TALK_FIRST = 33804
 TALK_FIRST_MS = 5000
 -- The director's count of waves fallen (ActorControlSelf 109 with 0x80000002.)
@@ -91,14 +94,18 @@ BGM_ALL_FALLEN = 1
 UP_AFTER = 8.1
 TALK_KING_NEAR = 33806
 BGM_KING = 179
-KING_NEAR_AFTER = 11.1
+-- 10.35 and 11.14 s after the last fell in the two runs (3.1 s after each: ActorControl 81 `[0]` on all seven, and
+-- 8.1 s: all up); what follows was the same from it in both.
+KING_NEAR_AFTER = 10.75
+CONTROL_AFTER_FALL = 81
+CONTROL_AFTER_FALL_AFTER = 3.1
 TIMELINE_CHEER = 2508
 TIMELINE_CHEER_14624 = 2509
-CHEER_AFTER = 11.23
-CHEER_AGAIN_AFTER = 13.38
+CHEER_AFTER = KING_NEAR_AFTER + 0.13
+CHEER_AGAIN_AFTER = KING_NEAR_AFTER + 2.28
 LINE_KING_NEAR = 1982
-LINE_KING_NEAR_AFTER = 14.14
-KING_COMES_AFTER = 18.44
+LINE_KING_NEAR_AFTER = KING_NEAR_AFTER + 3.04
+KING_COMES_AFTER = KING_NEAR_AFTER + 7.35
 WALK = 90 -- ActorMove's speed byte, retail's for their way home
 
 -- The helpers' round the seven's casts.
@@ -122,6 +129,14 @@ TOWER_COMES_OTHER = { 1, 4 }
 TOWER_STOOD_IN = { 32, 16 }
 TOWER_EMPTY = { 64, 1 }
 TOWER_GONE = { 8, 4 }
+-- With 8 to 11 gone as the one that called them falls before they land (Connor's run, 5.1 s after they came): 0 to
+-- 3 to this, and no 29194.
+TOWER_GONE_OTHER = { 2, 4 }
+-- 14622 heals itself once its health is under a fifth: line 13786 and 29212 (2.7 s: 3369), 0.4 s after it fell
+-- to 19.996 % in Connor's run; in Bob's it fell from 20.05 % to nothing in 2.4 s without one.
+ACTION_HEAL = 29212
+LINE_HEAL = 13786
+HEAL_UNDER = 20
 -- Two of the party to each tower, by role (the player goes where they like.)
 TOWER_SPOTS = { tank = { 0.0, -10.0 }, healer = { 0.0, 10.0 }, melee = { 10.0, 0.0 }, ranged = { -10.0, 0.0 },
                 dps = { 10.0, 0.0 }, dps2 = { -10.0, 0.0 } }
@@ -149,8 +164,10 @@ POOL_AFTER = 5.8 -- from 29207's beginning: its 5.0 s, and 0.8 s
 POOL_FOR = 18.1
 APPEAR_TIMELINE = 142
 APPEAR_AFTER = 0.76
-KING_RUN = 9.0 -- yalms a second to his spot (2.8 yalms every 0.31 s)
-KING_BUSY = 1.7
+-- Yalms a second to his spot: his cast began 1.78 s after his line from the middle to (0, -8) in both runs, and
+-- 0.84 and 1.34 s after it for (0, -12) from where each party had him.
+KING_RUN = 4.5
+KING_WALK_LEAST = 0.8
 -- The three round casts, 2.5 s apart: out of the king's and the south-west one's at the east edge until his lands,
 -- then to where he stands, out of the south-east one's (seven of the eight did so: 20.3 to 23.5 yalms from him at
 -- his landing, 21 to 24 from the last at its.)
@@ -163,9 +180,12 @@ CUTSCENE_END = 402
 CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
 
 -- The king's clock: { seconds from his coming, what, ... }.
---   "talk", text, ms     "walk", x, z     "king", action     "bring", { { layout, x, z }... }, line's layout, line
---   "yell", layout, line     "cast", layout, action, facing someone     "hide", layout     "fn", name
--- `again` (seconds): the row comes again every `KING_AGAIN` after it.
+--   "talk", text, ms     "king", action     "yell", layout, line     "hide", layout     "fn", name
+--   "cast", layout, action, facing someone
+--   "bring", { { layout, x, z }... }, { { layout, line }... }
+--   "call", talk, x, z, rows: his line, his walk to the spot, and the rows from his cast's beginning as he gets
+--     there (the same from it in both runs, whatever his walk took.)
+-- `again`: the row comes again every `KING_AGAIN` after it.
 KING_AGAIN = 158.65
 KING_CLOCK = {
     { 4.75, "talk", 33803, 3000 },
@@ -175,47 +195,47 @@ KING_CLOCK = {
     { 13.86, "fn", "hideSeven" },
     { 13.9, "fn", "kingFights" },
     -- The first: 14626 and 14623.
-    { 22.95, "talk", 33800, 5000, again = true },
-    { 22.95, "walk", 0.0, -8.0, again = true },
-    { 24.73, "king", 29188, again = true },
-    { 30.18, "bring", { { M_14626, 0.0, 0.0 }, { M_14623, 5.0, 0.0 } }, { { M_14626, 13788 }, { M_14623, 1963 } },
-      again = true },
-    { 35.14, "yell", M_14626, 1981, again = true },
-    { 35.23, "cast", M_14626, ACTION_POOL, again = true },
-    { 37.86, "king", ACTION_STACK_CALL, again = true },
-    { 42.33, "hide", M_14626, again = true },
-    { 46.26, "cast", M_14623, ACTION_SPREAD_CALL, again = true },
-    { 57.02, "king", ACTION_RAIDWIDE, again = true },
-    { 58.37, "hide", M_14623, again = true },
+    { 22.95, "call", 33800, 0.0, -8.0, {
+        { 0.0, "king", 29188 },
+        { 5.45, "bring", { { M_14626, 0.0, 0.0 }, { M_14623, 5.0, 0.0 } }, { { M_14626, 13788 }, { M_14623, 1963 } } },
+        { 10.41, "yell", M_14626, 1981 },
+        { 10.50, "cast", M_14626, ACTION_POOL },
+        { 13.13, "king", ACTION_STACK_CALL },
+        { 17.60, "hide", M_14626 },
+        { 21.53, "cast", M_14623, ACTION_SPREAD_CALL },
+        { 32.29, "king", ACTION_RAIDWIDE },
+        { 33.64, "hide", M_14623 },
+    }, again = true },
     -- The second: 14620, 14621 and 14625.
-    { 72.13, "talk", 33801, 5000, again = true },
-    { 72.13, "walk", 0.0, -12.0, again = true },
-    { 72.97, "king", 29189, again = true },
-    { 78.40, "bring", { { M_14620, 10.39, 6.0 }, { M_14621, -10.39, 6.0 }, { M_14625, 0.0, 0.1 } }, {}, again = true },
-    { 83.03, "yell", KING, 13781, again = true },
-    { 83.12, "king", ACTION_ROUND_KING, again = true },
-    { 83.12, "fn", "awayFromTheRounds", again = true },
-    { 85.56, "yell", M_14621, 13783, again = true },
-    { 85.65, "cast", M_14621, ACTION_ROUND_MOOGLE, again = true },
-    { 88.06, "yell", M_14620, 13782, again = true },
-    { 88.15, "cast", M_14620, ACTION_ROUND_MOOGLE, again = true },
-    { 96.37, "yell", M_14625, 13787, again = true },
-    { 96.77, "hide", M_14621, again = true },
-    { 97.17, "cast", M_14625, ACTION_BREATH, true, again = true },
-    { 99.26, "hide", M_14620, again = true },
-    { 101.34, "king", ACTION_TANKS_CALL, again = true },
-    { 104.28, "hide", M_14625, again = true },
-    { 111.48, "king", ACTION_RAIDWIDE, again = true },
-    -- The third: 14624 and 14622. Retail's king fell 4.1 s after they were brought: from here on a guess (above.)
-    { 126.60, "talk", 33802, 5000, again = true },
-    { 126.60, "walk", 0.0, 0.0, again = true },
-    { 127.57, "king", 29190, again = true },
-    { 133.04, "bring", { { M_14624, 5.0, -8.0 }, { M_14622, -5.0, -8.0 } }, { { M_14624, 13789 } }, again = true },
-    { 138.0, "cast", M_14624, ACTION_TOWERS_CALL, again = true },
-    { 143.1, "hide", M_14624, again = true },
-    { 149.0, "cast", M_14622, ACTION_MOOGLE_ALL, again = true },
-    { 156.1, "hide", M_14622, again = true },
-    { 166.1, "king", ACTION_RAIDWIDE, again = true },
+    { 72.13, "call", 33801, 0.0, -12.0, {
+        { 0.0, "king", 29189 },
+        { 5.43, "bring", { { M_14620, 10.39, 6.0 }, { M_14621, -10.39, 6.0 }, { M_14625, 0.0, 0.1 } }, {} },
+        { 10.06, "yell", KING, 13781 },
+        { 10.15, "king", ACTION_ROUND_KING },
+        { 10.15, "fn", "awayFromTheRounds" },
+        { 12.59, "yell", M_14621, 13783 },
+        { 12.68, "cast", M_14621, ACTION_ROUND_MOOGLE },
+        { 15.09, "yell", M_14620, 13782 },
+        { 15.18, "cast", M_14620, ACTION_ROUND_MOOGLE },
+        { 23.40, "yell", M_14625, 13787 },
+        { 23.80, "hide", M_14621 },
+        { 24.20, "cast", M_14625, ACTION_BREATH, true },
+        { 26.29, "hide", M_14620 },
+        { 28.37, "king", ACTION_TANKS_CALL },
+        { 31.31, "hide", M_14625 },
+        { 38.51, "king", ACTION_RAIDWIDE },
+    }, again = true },
+    -- The third: 14624 and 14622. Bob's king fell 4.1 s after they were brought (Connor's before the call): from
+    -- their coming on a guess (above.)
+    { 126.60, "call", 33802, 0.0, 0.0, {
+        { 0.0, "king", 29190 },
+        { 5.47, "bring", { { M_14624, 5.0, -8.0 }, { M_14622, -5.0, -8.0 } }, { { M_14624, 13789 } } },
+        { 10.4, "cast", M_14624, ACTION_TOWERS_CALL },
+        { 15.5, "hide", M_14624 },
+        { 21.4, "cast", M_14622, ACTION_MOOGLE_ALL },
+        { 28.5, "hide", M_14622 },
+        { 38.5, "king", ACTION_RAIDWIDE },
+    }, again = true },
 }
 
 DUNGEON = Dungeon.new()
@@ -231,6 +251,7 @@ king = nil
 helpers = {}
 towers = nil
 king_target = nil
+healed = false
 
 -- The party is whoever is in the arena (21 yalms round the middle.)
 D.in_the_party = function(actor)
@@ -244,6 +265,7 @@ end
 function bringAll(director)
     part = "wait"
     wave = 0
+    healed = false
     fallen = {}
     moogle = {}
     king = nil
@@ -303,6 +325,9 @@ end
 
 function moogleFell(director, layout)
     fallen[layout] = true
+    if layout == M_14624 then
+        towersFall(director)
+    end
     director:yell(layout, LINE_FALLS[layout])
     local who = moogle[layout]
     D:after(UNTARGETABLE_AFTER, function(d)
@@ -328,6 +353,11 @@ function allFallen(director)
     director:party_positions(nil)
     talk(director, M_14620, NAME[M_14620], TALK_ALL_FALLEN, 3000)
     director:set_bgm(BGM_ALL_FALLEN)
+    D:after(CONTROL_AFTER_FALL_AFTER, function(d)
+        for _, layout in ipairs(MOOGLES) do
+            d:bnpc_control(moogle[layout], CONTROL_AFTER_FALL, { 0 })
+        end
+    end)
     D:after(UP_AFTER, function(d)
         for _, layout in ipairs(MOOGLES) do
             d:raise_bnpc(moogle[layout])
@@ -418,9 +448,21 @@ function kingStep(director, row)
     local what = row[2]
     if what == "talk" then
         talk(director, KING, NAME_KING, row[3], row[4])
-    elseif what == "walk" then
-        director:busy_bnpc(KING, KING_BUSY)
-        director:sweep_bnpc(KING, row[3], FLOOR, row[4], KING_RUN, 0)
+    elseif what == "call" then
+        talk(director, KING, NAME_KING, row[3], 5000)
+        local him = D.info[KING]
+        local walk = KING_WALK_LEAST
+        if him ~= nil and him.x ~= nil then
+            local dx, dz = him.x - row[4], him.z - row[5]
+            walk = math.max(walk, math.sqrt(dx * dx + dz * dz) / KING_RUN)
+        end
+        director:busy_bnpc(KING, walk + 0.2)
+        director:sweep_bnpc(KING, row[4], FLOOR, row[5], KING_RUN, 0)
+        local rows = {}
+        for i, step in ipairs(row[6]) do
+            rows[i] = { step[1] + walk, table.unpack(step, 2) }
+        end
+        D:schedule(director, rows, function() return part == "king" end, kingStep)
     elseif what == "king" then
         kingCasts(director, row[3])
     elseif what == "bring" then
@@ -562,6 +604,19 @@ function bringTowers(director)
     end)
 end
 
+-- The one that called them falls before they land: they go, and nothing lands.
+function towersFall(director)
+    if towers == nil then
+        return
+    end
+    towers = nil
+    for i, tower in ipairs(TOWERS) do
+        director:map_effect(i - 1, TOWER_GONE_OTHER[1], TOWER_GONE_OTHER[2])
+        director:map_effect(tower[1], TOWER_GONE[1], TOWER_GONE[2])
+    end
+    director:party_positions(nil)
+end
+
 function watchTowers(director)
     if towers == nil then
         return
@@ -628,6 +683,13 @@ function onUpdate(director, health, player_health, info)
         local him = D.info[KING]
         king_target = him and (him.target_id or him.target) or nil
         watchTowers(d)
+        local its = health[M_14622]
+        if part == "seven" and wave == 3 and not healed and not fallen[M_14622] and its ~= nil and its > 0
+            and its < HEAL_UNDER then
+            healed = true
+            d:yell(M_14622, LINE_HEAL)
+            d:actor_use_action(moogle[M_14622], ACTION_HEAL)
+        end
     end)
 end
 

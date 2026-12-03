@@ -1570,6 +1570,28 @@ class ThornmarchHardTest(FrameworkScriptTest):
                          [(8, 8, 4), (9, 8, 4), (10, 8, 4), (11, 8, 4)])
         self.assertEqual([args[1] for args in self.named("actor_use_action")], [29195, 29194, 29195, 29195])
 
+    def test_the_towers_go_with_the_one_that_called_them(self):
+        # Connor's capture af05916c: it fell 5.1 s after they came, and nothing landed.
+        self.towers((1.0, 1.0))
+        self.calls.clear()
+        self.lua.globals().onActorDeath(self.director, 9135955, None)
+        self.assertEqual([tuple(args[:3]) for args in self.named("map_effect")],
+                         [(0, 2, 4), (8, 8, 4), (1, 2, 4), (9, 8, 4), (2, 2, 4), (10, 8, 4), (3, 2, 4), (11, 8, 4)])
+        self.tick(6.0, (1.0, 1.0))
+        self.assertEqual(self.named("actor_use_action"), [])
+
+    def test_the_third_wave_s_heals_itself_once_under_a_fifth(self):
+        self.begin()
+        self.fell(self.WAVES[:2])
+        self.calls.clear()
+        where = {"player": {"x": 0.0, "y": 0.0, "z": 14.0, "id": 1}}
+        self.update(where, health={9135957: 21})
+        self.assertEqual(self.named("actor_use_action"), [])
+        self.update(where, health={9135957: 19})
+        self.update(where, health={9135957: 12})
+        self.assertEqual([args[1] for args in self.named("actor_use_action")], [29212])
+        self.assertEqual(self.named("yell"), [[9135957, 13786]])
+
     def test_the_king_comes_once_the_seven_have_fallen(self):
         self.begin()
         self.fell(self.WAVES)

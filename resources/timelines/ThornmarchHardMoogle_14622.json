@@ -23,5 +23,5 @@
             "every": 20.0
         }
     ],
-    "comment": "Thornmarch (Hard)'s third wave's moogle (BNpcBase 14622, BNpcName 720, layout 9135957): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (872) every 3 to 4 s for 504 to 776; 29211 6.8 s in, on everyone. What it does with its king wasn't seen (he fell 4.1 s after it was brought)."
+    "comment": "Thornmarch (Hard)'s third wave's moogle (BNpcBase 14622, BNpcName 720, layout 9135957): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (872) every 3 to 4 s for 504 to 776; 29211 6.8 s in, on everyone. Under a fifth of its health it heals itself (29212 with line 13786: 3369, once in Connor's capture af05916c), the director's. What it does with its king wasn't seen (he fell 4.1 s after it was brought)."
 }
