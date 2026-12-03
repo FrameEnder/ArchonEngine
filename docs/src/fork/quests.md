@@ -389,9 +389,18 @@ it; with the next escort range 1's scene and enemy came again. 1190's `ambush()`
 **Its way** (2026-12-03, Bob's mark: "kuplo kopp now doesn't follow me through the gate, this is a regression of his
 pathing"): the navmesh ends at the gate west of the Hawthorne Hut and the zone's collision has a wall there, so the
 log had "the navmesh stops at [-533.0, 12.4, 66.8] on its way to [-529.1, 11.7, 67.3], and a wall is between; as near
-as the navmesh goes", and he stood there. An escort now keeps its owner's footsteps as a party bot keeps its leader's
-(`Instance::footsteps`) and goes the way they went where it has none of its own, through what they walked through
-(`npc_behavior`'s `by_the_footsteps`).
+as the navmesh goes", and he stood there. An escort keeps its owner's footsteps as a party bot keeps its leader's
+(`Instance::footsteps`). The first fix only sent it round by them where its navmesh way was blocked
+(`npc_behavior`'s `by_the_footsteps`), and it then stood against the gatepost, 1.5 yalms off where Bob had walked
+("held up by a wall at (-532.58, 11.95, 65.41) for 4 ticks: round the way its player walked", every 5 s; Bob: "the
+gate is not fixed it isn't an issue with the gate it's an issue with the pathing ... it was working just fine when
+kuplo kopp was attacking me"). **Following, an escort now walks in its owner's footsteps itself**
+(`escort::steps_after`): from where it stands to the step of theirs nearest it (within 6 yalms), on through the
+later ones at 6 yalms a second, to 2.8 yalms from them; no navmesh and no collision in it, since the client let its
+owner cross that ground. Only further than 6 yalms from anywhere they've walked since it came is it the NPCs' own
+walking. Why the same gate let him through as an enemy isn't known for sure (that log is gone): the planning was the
+same code, but Bob was running on then, and stood waiting 4 to 7 yalms past the gate, where the navmesh has nothing,
+this time. Test `it_walks_in_its_owner_s_footsteps` (the mark's own positions).
 
 **Not on its owner's enemy list** (2026-12-03, Bob: "kuplo kopp was showing up on my enimity list so he is still
 seen in some way as a enemy npc"): following makes the owner the escort's target, and every NPC with a target is on

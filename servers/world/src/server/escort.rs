@@ -32,7 +32,10 @@ use glam::Vec3A;
 use parking_lot::Mutex;
 
 use kawari::{
-    common::{ObjectId, ObjectTypeId, ObjectTypeKind},
+    common::{
+        JumpState, MoveAnimationState, MoveAnimationType, ObjectId, ObjectTypeId, ObjectTypeKind,
+        Position,
+    },
     ipc::zone::{ActorControlCategory, ServerZoneIpcData, ServerZoneIpcSegment},
 };
 
@@ -91,6 +94,8 @@ pub struct Escort {
     line_at: Instant,
     /// Which of `lines.follow` it said last.
     last_line: usize,
+    /// When it last took a step of its own along its owner's way (`steps_after`).
+    stepped_at: Instant,
     later: Vec<(Instant, Later)>,
 }
 
@@ -104,6 +109,7 @@ impl Escort {
             looks_at: now,
             line_at: now,
             last_line: 0,
+            stepped_at: now,
             later: Vec::new(),
         }
     }
@@ -271,6 +277,45 @@ pub fn left(network: &mut NetworkState, instance: &mut Instance, actor_id: Objec
         instance.held_npcs.remove(&actor_id);
         gone(network, &escort);
     }
+}
+
+/// How near its owner's way (their footsteps) it has to be to walk in them.
+const JOINS_WITHIN: f32 = 6.0;
+
+/// An escort's step after its owner in their footsteps (`trail`, oldest first): from `here` to the step of theirs
+/// nearest it (the latest of the nearest; within `JOINS_WITHIN`), on through the later ones and to `owner`, `reach`
+/// yalms of it, never nearer them than `STOPS_AT`. Where it gets to and how it faces; None when it isn't near their way.
+pub fn steps_after(trail: &[Vec3A], here: Vec3A, owner: Vec3A, reach: f32) -> Option<(Vec3A, f32)> {
+    let (join, _) = trail
+        .iter()
+        .enumerate()
+        .map(|(index, step)| (index, flat_distance(*step, here)))
+        .filter(|(_, distance)| *distance <= JOINS_WITHIN)
+        .min_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?;
+    let mut at = here;
+    let mut facing = None;
+    let mut left = reach;
+    // In small steps, so it stops the moment it's near enough.
+    const STEP: f32 = 0.2;
+    for to in trail[join..].iter().copied().chain(std::iter::once(owner)) {
+        loop {
+            if left <= 0.0 || flat_distance(at, owner) <= STOPS_AT {
+                let rotation = facing.unwrap_or_else(|| (owner.x - here.x).atan2(owner.z - here.z));
+                return Some((at, rotation));
+            }
+            let gap = flat_distance(at, to);
+            if gap < 0.01 {
+                break;
+            }
+            let step = gap.min(STEP).min(left);
+            let next = at + (to - at) * (step / gap);
+            facing = Some((next.x - at.x).atan2(next.z - at.z));
+            at = next;
+            left -= step;
+        }
+    }
+    let rotation = facing.unwrap_or_else(|| (owner.x - here.x).atan2(owner.z - here.z));
+    Some((at, rotation))
 }
 
 /// Whether anything alive is after this actor.
@@ -474,9 +519,62 @@ pub fn update_with(
             }
         }
 
-        // It walks only while following (the NPCs' own walking, `NpcState::Follow`, to `STOPS_AT` from its owner), and
-        // never hates anyone back.
-        let follows = escort.phase == Phase::Following;
+        // Following, it walks in its owner's footsteps wherever it's near their way (`steps_after`): ground they
+        // crossed is ground the client let them cross, whatever the navmesh and the zone's collision have there.
+        // Planned on the navmesh as a chasing enemy's way is, it stopped where the mesh ends before a gate its owner
+        // had walked through, and stood against the gatepost when sent round by their footsteps from there (Bob's
+        // marks of 2026-12-03: "it isn't an issue with the gate it's an issue with the pathing".) Away from their way
+        // (as it sets off from further than `JOINS_WITHIN`) it's the NPCs' own walking, `NpcState::Follow`, to
+        // `STOPS_AT` from them.
+        let mut walks_itself = false;
+        if escort.phase == Phase::Following {
+            let trail: Vec<Vec3A> = instance
+                .footsteps
+                .get(&escort.owner)
+                .map(|steps| steps.iter().copied().collect())
+                .unwrap_or_default();
+            let seconds = now
+                .saturating_duration_since(escort.stepped_at)
+                .as_secs_f32()
+                .min(1.0);
+            if let Some((to, rotation)) = steps_after(
+                &trail,
+                position,
+                owner_position,
+                crate::server::npc_behavior::NPC_RUN_SPEED * seconds,
+            ) {
+                walks_itself = true;
+                if to != position
+                    && let Some(NetworkedActor::Npc {
+                        spawn,
+                        last_position,
+                        ..
+                    }) = instance.find_actor_mut(actor_id)
+                {
+                    spawn.common.position = Position(to);
+                    spawn.common.rotation = rotation;
+                    *last_position = Some(to);
+                    network.send_in_range_instance(
+                        actor_id,
+                        instance,
+                        FromServer::ActorMove(
+                            actor_id,
+                            Position(to),
+                            rotation,
+                            MoveAnimationType::empty(),
+                            MoveAnimationState::None,
+                            JumpState::NoneOrFalling,
+                            Some((crate::server::npc_behavior::NPC_RUN_SPEED * 10.0) as u8),
+                        ),
+                        DestinationNetwork::ZoneClients,
+                    );
+                }
+            }
+        }
+        escort.stepped_at = now;
+
+        // Otherwise it's held, and it never hates anyone back.
+        let follows = escort.phase == Phase::Following && !walks_itself;
         if follows {
             instance.held_npcs.remove(&actor_id);
         } else {
@@ -524,6 +622,41 @@ mod tests {
 
     /// Retail's 30 lines out of a fight in the two captures: 1939 after every 1937, 1937 or 1938 after 1939, 1940
     /// only far off.
+    /// Bob's marks of 2026-12-03: Kuplo Kopp stood at the gate west of the Hawthorne Hut, then against its post
+    /// ("held up by a wall at (-532.58, 11.95, 65.41)", every 5 s) while Bob stood 7 yalms on at (-525.9, 11.2, 66.9).
+    /// In his owner's footsteps he goes through it: to their way, along it, and no nearer them than he stops.
+    #[test]
+    fn it_walks_in_its_owner_s_footsteps() {
+        let trail: Vec<Vec3A> = (0..=24)
+            .map(|step| Vec3A::new(-542.0 + step as f32 * 0.7, 11.5, 66.9))
+            .collect();
+        let owner = Vec3A::new(-525.9, 11.2, 66.9);
+        let mut here = Vec3A::new(-532.58, 11.95, 65.41);
+        let mut walked = Vec::new();
+        for _ in 0..10 {
+            let (to, _) = steps_after(&trail, here, owner, 3.0).expect("near their way");
+            walked.push(to);
+            here = to;
+        }
+        // First onto their way (z 66.9), then east along it; there in two seconds.
+        assert!((walked[0].z - 66.9).abs() < 0.1, "{:?}", walked[0]);
+        assert!(walked[1].x > walked[0].x);
+        let distance = flat_distance(here, owner);
+        assert!(
+            (STOPS_AT - 0.2..=STOPS_AT).contains(&distance),
+            "{distance}"
+        );
+        assert!(walked.iter().all(|at| (at.z - 66.9).abs() < 1.6));
+        // Standing there, another step goes nowhere.
+        assert_eq!(
+            steps_after(&trail, here, owner, 3.0).map(|(to, _)| to),
+            Some(here)
+        );
+        // Far from anywhere they walked: not its own walking.
+        assert!(steps_after(&trail, Vec3A::new(-560.0, 11.0, 40.0), owner, 3.0).is_none());
+        assert!(steps_after(&[], here, owner, 3.0).is_none());
+    }
+
     #[test]
     fn its_lines_along_the_way() {
         let mut escort = Escort::new(ObjectId(1), 4515258, lines(), Instant::now());

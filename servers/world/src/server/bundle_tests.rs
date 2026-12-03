@@ -3327,14 +3327,13 @@ fn a_quest_s_escort_follows_and_never_fights() {
     turn(&mut world, 6.0);
     assert!(world.instance.held_npcs.contains(&kuplo));
 
-    // The owner walks off: at his next look he follows (the NPCs' own walking, to 2.8 yalms from them.)
+    // The owner walks off: at his next look he follows, in their footsteps (kept for him as a party bot's leader's:
+    // Bob's marks of 2026-12-03, he stopped at a gate his owner had walked through), by his own steps, held.
     if let Some(actor) = world.instance.find_actor_mut(player) {
         actor.get_common_spawn_mut().position.0.z = 12.0;
     }
     turn(&mut world, 8.0);
-    turn(&mut world, 8.1);
-    // Where they walked is kept, for his way where the navmesh has none (Bob's mark of 2026-12-03: he stopped at a
-    // gate his owner had walked through.)
+    turn(&mut world, 8.5);
     assert_eq!(
         world
             .instance
@@ -3343,8 +3342,20 @@ fn a_quest_s_escort_follows_and_never_fights() {
             .map(|steps| steps.len()),
         Some(2)
     );
-    assert!(!world.instance.held_npcs.contains(&kuplo));
-    assert_eq!(state_of(&world).0, NpcState::Follow);
+    assert!(world.instance.held_npcs.contains(&kuplo));
+    let walked = world
+        .instance
+        .find_actor(kuplo)
+        .map(|actor| actor.position().0.z);
+    assert!(
+        walked.is_some_and(|z| (2.9..=3.1).contains(&z)),
+        "{walked:?}"
+    );
+    assert!(
+        world.sent(player).iter().any(|message| {
+            matches!(message, FromServer::ActorMove(actor, ..) if *actor == kuplo)
+        })
+    );
     // Walking after them doesn't put him on their enemy list (Bob, 2026-12-03: he was on it.)
     assert!(crate::server::npc_behavior::out_of_the_fight(
         &world.instance,
