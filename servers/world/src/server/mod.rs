@@ -108,6 +108,7 @@ mod party;
 mod party_bot;
 pub(crate) use party_bot::{CreatorLook, GearRow};
 mod escort;
+mod follow;
 mod party_npc;
 mod periodic;
 mod pet;

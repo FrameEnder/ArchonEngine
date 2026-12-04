@@ -386,21 +386,32 @@ it; with the next escort range 1's scene and enemy came again. 1190's `ambush()`
 `a_quest_s_escort_follows_and_never_fights` (`bundle_tests.rs`), `its_lines_along_the_way` (`escort.rs`), fixtures
 `1190` and `1190-a6893e03` (`questkit replay` keeps the escort between steps as the connection does).
 
-**Its way** (2026-12-03, Bob's mark: "kuplo kopp now doesn't follow me through the gate, this is a regression of his
-pathing"): the navmesh ends at the gate west of the Hawthorne Hut and the zone's collision has a wall there, so the
-log had "the navmesh stops at [-533.0, 12.4, 66.8] on its way to [-529.1, 11.7, 67.3], and a wall is between; as near
-as the navmesh goes", and he stood there. An escort keeps its owner's footsteps as a party bot keeps its leader's
-(`Instance::footsteps`). The first fix only sent it round by them where its navmesh way was blocked
-(`npc_behavior`'s `by_the_footsteps`), and it then stood against the gatepost, 1.5 yalms off where Bob had walked
-("held up by a wall at (-532.58, 11.95, 65.41) for 4 ticks: round the way its player walked", every 5 s; Bob: "the
-gate is not fixed it isn't an issue with the gate it's an issue with the pathing ... it was working just fine when
-kuplo kopp was attacking me"). **Following, an escort now walks in its owner's footsteps itself**
-(`escort::steps_after`): from where it stands to the step of theirs nearest it (within 6 yalms), on through the
-later ones at 6 yalms a second, to 2.8 yalms from them; no navmesh and no collision in it, since the client let its
-owner cross that ground. Only further than 6 yalms from anywhere they've walked since it came is it the NPCs' own
-walking. Why the same gate let him through as an enemy isn't known for sure (that log is gone): the planning was the
-same code, but Bob was running on then, and stood waiting 4 to 7 yalms past the gate, where the navmesh has nothing,
-this time. Test `it_walks_in_its_owner_s_footsteps` (the mark's own positions).
+**Its way** (`servers/world/src/server/follow.rs`, 2026-12-04). Who walks where in this server:
+
+| Who | How | Where |
+|---|---|---|
+| Enemies, allies, anything after a target | planned on the navmesh, walked on the zone's collision, with patience at walls | `npc_behavior.rs` |
+| Party bots after their leader | the same planning first; their leader's footsteps where it fails (`Instance::footsteps`, `along_the_trail`), a path kept until it's re-aimed | `party_bot.rs` |
+| A follower in its leader's footsteps | its own breadcrumbs of the leader's way, used up as it passes them, then straight to the leader; no navmesh or collision asked | `follow.rs` (`Breadcrumbs`): quest escorts |
+
+The escort took three goes, each a mark of Bob's, because it wasn't built on the third to begin with:
+
+1. *2026-12-03, "kuplo kopp now doesn't follow me through the gate"*: planned on the navmesh like a chasing enemy, he
+   stopped where the mesh ends at the gate west of the Hawthorne Hut ("the navmesh stops at [-533.0, 12.4, 66.8] on
+   its way to [-529.1, 11.7, 67.3], and a wall is between").
+2. *"the gate is not fixed ... it's an issue with the pathing"*: sent round by Bob's footsteps only once that way was
+   blocked, he stood against the gatepost 1.5 yalms off it ("held up by a wall at (-532.58, 11.95, 65.41)", every
+   5 s). Then he took the nearest of Bob's footsteps each tick:
+3. *2026-12-04, "kuplo kopp pathing is broken ... we should have a framework to work off of"*: he went back and forth
+   between (-495.2, 76.2) and (-492.5, 77.3) twice a second (32 ActorMoves alternating in the server's capture), Bob
+   18 yalms on: Bob had walked that stretch both ways, and from each end the nearest footstep was one of the other
+   pass.
+
+`Breadcrumbs` can't do any of the three: a crumb is dropped every 0.7 yalms of the leader's way and removed when the
+follower reaches it, so the follower only ever goes forward along that way, and where the leader comes back past it,
+it goes on from there. An escort drops none while its owner stands within 4 yalms of it. Tests
+`a_way_walked_both_ways_is_followed_forward` (the mark's place), `from_beside_the_way_onto_it` (the gatepost),
+`crumbs_are_kept_to_a_count`. Party bots' following is older and still its own (`known-issues.md`).
 
 **Not on its owner's enemy list** (2026-12-03, Bob: "kuplo kopp was showing up on my enimity list so he is still
 seen in some way as a enemy npc"): following makes the owner the escort's target, and every NPC with a target is on

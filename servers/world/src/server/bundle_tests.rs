@@ -3327,30 +3327,22 @@ fn a_quest_s_escort_follows_and_never_fights() {
     turn(&mut world, 6.0);
     assert!(world.instance.held_npcs.contains(&kuplo));
 
-    // The owner walks off: at his next look he follows, in their footsteps (kept for him as a party bot's leader's:
-    // Bob's marks of 2026-12-03, he stopped at a gate his owner had walked through), by his own steps, held.
+    // The owner walks off: at his next look he follows, in their footsteps and by his own steps (`server/follow.rs`:
+    // Bob's marks of 2026-12-03, he stopped at a gate his owner had walked through), held all the while.
     if let Some(actor) = world.instance.find_actor_mut(player) {
         actor.get_common_spawn_mut().position.0.z = 12.0;
     }
+    turn(&mut world, 7.6);
     turn(&mut world, 8.0);
-    turn(&mut world, 8.5);
-    assert_eq!(
+    let z_of = |world: &TestWorld| {
         world
             .instance
-            .footsteps
-            .get(&player)
-            .map(|steps| steps.len()),
-        Some(2)
-    );
+            .find_actor(kuplo)
+            .map(|actor| actor.position().0.z)
+            .unwrap_or_default()
+    };
     assert!(world.instance.held_npcs.contains(&kuplo));
-    let walked = world
-        .instance
-        .find_actor(kuplo)
-        .map(|actor| actor.position().0.z);
-    assert!(
-        walked.is_some_and(|z| (2.9..=3.1).contains(&z)),
-        "{walked:?}"
-    );
+    assert!((2.3..=2.5).contains(&z_of(&world)), "{}", z_of(&world));
     assert!(
         world.sent(player).iter().any(|message| {
             matches!(message, FromServer::ActorMove(actor, ..) if *actor == kuplo)
@@ -3362,12 +3354,14 @@ fn a_quest_s_escort_follows_and_never_fights() {
         kuplo,
         &NpcState::Follow
     ));
-    // There: he stands again.
-    if let Some(actor) = world.instance.find_actor_mut(kuplo) {
-        actor.get_common_spawn_mut().position.0.z = 9.3;
-    }
+    // On, never back (Bob's mark of 2026-12-04: back and forth over a stretch walked both ways), to 2.8 yalms from
+    // them, where he stands again.
+    turn(&mut world, 8.5);
+    assert!((5.3..=5.5).contains(&z_of(&world)), "{}", z_of(&world));
     turn(&mut world, 9.0);
-    assert!(world.instance.held_npcs.contains(&kuplo));
+    turn(&mut world, 9.5);
+    turn(&mut world, 10.0);
+    assert!((9.14..=9.21).contains(&z_of(&world)), "{}", z_of(&world));
     world.sent(player);
 
     // Something comes after him: he stands, draws, says his line 0.66 s on, and hates no one back.
@@ -3378,7 +3372,7 @@ fn a_quest_s_escort_follows_and_never_fights() {
         enmity.insert(ambusher, 100);
         *state = NpcState::Hate;
     }
-    turn(&mut world, 10.0);
+    turn(&mut world, 12.0);
     assert!(world.instance.held_npcs.contains(&kuplo));
     assert_eq!(state_of(&world), (NpcState::Follow, 0));
     let sent = world.sent(player);
@@ -3387,18 +3381,18 @@ fn a_quest_s_escort_follows_and_never_fights() {
             matches!(category, ActorControlCategory::SetBattle { battle: true })
         })
     }));
-    turn(&mut world, 10.7);
+    turn(&mut world, 12.7);
     assert_eq!(lines_of(&world.sent(player)), vec![1941]);
     // Every 8.64 s the next of his fight lines, 0.58 s after its ActionTimeline; none of his lines of the way.
-    turn(&mut world, 18.75);
-    turn(&mut world, 19.4);
-    turn(&mut world, 27.4);
-    turn(&mut world, 28.0);
+    turn(&mut world, 20.75);
+    turn(&mut world, 21.4);
+    turn(&mut world, 29.4);
+    turn(&mut world, 30.0);
     assert_eq!(lines_of(&world.sent(player)), vec![1942, 1943]);
 
     // The ambusher falls: he sheathes, says his first line and follows on.
     world.instance.actors.remove(&ambusher);
-    turn(&mut world, 30.0);
+    turn(&mut world, 32.0);
     let sent = world.sent(player);
     assert_eq!(lines_of(&sent), vec![1937]);
     assert!(sent.iter().any(|message| {

@@ -1017,6 +1017,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * **A quest's enemies when their player leaves without falling** (walks far off, teleports, logs out): they stay.
   Retail's leave when the player falls (built 2026-12-02, `quest_enemies_leave`); what it does in the other cases
   isn't in a capture.
+* **Two followers** (2026-12-04): party bots follow their leader with their own code in `party_bot.rs` (navmesh
+  first, the leader's footsteps where that fails), quest escorts with `server/follow.rs` (the leader's footsteps
+  alone). The bots aren't moved onto `follow.rs`: they're played and work, and it's Bob's call.
 * **You Have Selected Regicide's escort** (1190; rebuilt 2026-12-03 as a quest escort, `quests.md` "Escorts",
   unplayed since): what it does when its owner is further off than 38 yalms isn't in a capture (Bob remembers it
   staying where it is), nor what happens to it when its owner falls, nor whether the threshold can be used without
