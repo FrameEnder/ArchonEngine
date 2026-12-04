@@ -3415,6 +3415,78 @@ fn a_quest_s_escort_follows_and_never_fights() {
     assert!(!enmity.contains_key(&kuplo));
 }
 
+/// Thornmarch (Hard) gone over again (Bob, 2026-12-04: "scruitinize every detail"). Vulnerability Up (1789) was one
+/// whatever they had, and made no difference to what they took: retail's counted up (the effect and the status
+/// carried 1, 2, 3 in Bob's Chronofoil capture a6893e03), and a Samurai with one took 1.20 times the others' from the
+/// next two hits on everyone.
+#[test]
+fn vulnerability_up_counts_up_and_each_is_a_fifth_more() {
+    use crate::server::action::status_as_taken;
+    use crate::server::modifiers::{VULNERABILITY_UP, vulnerability_multiplier};
+    use kawari::ipc::zone::{TargetEffect, TargetEffectKind};
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let given = TargetEffect(TargetEffectKind::GainEffect {
+        unk1: 20,
+        unk2: 0,
+        param: 1,
+        unk3: 0,
+        effect_id: VULNERABILITY_UP,
+        duration: 60.0,
+    });
+    for count in 1..=3 {
+        let TargetEffectKind::GainEffect { param, unk1, .. } =
+            status_as_taken(&mut world.instance, player, given).0
+        else {
+            panic!("not a status");
+        };
+        assert_eq!((param, unk1), (count, 20));
+        world
+            .instance
+            .find_actor_mut(player)
+            .and_then(|actor| actor.status_effects_mut())
+            .unwrap()
+            .add(VULNERABILITY_UP, param, 60.0, ObjectId(0));
+    }
+    assert_eq!(vulnerability_multiplier(0), 1.0);
+    assert!((vulnerability_multiplier(1) - 1.2).abs() < 0.001);
+    assert!((vulnerability_multiplier(3) - 1.6).abs() < 0.001);
+}
+
+/// The same going over: Thornmarch (Hard)'s king's 29206 fell on the second on his enmity list both times (the other
+/// tank, at 20 and 54 to the first's 100), not on the one he was hitting; the script had it on his target. A
+/// director's script is told an NPC's second (`info[layout].second_id`.)
+#[test]
+fn a_director_hears_the_second_an_npc_hates() {
+    use crate::server::director::second_hated;
+    let mut world = TestWorld::new();
+    let first = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let second = world.player(PLAYER + 1, [1.0, 0.0, 0.0]);
+    let third = world.player(PLAYER + 2, [2.0, 0.0, 0.0]);
+    let king = world.enemy(ENEMY, [0.0, 0.0, 3.0], 335016);
+    let hates = |world: &mut TestWorld, amounts: &[(ObjectId, u32)]| {
+        if let Some(NetworkedActor::Npc { enmity, .. }) = world.instance.find_actor_mut(king) {
+            enmity.clear();
+            enmity.extend(amounts.iter().copied());
+        }
+        second_hated(&world.instance, world.instance.find_actor(king).unwrap())
+    };
+    assert_eq!(hates(&mut world, &[]), 0);
+    assert_eq!(hates(&mut world, &[(first, 100)]), 0);
+    assert_eq!(
+        hates(&mut world, &[(first, 100), (second, 54), (third, 14)]),
+        second.0
+    );
+    // One who's fallen isn't counted.
+    if let Some(actor) = world.instance.find_actor_mut(second) {
+        actor.get_common_spawn_mut().health_points = 0;
+    }
+    assert_eq!(
+        hates(&mut world, &[(first, 100), (second, 54), (third, 14)]),
+        third.0
+    );
+}
+
 /// Bob's marks of 2026-12-04 at You Have Selected Regicide's barrier threshold ("the interaction with the Barrier
 /// Threshold is non functional", "you shouldn't be able to interact with this unless kuplo kopp is nearby"): the
 /// escort's owner hears where it is (`player:escort_within`), its lines come under its own name when their rows have

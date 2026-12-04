@@ -1,31 +1,30 @@
 {
-    "hitbox_radius": 0.5,
     "autoattack_action_id": 870,
     "from_pull": true,
     "timeline_always_plays": false,
     "recorded_amounts": {
         "870": {
-            "players": 614
+            "players": 1110
         },
         "29207": {
             "players": 1141
         },
         "29214": {
-            "players": 2027
+            "players": 3750
         }
     },
     "timepoints": [
         {
-            "time": 18.8,
+            "time": 18.7,
             "data": {
                 "type": "action",
                 "action_id": 29214,
                 "target": "target",
                 "lockon": 218
             },
-            "comment": "18.8 s after it comes (a 4.7 s cast on its target with Lockon 218 over them: 2027 to a tank). Whether it comes again isn't recorded (it fell first): every 20 s here, a guess.",
+            "comment": "18.71 s after it's shown (a 4.7 s cast on its target with Lockon 218 over them, piercing: 2027 to a tank; Connor's fell 17.0 s in, before it). Whether it comes again isn't recorded: every 20 s here, a guess.",
             "every": 20.0
         }
     ],
-    "comment": "Thornmarch (Hard)'s fourth wave's other moogle (BNpcBase 14626, BNpcName 724, layout 9135953): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (870) every 3.0 s for 591 to 1125; 29214 18.8 s in. With its king: 29207 from the middle (4.7 s, 8 yalms round it: 1141 and status 1789 for 60 s), the director's."
+    "comment": "Thornmarch (Hard)'s fourth wave's other moogle (BNpcBase 14626, BNpcName 724, layout 9135953): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (870, slashing) every 3.0 s for 591 to 622 to a tank, 1125 to a White Mage and 1114 to a Red Mage (1110); 29214 18.7 s in (2027 to a tank: 3750 to a caster by the tanks' 0.54). With its king: 29207 from the middle (4.7 s, magic, 8 yalms round its middle: 1141 and Vulnerability Up to a Summoner), the director's. Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is the game's own for its model (none was recorded); it walks up to its target as any (it hit from 0.5 to 6.0 yalms away)."
 }

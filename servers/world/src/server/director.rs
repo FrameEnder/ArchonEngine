@@ -1069,6 +1069,10 @@ pub struct ActorInfo {
     /// aimed at, and his Weight of the Land under two of the party other than the one he fights.
     pub actor_id: u32,
     pub target_id: u32,
+    /// The second on an NPC's enmity list among the living, by actor ID (0: none): Thornmarch (Hard)'s king's 29206
+    /// fell on his second both times (the other tank, with 20 and 54 of the first's 100 on the EnmityList), not on
+    /// the one he was hitting (Bob's Chronofoil capture a6893e03, Connor's af05916c.)
+    pub second_id: u32,
     /// An NPC's BNpcBase (0 for a player): which of retail's Duty Support members one of the party is (the Porta
     /// Decumana's event NPCs after the fight are theirs, one for each who fought it.)
     pub base_id: u32,
@@ -2510,7 +2514,8 @@ impl DirectorData {
 
     /// Called every server tick for scripts that define `onUpdate`, with the health (in percent) of every living NPC
     /// by its layout ID, the player's, and (fourth) everyone's details: `info[layout] = { hp, max_hp, x, y, z, target, id,
-    /// target_id }` (`target`: the layout ID it's after, or "player"; `id` and `target_id` the actor IDs),
+    /// target_id, second_id }` (`target`: the layout ID it's after, or "player"; `id` and `target_id` the actor IDs,
+    /// `second_id` the second on an NPC's enmity list, if there is one),
     /// `info["actor" .. id]` the same for every living NPC by its actor ID, and `info.player` the same for the player, for scripts that need real numbers or distances (content/lib/Battle.lua.)
     pub fn update(
         &mut self,
@@ -2548,6 +2553,9 @@ impl DirectorData {
                 entry.set("base_id", actor.base_id)?;
                 if actor.has_target {
                     entry.set("target_id", actor.target_id)?;
+                }
+                if actor.second_id != 0 {
+                    entry.set("second_id", actor.second_id)?;
                 }
                 match key.parse::<u32>() {
                     Ok(layout_id) => details.set(layout_id, entry)?,
@@ -3221,6 +3229,7 @@ fn update_director(instance: &mut Instance) {
             has_target: target.is_valid(),
             actor_id: actor_id.0,
             target_id: target.0,
+            second_id: second_hated(instance, actor),
             base_id: match actor {
                 NetworkedActor::Npc { spawn, .. } => spawn.common.base_id,
                 _ => 0,
@@ -3255,6 +3264,7 @@ fn update_director(instance: &mut Instance) {
                 has_target: target.is_valid(),
                 actor_id: id.0,
                 target_id: target.0,
+                second_id: 0,
                 base_id: 0,
             },
         );
@@ -3283,6 +3293,7 @@ fn update_director(instance: &mut Instance) {
                 has_target: target.is_valid(),
                 actor_id: id.0,
                 target_id: target.0,
+                second_id: 0,
                 base_id: common.base_id,
             },
         );
@@ -3290,6 +3301,25 @@ fn update_director(instance: &mut Instance) {
     if let Some(director) = instance.directors.first_mut() {
         director.update(&npc_health, player_health, &info);
     }
+}
+
+/// The second on an NPC's enmity list among the living (`ActorInfo::second_id`): 0 with fewer than two.
+pub(crate) fn second_hated(instance: &Instance, actor: &NetworkedActor) -> u32 {
+    let NetworkedActor::Npc { enmity, .. } = actor else {
+        return 0;
+    };
+    let mut living: Vec<(u32, ObjectId)> = enmity
+        .iter()
+        .filter(|(id, _)| {
+            instance
+                .find_actor(**id)
+                .is_some_and(|hated| hated.get_common_spawn().health_points > 0)
+        })
+        .map(|(id, amount)| (*amount, *id))
+        .collect();
+    // (The most first; equals by actor ID, so it's the same one every update.)
+    living.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.0.cmp(&b.1.0)));
+    living.get(1).map_or(0, |(_, id)| id.0)
 }
 
 /// Perform any queued director tasks
@@ -4393,9 +4423,11 @@ fn run_director_tasks(
                     .find(|(_, actor)| matches!(actor, NetworkedActor::Player { .. }))
                     .map(|(id, _)| *id);
                 // One it was set on that's gone (the Howling Eye's monolith a razor plume was sent at, broken
-                // already: Bob's bundle 20261111-112150) leaves it on the player.
+                // already: Bob's bundle 20261111-112150) leaves it on the player. Anyone by actor ID, a player too
+                // (Thornmarch (Hard)'s moogles go for whoever of the party is nearest, `goFor`: until 2026-12-04 a
+                // player's ID wasn't looked up, and it fell on whichever player came first.)
                 let target_id = match target {
-                    Some(target) => resolve_bnpc(instance, *target).or(player),
+                    Some(target) => actor_or_bnpc(instance, *target).or(player),
                     None => player,
                 };
                 let Some(target_id) = target_id else {

@@ -1,21 +1,19 @@
 {
-    "hitbox_radius": 0.5,
     "autoattack_action_id": 0,
     "from_pull": true,
     "timeline_always_plays": false,
-    "attack_range": 25.0,
     "recorded_amounts": {},
     "timepoints": [
         {
-            "time": 7.0,
+            "time": 6.9,
             "data": {
                 "type": "action",
                 "action_id": 29213,
                 "target": "itself"
             },
-            "comment": "7.0 s after it comes (a 4.7 s cast, a third of a circle 30 yalms long before it: no damage, status 3080 for 12 s, which took 415 to 441 every 3 s), and again 10.2 s later",
+            "comment": "6.92 and 7.37 s after it's shown (a 4.7 s cast, a third of a circle 30 yalms long before it, at whom it faces: no damage, status 3080 for 12 s, which took 415 to 441 every 3 s), and again 10.2 s later in both runs",
             "every": 10.2
         }
     ],
-    "comment": "Thornmarch (Hard)'s third wave's other moogle (BNpcBase 14625, BNpcName 723, layout 9135954): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). It never auto-attacked; 29213 7.0 s in and every 10.2 s, facing someone from where it stood. With its king: 29213 once, the director's."
+    "comment": "Thornmarch (Hard)'s third wave's other moogle (BNpcBase 14625, BNpcName 723, layout 9135954): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. It never auto-attacked (players stood 1 to 3 yalms from it for 18 s), but goes for its target as the others do: in Bob's run it walked 5.6 yalms to within 3.4 of the one it was after and turned to them as they moved (until 2026-12-04 this file had it stand where it was with a reach of 25). 29213 6.9 s in and every 10.2 s, the way it faces. With its king: 29213 once from the middle, the director's. Its hitbox is the game's own for its model (none was recorded)."
 }

@@ -542,11 +542,31 @@ function Dungeon:helpersCast(director, action, spots, y)
     end
 end
 
+-- A helper casts for someone: before its cast it's let go of whoever it cast for last (ActorControl 417 with no
+-- one), takes their BNpcName (ActorControl 98) and is theirs (417 with their actor ID), so the cast and its hit show
+-- under their name. Thornmarch (Hard)'s twelve helpers, spawned under its first moogle's name, did so 0.04 to 0.09 s
+-- before every one of their casts: 721 and its moogle for the spread, 722 for the towers, 725 and the king for the
+-- stack and for the two tanks' (Bob's Chronofoil capture a6893e03, 22 casts; Connor's af05916c, 18.)
+-- `whose` = { id = their actor ID, name = their BNpcName }.
+Dungeon.CONTROL_NAME = 98
+Dungeon.CONTROL_OWNER = 417
+Dungeon.NO_ONE = 0xE0000000
+function Dungeon:castsFor(director, helper, whose)
+    if helper == nil or whose == nil or whose.id == nil then
+        return
+    end
+    director:bnpc_control(helper, Dungeon.CONTROL_OWNER, { Dungeon.NO_ONE })
+    if whose.name ~= nil then
+        director:bnpc_control(helper, Dungeon.CONTROL_NAME, { whose.name })
+    end
+    director:bnpc_control(helper, Dungeon.CONTROL_OWNER, { whose.id })
+end
+
 -- A helper's cast on each of the party, from where they stand (aimed at them.)
 -- `opts` (all optional): `lockon` = a Lockon row put over each of them as the casts begin (ActorControl 34 from
 -- them, as retail sends it), `at` = { x, z } where the helpers stand instead (retail's Praetorium helpers cast 28472
 -- and 28492 from the room's middle, each named one of the party: a circle round them that follows them, with Lockon
--- 96 over them; captures 9ba7d981, 50e72631 and 6320ae56.)
+-- 96 over them; captures 9ba7d981, 50e72631 and 6320ae56), `whose` = whom they cast for (`castsFor`.)
 function Dungeon:helpersOnEach(director, action, y, opts)
     opts = opts or {}
     for _, member in ipairs(self.party) do
@@ -556,6 +576,7 @@ function Dungeon:helpersOnEach(director, action, y, opts)
         end
         local helper = self:helperAt(director, x, y, z)
         if helper ~= nil then
+            self:castsFor(director, helper, opts.whose)
             director:actor_use_action(helper, action, member.id)
             if opts.lockon then
                 self:lockon(director, member.id, opts.lockon)
@@ -732,13 +753,21 @@ function Dungeon:update(director, health, player_health, info, between)
     if info ~= nil then
         self.info = info
         self.party = {}
+        local listed = {}
         for _, key in ipairs(members(info)) do
             local actor = info[key]
             -- (Someone with no place yet, at the origin, isn't anywhere; `in_the_party(actor)`, if a script gives it,
-            -- says who else isn't: the Porta Decumana's, whoever is out of the arena.)
-            if not (actor.x == 0 and actor.z == 0) and (self.in_the_party == nil or self.in_the_party(actor)) then
+            -- says who else isn't: the Porta Decumana's, whoever is out of the arena. Each of them once, whatever
+            -- names they're under: `questkit duty-sim` has a retail run's other players as "player2" and "party2"
+            -- both, and Thornmarch (Hard)'s spread came down on fifteen of its eight until 2026-12-04.)
+            if not (actor.x == 0 and actor.z == 0) and (self.in_the_party == nil or self.in_the_party(actor))
+                and not (actor.id ~= nil and listed[actor.id]) then
+                if actor.id ~= nil then
+                    listed[actor.id] = true
+                end
                 table.insert(self.party, { x = actor.x, y = actor.y or 0, z = actor.z, id = actor.id,
-                                           base_id = actor.base_id or 0, player = key:sub(1, 6) == "player" })
+                                           hp = actor.hp, base_id = actor.base_id or 0,
+                                           player = key:sub(1, 6) == "player" })
             end
         end
         self:checkSteps(director)

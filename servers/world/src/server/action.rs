@@ -1721,7 +1721,15 @@ pub fn execute_action(
                                     &status_ids(defender),
                                     defender.get_common_spawn().class_job,
                                     defences_of(defender),
-                                )
+                                );
+                                // Vulnerability Up, by how many they have (`modifiers::vulnerability_multiplier`.)
+                                let vulnerable = vulnerability_count(defender);
+                                if vulnerable > 0 {
+                                    scale_damage(
+                                        effects,
+                                        modifiers::vulnerability_multiplier(vulnerable),
+                                    );
+                                }
                             }
                             _ => {}
                         }
@@ -3023,14 +3031,33 @@ pub(crate) fn beyond_area_actions(
                 if !spawn.character_data_flags.contains(CharacterDataFlag::HOSTILE)))
 }
 
+/// How many of Vulnerability Up someone has (its parameter; one without a count is one.)
+fn vulnerability_count(actor: &NetworkedActor) -> u16 {
+    actor
+        .status_effects()
+        .and_then(|statuses| statuses.get(modifiers::VULNERABILITY_UP))
+        .map_or(0, |status| status.param.max(1))
+}
+
 /// A status as the enemy `target` takes it from a player's action: for its time, for less (a second and third Stun),
-/// or not at all, when the packet says so in the status's place (`resistance::Resistance`). Anyone else's, and
-/// anything but a status, is as it was.
+/// or not at all, when the packet says so in the status's place (`resistance::Resistance`). Anyone's Vulnerability Up
+/// is one more than they had (`modifiers::VULNERABILITY_UP`: retail's effect and status carried the new count.)
+/// Anyone else's, and anything but a status, is as it was.
 pub(crate) fn status_as_taken(
     instance: &mut Instance,
     target: ObjectId,
     effect: TargetEffect,
 ) -> TargetEffect {
+    let mut effect = effect;
+    if let TargetEffectKind::GainEffect {
+        effect_id: modifiers::VULNERABILITY_UP,
+        param,
+        ..
+    } = &mut effect.0
+    {
+        let had = instance.find_actor(target).map_or(0, vulnerability_count);
+        *param = (had + (*param).max(1)).min(modifiers::VULNERABILITY_MOST);
+    }
     let TargetEffectKind::GainEffect {
         effect_id,
         duration,

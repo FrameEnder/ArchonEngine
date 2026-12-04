@@ -1037,9 +1037,18 @@ impl ZoneConnection {
     /// A repeat clear with nobody new gave neither (ba1b86c5's two Copperbell Mines, cc26e0ea's two Tam-Taras); the
     /// arcanist's second Copperbell, a Duty Finder party, had the bonus without the clear EXP. The duty is remembered as
     /// cleared (`set_content_cleared`.)
+    ///
+    /// A duty whose rewards are tomestones (the level 50 ones: no EXP or gil in its row) gives the final boss's Allagan
+    /// Tomestones of Poetics at every clear and the first-timer bonus's on top with EventLogMessage 4226 and nothing
+    /// else: Thornmarch (Hard), 12 then 60 with 4226 in both Bob's Chronofoil capture a6893e03 and Connor's af05916c,
+    /// whose other four clears had their rows' too (Castrum Meridianum 100 and 100, the Porta Decumana 100 and 100, the
+    /// Praetorium 150 and 100, the Whorleater (Hard) 15 and 75). Across the captures 4226 came at 34 clears and 2163 at
+    /// 29, never both. Until 2026-12-04 these duties gave nothing.
     pub async fn duty_clear_rewards(&mut self, content_id: u16, newcomer_here: bool) {
         let first_clear = !self.has_cleared_content(content_id);
         self.set_content_cleared(content_id);
+        self.duty_clear_tomestones(content_id, first_clear || newcomer_here)
+            .await;
         let Some((clear_exp, bonus_exp, bonus_gil)) =
             self.game_data.lock().get_duty_clear_rewards(content_id)
         else {
@@ -1074,6 +1083,44 @@ impl ZoneConnection {
                 crate::zone_connection::item::add_gil(self, bonus_gil);
                 self.send_inventory_slot(ContainerType::Currency, 0).await;
             }
+        }
+    }
+
+    /// A cleared duty's tomestones (`duty_clear_rewards`): the boss's, then the first-timer bonus's with its line, each
+    /// with the currency slot as retail sent it (UpdateInventorySlot: container 2000, slot 6, item 28). Only at level
+    /// 50 and above, where Poetics can be had (both retail players were 50; under it isn't recorded.)
+    async fn duty_clear_tomestones(&mut self, content_id: u16, first_timer_bonus: bool) {
+        let (boss, bonus, level) = {
+            let mut game_data = self.game_data.lock();
+            let (boss, bonus) = game_data.get_duty_clear_tomestones(content_id);
+            (boss, bonus, self.current_level(&game_data))
+        };
+        let Some(amounts) = duty_tomestones(boss, bonus, first_timer_bonus, level) else {
+            return;
+        };
+        tracing::info!(
+            "Duty {content_id} cleared: {amounts:?} Allagan Tomestones of Poetics (the boss's, the first-timer bonus's)"
+        );
+        for amount in [amounts.0, amounts.1] {
+            if amount == 0 {
+                continue;
+            }
+            let slot = self
+                .player_data
+                .inventory
+                .currency
+                .get_slot_mut(POETICS_SLOT);
+            slot.quantity = slot
+                .quantity
+                .saturating_add_unsigned(amount)
+                .min(POETICS_MOST);
+            self.send_inventory_slot(ContainerType::Currency, POETICS_SLOT)
+                .await;
+        }
+        if amounts.1 > 0 {
+            let handler_id = HandlerId::new(HandlerType::InstanceContent, content_id);
+            self.send_director_log(handler_id, DUTY_FIRST_TIMER_TOMESTONES_LOG, Vec::new())
+                .await;
         }
     }
 
@@ -1230,6 +1277,39 @@ impl ZoneConnection {
 /// LogMessage rows for a cleared duty's first-clear EXP, and for its first-timer bonus (EXP, gil.)
 const DUTY_CLEAR_EXP_LOG: u32 = 9393;
 const DUTY_FIRST_TIMER_BONUS_LOG: u32 = 2163;
+/// The first-timer bonus's line where it's tomestones, with no parameters.
+const DUTY_FIRST_TIMER_TOMESTONES_LOG: u32 = 4226;
+/// Allagan Tomestones of Poetics: their slot in the currency container, and the most one can hold.
+const POETICS_SLOT: u16 = 6;
+const POETICS_MOST: i32 = 2000;
+const POETICS_FROM_LEVEL: u16 = 50;
+
+/// What a cleared duty gives in Poetics: (the final boss's, the first-timer bonus's), or nothing under level 50 or for
+/// a duty without any.
+fn duty_tomestones(
+    boss: u32,
+    bonus: u32,
+    first_timer_bonus: bool,
+    level: u16,
+) -> Option<(u32, u32)> {
+    let bonus = if first_timer_bonus { bonus } else { 0 };
+    (level >= POETICS_FROM_LEVEL && (boss > 0 || bonus > 0)).then_some((boss, bonus))
+}
+
+#[cfg(test)]
+mod duty_tomestone_tests {
+    /// Thornmarch (Hard) gone over (2026-12-04): retail's clear gave 12 Poetics, then 60 more with EventLogMessage
+    /// 4226 for a first-timer there (both runs); Kawari gave a level 50 duty nothing.
+    #[test]
+    fn a_level_50_duty_s_clear_gives_its_tomestones() {
+        use super::duty_tomestones;
+        assert_eq!(duty_tomestones(12, 60, true, 50), Some((12, 60)));
+        assert_eq!(duty_tomestones(12, 60, false, 50), Some((12, 0)));
+        assert_eq!(duty_tomestones(12, 60, true, 49), None);
+        // A levelling dungeon's row has none.
+        assert_eq!(duty_tomestones(0, 0, true, 50), None);
+    }
+}
 
 /// LogMessage rows for a quest's rewards: the gil, an item, items with a count.
 const QUEST_REWARD_GIL_LOG: u32 = 1605;

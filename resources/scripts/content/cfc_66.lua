@@ -4,6 +4,7 @@
 -- Two retail runs: Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: a level 50 Summoner with seven other
 -- players, the king falling 137.1 s after he came) and Connor's af05916c (visit 0.46: a level 50 White Mage with
 -- seven, 110.0 s); `questkit chronofoil --battle` and the visits' packets. Numbers only. Both were won in one go.
+-- Gone over against both again on 2026-12-04, call by call (docs/src/fork/dungeons.md has what that changed.)
 -- Its ShortCode isn't known without the game's sheets, hence the file's name.
 --
 -- Who's there (drop-in `territory_1067.json`, all the director's): seven moogles (bases 14620 to 14626, BNpcNames
@@ -12,13 +13,15 @@
 -- the king (base 14627, BNpcName 725, 335016 HP) once the seven have fallen.
 --
 -- The seven, in four waves (seconds from the duty's beginning):
---   * 2.0: talk 33804, and 14620 goes for the party. Each wave comes the moment the one before has all fallen
+--   * 2.0: all nineteen in the fight (ToggleWeapon, SetBattle), talk 33804, and 14620 goes for the nearest of the
+--     party, as each later one does when it's shown (`goFor`). Each wave comes the moment the one before has all fallen
 --     (14.6, 39.6 and 62.9 s in): SetTargetable, its lines (NpcYell), the director's 0x80000002 with the count of waves
 --     fallen, ActionTimeline 4561 0.09 s later; 14621 and 14623, then 14622 and 14625, then 14624 and 14626.
 --   * What each does is its timeline's (`ThornmarchHardMoogle_<base>.json`); round them, the director's: the helpers'
---     29192 on each of the party 1.07 s after 14623's 29191 lands, and the four towers 1.1 s after 14624's 29193
---     lands (map effects 8 to 11, north, east, south and west of the middle, 10 yalms out; a helper's 29194 on
---     whoever stands in each 8.05 s later.)
+--     29192 on each of the party 1.07 s after 14623's 29191 lands (4.07 s after it begins), and the four towers 1.1 s
+--     after 14624's 29193 lands (map effects 8 to 11, north, east, south and west of the middle, 10 yalms out; a
+--     helper's 29194 on whoever stands in each 8.05 s later.) Each helper casts under the name of whom it casts for
+--     (`Dungeon:castsFor`.)
 --   * Each lies where it falls (Kill, Defeated and untargetable 2.05 s later: `director:lie_fallen`.) As the last
 --     falls (91.2): talk 33805 and the director's music 1. 8.1 s later all seven are up, whole and untargetable, and
 --     walk home; 11.1 s: talk 33806 and music 179, ActionTimeline 2508 on six and 2509 on 14624 (again 2.15 s later);
@@ -32,8 +35,8 @@
 --   * 22.9, from (0, -8): 14626's 29207 from the middle (event object 2002791 there for 18.1 s after) and 14623's
 --     29191 with the helpers' 29192; his own 29203 with a helper's 29204 on one of the party, and 29210;
 --   * 72.1, from (0, -12): his 29196 round himself, 14621's 29197 from the south-west 2.5 s later and 14620's from
---     the south-east 2.5 s after that, 14625's 29213 from the middle; his 29205 with a helper's 29206 on his target,
---     and 29210;
+--     the south-east 2.5 s after that, 14625's 29213 from the middle; his 29205 with a helper's 29206 on the second
+--     he hates (the other tank), and 29210;
 --   * 126.6, from the middle: 14624 and 14622 put 5 yalms east and west, 8 north. He fell 4.1 s later.
 --
 -- Not known from either run, so guessed or left out (also in `known-issues.md`): what 14624 and 14622 do with
@@ -111,7 +114,9 @@ WALK = 90 -- ActorMove's speed byte, retail's for their way home
 -- The helpers' round the seven's casts.
 ACTION_SPREAD_CALL = 29191
 ACTION_SPREAD = 29192
-SPREAD_AFTER = 3.77 -- from 29191's beginning: its 2.7 s, and 1.07 s
+-- From 29191's beginning: 4.06 and 4.07 s all four times (its 2.7 s cast lands 3.0 s in, and 1.07 s; 3.77 until
+-- 2026-12-04, the cast's own time counted for the landing.)
+SPREAD_AFTER = 4.07
 LOCKON_SPREAD = 311
 ACTION_TOWERS_CALL = 29193
 ACTION_TOWER = 29194
@@ -162,6 +167,8 @@ EOBJ_POOL_ARGS = 0x00500003
 EOBJ_POOL_FLAGS = 5
 POOL_AFTER = 5.8 -- from 29207's beginning: its 5.0 s, and 0.8 s
 POOL_FOR = 18.1
+-- Hidden (ActorControl 106 `[7]`) 14.83 s after it came in both runs, 3.26 s before it was deleted.
+POOL_HIDDEN_AFTER = 14.83
 APPEAR_TIMELINE = 142
 APPEAR_AFTER = 0.76
 -- Yalms a second to his spot: his cast began 1.78 s after his line from the middle to (0, -8) in both runs, and
@@ -178,6 +185,11 @@ ROUND_LAST_FOR = 5.2
 
 CUTSCENE_END = 402
 CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
+-- The coffer as he falls (SpawnTreasure 0.09 and 0.13 s after the closing scene began: Treasure 228, layout 4377981,
+-- 12.9 yalms north of the middle; the server puts it where its layout object is), and the two items each run's
+-- held (Bob's, then Connor's.)
+COFFER = 228
+LOOT = { [COFFER] = { { 2208, 36138 }, { 1742, 36138 } } }
 
 -- The king's clock: { seconds from his coming, what, ... }.
 --   "talk", text, ms     "king", action     "yell", layout, line     "hide", layout     "fn", name
@@ -251,12 +263,17 @@ king = nil
 helpers = {}
 towers = nil
 king_target = nil
+king_second = nil
 healed = false
 
--- The party is whoever is in the arena (21 yalms round the middle.)
+-- The party is whoever is in the arena (it's some 21 yalms round the middle; 30 here, to be sure of its edge.)
 D.in_the_party = function(actor)
     return actor.x * actor.x + actor.z * actor.z <= 30.0 * 30.0
 end
+
+-- Nobody's line: retail's DirectorPopupMessage named no speaker (0) for 33804, 33806, 33809 and the king's three
+-- calls (33800 to 33802) in both runs, only a BNpcName; 33805 came from 14620 and 33803 and 33807 from the king.
+NOBODY = 0
 
 function talk(director, speaker, name, text, ms)
     director:battle_talk(speaker, name, text, 0, ms)
@@ -289,20 +306,69 @@ function bringAll(director)
     D.next_helper = 0
 end
 
+CONTROL_WEAPON = 0
+CONTROL_BATTLE = 4
+function inTheFight(director, who)
+    director:bnpc_control(who, CONTROL_WEAPON, { 1, 1 })
+    director:bnpc_control(who, CONTROL_BATTLE, { 1 })
+end
+
+-- Whom a helper casts for (`Dungeon:castsFor`): one of the seven, or the king.
+function whose(layout)
+    if layout == KING then
+        return { id = king, name = NAME_KING }
+    end
+    return { id = moogle[layout], name = NAME[layout] }
+end
+
 function begin(director)
     if part ~= "wait" then
         return
     end
     part = "seven"
     wave = 1
-    talk(director, M_14620, NAME[M_14620], TALK_FIRST, TALK_FIRST_MS)
+    -- All of them are in the fight from now, the six unseen and the helpers too: ToggleWeapon `[1, 1]` and SetBattle
+    -- `[1]` on all nineteen 0.04 s before the talk in both runs (the first moogle's are the server's, as it goes for
+    -- someone.)
+    for i, layout in ipairs(MOOGLES) do
+        if i > 1 then
+            inTheFight(director, moogle[layout])
+        end
+    end
+    for _, helper in ipairs(helpers) do
+        inTheFight(director, helper)
+    end
+    talk(director, NOBODY, NAME[M_14620], TALK_FIRST, TALK_FIRST_MS)
     director:set_notice(M_14620, true)
-    director:set_hate(M_14620, nil)
+    goFor(director, M_14620)
 end
 
--- The next wave: targetable, its lines with the fallen one's, the count of waves fallen, shown 0.09 s later, and
--- after whoever the one before was after.
-function nextWave(director, after)
+-- One of the seven goes for whoever of the party is nearest it, with the least enmity there is: its clock begins,
+-- and the first to hit it has it. Retail's first went for the nearest in both runs (a tank running in, 13.8 and
+-- 11.3 yalms off); each later one's first target came 0.27 to 0.66 s after it was shown and wasn't the fallen one's
+-- (twelve in two runs: the nearest five times, the fifth and sixth nearest twice, both of a wave the same player three
+-- times of six: whoever hit them first, it seems), while its casts kept time from its being shown to 0.02 s.
+function goFor(director, layout)
+    local at = D.info[layout]
+    local x, z = HOME[layout][1], HOME[layout][2]
+    if at ~= nil and at.x ~= nil then
+        x, z = at.x, at.z
+    end
+    local nearest, least = nil, nil
+    for _, member in ipairs(D.party) do
+        local dx, dz = member.x - x, member.z - z
+        local away = dx * dx + dz * dz
+        if (member.hp == nil or member.hp > 0) and (least == nil or away < least) then
+            nearest, least = member, away
+        end
+    end
+    director:set_hate(layout, nearest and nearest.id or nil)
+end
+
+-- The next wave: targetable, its lines with the fallen one's, the count of waves fallen, shown 0.09 s later, and each
+-- after whoever is nearest it (`goFor`; until 2026-12-04 they took the fallen one's enmity whole, and went for its
+-- tank.)
+function nextWave(director)
     wave = wave + 1
     local these = WAVES[wave]
     for _, layout in ipairs(these) do
@@ -318,7 +384,7 @@ function nextWave(director, after)
         for _, layout in ipairs(these) do
             d:play_action_timeline(layout, TIMELINE_SHOWN)
             d:set_notice(layout, true)
-            d:join_fight(layout, after)
+            goFor(d, layout)
         end
     end)
 end
@@ -340,7 +406,7 @@ function moogleFell(director, layout)
         end
     end
     if wave < #WAVES then
-        nextWave(director, layout)
+        nextWave(director)
     else
         allFallen(director)
     end
@@ -367,7 +433,7 @@ function allFallen(director)
         end
     end)
     D:after(KING_NEAR_AFTER, function(d)
-        talk(d, M_14620, NAME_UNSEEN, TALK_KING_NEAR, 3000)
+        talk(d, NOBODY, NAME_UNSEEN, TALK_KING_NEAR, 3000)
         d:set_bgm(BGM_KING)
     end)
     D:after(CHEER_AFTER, function(d)
@@ -429,11 +495,18 @@ function kingFights(director)
     director:set_notice(KING, true)
 end
 
+-- One of the party who's standing.
 function someoneOfTheParty()
-    if #D.party == 0 then
+    local standing = {}
+    for _, member in ipairs(D.party) do
+        if member.hp == nil or member.hp > 0 then
+            standing[#standing + 1] = member
+        end
+    end
+    if #standing == 0 then
         return nil
     end
-    return D.party[math.random(#D.party)]
+    return standing[math.random(#standing)]
 end
 
 function facing(from_x, from_z, to)
@@ -449,7 +522,7 @@ function kingStep(director, row)
     if what == "talk" then
         talk(director, KING, NAME_KING, row[3], row[4])
     elseif what == "call" then
-        talk(director, KING, NAME_KING, row[3], 5000)
+        talk(director, NOBODY, NAME_KING, row[3], 5000)
         local him = D.info[KING]
         local walk = KING_WALK_LEAST
         if him ~= nil and him.x ~= nil then
@@ -495,10 +568,14 @@ function kingCasts(director, action)
     if action == ACTION_STACK_CALL then
         D:after(STACK_AFTER, stack)
     elseif action == ACTION_TANKS_CALL then
+        -- On the second he hates (the other tank both times: 20 and 54 on his EnmityList to the first's 100, while
+        -- his auto-attacks stayed on the first); on his target when there's no second.
+        local whom = king_second or king_target
         local helper = D:helperAt(director, MIDDLE.x, FLOOR, MIDDLE.z)
-        if helper ~= nil and king_target ~= nil then
-            director:actor_use_action(helper, ACTION_TANKS, king_target)
-            D:lockon(director, king_target, LOCKON_TANKS)
+        if helper ~= nil and whom ~= nil then
+            D:castsFor(director, helper, whose(KING))
+            director:actor_use_action(helper, ACTION_TANKS, whom)
+            D:lockon(director, whom, LOCKON_TANKS)
         end
     end
 end
@@ -513,6 +590,7 @@ function stack(director)
     if whom == nil or helper == nil then
         return
     end
+    D:castsFor(director, helper, whose(KING))
     director:actor_use_action(helper, ACTION_STACK, whom.id)
     D:lockon(director, whom.id, LOCKON_STACK)
     local spot = { whom.x, whom.z }
@@ -548,7 +626,8 @@ function afterCast(director, action)
     if action == ACTION_SPREAD_CALL then
         D:after(SPREAD_AFTER, function(d)
             if part == during then
-                D:helpersOnEach(d, ACTION_SPREAD, FLOOR, { lockon = LOCKON_SPREAD, at = MIDDLE })
+                D:helpersOnEach(d, ACTION_SPREAD, FLOOR, { lockon = LOCKON_SPREAD, at = MIDDLE,
+                                                           whose = whose(M_14623) })
             end
         end)
     elseif action == ACTION_TOWERS_CALL then
@@ -562,6 +641,11 @@ function afterCast(director, action)
         D:after(POOL_AFTER, function(d)
             if part == during then
                 d:spawn_eobj(EOBJ_POOL, { x = at.x, y = FLOOR, z = at.z }, EOBJ_POOL_ARGS, 0, EOBJ_POOL_FLAGS)
+            end
+        end)
+        D:after(POOL_AFTER + POOL_HIDDEN_AFTER, function(d)
+            if part == during then
+                d:hide_eobj(EOBJ_POOL)
             end
         end)
         D:after(POOL_AFTER + POOL_FOR, function(d)
@@ -598,6 +682,7 @@ function bringTowers(director)
         for i, tower in ipairs(TOWERS) do
             local helper = D:helperAt(d, tower[2], FLOOR, tower[3])
             if helper ~= nil then
+                D:castsFor(d, helper, whose(M_14624))
                 d:actor_use_action(helper, stood[i] and ACTION_TOWER or ACTION_TOWER_EMPTY)
             end
         end
@@ -656,6 +741,9 @@ end
 
 function onSetup(director)
     director:set_sequence(1)
+    for coffer, openings in pairs(LOOT) do
+        director:treasure_loot(coffer, openings)
+    end
     bringAll(director)
 end
 
@@ -672,7 +760,7 @@ function onActorCast(director, layout_id, action_id, actor_id, x, y, z)
     if part == "seven" and (action_id == ACTION_SPREAD_CALL or action_id == ACTION_TOWERS_CALL) then
         if action_id == ACTION_TOWERS_CALL then
             -- Its line as its cast begins (0.09 s before it.)
-            talk(director, M_14624, NAME[M_14624], TALK_TOWERS, TALK_TOWERS_MS)
+            talk(director, NOBODY, NAME[M_14624], TALK_TOWERS, TALK_TOWERS_MS)
         end
         afterCast(director, action_id)
     end
@@ -682,6 +770,7 @@ function onUpdate(director, health, player_health, info)
     D:update(director, health, player_health, info, function(d)
         local him = D.info[KING]
         king_target = him and (him.target_id or him.target) or nil
+        king_second = him and him.second_id or nil
         watchTowers(d)
         local its = health[M_14622]
         if part == "seven" and wave == 3 and not healed and not fallen[M_14622] and its ~= nil and its > 0
@@ -701,18 +790,20 @@ function onActorDeath(director, layout_id, position)
         D.later = {}
         D.timed = {}
         clearAfterKing(director)
+        director:spawn_treasure(COFFER)
         director:play_cutscene(CUTSCENE_END, CUTSCENE_END_PARAMS)
         director:complete_duty()
     end
 end
 
 -- As he falls the seven and the helpers are taken away (DeleteActor for all nineteen 0.09 s after the closing scene
--- began.)
+-- began), each helper let go first (ActorControl 417 with no one, with the scene.)
 function clearAfterKing(director)
     for _, layout in ipairs(MOOGLES) do
         director:despawn_bnpc(layout)
     end
     for _, helper in ipairs(helpers) do
+        director:release_bnpc(helper)
         director:despawn_bnpc(helper)
     end
     helpers = {}

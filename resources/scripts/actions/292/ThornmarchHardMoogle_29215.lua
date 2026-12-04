@@ -7,9 +7,11 @@ local POTENCY = 400
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    effects:damage(DAMAGE_TYPE_MAGIC, magicalDamage(player, POTENCY))
-    -- Status 1789 for 60 s on whoever it catches (count 1), every time.
-    effects:gain_effect(1789, 1, 60.0)
+    -- (Slashing: its effect's type byte.)
+    effects:damage(DAMAGE_TYPE_SLASHING, magicalDamage(player, POTENCY))
+    -- Vulnerability Up (1789) for 60 s on whoever it catches, one more each time (the server counts them:
+    -- `modifiers::VULNERABILITY_UP`); retail's effect had 20 for its first byte.
+    effects:gain_effect(1789, 1, 60.0, 20)
 
     return effects
 end

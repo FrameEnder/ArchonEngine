@@ -1,27 +1,26 @@
 {
-    "hitbox_radius": 0.5,
     "autoattack_action_id": 872,
     "from_pull": true,
     "timeline_always_plays": false,
     "recorded_amounts": {
         "872": {
-            "players": 628
+            "players": 1000
         },
         "29211": {
-            "players": 1092
+            "players": 1085
         }
     },
     "timepoints": [
         {
-            "time": 6.8,
+            "time": 6.67,
             "data": {
                 "type": "action",
                 "action_id": 29211,
                 "target": "itself"
             },
-            "comment": "6.8 s after it comes (a 4.7 s cast: 680 to 1389 to all eight). Whether it comes again isn't recorded (it fell first): every 20 s here, a guess.",
+            "comment": "6.69 and 6.65 s after it's shown (a 4.7 s cast, magic, on everyone: 1049 to 1104 to the casters and healers of both runs, 680 to 732 to the tanks). Whether it comes again isn't recorded (it fell first): every 20 s here, a guess.",
             "every": 20.0
         }
     ],
-    "comment": "Thornmarch (Hard)'s third wave's moogle (BNpcBase 14622, BNpcName 720, layout 9135957): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (872) every 3 to 4 s for 504 to 776; 29211 6.8 s in, on everyone. Under a fifth of its health it heals itself (29212 with line 13786: 3369, once in Connor's capture af05916c), the director's. What it does with its king wasn't seen (he fell 4.1 s after it was brought)."
+    "comment": "Thornmarch (Hard)'s third wave's moogle (BNpcBase 14622, BNpcName 720, layout 9135957): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (872, blunt) every 3 to 4 s for 504 to 628 to a tank, 776 to an Astrologian and 884 to a Viper (1000 to a caster, between the three); 29211 6.67 s in, on everyone. Under a fifth of its health it heals itself (29212 with line 13786: 3369, once in Connor's), the director's. What it does with its king wasn't seen (he fell 4.1 s after it was brought). Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is the game's own for its model (none was recorded); it walks up to its target as any (it hit from 0.5 to 6.0 yalms away)."
 }

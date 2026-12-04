@@ -1537,7 +1537,9 @@ class ThornmarchHardTest(FrameworkScriptTest):
         self.assertEqual(self.named("command"), [[0x80000002, self.named("command")[0][1]]])
         self.assertEqual(list(self.named("command")[0][1].values()), [1])
         self.tick(1.0)
-        self.assertEqual(sorted(args[0] for args in self.named("join_fight")), [9135956, 9135958])
+        # Each goes for whoever is nearest it, not for whom the fallen one was after.
+        self.assertEqual(sorted(args[0] for args in self.named("set_hate")), [9135956, 9135958, 9135959])
+        self.assertEqual(self.named("join_fight"), [])
         # One of two fallen: no wave yet.
         g.onActorDeath(self.director, 9135956, None)
         self.assertEqual(len(self.named("command")), 1)
@@ -1625,6 +1627,89 @@ class ThornmarchHardTest(FrameworkScriptTest):
         self.assertEqual([args[2] for args in self.named("battle_talk")], [33804])
         g.onActorDeath(self.director, 9135959, None)
         self.assertEqual(list(self.named("command")[0][1].values()), [1])
+
+    def test_nobody_says_the_lines_retail_gave_no_speaker(self):
+        # Both runs' DirectorPopupMessages: speaker 0 for 33804, 33809, 33806 and the three calls; 14620 for 33805, the
+        # king for 33803 and 33807.
+        self.begin()
+        self.fell(self.WAVES[:3])
+        self.lua.globals().onActorCast(self.director, 9135955, 29193, 0, 0, 0, 0)
+        self.fell(self.WAVES[3:])
+        self.tick(50.0)
+        speakers = {args[2]: args[0] for args in self.named("battle_talk")}
+        self.assertEqual(speakers, {33804: 0, 33809: 0, 33805: 9135959, 33806: 0, 33803: 9135952, 33807: 9135952,
+                                    33800: 0})
+
+    def test_all_nineteen_are_in_the_fight_as_it_begins(self):
+        # ToggleWeapon [1, 1] and SetBattle [1] on the six unseen and the twelve helpers (the first one's are the
+        # server's.)
+        self.begin()
+        controls = self.named("bnpc_control")
+        self.assertEqual(len([c for c in controls if c[1] == 0]), 18)
+        self.assertEqual(len([c for c in controls if c[1] == 4]), 18)
+
+    def king(self, seconds, info=None):
+        self.begin()
+        self.fell(self.WAVES)
+        self.tick(19.0)
+        self.calls.clear()
+        for _ in range(int(seconds * 2)):
+            self.king_update(info)
+
+    def king_update(self, info=None):
+        self.update({"player": {"x": 0.0, "y": 0.0, "z": 14.0, "id": 1, "hp": 100},
+                     "party1": {"x": 2.0, "y": 0.0, "z": 14.0, "id": 2, "hp": 100},
+                     9135952: dict({"x": 0.0, "y": 0.0, "z": 0.0, "id": 77, "hp": 100, "target_id": 1},
+                                   **(info or {}))})
+
+    def test_the_spread_comes_four_seconds_after_its_call_under_its_moogle_s_name(self):
+        self.begin()
+        self.fell(self.WAVES[:1])
+        self.calls.clear()
+        self.lua.globals().onActorCast(self.director, 9135956, 29191, 0, 0, 0, 0)
+        self.tick(3.5)
+        self.assertEqual(self.named("actor_use_action"), [])
+        self.tick(1.0)
+        self.assertEqual([args[1] for args in self.named("actor_use_action")], [29192])
+        # Let go, named 721, 14623's (its actor ID: the fourth spawned.)
+        controls = [(c[1], list(c[2].values())) for c in self.named("bnpc_control")]
+        self.assertEqual(controls[0], (417, [0xE0000000]))
+        self.assertEqual(controls[1], (98, [721]))
+        self.assertEqual(controls[2][0], 417)
+        self.assertNotEqual(controls[2][1], [0xE0000000])
+
+    def test_the_tanks_hit_falls_on_the_second_the_king_hates(self):
+        # The other tank in both runs, not the one he was hitting; his target when there's no second.
+        self.king(120.0, {"second_id": 2})
+        tanks = [args for args in self.named("actor_use_action") if args[1] == 29206]
+        self.assertEqual([args[2] for args in tanks], [2])
+        self.assertIn([2, 34, {1: 259, 2: 2}], [[c[0], c[1], dict(c[2])] for c in self.named("actor_control")])
+        self.assertIn((98, [725]), [(c[1], list(c[2].values())) for c in self.named("bnpc_control")])
+
+    def test_the_tanks_hit_falls_on_his_target_alone_with_him(self):
+        self.king(120.0)
+        self.assertEqual([args[2] for args in self.named("actor_use_action") if args[1] == 29206], [1])
+
+    def test_the_pool_is_hidden_before_it_goes(self):
+        # Both runs: there 0.8 s after 29207 lands, hidden (ActorControl 106 [7]) 14.83 s later, deleted at 18.1 s.
+        self.king(0.0)
+        at = {}
+        for tick in range(140):
+            self.king_update()
+            for name, _ in self.calls:
+                if name in ("spawn_eobj", "hide_eobj", "delete_eobj") and name not in at:
+                    at[name] = tick / 2
+        self.assertEqual(sorted(at), ["delete_eobj", "hide_eobj", "spawn_eobj"])
+        self.assertAlmostEqual(at["hide_eobj"] - at["spawn_eobj"], 14.83, delta=0.6)
+        self.assertAlmostEqual(at["delete_eobj"] - at["spawn_eobj"], 18.1, delta=0.6)
+
+    def test_the_coffer_comes_as_the_king_falls(self):
+        self.assertEqual([args[0] for args in self.named("treasure_loot")], [228])
+        self.king(30.0)
+        self.lua.globals().onActorDeath(self.director, 9135952, None)
+        self.assertEqual(self.named("spawn_treasure"), [[228]])
+        self.assertEqual(len(self.named("release_bnpc")), 12)
+        self.assertEqual(len(self.named("complete_duty")), 1)
 
 
 class BossWallsOpenAtTheStartTest(unittest.TestCase):

@@ -2112,6 +2112,16 @@ impl GameData {
         Some((row.Unknown0, row.NewPlayerBonusExp, row.NewPlayerBonusGil))
     }
 
+    /// A duty's tomestones from its InstanceContent row: the final boss's at every clear (FinalBossCurrencyA) and the
+    /// first-timer bonus's (NewPlayerBonusA), both Allagan Tomestones of Poetics (`duty_clear_rewards`.)
+    pub fn get_duty_clear_tomestones(&mut self, content_id: u16) -> (u32, u32) {
+        self.instance_content_sheet
+            .row(content_id as u32)
+            .map_or((0, 0), |row| {
+                (row.FinalBossCurrencyA as u32, row.NewPlayerBonusA as u32)
+            })
+    }
+
     pub fn find_type_for_content(&mut self, content_id: u16) -> Option<InstanceContentType> {
         InstanceContentType::from_repr(
             self.instance_content_sheet

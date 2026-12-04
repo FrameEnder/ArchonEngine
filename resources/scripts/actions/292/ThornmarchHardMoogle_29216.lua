@@ -7,7 +7,8 @@ local POTENCY = 400
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    effects:damage(DAMAGE_TYPE_MAGIC, magicalDamage(player, POTENCY))
+    -- (Slashing, by the Action sheet's AttackType 1, as 29215.)
+    effects:damage(DAMAGE_TYPE_SLASHING, magicalDamage(player, POTENCY))
 
     return effects
 end

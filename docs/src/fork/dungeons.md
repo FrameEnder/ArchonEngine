@@ -51,7 +51,8 @@ gives its duty's facts:
 | `group` (a boss's) | Several that are the boss together: a room for each at setup, pulled with any, fallen with the last (`on_death` gets that one and where it fell); `layout` is the first (Haukke Manor's pair.) |
 | `pulled_by` (a boss's) | Layouts whose being after someone pulls the boss too (Brayflox's first boss's adds), even before the boss is out (the Tam-Tara Deepcroft's packs, whose fall calls their room's boss); after a wipe not till they're after nobody. |
 | `fell(director, boss)` | A boss's fight over without its death (one held at 1 HP: the Praetorium's last; Sastasha's captains running off), once, and it isn't pulled again; `died` calls it. What was due by updates (`after`) goes; what's due on the clock (`inSeconds`) runs on (a wipe takes both.) |
-| `helpersOnEach(director, action, y, opts)` | A helper's cast on each of the party, aimed at them (a circle round them follows them till it goes off: `npc_behavior::area_centre`). `opts.lockon`: a Lockon row over each as the casts begin (`lockon`); `opts.at` = { x, z }: where the helpers stand instead of on each (2026-11-25: the Praetorium's 28472 and 28492, from the room's middle with Lockon 96). |
+| `helpersOnEach(director, action, y, opts)` | A helper's cast on each of the party, aimed at them (a circle round them follows them till it goes off: `npc_behavior::area_centre`). `opts.lockon`: a Lockon row over each as the casts begin (`lockon`); `opts.at` = { x, z }: where the helpers stand instead of on each (2026-11-25: the Praetorium's 28472 and 28492, from the room's middle with Lockon 96); `opts.whose` = whom they cast for (`castsFor`). |
+| `castsFor(director, helper, whose)` | (2026-12-04) A helper casts for someone, `whose` = { id = their actor ID, name = their BNpcName }: ActorControl 417 with no one (0xE0000000), 98 with the name, 417 with the actor ID, so its cast and hit show under their name. Thornmarch (Hard)'s helpers, spawned under one name, got the three 0.04 to 0.09 s before every cast (40 casts in two runs). |
 | `lockon(director, id, row)` | (2026-11-25) Lockon row `row` over actor `id` (ActorControl 34 [row, id] from them, `director:actor_control`), as retail marks whom an attack is coming for. |
 | `holdTimeline(director, seconds)` | The boss being fought holds its timeline that long (`director:hold_timeline`): its next attack waits until its helpers' attacks from this one have landed, while it auto-attacks as ever. Each of the Magitek Vanguard F-1's attacks (2026-11-22). |
 | `inSeconds(seconds, fn, keep)` | The duty's clock in seconds (`D.clock`, half a second an update): fn(director, health, info) once it's that far on, at the update's start (`after` counts updates and runs at its end); for a duty that keeps its own clock (the Stone Vigil's.) A wipe takes what's due unless `keep` (the Copperbell Mines' rock coming down 10 s after its blast); `dropTimed()` takes it all (the Howling Eye's Garuda falling: none of her plumes after her.) |
@@ -259,6 +260,15 @@ Deepcroft, the Copperbell Mines and the Bowl of Embers (Bob's Chronofoil capture
    2,500 gil; Tam-Tara 2,200 and 2,600; Copperbell 2,700 and 2,700; Haukke Manor 4,300 and 3,800; the Bowl 90 and
    1,500).
 3. A repeat clear with nobody new gave neither (ba1b86c5's two Copperbell runs, cc26e0ea's two Tam-Taras).
+4. **A level 50 duty's tomestones** (since 2026-12-04, found going over Thornmarch (Hard); `duty_clear_tomestones`):
+   its row has no EXP or gil but FinalBossCurrencyA and NewPlayerBonusA, both Allagan Tomestones of Poetics (item 28,
+   the currency container's slot 6). At every clear the boss's (UpdateInventorySlot with the new count), and with a
+   first-timer there the bonus's on top (the slot again), then **EventLogMessage 4226** with no parameters, all before
+   the clear's scene. Thornmarch (Hard) 12 and 60 in both Bob's capture a6893e03 and Connor's af05916c, whose other
+   clears had Castrum Meridianum's 100 and 100, the Praetorium's 150 and 100, the Porta Decumana's 100 and 100 and
+   the Whorleater (Hard)'s 15 and 75. Across the captures 4226 came at 34 clears and 2163 at 29, never both, neither
+   without a clear. Here from level 50 (retail's players were 50; under it isn't recorded), to 2000. Until then a
+   level 50 duty's clear gave nothing. Test `a_level_50_duty_s_clear_gives_its_tomestones`.
 
 InstanceClearGil (400 for the three dungeons) and InstanceClearExp were never given. Each player's connection says
 whether they're new as they enter (`ToServer::DutyNewcomer`, `Instance::newcomers`; party NPCs and bots never are), the
@@ -2263,6 +2273,39 @@ players, the king falling 137.1 s after he came) and Connor's af05916c (visit 0.
 won at the first attempt; `questkit chronofoil --battle`, the visits' packets, and Boss Mod's module for which action is what (`RealmReborn/Trial/T08ThornmarchH`). **Untested in
 game.** Its ShortCode isn't known here, so the script is `content/cfc_66.lua`; its drop-in `territory_1067.json`.
 
+**Gone over again on 2026-12-04** (Bob, before playing it: "go over your attempt to recreate it scruitinize every
+detail"): every call the script makes in `questkit duty-sim` set beside both runs' packets, the Action sheet's rows
+29187 to 29217 read through the ControlPanel's harness, and each enemy's hits measured again. What was wrong, and is
+right below:
+
+| What | It was | Retail |
+|---|---|---|
+| The king's 29206 | on his target | on the **second he hates**, the other tank, both times (20 and 54 on his EnmityList to the first's 100; his auto-attacks stayed on the first): `info[layout].second_id` |
+| The spread (29192) | 3.77 s after 29191 begins | 4.06 and 4.07 s, all four times (the 2.7 s cast lands 3.0 s in) |
+| A new wave's first target | the fallen one's enmity whole, so its tank | none of it: each one's first target came 0.27 to 0.66 s after it was shown, the nearest five times in twelve, the fifth and sixth nearest twice, both of a wave the same player three times in six (whoever hit it first, it seems), while its casts kept time from its being shown to 0.02 s. Here each goes for the nearest with the least enmity there is (`goFor`), and the first hit has it |
+| 14623 | kept 15 yalms from its target | walks up as the others (nine hits from 1.0 to 5.1 yalms), though its auto-attack 29187 is a shot with a range of 25 |
+| 14625 | stood where it was, with a reach of 25 | goes for its target as the others do (5.6 yalms in Bob's run, to 3.4 from them, turning as they moved); it never hits |
+| Hitboxes | 0.5 for all eight, written by hand | not recorded (no packet has them): the game's own for each model, as for every timeline without one |
+| The amounts | what tanks took, for the auto-attacks, 29214 and 29206 | `recorded_amounts`' `players` is what a caster or healer took, a tank's worked out from it: tanks took 0.54 of a caster's from the physical hits and 0.63 from the magic ones, so the auto-attacks are 1000 to 1110 (they were 572 to 631), 29214 3750 (2027) and 29206 4100 (2347) |
+| The stack (29204) | each of those in it 2118 | **shared**: 2118 with seven in it (`shared_by`); Connor's eight took 0.72 of Bob's seven's where the spread just before was 0.83 of Bob's |
+| Damage types | all magic | the effects' type byte: 870, 29196, 29197 and 29215 slashing (29216 too, by the sheet), 872 blunt, 29187 a shot, 29192 and 29214 piercing; the rest magic |
+| Vulnerability Up (1789: 29196, 29197, 29207, 29215) | one, however many times, and no more damage for it | one more each time, a fifth more damage each ([Combat](combat.md)) |
+| Whose line | 14620's, 14624's and the king's | nobody's (speaker 0, the BNpcName alone) for 33804, 33809, 33806 and the three calls; 14620's for 33805 and the king's for 33803 and 33807 |
+| The helpers' casts | under the first moogle's name (their spawn's, 718) | each helper let go, named and taken by whom it casts for before every cast (`castsFor`): 721 for the spread, 722 for the towers, 725 for the stack and the tanks' |
+| As the duty begins | only the first moogle in the fight | ToggleWeapon `[1, 1]` and SetBattle `[1]` on all nineteen (the six unseen and the twelve helpers too) 0.04 s before the first talk |
+| The pool (event object 2002791) | there, then deleted | hidden (ActorControl 106 `[7]`) 14.83 s after it comes in both runs, deleted at 18.09 s. Players stood 4.0 yalms from its middle for 2 s and 4.2 for 1 s and got nothing from it |
+| The coffer | none | Treasure 228 (layout 4377981, 12.9 yalms north of the middle) 0.09 and 0.13 s after the closing scene begins; it held items 2208 and 36138, and 1742 and 36138 |
+| The helpers at the end | deleted | each let go first (ActorControl 417 with no one) |
+| A moogle's cast after it's shown | 0.09 s late (counted from its SetTargetable) | 6.66 (14623, 14624), 6.67 (14622), 8.15 (14621), 6.9 (14625: 6.92 and 7.37), 18.7 s (14626) |
+| `questkit duty-sim`'s party | each of a retail run's other players twice (as `player2` and `party2`), so the spread came down on fifteen | each once (`Dungeon:update`); the server's own list never had them twice |
+
+Looked at and found right: the drop-in (layouts, display flags, HP, levels, the twelve helpers), every NpcYell and
+talk and their times, the map effects of the towers, the king's clock (each row within 0.05 s of both runs), where
+the seven are put for his calls, the arena (players pressed against its wall were 21.4 yalms from the middle), the
+Action sheet's areas (29196 and 29197 are 20 yalms from the caster's middle, CastType 2; 29194 5, 29195 40, 29207 8,
+29216 6; 29213 and 29215 CastType 13 at 30 and 20), statuses 1789 (60 s) and 3080 (12 s, parameter 4297), and the
+end (scene 3 with 402 and `[1, 18, 0, 0]`, the director's 0x40000003 and both time flags cleared.)
+
 **The party.** The Duty Finder fills what's missing by the duty's ContentMemberType, as it does for Castrum
 Meridianum and the Praetorium (`party_bot::fill_duty_party`): alone, a damage dealer gets two tanks, two healers and
 three damage dealers. Retail's eight came in at (0.1, 0, 14.9) facing north, inside the entrance circle (event object
@@ -2274,9 +2317,9 @@ three damage dealers. Retail's eight came in at (0.1, 0, 14.9) facing north, ins
 |---|---|---|---|---|---|
 | 9135959 | 14620 | 718 | 25760 | (0, -6) | The first: seen and targetable from the start (display flags 262144) |
 | 9135958 | 14621 | 719 | 25760 | (-6, 3) | The second wave's; unseen and untargetable until then (393224, as the Porta Decumana's three), as the five below |
-| 9135956 | 14623 | 721 | 25760 | (6, 3) | The second wave's other, which attacks from a distance (29187) |
+| 9135956 | 14623 | 721 | 25760 | (6, 3) | The second wave's other, whose auto-attack is a shot (29187) from as near as the others' |
 | 9135957 | 14622 | 720 | 25760 | (0, 6) | The third wave's |
-| 9135954 | 14625 | 723 | 25760 | (0, 0) | The third wave's other, which only casts |
+| 9135954 | 14625 | 723 | 25760 | (0, 0) | The third wave's other, which goes for its target but only casts |
 | 9135955 | 14624 | 722 | 25760 | (6, -3) | The fourth wave's |
 | 9135953 | 14626 | 724 | 25760 | (-6, -3) | The fourth wave's other |
 | 9135968 | 9020 | 718 | 44 | (0, 0) | Twelve helpers; they never move (each cast names its target or is aimed) |
@@ -2287,10 +2330,10 @@ every cast the same time after its moogle came, to 0.1 s, but 14625's first, 7.5
 
 | When | What |
 |---|---|
-| 2.0 | (2.4 in Connor's; 2.2 here.) Talk 33804 (BNpcName 718), and 14620 goes for the party. Its auto-attacks (870) every 3.0 s, 29216 (2.7 s, 6 yalms round it) 8.1 s in |
-| 14.6 | **A wave comes the moment the one before has all fallen** (its Kill, not its Defeated 2.05 s later): each of the new ones SetTargetable and its line (NpcYell), the fallen one's line, the director's 0x80000002 with the count of waves fallen (1, 2, 3), and ActionTimeline 4561 on each 0.09 s later, which shows it. 14621 (lines 1950, falling 1952): 29215 (4.7 s, a quarter circle of 20 yalms: 1741 and status 1789 for 60 s) 8.3 s in and every 10.7 s. 14623 (1960, 1962): 29191 (2.7 s) 6.75 s in, and **1.07 s after it lands a helper's 29192 on each of the party** (5.7 s, Lockon 311 over each, 6 yalms round each: 1067 to 1558, the tanks 439 to 718; nobody was caught by another's) |
-| 39.6 | 14622 (1955, 1957): 29211 (4.7 s: 680 to 1389 to all eight) 6.8 s in; **under a fifth of its health it heals itself**: line 13786 and 29212 (2.7 s: 3369), 0.4 s after it fell to 19.996 % in Connor's run and not in Bob's, where it went from 20.05 % to nothing in 2.4 s (once, the director's). 14625 (1973, 1975): 29213 (4.7 s, a third of a circle of 30 yalms, facing someone: no damage, **status 3080 for 12 s, 415 to 441 every 3 s**; it took Bob's Summoner from 1908 to 0) 7.0 s in and every 10.2 s; it never auto-attacks |
-| 62.9 | 14624 (1965, 1967): 29193 (2.7 s) 6.75 s in with talk 33809 (BNpcName 722, 7 s), and **the towers** 1.1 s after it lands (below). 14626 (1978, 1980): 29214 (4.7 s on its target, Lockon 218: 2027 to a tank) 18.8 s in |
+| 2.0 | (2.4 in Connor's; 2.2 here.) ToggleWeapon and SetBattle on all nineteen, talk 33804 (BNpcName 718, nobody's), and 14620 goes for the nearest of the party. Its auto-attacks (870) every 3.0 s, 29216 (2.7 s, 6 yalms round it) 8.1 s in |
+| 14.6 | **A wave comes the moment the one before has all fallen** (its Kill, not its Defeated 2.05 s later): each of the new ones SetTargetable and its line (NpcYell), the fallen one's line, the director's 0x80000002 with the count of waves fallen (1, 2, 3), and ActionTimeline 4561 on each 0.09 s later, which shows it. 14621 (lines 1950, falling 1952): 29215 (4.7 s, a quarter circle of 20 yalms: 1741 and Vulnerability Up for 60 s) 8.15 s after it's shown and every 10.7 s. 14623 (1960, 1962): 29191 (2.7 s) 6.66 s after it's shown, and **1.07 s after it lands (4.07 s after it begins) a helper's 29192 on each of the party** (5.7 s, Lockon 311 over each, 6 yalms round each: 1231 to 1331 to the casters and healers, the tanks 672 to 718; nobody was caught by another's in Bob's run, two were in Connor's) |
+| 39.6 | 14622 (1955, 1957): 29211 (4.7 s: 680 to 1389 to all eight) 6.8 s in; **under a fifth of its health it heals itself**: line 13786 and 29212 (2.7 s: 3369), 0.4 s after it fell to 19.996 % in Connor's run and not in Bob's, where it went from 20.05 % to nothing in 2.4 s (once, the director's). 14625 (1973, 1975): 29213 (4.7 s, a third of a circle of 30 yalms, facing someone: no damage, **status 3080 for 12 s, 415 to 441 every 3 s**; it took Bob's Summoner from 1908 to 0) 6.9 s after it's shown and every 10.2 s; it never auto-attacks, but goes for its target as the others do |
+| 62.9 | 14624 (1965, 1967): 29193 (2.7 s) 6.66 s after it's shown with talk 33809 (BNpcName 722, 7 s, nobody's), and **the towers** 1.1 s after it lands (below). 14626 (1978, 1980): 29214 (4.7 s on its target, Lockon 218, piercing: 2027 to a tank) 18.7 s after it's shown |
 | 91.2 | The last falls: talk 33805 and the director's music 1 |
 | 99.3 | **All seven are up**: SetMode `[1]`, SetTargetable 0 and each one's status list with 25760 of 25760 (0 since its fall); they walk to where they stood at the start (ActorMoves, speed 90) |
 | 102.3 | (11.14 s after the last fell; 10.35 in Connor's, where everything before it was as here to 0.05 s and everything after it the same from it: 10.75 here. 3.1 s after the last fell both had ActorControl 81 `[0]` on all seven, sent here too.) Talk 33806 (BNpcName 11461) and music 179; 0.13 s later ActionTimeline 2508 on six and 2509 on 14624 (again 2.15 s after); 14626's line 1982 at 105.4 |
@@ -2324,17 +2367,17 @@ call's rows count from his cast's beginning, which is when he gets to his spot**
 | 5.77 | SetTargetable |
 | 13.8 | Talk 33807; ActionTimeline 7737 on all seven, which hides them. His first auto-attack (872, every 3.0 s: 364 to 624 to a tank) at 17.8 |
 | 22.9 | **The first call.** Talk 33800; he runs to (0, -8) and casts 29188 (3.7 s) at 24.7. **1.5 s after it lands** 14626 is put in the middle and 14623 5 yalms east of it (ActorSetPos; lines 13788 and 1963; 4561 0.05 s later). 14626: line 1981 and 29207 at 35.2 (4.7 s, 8 yalms round it: 1141 and 1789 to the one within 7.3 yalms), event object 2002791 there 0.8 s after it lands for 18.1 s, hidden (7737) 2.1 s after its landing. 14623: 29191 at 46.3 and the helpers' 29192 on each as before, hidden at 58.4 |
-| 37.9 | His 29203 (2.7 s); 1.17 s after it lands **a helper's 29204 on one of the party** (5.7 s, Lockon 93, 6 yalms round them: 2055 to 2139 to five, 1295 and 1351 to the tanks, 7 in it) |
+| 37.9 | His 29203 (2.7 s); 1.17 s after it lands **a helper's 29204 on one of the party** (5.7 s, Lockon 93, 6 yalms round them: 2055 to 2139 to five, 1295 and 1351 to the tanks, 7 in it; shared among those in it) |
 | 57.0 | His 29210 (4.7 s: 984 to 1362, the tanks 465 to 762) |
 | 72.1 | **The second call.** Talk 33801; to (0, -12), 29189 at 73.0. 1.5 s after it lands 14620 at (10.39, 6), 14621 at (-10.39, 6), 14625 at (0, 0.1) |
 | 83.1 | **Three rounds, 2.5 s apart**: his 29196 (line 13781; 8.7 s, 20 yalms round him: the two it caught stood 16.5 and 19.1 yalms away, the others 20.3 and more; 1721 and 2365 with 1789), 14621's 29197 at 85.65 (line 13783; the same round itself: 1193 and 3197) and 14620's at 88.15 (13782; it caught no one). Nowhere in the arena is out of all three at once: seven of the eight stood at the east edge until his landed, then ran to where he stood, 21 to 24 yalms from the last. The bots are sent the same way (`awayFromTheRounds`) |
 | 97.2 | 14625's 29213 from the middle (line 13787 0.8 s before), facing someone |
-| 101.3 | His 29205 (4.7 s) and, the same moment, **a helper's 29206 on his target** (Lockon 259, 6 yalms: 2673 and 2021 to the two tanks) |
+| 101.3 | His 29205 (4.7 s) and, the same moment, **a helper's 29206 on the second he hates** (the other tank; Lockon 259, 6 yalms: 2673 and 2021 to the two tanks in Bob's run, 1984 to a tank and 4104 to a Viper in Connor's) |
 | 111.5 | His 29210 |
 | 126.6 | **The third call.** Talk 33802; to the middle, 29190 at 127.6. 1.5 s after it lands 14624 at (5, -8) and 14622 at (-5, -8) (line 13789). He fell 4.1 s later |
-| his fall | The seven and the helpers taken away, the closing cutscene (scene 3 with cutscene 402 and `[1, 18, 0, 0]`), the duty complete |
+| his fall | The seven and the helpers taken away (the helpers let go first), the closing cutscene (scene 3 with cutscene 402 and `[1, 18, 0, 0]`), the coffer (Treasure 228), the duty complete |
 
-**Not known, so guessed or left out** (also in `known-issues.md`): what 14624 and 14622 do after the third call (here
+**Not known, so guessed or left out** (the whole list is in `known-issues.md`): what 14624 and 14622 do after the third call (here
 what each did in its wave: the towers 5 s after they come, 29211 11 s later); anything of the king's past 137 s (here
 the three calls again every 158.7 s); a moogle's second cast where it fell before one (every 20 s here, the towers
 every 30 s: each timeline says so); 29195; what event object 2002791 does to whoever stands in it (nothing here); the
@@ -2347,8 +2390,9 @@ the middle of both.
 
 **Tests**: duty fixtures `66-a6893e03` and `66-af05916c` (`questkit duty-sim`: 46 and 43 of retail's events: the talks, every ActionTimeline on
 the seven, the music, the king's coming, the completion; its `wipe_restarts` says a wipe has no boss's stretch to play
-again), `ThornmarchHardTest` (`test_questkit.py`: the first moogle, the waves, the towers by who stands in them and going with
-their caller, 14622's heal, the king's coming, a wipe), `an_npc_its_director_has_lie_where_it_falls_can_be_raised` (`bundle_tests.rs`).
+again; it doesn't compare the casts, the helpers', the map effects or whose a line is, which is how the list above got by), `ThornmarchHardTest` (`test_questkit.py`: the first moogle, the waves and whom each goes for, the towers by who stands in them and going with
+their caller, 14622's heal, the king's coming, a wipe; since 2026-12-04 whose each line is, all nineteen in the fight, the spread's time and name, the tanks' hit on his second, the pool hidden, the coffer), `an_npc_its_director_has_lie_where_it_falls_can_be_raised`,
+`vulnerability_up_counts_up_and_each_is_a_fifth_more` and `a_director_hears_the_second_an_npc_hates` (`bundle_tests.rs`).
 
 ## At a wipe, duty by duty (2026-11-10)
 

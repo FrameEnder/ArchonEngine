@@ -187,6 +187,17 @@ Applied after an action's script returns, by the server, so scripts only give th
   "Invulnerable", Holmgang 409 keeps HP at 1 or more; healing received Mantra 102 +10 %, Thrill of Battle 87 +20 %,
   Rampart +15 %.
 * **Tank Mastery:** Gladiators, Marauders and their jobs (and DRK/GNB) take 20 % less from enemies.
+* **Vulnerability Up** (status 1789; since 2026-12-04, `modifiers::VULNERABILITY_UP`, `action::status_as_taken`): given
+  again it's **one more**, and each is **a fifth more damage taken** from enemies. Thornmarch (Hard), Bob's Chronofoil
+  capture a6893e03: the effect's parameter and the status's were the new count (1, 2, 3, each for 60 s again), the
+  effect's first byte 20, and a Samurai with one took 1.20 times what the rest of the party did from the next two
+  hits on everyone (1453 for their 1209, 1389 for their 1109; 1.00 and 1.04 times theirs without it). The captures'
+  fact table (`facts/statuses.json` in the diagnostics repository) has it counted the same way from 48 other
+  actions, up to 6. Until then every script's `gain_effect(1789, 1, …)` left one however many came, and it changed
+  nothing. The count adds (1.2, 1.4, 1.6: whether retail's multiply isn't known), to 16 here (retail's most isn't
+  known). An action's script gives one (`effects:gain_effect(1789, 1, 60.0, 20)`, the 20 retail's first byte) and
+  the server counts. Only on someone an enemy hits (a player, a party bot): an enemy with it takes what it did.
+  Test `vulnerability_up_counts_up_and_each_is_a_fifth_more`.
 * **Defense** (since 2026-11-12, `modifiers::defence_multiplier`): a hit loses `floor(15 × defense / level divisor)` %,
   physical hits by Defense, magic and breath by Magic Defense, unique ones by neither. Fitted to Bob's Chronofoil
   captures (10,600 enemy hits on his characters; 149 pairs of the same enemy's auto-attack on characters with different

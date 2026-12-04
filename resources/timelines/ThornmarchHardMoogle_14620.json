@@ -1,17 +1,16 @@
 {
-    "hitbox_radius": 0.5,
     "autoattack_action_id": 870,
     "from_pull": true,
     "timeline_always_plays": false,
     "recorded_amounts": {
         "870": {
-            "players": 572
+            "players": 1110
         },
         "29216": {
-            "players": 1741
+            "players": 2000
         },
         "29197": {
-            "players": 2195
+            "players": 2250
         }
     },
     "timepoints": [
@@ -22,9 +21,9 @@
                 "action_id": 29216,
                 "target": "itself"
             },
-            "comment": "8.1 s after it goes for someone (a 2.7 s cast, 6 yalms round it: it hit no one). Once in its 14.6 s; again every 10.5 s here, as the two that were seen twice (10.2 and 10.7 s), a guess",
+            "comment": "8.1 s after it goes for someone in both runs (a 2.7 s cast, 6 yalms round its middle: it hit no one). Once in its 8.4 and 12.6 s; again every 10.5 s here, as the two that were seen twice (10.2 and 10.7 s), a guess",
             "every": 10.5
         }
     ],
-    "comment": "Thornmarch (Hard)'s first moogle (BNpcBase 14620, BNpcName 718, layout 9135959): level 50, 25760 HP, the one that fights from the start. From Bob's Chronofoil capture a6893e03 (2026-12-02, visit 0.15: one run, eight players at level 50). Auto-attacks (870) every 3.0 s for 557 to 588; 29216 8.1 s in. With its king it's brought back for 29197 (8.7 s, 20 yalms round it: it hit no one; 2195 as the other's), the director's (content/cfc_66.lua.) Hitbox and range not recorded."
+    "comment": "Thornmarch (Hard)'s first moogle (BNpcBase 14620, BNpcName 718, layout 9135959): level 50, 25760 HP, the one that fights from the start. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (870, slashing) every 3.0 s for 557 to 608 to a tank (1110 to a caster: 1114 and 1125 to two, from the other moogles' 870); 29216 8.1 s in (it caught no one: 29215's amount, a guess). With its king it's brought back for 29197 (8.7 s, slashing, 20 yalms round its middle: it hit no one; 2250 as 14621's), the director's (content/cfc_66.lua). Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is the game's own for its model (none was recorded); it walks up to its target as any (it hit from 0.5 to 6.0 yalms away)."
 }

@@ -3,28 +3,49 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
-## Thornmarch (Hard) (2026-12-02, unplayed)
+## Thornmarch (Hard) (2026-12-02, gone over 2026-12-04, unplayed)
 
 Built from two retail runs (Bob's Chronofoil capture a6893e03 and Connor's af05916c; `dungeons.md`), and not played
-in game. What they don't show, so is a guess or missing:
+in game. Gone over against both again on 2026-12-04 (`dungeons.md` lists what that changed). What the runs don't
+show, so is a guess or missing:
 
 * **After the king's third call**: he fell 4.1 s after bases 14624 and 14622 were brought in Bob's run, and before the call in Connor's. Here they do what each did
   in its wave (the towers, then 29211), and the three calls come again every 158.7 s. A party slower than retail's
   eight sees this part.
 * **14622's heal** (29212) was seen once: under a fifth of its health is a reading of two runs, and whether it
-  comes twice isn't known.
+  comes twice isn't known. The Action sheet has it single-target with a range of 100 (it healed itself the once):
+  whether it ever heals another isn't known.
 * **A moogle's second cast** where it fell before one in both runs: 14620's 29216, 14622's 29211, 14623's 29191, 14624's 29193 and
   14626's 29214 come again every 20 s (the towers every 30 s), a guess; 14621's and 14625's were seen twice.
-* **A tower nobody stands in**: Boss Mod's 29195 on everyone, at 1092, never seen. **Event object 2002791** after
-  14626's 29207 is there for its 18.1 s and does nothing to whoever stands in it (nobody did).
+* **Whom a moogle goes for first**: retail's first targets look like whoever hit each first (`dungeons.md`); here the
+  nearest of the party, until someone hits it. Whom the king looks at before he fights (a Bard 14 yalms off and a
+  White Mage 5 off, 1.8 and 1.1 s after he came, neither the nearest) isn't understood; here no one until he fights.
+* **A tower nobody stands in**: Boss Mod's 29195 on everyone (40 yalms round it by the sheet), at 1092, never seen.
+  The towers' map effects 0 to 3 stayed as they came after a landing; what a second set of towers does with them
+  wasn't seen. **Event object 2002791** after
+  14626's 29207 is there for its 18.1 s (hidden for the last 3.3) and does nothing to whoever stands in it: the two
+  who came nearest (4.0 and 4.2 yalms from its middle, for 2 s and 1 s) got nothing, and nobody stood in its middle.
+* **The amounts** are a caster's or healer's of the two parties, which differed where they shouldn't: Connor's took
+  0.83 of Bob's from the spread and less from the king's (shielded: 29217 took 954 there for 2100) while 29211 and
+  the auto-attacks were the same in both. The spread's is between the two (1180). 29196 and 29197 (20 yalms round
+  the caster) may be weaker the further off, as such attacks are elsewhere: four hits can't say. Vulnerability Up's
+  fifth is from two hits on one player (and the effect's byte, 20); whether two count as 1.4 or 1.44 isn't known.
 * **Never seen at all**: actions 29198 to 29202, 29208, 29209 and 29619 of Boss Mod's module; a wipe (here
   everything as at the start); 29216's damage (it caught no one: 29215's).
 * **The bots**: sent to the towers two by two and away from the three rounds as retail's players went, and to whoever
   the stack is on; for the spread they stand as they stood, so those close together are caught by each other's. The enemies'
-  hitboxes and ranges aren't recorded.
-* The capture has `KeyboundOver` and `FirstAttack` among its packets' names (16 and 81 of them): two opcode numbers
-  the tables give those names carry something else on retail (8 and 16 bytes, the second as each actor's fight
-  begins and ends). Not looked into.
+  hitboxes are the game's own for their models (no packet carries one).
+* **The coffer's loot** is the two runs' (items 2208 and 36138, 1742 and 36138), one of the two at random; what else
+  it can hold isn't known.
+* **The claim in a duty** (every duty, found here): retail's FirstAttack for an enemy fought by a party is kind 2 with
+  the party's ID (the PartyList's, eight bytes), the same for every enemy of the duty, and each player's is kind 1
+  with the enemy they're fighting; Kawari sends kind 1 with whoever attacked first, for both (`first_attack.rs`). The
+  seven's came 2.3 to 2.9 s after each wave was shown, the king's 1.5 s after he could be targeted, the brought
+  ones' 0.7 and 2.8 s after they were shown though nobody could hit them; all seven's were cleared 3.1 s after the
+  last fell, with their ActorControl 81. Not built: what sets it off isn't clear from two runs.
+* The capture's packets the tables name `KeyboundOver` (16 of them) are something else on retail: eight bytes of
+  zeros to the player 0.5 to 0.7 s after each hit they took and every 3 s while a damage-over-time status was on
+  them. Not looked into further.
 
 ## The Jade Stoa (2026-11-24, unplayed)
 

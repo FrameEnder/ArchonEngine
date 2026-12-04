@@ -6,7 +6,8 @@ local POTENCY = 600
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    effects:damage(DAMAGE_TYPE_MAGIC, magicalDamage(player, POTENCY))
+    -- (Piercing: its effect's type byte.)
+    effects:damage(DAMAGE_TYPE_PIERCING, magicalDamage(player, POTENCY))
 
     return effects
 end

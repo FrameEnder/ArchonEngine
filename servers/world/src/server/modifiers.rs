@@ -268,6 +268,21 @@ pub fn damage_taken_multiplier(statuses: &[u16], classjob: u8, is_player: bool) 
     from_statuses * tank
 }
 
+/// Vulnerability Up (1789): given again it's one more (`action::status_as_taken`), and each is a fifth more damage
+/// taken. Thornmarch (Hard), Bob's Chronofoil capture a6893e03: its effect's first byte was 20 and its parameter the
+/// count (1, 2, 3; 60 s each time), and a Samurai with one took 1.20 times what the others of the party did from the
+/// next two hits on everyone (1453 for their 1209 from 29192, 1389 for 1109 from 29211: 1.00 and 1.04 without it.)
+/// The captures' fact table has it from 48 actions of other duties, counted the same way, up to 6.
+pub const VULNERABILITY_UP: u16 = 1789;
+const VULNERABILITY_EACH: f32 = 0.20;
+/// The most it's counted to here (retail's most isn't known: 6 was seen.)
+pub const VULNERABILITY_MOST: u16 = 16;
+
+/// How much more someone with this many of Vulnerability Up takes.
+pub fn vulnerability_multiplier(count: u16) -> f32 {
+    1.0 + VULNERABILITY_EACH * count.min(VULNERABILITY_MOST) as f32
+}
+
 /// How much more someone with these statuses heals for.
 pub fn healing_dealt_multiplier(statuses: &[u16]) -> f32 {
     HEALING_DEALT
