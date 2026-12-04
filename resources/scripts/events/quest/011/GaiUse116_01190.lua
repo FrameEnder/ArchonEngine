@@ -54,6 +54,9 @@ ESCORT = {
     fight_timeline = 954,
 }
 
+-- How near the threshold's talk wants him (a guess: twice what he goes on beyond, so he's by you or on his last steps.)
+ESCORT_NEAR = 8.0
+
 -- A range's ambush comes only with the escort out, and once for each escort: retail started and finished the
 -- range's event with nothing in it when Bob walked in after his escort had fallen (range 1) and into one he'd
 -- already sprung (range 6), and played it again for the next escort.
@@ -95,8 +98,10 @@ function onTalk(target, player)
         play(player, 17, HIDE_HOTBAR)
         return
     elseif sequence == 4 and BASE_ID == EOBJECT0 then
-        -- Only with him there (2026-12-03; retail's without him wasn't tried: both players had him at their side.)
-        if not player:escort_out() then
+        -- Only with him by you (Bob's mark of 2026-12-04: "you shouldn't be able to interact with this unless kuplo
+        -- kopp is nearby"). Retail's without him wasn't tried: he was 2.8 yalms from Bob and 1.6 from Connor, who
+        -- had run 49 yalms ahead and talked as he caught up. How near is a guess: ESCORT_NEAR.
+        if not player:escort_within(ESCORT_NEAR) then
             player:finish_event()
             return
         end
@@ -240,8 +245,7 @@ function sceneFinished(scene, results, player)
         player:spawn_quest_bnpc(ENEMY9)
         player:spawn_quest_bnpc(ENEMY8)
     elseif step == 10 and scene == 9 then
-        -- He's where he was going (retail's was last seen 3.1 s after he stopped by the threshold, as the quest
-        -- moved on.)
+        -- He's where he was going: he fades with the new sequence and is gone 1.1 s on (server/escort.rs.)
         player:dismiss_quest_escort()
         player:event_notice(EVENT_ID, 3, {})
         player:quest_sequence(EVENT_ID, 5)

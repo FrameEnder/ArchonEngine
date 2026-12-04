@@ -27,7 +27,8 @@ pub struct LuaZone {
     pub queued_segments: Vec<PacketSegment<ServerZoneIpcSegment>>,
     /// Used to pass BASE_ID to Lua.
     pub cached_npc_base_ids: HashMap<ObjectId, u32>,
-    /// The base IDs of the map's own event objects (aetherytes and shards), by layout ID (`Zone::cached_eobj_base_ids`.)
+    /// The base IDs of the map's own event objects (aetherytes, shards and its layers' event objects, spawned or
+    /// not), by layout ID (`Zone::cached_eobj_base_ids`.)
     pub cached_eobj_base_ids: HashMap<u32, u32>,
     /// The instance's duty (ContentFinderCondition), 0 for none: `query`'s for instanced content, a quest battle's
     /// own too (`Instance::lua_zone`.)

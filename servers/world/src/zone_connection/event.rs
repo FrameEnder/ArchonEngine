@@ -175,7 +175,7 @@ impl ZoneConnection {
             .cached_eobj_base_ids
             .get(&actor_id.object_id.0)
             .copied()
-            // (The map's own, which are never spawned: aetherytes and shards.)
+            // (The map's own, spawned or not: aetherytes, shards, and the event objects the client shows itself.)
             .or(lua_player
                 .zone_data
                 .cached_eobj_base_ids

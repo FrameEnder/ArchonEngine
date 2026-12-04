@@ -161,6 +161,9 @@ pub enum FromServer {
     /// The player's quest escort (its layout ID) is gone without having fallen: they fell themselves, or it was taken
     /// away (`server/escort.rs`.)
     QuestEscortGone(u32),
+    /// Where the player's quest escort (its layout ID) is now, told as it comes and each half yalm it moves, for their
+    /// scripts' `player:escort_within`.
+    QuestEscortAt(u32, Position),
     /// We need to inform the recipent about the direct message they're receiving.
     TellMessageReceived(ObjectId, TellMessage),
     /// We need to tell our chat connection that our zone connection has disconnected.

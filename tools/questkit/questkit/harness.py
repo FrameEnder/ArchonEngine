@@ -246,6 +246,10 @@ class FakePlayer:
     def escort_out(self):
         return self._h.escort is not None
 
+    def escort_within(self, yalms):
+        # (A replay's escort is by the player whenever it's out.)
+        return self._h.escort is not None
+
     def escort_ambush(self, ambush):
         if self._h.escort is None or int(ambush) in self._h.escort[1]:
             return False

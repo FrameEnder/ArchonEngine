@@ -1023,7 +1023,13 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * **You Have Selected Regicide's escort** (1190; rebuilt 2026-12-03 as a quest escort, `quests.md` "Escorts",
   unplayed since): what it does when its owner is further off than 38 yalms isn't in a capture (Bob remembers it
   staying where it is), nor what happens to it when its owner falls, nor whether the threshold can be used without
-  it. The ambushes of ranges 2 to 4 are Connor's run's, 5 and 6 Bob's.
+  it or how near it must be (8 yalms here, a guess). The ambushes of ranges 2 to 4 are Connor's run's, 5 and 6
+  Bob's. From the threshold on (sequences 5 to 255: Kuplo Kopp, the second threshold's bar and scenes, the duty, the
+  scene back in the zone, the reward) nothing has been played here; the script's steps match both captures.
+* **Other quests' event objects of PopType 3** (2026-12-04): until then a talk to one had no `BASE_ID`
+  (`quests.md`, "Event objects the server doesn't spawn"), so a quest script's `BASE_ID == EOBJECT…` branch for one
+  never ran. 104 quest scripts have such a branch; which of them are PopType 3 objects that were reported as broken
+  for another reason hasn't been gone through.
 * **Map effects' barriers** (2026-11-21; on Bob's server they never worked until 2026-11-22: `kawari-navimesh` read
   ContentFinderCondition without a language and found none): only those in `resources/data/map_effect_barriers.json`
   are gimmicks (Castrum Meridianum's 0, 1, 5 and 6, from its script's packs; the Praetorium's 2, 3, 4 and 5 since

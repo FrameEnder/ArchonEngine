@@ -4868,6 +4868,15 @@ async fn process_server_msg(
                     lua_player.quest_escort = None;
                 }
             }
+            FromServer::QuestEscortAt(layout_id, position) => {
+                if lua_player
+                    .quest_escort
+                    .as_ref()
+                    .is_some_and(|(layout, _)| *layout == layout_id)
+                {
+                    lua_player.quest_escort_at = Some(position);
+                }
+            }
             FromServer::TeleportOffered(party_member_index, teleport_info) => {
                 // By default, don't allow the player to go.
                 let mut ineligible_for_teleport = true;

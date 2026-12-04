@@ -4032,7 +4032,7 @@ pub async fn server_main_loop(
                     let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
                         return;
                     };
-                    escort::dismiss(&mut network, instance, from_actor_id);
+                    escort::dismiss(&mut network, instance, from_actor_id, Instant::now());
                 }
                 ToServer::SpawnRetainer(
                     from_actor_id,

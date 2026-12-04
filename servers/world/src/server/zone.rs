@@ -158,8 +158,8 @@ pub struct Zone {
     /// that's another one: used until its own is made.
     pub shared_navimesh_path: String,
     cached_npc_base_ids: HashMap<ObjectId, u32>,
-    /// The base IDs of the map's own event objects, which the server doesn't spawn (aetherytes and shards), by layout
-    /// ID. Upstream keeps the spawned ones' on each connection (`ZoneConnection::cached_eobj_base_ids`.)
+    /// The base IDs of the map's own event objects by layout ID: aetherytes and shards, which the server doesn't
+    /// spawn, and every event object of its layers (the client shows a quest's itself). Upstream keeps the spawned ones' on each connection (`ZoneConnection::cached_eobj_base_ids`.)
     cached_eobj_base_ids: HashMap<u32, u32>,
     pub map_ranges: Vec<MapRange>,
     dropin_layers: Vec<DropInLayer>,
@@ -370,6 +370,17 @@ impl Zone {
                             LayerEntryData::Aetheryte(aetheryte) => {
                                 zone.cached_eobj_base_ids
                                     .insert(object.instance_id, aetheryte.parent_data.base_id);
+                            }
+                            // Event objects too: the server spawns only those of EObj PopType 1; the client shows
+                            // the rest itself (a quest's, PopType 3, while the quest is at them) and talks to them
+                            // by layout ID. Without their base ID here a quest's `BASE_ID == EOBJECT0` was never
+                            // true: You Have Selected Regicide's barrier threshold (EObj 2003347, PopType 3) started
+                            // the quest's event and finished it with nothing, nine times (Bob's marks of
+                            // 2026-12-04.)
+                            LayerEntryData::EventObject(eobj) => {
+                                zone.cached_eobj_base_ids
+                                    .entry(object.instance_id)
+                                    .or_insert(eobj.parent_data.base_id);
                             }
                             LayerEntryData::MapRange(map_range) => {
                                 zone.map_ranges.push(MapRange {

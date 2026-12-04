@@ -3414,3 +3414,97 @@ fn a_quest_s_escort_follows_and_never_fights() {
     assert_eq!(enmity.get(&player), Some(&1));
     assert!(!enmity.contains_key(&kuplo));
 }
+
+/// Bob's marks of 2026-12-04 at You Have Selected Regicide's barrier threshold ("the interaction with the Barrier
+/// Threshold is non functional", "you shouldn't be able to interact with this unless kuplo kopp is nearby"): the
+/// escort's owner hears where it is (`player:escort_within`), its lines come under its own name when their rows have
+/// none (retail's NpcYells had 2359, ours 0), and sent away it fades, gets ActorControl 105 1.02 s on and is gone
+/// after that, as retail's was in Bob's capture a6893e03 and Connor's af05916c.
+#[test]
+fn a_quest_s_escort_says_where_it_is_and_fades_when_sent_away() {
+    use crate::{common::EscortLines, server::escort};
+    use std::time::{Duration, Instant};
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 3.0]);
+    let kuplo = world.enemy(ENEMY, [0.0, 0.0, 0.0], 3883);
+    if let Some(actor) = world.instance.find_actor_mut(kuplo) {
+        actor.get_common_spawn_mut().name_id = 2359;
+    }
+    let lines = EscortLines {
+        follow: vec![1937],
+        ..Default::default()
+    };
+    let start = Instant::now();
+    world
+        .instance
+        .escorts
+        .insert(kuplo, escort::Escort::new(player, 4515258, lines, start));
+    let mut turn = |world: &mut TestWorld, seconds: f32| {
+        escort::update_with(
+            &world.network,
+            &mut world.instance,
+            start + Duration::from_secs_f32(seconds),
+            &mut |_| 0,
+        );
+    };
+
+    // Where he is, once while he stands.
+    turn(&mut world, 1.0);
+    turn(&mut world, 2.0);
+    let told: Vec<_> = world
+        .sent(player)
+        .into_iter()
+        .filter_map(|message| match message {
+            FromServer::QuestEscortAt(layout, position) => Some((layout, position.0.z)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(told, vec![(4515258, 0.0)]);
+    // His line under his own name.
+    turn(&mut world, 5.9);
+    assert!(world.sent(player).iter().any(|message| matches!(
+        message,
+        FromServer::PacketSegment(segment, _) if matches!(
+            segment.data,
+            ServerZoneIpcData::NpcYell { name_id: 2359, npc_yell_id: 1937, .. }
+        )
+    )));
+
+    // Sent away: he fades at once and is nobody's escort (nothing a quest brings out now goes for him.)
+    escort::dismiss(
+        &mut world.network.lock(),
+        &mut world.instance,
+        player,
+        start + Duration::from_secs_f32(7.0),
+    );
+    assert!(world.sent(player).iter().any(|message| {
+        control_from(message, kuplo, |category| {
+            matches!(
+                category,
+                ActorControlCategory::FadeOut {
+                    kind: 1,
+                    unk: 0,
+                    time: 100,
+                    ..
+                }
+            )
+        })
+    }));
+    assert_eq!(escort::of(&world.instance, player), None);
+    // Still there a second on, with nothing more; then ActorControl 105, and gone.
+    turn(&mut world, 8.0);
+    assert!(world.instance.find_actor(kuplo).is_some());
+    assert!(world.sent(player).is_empty());
+    turn(&mut world, 8.05);
+    assert!(world.sent(player).iter().any(|message| {
+        control_from(message, kuplo, |category| {
+            matches!(
+                category,
+                ActorControlCategory::Unknown { category: 105, .. }
+            )
+        })
+    }));
+    turn(&mut world, 8.2);
+    assert!(world.instance.find_actor(kuplo).is_none());
+    assert!(world.instance.escorts.is_empty());
+}

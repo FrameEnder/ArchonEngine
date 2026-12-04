@@ -22,6 +22,10 @@
 //!   `[0, 1, 1]`, SetBattle `[0]`, and 0.05 s later its first line with ActorControl 31 again; it follows on.
 //! * **It falls**: Kill, SetMode dead, Defeated by whoever felled it, the quest's LogMessage to its owner (the
 //!   script's), DeadFadeOut 8.0 s after the Kill. What was after it turned on its owner 4.5 s later.
+//! * **It's where it was going** (the quest moves on: 1190's scene 9 at the barrier threshold, with it 1.6 and 2.8
+//!   yalms from its owner): ActorControl 607 (FadeOut) `[itself, 1, 0, 100]` with the quest's new sequence, ActorControl
+//!   105 `[0, 0, 0, 0]` 1.02 and 1.03 s later, and it was last seen 0.1 and 0.36 s after that. (Bob's said its first
+//!   line 0.08 s before the fade and Connor's nothing: not built, one of two.)
 
 use std::{
     sync::Arc,
@@ -65,6 +69,12 @@ const LINE_AFTER_TIMELINE: Duration = Duration::from_millis(580);
 const FIGHT_LINE_EVERY: Duration = Duration::from_millis(8640);
 /// The unnamed ActorControl with its first line as it sets off, `[0]`.
 const CONTROL_SETS_OFF: u32 = 31;
+/// Sent away: the unnamed ActorControl `[0, 0, 0, 0]` after its FadeOut, and when it's gone.
+const CONTROL_LEAVES: u32 = 105;
+const LEAVES_AFTER_FADE: Duration = Duration::from_millis(1020);
+const GONE_AFTER_FADE: Duration = Duration::from_millis(1120);
+/// How far it moves between the times its owner's connection hears where it is (`FromServer::QuestEscortAt`.)
+const TOLD_EVERY: f32 = 0.5;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Phase {
@@ -99,6 +109,10 @@ pub struct Escort {
     way: Breadcrumbs,
     stepped_at: Instant,
     later: Vec<(Instant, Later)>,
+    /// Where its owner's connection last heard it was.
+    told_at: Option<Vec3A>,
+    /// Sent away (`dismiss`): since when, and whether its ActorControl 105 has come.
+    leaving: Option<(Instant, bool)>,
 }
 
 impl Escort {
@@ -114,6 +128,8 @@ impl Escort {
             way: Breadcrumbs::default(),
             stepped_at: now,
             later: Vec::new(),
+            told_at: None,
+            leaving: None,
         }
     }
 
@@ -151,12 +167,12 @@ impl Escort {
     }
 }
 
-/// The escort this player has out here, if any.
+/// The escort this player has out here, if any (one sent away is out no more.)
 pub fn of(instance: &Instance, owner: ObjectId) -> Option<ObjectId> {
     instance
         .escorts
         .iter()
-        .find(|(_, escort)| escort.owner == owner)
+        .find(|(_, escort)| escort.owner == owner && escort.leaving.is_none())
         .map(|(id, _)| *id)
 }
 
@@ -177,7 +193,15 @@ fn say(
     if npc_yell_id == 0 {
         return;
     }
-    let name_id = names(npc_yell_id);
+    // Under the row's name, or its own when the row has none (1190's rows have none; retail sent its escort's
+    // BNpcName, 2359, with each.)
+    let name_id = match names(npc_yell_id) {
+        0 => match instance.find_actor(actor_id) {
+            Some(NetworkedActor::Npc { spawn, .. }) => spawn.common.name_id,
+            _ => 0,
+        },
+        name_id => name_id,
+    };
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::NpcYell {
         object_id: ObjectTypeId {
             object_id: actor_id,
@@ -248,15 +272,27 @@ fn gone(network: &mut NetworkState, escort: &Escort) {
     );
 }
 
-/// Takes the owner's escort away (`player:dismiss_quest_escort`: it's where it was going.)
-pub fn dismiss(network: &mut NetworkState, instance: &mut Instance, owner: ObjectId) {
+/// Sends the owner's escort away (`player:dismiss_quest_escort`: it's where it was going). It fades as retail's did,
+/// and `update` takes it away.
+pub fn dismiss(network: &mut NetworkState, instance: &mut Instance, owner: ObjectId, now: Instant) {
     let Some(actor_id) = of(instance, owner) else {
         return;
     };
-    instance.escorts.remove(&actor_id);
-    instance.held_npcs.remove(&actor_id);
-    instance.quest_spawned_npcs.remove(&actor_id);
-    network.remove_actor(instance, actor_id);
+    control(
+        network,
+        instance,
+        actor_id,
+        ActorControlCategory::FadeOut {
+            actor: actor_id,
+            kind: 1,
+            unk: 0,
+            time: 100,
+        },
+    );
+    if let Some(escort) = instance.escorts.get_mut(&actor_id) {
+        escort.later.clear();
+        escort.leaving = Some((now, false));
+    }
 }
 
 /// An escort fell (`actor::kill_actor`): what was after it turns on its owner, and it's an escort no more. Its owner
@@ -348,6 +384,46 @@ pub fn update_with(
             network.remove_actor(instance, actor_id);
             continue;
         };
+        // Sent away: its last ActorControl, and gone.
+        if let Some((since, told)) = escort.leaving {
+            if now >= since + GONE_AFTER_FADE {
+                instance.held_npcs.remove(&actor_id);
+                instance.quest_spawned_npcs.remove(&actor_id);
+                network.remove_actor(instance, actor_id);
+                continue;
+            }
+            if !told && now >= since + LEAVES_AFTER_FADE {
+                control(
+                    &mut network,
+                    instance,
+                    actor_id,
+                    ActorControlCategory::Unknown {
+                        category: CONTROL_LEAVES,
+                        param1: 0,
+                        param2: 0,
+                        param3: 0,
+                        param4: 0,
+                        param5: 0,
+                    },
+                );
+                escort.leaving = Some((since, true));
+            }
+            instance.held_npcs.insert(actor_id);
+            instance.escorts.insert(actor_id, escort);
+            continue;
+        }
+        // Its owner's connection hears where it is, for their scripts (`player:escort_within`.)
+        if escort
+            .told_at
+            .is_none_or(|told| told.distance(position) >= TOLD_EVERY)
+        {
+            escort.told_at = Some(position);
+            network.send_to_by_actor_id(
+                escort.owner,
+                FromServer::QuestEscortAt(escort.layout_id, Position(position)),
+                DestinationNetwork::ZoneClients,
+            );
+        }
         let distance = flat_distance(position, owner_position);
         let beset = beset(instance, actor_id);
         // Its owner's way, for when it follows; none of it left to walk while they stand by it.

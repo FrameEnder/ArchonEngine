@@ -37,6 +37,8 @@ pub struct LuaPlayer {
     /// The quest escort this player has out (`spawn_quest_escort`): its layout ID, and the ambushes it has walked
     /// into since it came (`escort_ambush`). Kept by the connection between events; `None` once it falls or is gone.
     pub quest_escort: Option<(u32, Vec<u32>)>,
+    /// Where that escort was last heard to be (`FromServer::QuestEscortAt`); `None` until the server has said.
+    pub quest_escort_at: Option<Position>,
     /// Whether this is a player (action scripts also run for NPCs, through the same object.)
     pub is_player: bool,
     /// Their HP and MP now and at most, for action and item scripts (potions heal a share of the maximum.)
@@ -1080,6 +1082,7 @@ impl UserData for LuaPlayer {
                         .unwrap_or_default();
                 }
                 this.quest_escort = Some((layout_id, Vec::new()));
+                this.quest_escort_at = None;
                 this.queued_tasks.push(LuaTask::SpawnQuestEscort {
                     layout_id,
                     lines: escort,
@@ -1090,6 +1093,15 @@ impl UserData for LuaPlayer {
         // Whether the player's escort is out (it hasn't fallen, they haven't, and they haven't left the zone.)
         methods.add_method("escort_out", |_, this, _: ()| {
             Ok(this.quest_escort.is_some())
+        });
+        // Whether the escort is out and within `yalms` of the player (across the ground), for what a quest only lets
+        // happen with it there.
+        methods.add_method("escort_within", |_, this, yalms: f32| {
+            let here = this.player_data.volatile.position.0;
+            Ok(this.quest_escort.is_some()
+                && this.quest_escort_at.is_some_and(|at| {
+                    ((at.0.x - here.x).powi(2) + (at.0.z - here.z).powi(2)).sqrt() <= yalms
+                }))
         });
         // Walking into an ambush with the escort: true the first time for `id` (an event range) since the escort came,
         // false without an escort or the second time. Retail played the range's scene and brought its enemies out

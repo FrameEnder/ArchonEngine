@@ -369,6 +369,8 @@ Connor's af05916c:
 | Nothing after it | at the last one's Kill: ToggleWeapon `[0, 1, 1]`, SetBattle `[0]`, its first line with ActorControl 31, and it follows on | the same |
 | Whoever the quest brings out | all 16 ambushers' first hits were on it; the player takes them by hitting them | `spawn_quest_bnpc` gives the escort the new enemy's first enmity (1) and target when one is out |
 | It falls | Kill, Defeated, the quest's LogMessage to its owner, DeadFadeOut 8.0 s on; what was after it hit its owner 4.5 s later | `escort::fell`: its haters hate its owner (1) instead; the owner's quests hear `onBNpcKill` (no EXP or drops for it) |
+| It's where it was going | with the quest's new sequence ActorControl 607 (FadeOut) `[itself, 1, 0, 100]`; ActorControl 105 `[0, 0, 0, 0]` 1.02 and 1.03 s later; last seen 0.1 and 0.36 s after that. Bob's said its first line 0.08 s before the fade, Connor's nothing | `escort::dismiss`: the fade at once (it's nobody's escort from then), 105 at 1.02 s, gone at 1.12 s; no line |
+| Its lines' name | every NpcYell under its BNpcName (2359), though the NpcYell rows have none | the row's name, or the speaker's own when the row has 0 (ours went out with 0 until 2026-12-04) |
 
 **The script's side** (`LuaPlayer::quest_escort`, kept by the connection between events, gone when the escort falls,
 the player falls or leaves the zone, or it's sent away):
@@ -377,8 +379,9 @@ the player falls or leaves the zone, or it's sent away):
 |---|---|
 | `player:spawn_quest_escort(layout, lines)` | Brings it out and starts a new go. `lines`: `follow` (NpcYell rows, the first as it sets off), `far`, `ambushed`, `fight` (in turn), `ambushed_timeline`, `fight_timeline` |
 | `player:escort_out()` | Whether one is out |
+| `player:escort_within(yalms)` | Whether it's out and that near the player across the ground. The server tells the owner's connection where it is as it comes and every half yalm it moves (`FromServer::QuestEscortAt`) |
 | `player:escort_ambush(id)` | True the first time for `id` (an event range) with this escort; false without one or the second time |
-| `player:dismiss_quest_escort()` | It's where it was going: taken away |
+| `player:dismiss_quest_escort()` | It's where it was going: it fades and goes, as above |
 
 Retail brought a range's ambush only with the escort out and once for each escort: Bob walked into range 1 after his
 escort had fallen and into range 6 a second time, and each time the range's event started and finished with nothing in
@@ -421,7 +424,19 @@ place on anyone's list, and nobody is put in combat by one.
 Not known: what retail does past 38 yalms (Bob: "if the escort target is away from a certain distance ... it will
 stay in place": not in either capture, so not built; a capture of walking far ahead would show it); the escort when
 its owner falls (here it leaves with their other quest NPCs); whether the threshold at the end can be used without it
-(here not).
+or with it far off (here only with it within 8 yalms, `ESCORT_NEAR` in 1190's script: Bob remembers needing it nearby,
+and retail's were 2.8 and 1.6 yalms off, Connor's having caught up 49 yalms as he talked; the distance is a guess.)
+
+**Event objects the server doesn't spawn** (2026-12-04; Bob's mark at 1190's barrier threshold: "the interaction with
+the Barrier Threshold is non functional"). The server spawns only the event objects whose EObj `PopType` is 1. The
+client shows the others itself and talks to them by layout ID: a quest's (`PopType` 3, `Data` the quest: the threshold
+is EObj 2003347, layout 4550125, `Data` 66726) while the quest is at them. A talk's `BASE_ID` came from the spawned
+objects the connection had seen, then the zone's aetherytes, then its event NPCs, so for the threshold it was nil, no
+branch of `onTalk` matched and the event finished at once: nine EventStarts each with its EventFinish 3 to 7 ms later
+in the server's capture. `Zone::cached_eobj_base_ids` now has every event object of the zone's layers by layout ID,
+so `BASE_ID` is right whether or not the object was spawned (emotes and actions on one find their quest the same
+way.) Test: `a_quest_s_escort_says_where_it_is_and_fades_when_sent_away` (the escort's side); the base IDs come from
+the game's layers, so that part is checked in game.
 
 ### Watching a cutscene
 
@@ -870,7 +885,7 @@ Every quest here has a replay fixture in `tools/questkit/fixtures/` and passes `
 | 1037 | A Hero in Need | `010/GaiUsc902_01037` | client script (2026-11-09), Connor's Chronofoil capture e834e436 (`1037.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 255; ACTOR1 (2 0xf8402efb) completes it. |
 | 1175 | The Price of Principles | `011/GaiUse101_01175` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1175.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1 0xf8402efb) → 1; ACTOR1 (2); ACTOR2 (3); ACTOR3 (4); ACTOR4 (5); ACTOR5 (6) → 255; ACTOR6 (8 0xf8402efb) completes it; any order: sequence 1's 5 talks. |
 | 1189 | Hail to the King, Kupo | `011/GaiUse115_01189` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1189.json`) and Bob's 1277d60a (2026-12-02, game 2026.11.25; `1189-1277d60a.json`: the same steps, and the conjurer's line at sequence 255, scene 12, which the script now plays itself); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR6 (7); ACTOR1 (2 0xf8402efb) → 255; ACTOR7 (8) completes it. |
-| 1190 | You Have Selected Regicide | `011/GaiUse116_01190` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1190.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR1 (2) → 2; EVENTRANGE0 (3 0xf8402fff) → 3; ACTOR6 (8) → 4; EVENTRANGE1 (11); EVENTRANGE2 (12); EVENTRANGE3 (13); EVENTRANGE4 (14); EVENTRANGE5 (15); EOBJECT0 (9) → 5; ACTOR7 (20) → 6; EOBJECT2 (23, bar, 24, 25 0xf8402fff) → 7; INSTANCEDUNGEON0 cleared → 8; zoning in (32 0xf8402efb) → 255; ACTOR9 (35) completes it. The duty's clear lets out at POPRANGE0 in TERRITORYTYPE0 (`set_duty_exit`). Bob's capture a6893e03 (2026-12-02; `1190-a6893e03.json`) added by hand: EVENTRANGE6 (16) with its three, the escort's fall (LogMessage 3703) and ACTOR6 again in sequence 4 (17) bringing it back. |
+| 1190 | You Have Selected Regicide | `011/GaiUse116_01190` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1190.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR1 (2) → 2; EVENTRANGE0 (3 0xf8402fff) → 3; ACTOR6 (8) → 4; EVENTRANGE1 (11); EVENTRANGE2 (12); EVENTRANGE3 (13); EVENTRANGE4 (14); EVENTRANGE5 (15); EOBJECT0 (9) → 5; ACTOR7 (20) → 6; EOBJECT2 (23, bar, 24, 25 0xf8402fff) → 7; INSTANCEDUNGEON0 cleared → 8; zoning in (32 0xf8402efb) → 255; ACTOR9 (35) completes it. The duty's clear lets out at POPRANGE0 in TERRITORYTYPE0 (`set_duty_exit`). Bob's capture a6893e03 (2026-12-02; `1190-a6893e03.json`) added by hand: EVENTRANGE6 (16) with its three, the escort's fall (LogMessage 3703) and ACTOR6 again in sequence 4 (17) bringing it back. Sequences 5 to 255 compared again with both captures on 2026-12-04 (scenes, flags, the bar, notices: the same); EOBJECT0 and EOBJECT2 are the client's own objects (see "Event objects the server doesn't spawn"), EOBJECT0 only with the escort within 8 yalms. |
 | 1191 | On the Properties of Primals | `011/GaiUse117_01191` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1191.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR5 (6); ACTOR1 (2 0xf8402fff) → 255; ACTOR6 (8) completes it. |
 | 1192 | The Gifted | `011/GaiUse118_01192` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1192.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR1 (2, 3 0xf8402efb) → 2; EVENTRANGE0 (4 0xf8402eff) → 3; EVENTRANGE1 (9); ENEMY1 falls; ENEMY2 falls; ENEMY0 falls → 4; EVENTRANGE2 (14); ENEMY3 falls → 5; EVENTRANGE3 (19); ENEMY5 falls; ENEMY4 falls → 6; EVENTRANGE4 (24); ENEMY8 falls; ENEMY9 falls; ENEMY7 falls; ENEMY6 falls → 7; ACTOR4 (30 0xf8402efb) → 255; ACTOR0 (34) completes it; counted kills: sequence 3's 3, sequence 5's 2, sequence 6's 4. Bob's capture a6893e03 (`1192-a6893e03.json`: the last ambush lost twice) added by hand: an ambush begun again counts from none (`beginAmbush`), and the Ascian's cutscene broken off (error 57) changes nothing. |
 | 1346 | A Final Temptation | `013/GaiUse202_01346` | client script (2026-11-09), Connor's Chronofoil capture af05916c (`1346.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, 1) → 1; ACTOR2 (3 0xf8402fff) → 2; EOBJECT0 (6, bar, 7); ENEMY0 falls; ENEMY1 falls; ENEMY2 falls; ENEMY3 falls → 3; ACTOR3 (11 0xf8406fff) → 255; ACTOR2 (14 0xf8402fff) completes it; counted kills: sequence 2's 4. |
