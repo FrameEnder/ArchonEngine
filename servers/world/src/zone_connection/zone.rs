@@ -397,6 +397,7 @@ impl ZoneConnection {
         )))
         .await;
 
+        // We want the *opposite* division because HouseList already updates the division we're in.
         let opposite_division = match ward_division {
             WardDivision::MainDivision => WardDivision::SubDivision,
             WardDivision::SubDivision => WardDivision::MainDivision,
