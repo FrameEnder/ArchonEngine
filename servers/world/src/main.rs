@@ -1470,7 +1470,8 @@ async fn process_packet(
                                         )
                                         .await;
                                 }
-                                ClientTriggerCommand::FurnitureMenuToggled { closed } => {
+                                ClientTriggerCommand::FurnitureMenuToggled { closed, .. } => {
+                                    // TODO: Use plot_index for Outside furnishing
                                     // TODO: Also reject if they're not the owner/shared tenant
                                     let intended_use = lua_player.zone_data.intended_use;
                                     if !in_housing_area(intended_use) {
@@ -1492,7 +1493,9 @@ async fn process_packet(
                                     }
                                     connection.send_conditions().await;
                                 }
-                                ClientTriggerCommand::RequestHousingInventory { storeroom } => {
+                                ClientTriggerCommand::RequestIndoorFurnishingsInventory {
+                                    storeroom,
+                                } => {
                                     // TODO: Also reject if they're not the owner/shared tenant
                                     let intended_use = lua_player.zone_data.intended_use;
                                     if !in_housing_area(intended_use) {
