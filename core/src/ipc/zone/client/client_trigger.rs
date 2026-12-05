@@ -223,7 +223,9 @@ pub enum ClientTriggerCommand {
     #[brw(magic = 444u32)]
     OpenChocoboSaddlebag,
 
-    /// The player is preparing to remove materia.
+    /// The player is preparing to remove materia. Retail sent it for a materia *extraction* (the gear's container and
+    /// slot, `[1000, 12]`), with an ActionRequest for action 2469 in the same moment (Bob's Chronofoil capture
+    /// abdc2c14 of 2026-12-05); the world server keeps it for that action (`zone_connection/spiritbond.rs`.)
     #[brw(magic = 437u32)]
     PrepareRemoveMateria {
         #[brw(pad_size_to = 4)] // ContainerType is u16

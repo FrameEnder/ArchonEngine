@@ -3,7 +3,7 @@
 //! `crate::spiritbond`'s; docs/src/fork/spiritbond.md has the packets and where each number comes from.
 
 use kawari::ipc::zone::InventoryActionAckAction;
-use std::io::Cursor;
+use std::{io::Cursor, time::Instant};
 
 use binrw::BinRead;
 use kawari::{
@@ -37,6 +37,10 @@ const QUEST_FORGING_THE_SPIRIT: u32 = 66174;
 /// LogMessage rows (their text is the client's.)
 const LOG_SPIRITBOND_COMPLETE: u32 = 744; // [item]: retail sent it right after the piece's slot reached 100%
 const LOG_EXTRACTED: u32 = 1200; // [materia, item]
+
+/// From a materia extraction's action to its materia: retail's three were 2.36, 2.36 and 2.35 s after the
+/// ActionEffect (Bob's Chronofoil capture abdc2c14 of 2026-12-05.)
+pub const EXTRACTION_TAKES: std::time::Duration = std::time::Duration::from_millis(2360);
 const LOG_REPAIRED_ONE: u32 = 1385; // [item], as the mender's
 const LOG_REPAIRED_SOME: u32 = 1388; // [how many]
 const LOG_CANNOT_REPAIR: u32 = 1386; // [item]
@@ -474,8 +478,119 @@ impl ZoneConnection {
         }
     }
 
-    /// Takes the item's spiritbond back to 0 and gives a materia of its role (`spiritbond::gear_role`) at the grade its
-    /// level gives.
+    /// Action 2469 for the gear ClientTrigger 437 named: retail's materia extraction (Bob's Chronofoil capture
+    /// abdc2c14 of 2026-12-05, three of them). The result comes `EXTRACTION_TAKES` after (`finish_extraction`, from
+    /// the connection's loop); nothing is said when it can't be (the client doesn't offer it then.)
+    pub fn begin_extraction(&mut self) {
+        let Some((container, slot)) = self.extraction_of.take() else {
+            tracing::info!(
+                "Materia extraction (action 2469) with no gear named (ClientTrigger 437)"
+            );
+            return;
+        };
+        let item_id = self
+            .player_data
+            .inventory
+            .get_item(container, slot)
+            .map(|item| item.item_id)
+            .unwrap_or_default();
+        if let Err(reason) = self.check_extraction(container, slot, item_id) {
+            tracing::info!(
+                "Materia extraction from {container:?} slot {slot} (item {item_id}) refused: {reason:?}"
+            );
+            return;
+        }
+        self.extraction_due = Some((Instant::now() + EXTRACTION_TAKES, container, slot));
+    }
+
+    /// The extraction's materia, as retail sent it 2.35 to 2.40 s after the action: the conditions, ActorControl 346
+    /// from the player `[materia, 1, item, 1]`, InventoryActionAck `[-1, 6]`, the materia's slot, the gear's slot
+    /// (spiritbond 0), the conditions again, ActorControlSelf 90 `[container, slot]` and 357 `[0]`, then the stats
+    /// and the look again (PlayerStats, Equip, the item level: the gear was worn each time.)
+    pub async fn finish_extraction(&mut self) {
+        let Some((_, container, slot)) = self.extraction_due.take() else {
+            return;
+        };
+        let item_id = self
+            .player_data
+            .inventory
+            .get_item(container, slot)
+            .map(|item| item.item_id)
+            .unwrap_or_default();
+        if self.check_extraction(container, slot, item_id).is_err() {
+            return;
+        }
+        let Some((materia, at)) = self.take_materia(container, slot, item_id) else {
+            return;
+        };
+        let actor_id = self.player_data.character.actor_id;
+        self.send_conditions().await;
+        self.actor_control(
+            actor_id,
+            ActorControlCategory::MateriaExtracted {
+                materia,
+                unk1: 1,
+                item: item_id,
+                unk2: 1,
+            },
+        )
+        .await;
+        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
+            .await;
+        self.send_inventory_slot(at.0, at.1).await;
+        self.send_inventory_slot(container, slot).await;
+        self.send_conditions().await;
+        self.actor_control_self(ActorControlCategory::MateriaExtractedFrom {
+            container: container as u32,
+            slot: slot as u32,
+        })
+        .await;
+        self.actor_control_self(ActorControlCategory::UnkAfterExtraction { unk1: 0 })
+            .await;
+        if container == ContainerType::Equipped {
+            self.send_stats().await;
+            self.inform_equip().await;
+        }
+    }
+
+    /// Takes the item's spiritbond back to 0 and puts a materia of its role (`spiritbond::gear_role`) at the grade
+    /// its level gives in the bags: the materia's item and where it went. The materia item carries its own Materia
+    /// row and grade where gear carries what's melded (retail's slot for item 5714: materia `[24]`, grade 0; for
+    /// 5677: `[16]`, grade 3.) Says so (LogMessage 4160) when the bags are full.
+    fn take_materia(
+        &mut self,
+        container: ContainerType,
+        slot: u16,
+        item_id: u32,
+    ) -> Option<(u32, (ContainerType, u16))> {
+        let row = self.item_row(item_id)?;
+        let classjob = self.player_data.classjob.current_class as u8;
+        let role = spiritbond::gear_role(row.materialize_type, classjob)?;
+        let mut rng = fastrand::Rng::new();
+        let params = spiritbond::materia_params(role);
+        let base_param = params[rng.usize(0..params.len())];
+        let grade = spiritbond::materia_grade(row.equip_level, row.item_level, &mut rng);
+        let (materia, materia_row) = {
+            let mut game_data = self.game_data.lock();
+            let (materia_row, materia) = game_data.materia_row_item(base_param, grade)?;
+            (
+                game_data.get_item_info(ItemInfoQuery::ById(materia))?,
+                materia_row,
+            )
+        };
+        let mut given = Item::new(&materia, 1);
+        given.materia[0] = materia_row as u16;
+        given.materia_grades[0] = grade as u8;
+        let at = self.player_data.inventory.add_obtained_item_at(given)?;
+        if let Some(item) = self.player_data.inventory.get_item_mut(container, slot) {
+            item.spiritbond_or_collectability = 0;
+        }
+        Some((materia.id, at))
+    }
+
+    /// The Materialize event's extraction (ClientTrigger 2800 with handler 0x390001: never seen from retail's client,
+    /// which uses ClientTrigger 437 and action 2469, `begin_extraction`.) Takes the item's spiritbond back to 0 and
+    /// gives a materia of its role (`spiritbond::gear_role`) at the grade its level gives.
     async fn extract_materia(
         &mut self,
         event: &Event,

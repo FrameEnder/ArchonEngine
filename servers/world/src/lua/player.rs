@@ -1630,6 +1630,11 @@ impl UserData for LuaPlayer {
             this.event_action(id);
             Ok(())
         });
+        // `player:begin_materia_extraction()`: action 2469, for the gear the client named just before.
+        methods.add_method_mut("begin_materia_extraction", |_, this, _: ()| {
+            this.queued_tasks.push(LuaTask::BeginMateriaExtraction);
+            Ok(())
+        });
         methods.add_method_mut("finish_casting_glamour", |_, this, _: ()| {
             this.finish_casting_glamour();
             Ok(())

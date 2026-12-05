@@ -190,6 +190,11 @@ pub struct ZoneConnection {
     /// so the current total is this plus the session so far, never the database's plus the session.
     pub playtime_at_login: i64,
     pub glamour_information: Option<ClientTriggerCommand>,
+    /// The gear a materia extraction was asked of (ClientTrigger 437: its container and slot), until action 2469
+    /// comes for it (`zone_connection/spiritbond.rs`.)
+    pub extraction_of: Option<(kawari::common::ContainerType, u16)>,
+    /// The extraction under way and when its materia comes (2.37 s after the action, as retail's.)
+    pub extraction_due: Option<(Instant, kawari::common::ContainerType, u16)>,
 
     pub last_keep_alive: Instant,
 

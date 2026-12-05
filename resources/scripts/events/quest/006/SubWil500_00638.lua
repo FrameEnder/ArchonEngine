@@ -1,0 +1,61 @@
+-- Quest: Forging the Spirit (Central Thanalan)
+--
+-- Checked against Bob's Chronofoil capture abdc2c14 (2026-12-05, the whole quest; its fixture is
+-- tools/questkit/fixtures/638.json). The client's quest script hasn't been seen (no kawari-questdump of 638 yet): the
+-- scene numbers and what they answer are the capture's.
+-- Sequence 0:   ACTOR0 (the Quest sheet's issuer, 1001426) offers it (scene 0, a yield returning 1 when accepted);
+--               retail went straight to sequence 255 from there, with no second scene and no notice.
+-- Sequence 255: ACTOR0 again (the sheet's TargetEnd is the issuer): scene 1, a yield returning 1. The reward (three of
+--               item 5594) and the unlock (the sheet's GeneralActionReward 14, Materia Extraction: retail's
+--               ActorControlSelf 41 [13, 1], its UnlockLink) are the sheet's, given by finish_quest.
+
+SCENE_OFFER = 0
+SCENE_REWARD = 1
+
+-- Only the scene we last played may finish, in case the client reports a scene through both yield and return.
+current_scene = nil
+
+function play(player, scene, flags)
+    current_scene = scene
+    player:play_scene(scene, flags, {})
+end
+
+function onTalk(target, player)
+    local sequence = player:get_quest_sequence(EVENT_ID)
+
+    if sequence == nil and BASE_ID == ACTOR0 then
+        play(player, SCENE_OFFER, HIDE_HOTBAR)
+    elseif sequence == 255 and BASE_ID == ACTOR0 then
+        play(player, SCENE_REWARD, HIDE_HOTBAR)
+    else
+        player:finish_event()
+    end
+end
+
+function sceneFinished(scene, results, player)
+    if scene ~= current_scene then
+        return
+    end
+    current_scene = nil
+
+    if scene == SCENE_OFFER then
+        if results[1] == 1 then
+            player:accept_quest(EVENT_ID)
+            player:quest_sequence(EVENT_ID, 255)
+        end
+    elseif scene == SCENE_REWARD then
+        if results[1] == 1 then
+            player:finish_quest(EVENT_ID, results[2])
+        end
+    end
+
+    player:finish_event()
+end
+
+function onYield(scene, id, results, player)
+    sceneFinished(scene, results, player)
+end
+
+function onReturn(scene, results, player)
+    sceneFinished(scene, results, player)
+end

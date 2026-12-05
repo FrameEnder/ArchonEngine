@@ -181,6 +181,8 @@ pub fn content_base(kind: ContentKind, content_level: u8, equip_level: u8) -> u3
 pub enum GearRole {
     War,
     Magic,
+    /// Gear for every class: any of the War and Magic stats.
+    Any,
     Hand,
     Land,
 }
@@ -192,6 +194,8 @@ pub fn materia_params(role: GearRole) -> &'static [u8] {
         GearRole::War => &[19, 45, 22, 27, 44],
         // Piety, Spell Speed, Direct Hit Rate, Critical Hit, Determination.
         GearRole::Magic => &[6, 46, 22, 27, 44],
+        // Both lists: a ring for all classes gave a White Mage Skill Speed (Bob's capture abdc2c14, 2026-12-05.)
+        GearRole::Any => &[19, 6, 45, 46, 22, 27, 44],
         // Craftsmanship, Control, CP.
         GearRole::Hand => &[70, 71, 11],
         // Gathering, Perception, GP.
@@ -212,7 +216,9 @@ pub fn class_role(classjob: u8) -> GearRole {
 /// The role an item's Item.MaterializeType gives, None if it can't be extracted from (0: relics, soul crystals...).
 /// From the Item sheet: 3 is tank gear, 4–6 maiming, striking and aiming/scouting, 8 casting, 9 healing, 11 gatherers'
 /// and 12 crafters' gear, 2 Disciples of War gear; 1, 7 and 10 are gear for every class (Weathered, Hempen...), which
-/// gives the materia of the class the player is on (a guess: the wiki doesn't say.)
+/// gives any War or Magic materia whatever the class: retail gave a White Mage Skill Speed from a type 1 ring (item
+/// 15133 → 5714) and Direct Hit from a type 7 bracelet (4096 → 5664), Bob's Chronofoil capture abdc2c14 of
+/// 2026-12-05. (Until then: the class's own role, a guess.) A crafter or gatherer on gets their own, still a guess.
 pub fn gear_role(materialize_type: u8, player_classjob: u8) -> Option<GearRole> {
     match materialize_type {
         0 => None,
@@ -220,7 +226,10 @@ pub fn gear_role(materialize_type: u8, player_classjob: u8) -> Option<GearRole> 
         8 | 9 => Some(GearRole::Magic),
         11 => Some(GearRole::Land),
         12 => Some(GearRole::Hand),
-        _ => Some(class_role(player_classjob)),
+        _ => Some(match class_role(player_classjob) {
+            GearRole::War | GearRole::Magic | GearRole::Any => GearRole::Any,
+            role => role,
+        }),
     }
 }
 
@@ -343,6 +352,11 @@ mod tests {
         assert_eq!(gear_role(12, 1), Some(GearRole::Hand));
         assert_eq!(gear_role(9, 1), Some(GearRole::Magic));
         assert_eq!(gear_role(1, 16), Some(GearRole::Land));
+        // Gear for every class, on a White Mage: any combat stat (retail gave Skill Speed, BaseParam 45.)
+        assert_eq!(gear_role(1, 24), Some(GearRole::Any));
+        assert_eq!(gear_role(7, 1), Some(GearRole::Any));
+        assert!(materia_params(GearRole::Any).contains(&45));
+        assert!(materia_params(GearRole::Any).contains(&46));
         assert_eq!(materia_params(GearRole::Land), &[72, 73, 10]);
     }
 

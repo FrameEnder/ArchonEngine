@@ -68,9 +68,40 @@ Max = floor(Min × 1.1); points = uniform(Min, Max); 10,000 = 100%
 
 ## Materia extraction
 
-Unlocked by **Forging the Spirit** (Quest 66174). Any 100% piece with a MaterializeType.
+Unlocked by **Forging the Spirit** (Quest 66174, scripted since 2026-12-05: [Quests](quests.md)). Any 100% piece
+with a MaterializeType.
 
-**The request** is a **ClientTrigger 2800** `[handler, container, slot, item]` with handler **0x390001** (the Materialize
+**Retail's extraction** (Bob's Chronofoil capture abdc2c14 of 2026-12-05: the quest, then three extractions from worn
+gear, a ring, a bracelet and a weapon; the first recording of it). It isn't the Materialize event below: the client
+names the gear and uses an action, as it does to cast a glamour or dye.
+
+| Client | Server |
+|---|---|
+| ClientTrigger **437** `[container, slot]` (`[1000, 12]`: the equipped container's slot) and, in the same moment, ActionRequest action **2469** (kind Normal, on itself; ActionCategory 14 with casting a glamour, 2471, and dyeing, 2472) | **ActionEffect** at once (0.04 to 0.09 s): action 2469, animation lock 0.6, effect **61** with nothing in it, then the combo effect (27, `0x80`, the action) |
+| | 2.36, 2.36 and 2.35 s after that, together: Condition (as it is); **ActorControl 346** from the player `[materia, 1, item, 1]`; InventoryActionAck `[-1, 6]`; **UpdateInventorySlot** of the materia's slot (its item, quantity 1, and in the materia fields its own Materia row and grade: `[24]` grade 0 for item 5714, `[16]` grade 3 for 5677); UpdateInventorySlot of the gear's slot (spiritbond 0, the condition as it was); Condition; **ActorControlSelf 90** `[container, slot]`; **ActorControlSelf 357** `[0]`; then PlayerStats, Equip, ActorControlSelf 521 (the item level), 57 `[0]` and UpdateClassInfo, as after any change of worn gear |
+
+No EventStart, no scene, no LogMessage: ActorControl 346 is likely what writes the log's line. The first of the three
+was also followed by ActorControlSelf 540 `[100]` (JobHowTo's category: a HowTo for the first extraction, probably),
+which the client answered with ClientTrigger 306 `[100]`; not sent.
+
+Kawari does the same since 2026-12-05 (`zone_connection/spiritbond.rs`): ClientTrigger 437 (upstream's
+`PrepareRemoveMateria`) is kept as `extraction_of`; action 2469's script
+(`actions/024/MateriaExtraction_02469.lua`: `effects:item_work()`, the combo effect,
+`player:begin_materia_extraction()`) checks the piece and sets `extraction_due` 2.36 s on (`EXTRACTION_TAKES`); the
+connection's loop then runs `finish_extraction`, which sends the packets above in retail's order through the stats
+and Equip (not 521, 57, 540 or UpdateClassInfo). The materia item is made with its Materia row and grade in its
+materia fields, as retail's (`take_materia`, `GameData::materia_row_item`); materia from anywhere else (a shop, a
+reward) still comes without them. Core's tests read retail's ActorControl 346 and 90 byte for byte
+(`a_materia_extraction_matches_retail`). Not played against the client yet.
+
+What the three gave, against the rules below: a ring for every class (item 15133, MaterializeType 1, equip level 1)
+on a White Mage gave **Skill Speed** I (5714), which the rule then (the class's own role) couldn't have: gear for every
+class now gives any War or Magic stat (`GearRole::Any`). A bracelet for every class (4096, type 7, equip level 15)
+gave Direct Hit I (5664), and a conjurer's weapon (2044, type 9, equip and item level 49) Determination IV (5677), the
+10 % grade for its level by the wiki's table: both within the rules.
+
+**The Materialize request** (not what retail's Materia Extraction window sent; kept, since the client has it) is a
+**ClientTrigger 2800** `[handler, container, slot, item]` with handler **0x390001** (the Materialize
 handler type 57; desynthesis is 0x390000, aetherial reduction 0x390002). Found in the client (2026.10.16):
 EventFramework.MaterializeItem → `0x140B804E0` → `0x141A1B1F0` (starts the event locally, type 0x19, and stores the
 item at handler +0x1B8) → the handler's vfunc +0x8C8, `0x141A1B5C0`, which sends ClientTrigger 2800 through
@@ -86,8 +117,8 @@ none of extraction.
 | EventYieldHandler2 (scene 0, yield 0) | the item's slot emptied, InventoryActionAck `[-1, 6]`, the results' slots, ActorControl 148, ActorControlSelf 2400 `[8, 2601]`, two result packets (opcodes 613 and 251 on 2026.09.15: `[handler, 0x0A01, item, result item, qty, result item, qty, …]`) |
 | EventReturnHandler2 | **EventFinish** (handler, 0x19, result 1) |
 
-Kawari answers the extraction's yield with the piece's slot (spiritbond 0), InventoryActionAck `[-1, 6]`, the
-inventory, and EventLogMessage **1200** `[materia, item]`. The weapon toggle, ActorControl 148, 2400 and the result
+Kawari answers a Materialize extraction's yield (never seen from retail's client) with the piece's slot (spiritbond
+0), InventoryActionAck `[-1, 6]`, the inventory, and EventLogMessage **1200** `[materia, item]`. The weapon toggle, ActorControl 148, 2400 and the result
 packets aren't sent (their 2026.10.16 opcodes and the extraction's contents aren't known).
 
 **The materia**:
@@ -96,7 +127,8 @@ packets aren't sent (their 2026.10.16 opcodes and the extraction's contents aren
   Determination; Magic — Piety, Spell Speed, Direct Hit, Critical Hit, Determination; Hand — Craftsmanship, Control,
   CP; Land — Gathering, Perception, GP. The role comes from Item.MaterializeType (seen in the Item sheet): 2–6 war
   (3 tank, 4 maiming, 5 striking, 6 aiming/scouting), 8–9 magic (casting, healing), 11 gatherers', 12 crafters'; 1, 7
-  and 10 are gear for every class (Weathered, Hempen…), which Kawari gives the role of the class the player is on.
+  and 10 are gear for every class (Weathered, Hempen…), which gives any War or Magic stat (retail's ring above; a
+  crafter or gatherer wearing it gets their own, a guess).
   The client's MateriaParam sheet has 14 flags a stat that may be by type, but its columns don't line up with the types.
 * Its grade, from the wiki's Materia page: I to equip level 14; 90% the lower and 10% the next grade at 15–29 (I/II),
   30–44 (II/III), 45–50 (III/IV; IV 75% at item level 60–130 and always above); V 51–60, VI 61–70, VII 71–80, IX
@@ -120,7 +152,9 @@ inventory and the stats. Refusals: 1386 (can't be repaired), 1390 (level), 1392 
 
 ## Not done or unknown
 
-* The extraction's own packets on retail (and the 2026.10.16 result packets): nothing recorded.
+* Extraction from gear in the bags or the Armoury Chest (retail's three were all worn), and what retail says when
+  the bags are full: not recorded. ActorControlSelf 357 and 540 after an extraction: unknown.
+* A materia item's own Materia row and grade (its materia fields) are set only on extracted materia.
 * Combat spiritbond's real formula; alliance raids, FATEs, quest battles and guildhests not seen below 100%.
 * Quick synthesis doesn't wear the gear per item made.
 * Failed duties and FATEs (treasure dungeons and FATEs should still wear and bond).
@@ -129,7 +163,7 @@ inventory and the stats. Refusals: 1386 (can't be repaired), 1390 (level), 1392 
 
 ## What Bob could capture
 
-* A materia extraction (Materia window, one item) and a self-repair of one item and of "repair all", with Chronofoil:
-  the packets after ClientTrigger 2800 decide the flow, and the result packets' layout.
+* A self-repair of one item and of "repair all", with Chronofoil: the packets after ClientTrigger 2800 decide the
+  flow, and the result packets' layout. (The materia extraction came on 2026-12-05.)
 * A dungeon, a trial and an alliance raid with gear below 100% spiritbond at their level and synced, and a FATE: the
   combat spiritbond formula.

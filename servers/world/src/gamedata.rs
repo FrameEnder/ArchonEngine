@@ -2510,6 +2510,22 @@ impl GameData {
         })
     }
 
+    /// `materia_item`, with the Materia sheet's row too (a materia item carries it: `take_materia`.)
+    pub fn materia_row_item(&mut self, base_param: u8, grade: usize) -> Option<(u32, u32)> {
+        let sheet = MateriaSheet::read_from(&mut self.resource, Language::None).ok()?;
+        (0..sheet.row_count()).find_map(|id| {
+            let row = sheet.row(id)?;
+            if row.BaseParam != base_param {
+                return None;
+            }
+            row.Item
+                .get(grade)
+                .copied()
+                .filter(|item| *item > 0)
+                .map(|item| (id, item as u32))
+        })
+    }
+
     /// The Dark Matter items by grade (ItemRepairResource rows 1 and up; index 0 is grade 1.)
     pub fn dark_matter_items(&mut self) -> Vec<u32> {
         let Ok(sheet) = ItemRepairResourceSheet::read_from(&mut self.resource, Language::None)

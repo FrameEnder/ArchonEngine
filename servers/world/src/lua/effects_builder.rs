@@ -758,6 +758,21 @@ impl UserData for EffectsBuilder {
                 }));
             Ok(())
         });
+        // `effects:item_work()`: the effect retail's materia extraction (action 2469) carried, kind 61 with nothing
+        // in it (Bob's Chronofoil capture abdc2c14.) The kind is `summon_companion`'s, which has a 1 and summons;
+        // this one only shows.
+        methods.add_method_mut("item_work", |_, this, _: ()| {
+            this.effects.push(TargetEffect(TargetEffectKind::Unknown {
+                magic: 61,
+                param0: 0,
+                param1: 0,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                value: 0,
+            }));
+            Ok(())
+        });
         methods.add_method_mut("summon_companion", |_, this, _: ()| {
             this.effects
                 .push(TargetEffect(TargetEffectKind::SummonCompanion {

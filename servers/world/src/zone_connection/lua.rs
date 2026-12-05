@@ -919,6 +919,9 @@ impl ZoneConnection {
                         ))
                         .await;
                 }
+                LuaTask::BeginMateriaExtraction => {
+                    self.begin_extraction();
+                }
                 LuaTask::FinishCastingGlamour => {
                     // NOTE: Needs a replay from retail, I guessed here because TBH who manually casts glamours anymore
 

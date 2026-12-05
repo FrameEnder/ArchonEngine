@@ -93,6 +93,11 @@ before progress bar completed"): since 2026-11-10 an item casts for the Item she
 instanced content (the item's description says it can't be opened there), when the class has no set, or when the
 bags can't hold the set. A coffer not in the table says so in chat.
 
+A second opening on retail (Bob's Chronofoil capture abdc2c14 of 2026-12-05: a White Mage, the Level 50 Weapon Coffer
+(IL 70), 31691): the cast, the ActionEffect 1.48 s on, and 1.64 s after it ActorControlSelf 527 `[1232, 0, 2048]`, the
+coffer's slot emptied, the ack, the staff's slot (item 2048, the table's conjurer's) and ActorControlSelf 517
+`[789, 2048]`: the same packets and times as the first, and the wiki's contents for that class.
+
 Filled in, from the FFXIV Console Games Wiki's pages (every "Level N Weapon Coffer" since 2026-10-30; until then
 only the Level 18 and 24 ones were, and the Level 21 one said in chat that its contents weren't known: Bob's bundle
 20261030-201929). Each wiki name matched exactly one item in the Item sheet, of the class its place in the list says. The

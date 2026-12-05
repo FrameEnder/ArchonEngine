@@ -940,6 +940,27 @@ pub enum ActorControlCategory {
     #[brw(magic = 540u32)]
     JobHowTo { how_to: u32 },
 
+    /// A materia extracted (an ActorControl from the player, retail's first packet of the result: Bob's Chronofoil
+    /// capture abdc2c14 of 2026-12-05, three extractions: `[5714, 1, 15133, 1]`, `[5664, 1, 4096, 1]`,
+    /// `[5677, 1, 2044, 1]`). The materia item and the gear's; the two 1s weren't seen as anything else (how many,
+    /// probably). No LogMessage came with it, so this is likely what puts the line in the log.
+    #[brw(magic = 346u32)]
+    MateriaExtracted {
+        materia: u32,
+        unk1: u32,
+        item: u32,
+        unk2: u32,
+    },
+
+    /// After a materia extraction's slots (ActorControlSelf, the same capture): the container and slot of the gear
+    /// it was taken from (`[1000, 12]`, `[1000, 10]`, `[1000, 0]`). What the client does with it wasn't checked.
+    #[brw(magic = 90u32)]
+    MateriaExtractedFrom { container: u32, slot: u32 },
+
+    /// Right after `MateriaExtractedFrom`, with nothing (the same capture, each time.) Unknown.
+    #[brw(magic = 357u32)]
+    UnkAfterExtraction { unk1: u32 },
+
     #[brw(magic = 538u32)]
     UnkAchievementRelated {
         unk1: u32,
@@ -1537,6 +1558,48 @@ mod tests {
         let mut written = Cursor::new(Vec::new());
         read.write_le(&mut written).unwrap();
         assert_eq!(written.into_inner(), bytes);
+    }
+
+    /// Retail's materia extraction, byte for byte (Bob's Chronofoil capture abdc2c14 of 2026-12-05: a ring, item
+    /// 15133 in the equipped container's slot 12, gave materia 5714): the ActorControl from the player, and the two
+    /// ActorControlSelf after the slots.
+    #[test]
+    fn a_materia_extraction_matches_retail() {
+        let bytes = |hex: &str| -> Vec<u8> {
+            (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect()
+        };
+        let extracted = bytes("5a01000052160000010000001d3b00000100000000000000");
+        let read = ActorControl::read_le(&mut Cursor::new(&extracted)).unwrap();
+        assert_eq!(
+            read.category,
+            ActorControlCategory::MateriaExtracted {
+                materia: 5714,
+                unk1: 1,
+                item: 15133,
+                unk2: 1,
+            }
+        );
+        let mut written = Cursor::new(Vec::new());
+        read.write_le(&mut written).unwrap();
+        assert_eq!(written.into_inner(), extracted);
+
+        let from = bytes(
+            "5a000000e80300000c00000000000000000000000000000000000000000000000000000000000000",
+        );
+        let read = ActorControlSelf::read_le(&mut Cursor::new(&from)).unwrap();
+        assert_eq!(
+            read.category,
+            ActorControlCategory::MateriaExtractedFrom {
+                container: 1000,
+                slot: 12,
+            }
+        );
+        let mut written = Cursor::new(Vec::new());
+        read.write_le(&mut written).unwrap();
+        assert_eq!(written.into_inner(), from);
     }
 
     /// Retail's two ActorControls bringing an ambushing gigas into view, byte for byte (Bob's Copperbell Mines captures

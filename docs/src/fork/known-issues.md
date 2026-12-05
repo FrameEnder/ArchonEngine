@@ -2157,12 +2157,18 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 
 ## Spiritbond, condition and materia extraction
 
-* Materia extraction and self-repair follow retail's desynthesis flow (ClientTrigger 2800, EventStart type 0x19, scene
-  0, yield, return); neither was captured, so their result packets aren't sent and the flow is untested in game.
+* Materia extraction follows retail's own (ClientTrigger 437 and action 2469, Bob's capture abdc2c14, since
+  2026-12-05) and isn't played against the client yet: from worn gear only was recorded, a full bag's refusal
+  wasn't, and ActorControlSelf 521, 57, 540 and UpdateClassInfo after it aren't sent. Self-repair still follows
+  retail's desynthesis flow (ClientTrigger 2800, EventStart type 0x19, scene 0, yield, return), uncaptured and
+  untested in game.
+* Forging the Spirit (638) is written from the capture alone: the client's script wasn't seen (no dump of 638).
 * Combat spiritbond at duty/FATE completion is a stand-in fitted to the captures (`spiritbond::content_base`).
 * Quick synthesis doesn't wear gear per item; failed duties and FATEs don't wear or bond at all (retail: treasure
   dungeons and FATEs still do); fishing, Reduced Durability Loss and the self-repair "repair all" mode 3 aren't done.
-* Gear for every class (MaterializeType 1, 7, 10) extracts materia of the player's current class's role (a guess).
+* Gear for every class (MaterializeType 1, 7, 10) extracts any War or Magic materia (one retail ring gave a White
+  Mage Skill Speed); a crafter's or gatherer's own from it is a guess. Materia from a shop or a reward comes without
+  its Materia row and grade in the item (only extracted materia has them).
 
 ## Character windows
 

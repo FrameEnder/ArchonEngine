@@ -227,6 +227,8 @@ async fn initial_setup(
                     login_time: None,
                     playtime_at_login: 0,
                     glamour_information: None,
+                    extraction_of: None,
+                    extraction_due: None,
                     event_handler_id: None,
                     event_base_override: None,
                     recipe: None,
@@ -1537,6 +1539,14 @@ async fn process_packet(
                                             connection.leave_location(),
                                         ))
                                         .await;
+                                }
+                                // A materia extraction's gear, for action 2469 (retail's flow.)
+                                ClientTriggerCommand::PrepareRemoveMateria {
+                                    dst_container_type,
+                                    dst_container_index,
+                                } => {
+                                    connection.extraction_of =
+                                        Some((dst_container_type, dst_container_index as u16));
                                 }
                                 ClientTriggerCommand::PrepareCastGlamour { .. } => {
                                     // The actual glamoruing happens later when the action is complete.
@@ -5976,6 +5986,12 @@ async fn client_turns(
                 } else {
                     connection.layer_filter_check = None;
                 }
+            }
+            // A materia extraction's result (`zone_connection/spiritbond.rs`.)
+            _ = sleep_until_or_never(connection.extraction_due.map(|(at, _, _)| at)),
+                if connection.extraction_due.is_some() =>
+            {
+                connection.finish_extraction().await;
             }
             // A GATE beginning or ending (`gate.rs`), told to whoever is in the Gold Saucer.
             _ = tokio::time::sleep(gate_wait) => {

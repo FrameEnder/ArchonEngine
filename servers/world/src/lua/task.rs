@@ -349,6 +349,8 @@ pub enum LuaTask {
         id: u32,
     },
     FinishCastingGlamour,
+    /// Action 2469 used: the materia extraction ClientTrigger 437 named begins.
+    BeginMateriaExtraction,
     PlayScene {
         scene: u16,
         scene_flags: SceneFlags,
