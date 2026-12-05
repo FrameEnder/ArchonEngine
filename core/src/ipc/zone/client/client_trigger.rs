@@ -458,11 +458,17 @@ pub enum ClientTriggerCommand {
 
     /// When a player selects "Rename Estate" in the Housing submenus.
     #[brw(magic = 1114u32)]
-    OpenRenameEstateMenu { house_id: HouseId },
+    OpenRenameEstateMenu {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+    },
 
     /// When a player selects "Edit Greeting" in the Housing submenus.
     #[brw(magic = 1115u32)]
-    OpenEditGreetingMenu { house_id: HouseId },
+    OpenEditGreetingMenu {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+    },
 
     /// The client requests an estate's short message/greeting from the ward selection menu.
     #[brw(magic = 1116u32)]
@@ -474,11 +480,17 @@ pub enum ClientTriggerCommand {
 
     /// When a player selects "Guest Access Settings" in the Housing submenus.
     #[brw(magic = 1117u32)]
-    OpenGuestAccessSettingsMenu { house_id: HouseId },
+    OpenGuestAccessSettingsMenu {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+    },
 
     /// When a player selects "Estate Tag Settings" in the Housing submenus.
     #[brw(magic = 1119u32)]
-    OpenEstateTagMenu { house_id: HouseId },
+    OpenEstateTagMenu {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+    },
 
     /// The client requests the furnishing inventory in the placed/storeroom tab of the Indoor Furnishings menu.
     #[brw(magic = 1121u32)]
@@ -562,7 +574,10 @@ pub enum ClientTriggerCommand {
 
     /// When a player selects "Storeroom Status" in the Housing submenus.
     #[brw(magic = 1151u32)]
-    OpenStoreroomStatusMenu { house_id: HouseId },
+    OpenStoreroomStatusMenu {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+    },
 
     /// When a player selects "Interior Design" in the Housing submenus.
     #[brw(magic = 1168u32)]
