@@ -3,38 +3,43 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
-## Thornmarch (Hard) (2026-12-02, gone over 2026-12-04, unplayed)
+## Thornmarch (Hard) (2026-12-02, gone over 2026-12-04 and 12-05, unplayed)
 
 Built from two retail runs (Bob's Chronofoil capture a6893e03 and Connor's af05916c; `dungeons.md`), and not played
-in game. Gone over against both again on 2026-12-04 (`dungeons.md` lists what that changed). What the runs don't
-show, so is a guess or missing:
+in game. Gone over against both again on 2026-12-04, and on 2026-12-05 against The Scrub's guide and Boss Mod's
+module (`dungeons.md` lists what each changed). What the runs don't show, so is a guess or missing:
 
-* **After the king's third call**: he fell 4.1 s after bases 14624 and 14622 were brought in Bob's run, and before the call in Connor's. Here they do what each did
-  in its wave (the towers, then 29211), and the three calls come again every 158.7 s. A party slower than retail's
-  eight sees this part.
-* **14622's heal** (29212) was seen once: under a fifth of its health is a reading of two runs, and whether it
-  comes twice isn't known. The Action sheet has it single-target with a range of 100 (it healed itself the once):
-  whether it ever heals another isn't known.
+* **After the king's third call**: he fell 4.1 s after bases 14624 and 14622 were brought in Bob's run, and before
+  the call in Connor's. What comes is the guide's and Boss Mod's (the towers with three volleys of comets, three
+  rings from the middle, a stack, a line at someone, a hit on his target, 29210 twice, then the calls again); **when
+  each comes is a guess**, laid out as the first two calls were, and so is what each takes (the nearest thing seen:
+  the spread's for a comet, 29207's for the rings, 29215's for the line, 29214's for the hit). How many get comets
+  (two here) and whether the same ones each time (here yes) isn't known; nor whether the later towers stand where
+  the first did (Boss Mod's module has four more places, between them, and takes either). A party slower than
+  retail's eight sees this part.
+* **The pool's poison** (status 3082) is from two players of one run: that it starts 3 s after the pool comes, ends
+  when it's hidden, reaches 8 yalms and comes again for one who stays are readings of those two and of the three
+  who got nothing. Its 470 a tick is theirs (457 to 501).
+* **14622's heal** (29212) was seen once, on itself; Boss Mod's run had it on 14625. Under a fifth of either's
+  health, once each, is a reading of those; how often it really comes isn't known.
 * **A moogle's second cast** where it fell before one in both runs: 14620's 29216, 14622's 29211, 14623's 29191, 14624's 29193 and
   14626's 29214 come again every 20 s (the towers every 30 s), a guess; 14621's and 14625's were seen twice.
 * **Whom a moogle goes for first**: retail's first targets look like whoever hit each first (`dungeons.md`); here the
   nearest of the party, until someone hits it. Whom the king looks at before he fights (a Bard 14 yalms off and a
   White Mage 5 off, 1.8 and 1.1 s after he came, neither the nearest) isn't understood; here no one until he fights.
-* **A tower nobody stands in**: Boss Mod's 29195 on everyone (40 yalms round it by the sheet), at 1092, never seen.
-  The towers' map effects 0 to 3 stayed as they came after a landing; what a second set of towers does with them
-  wasn't seen. **Event object 2002791** after
-  14626's 29207 is there for its 18.1 s (hidden for the last 3.3) and does nothing to whoever stands in it: the two
-  who came nearest (4.0 and 4.2 yalms from its middle, for 2 s and 1 s) got nothing, and nobody stood in its middle.
+* **A tower nobody stands in**: Boss Mod's 29195 on everyone (40 yalms round it by the sheet; "a high damaging
+  raidwide" in the guide), at 1092, never seen. The towers' map effects 0 to 3 stayed as they came after a landing;
+  what a second set of towers does with them wasn't seen.
 * **The amounts** are a caster's or healer's of the two parties, which differed where they shouldn't: Connor's took
   0.83 of Bob's from the spread and less from the king's (shielded: 29217 took 954 there for 2100) while 29211 and
   the auto-attacks were the same in both. The spread's is between the two (1180). 29196 and 29197 (20 yalms round
   the caster) may be weaker the further off, as such attacks are elsewhere: four hits can't say. Vulnerability Up's
   fifth is from two hits on one player (and the effect's byte, 20); whether two count as 1.4 or 1.44 isn't known.
-* **Never seen at all**: actions 29198 to 29202, 29208, 29209 and 29619 of Boss Mod's module; a wipe (here
-  everything as at the start); 29216's damage (it caught no one: 29215's).
+* **Never seen at all**: a wipe (here everything as at the start); 29216's damage (it caught no one: 29215's).
 * **The bots**: sent to the towers two by two and away from the three rounds as retail's players went, and to whoever
-  the stack is on; for the spread they stand as they stood, so those close together are caught by each other's. The enemies'
-  hitboxes are the game's own for their models (no packet carries one).
+  the stack is on; for the spread they stand as they stood, so those close together are caught by each other's.
+  Nothing sends them out of the pool, away from the comets or in and out of the three rings: whatever the bots do
+  about any area they see. The enemies' hitboxes are Boss Mod's (0.9 and 3.0; no packet carries one).
 * **The coffer's loot** is the two runs' (items 2208 and 36138, 1742 and 36138), one of the two at random; what else
   it can hold isn't known.
 * **The claim in a duty** (every duty, found here): retail's FirstAttack for an enemy fought by a party is kind 2 with

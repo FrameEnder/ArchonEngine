@@ -14,8 +14,15 @@
         },
         "29217": {
             "players": 2008
+        },
+        "29208": {
+            "players": 2000
+        },
+        "29209": {
+            "players": 3750
         }
     },
     "timepoints": [],
-    "comment": "Thornmarch (Hard)'s king (BNpcBase 14627, BNpcName 725, layout 9135952): level 50, 335016 HP, brought once the seven have fallen. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (872, blunt) every 3.0 s for 492 to 624 to a tank (1080 to a caster by the tanks' 0.54; a second hit of 126 to 203 three times: effect 28 with 7 between, not understood), from 2.5 to 5.5 yalms. Every cast of his is on the director's clock from his coming (content/cfc_66.lua): 29217 (5.7 s, magic: 1980 to 2032 to the casters and healers, 1261 to the tanks), 29188, 29189, 29190 (3.7 s, each bringing some of the seven back), 29203 (2.7 s, with a helper's 29204), 29210 (4.7 s, magic: 984 to 1135 to the casters and healers, 652 to 762 to the tanks), 29196 (8.7 s, slashing, 20 yalms round his middle (CastType 2): 1721 to a Monk and 2365 to a Summoner with one Vulnerability Up, 1975 to a caster without), 29205 (4.7 s, with a helper's 29206). Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is the game's own for its model (none was recorded)."
+    "comment": "Thornmarch (Hard)'s king (BNpcBase 14627, BNpcName 725, layout 9135952): level 50, 335016 HP, brought once the seven have fallen. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (872, blunt) every 3.0 s for 492 to 624 to a tank (1080 to a caster by the tanks' 0.54; a second hit of 126 to 203 three times: effect 28 with 7 between, not understood), from 2.5 to 5.5 yalms. Every cast of his is on the director's clock from his coming (content/cfc_66.lua): 29217 (5.7 s, magic: 1980 to 2032 to the casters and healers, 1261 to the tanks), 29188, 29189, 29190 (3.7 s, each bringing some of the seven back), 29203 (2.7 s, with a helper's 29204), 29210 (4.7 s, magic: 984 to 1135 to the casters and healers, 652 to 762 to the tanks), 29196 (8.7 s, slashing, 20 yalms round his middle (CastType 2): 1721 to a Monk and 2365 to a Summoner with one Vulnerability Up, 1975 to a caster without), 29205 (4.7 s, with a helper's 29206). Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is 3.0 yalms (Boss Mod's module's radius for it; no packet carries one).",
+    "hitbox_radius": 3.0
 }

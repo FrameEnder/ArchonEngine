@@ -2293,11 +2293,32 @@ right below:
 | Whose line | 14620's, 14624's and the king's | nobody's (speaker 0, the BNpcName alone) for 33804, 33809, 33806 and the three calls; 14620's for 33805 and the king's for 33803 and 33807 |
 | The helpers' casts | under the first moogle's name (their spawn's, 718) | each helper let go, named and taken by whom it casts for before every cast (`castsFor`): 721 for the spread, 722 for the towers, 725 for the stack and the tanks' |
 | As the duty begins | only the first moogle in the fight | ToggleWeapon `[1, 1]` and SetBattle `[1]` on all nineteen (the six unseen and the twelve helpers too) 0.04 s before the first talk |
-| The pool (event object 2002791) | there, then deleted | hidden (ActorControl 106 `[7]`) 14.83 s after it comes in both runs, deleted at 18.09 s. Players stood 4.0 yalms from its middle for 2 s and 4.2 for 1 s and got nothing from it |
+| The pool (event object 2002791) | there, then deleted | hidden (ActorControl 106 `[7]`) 14.83 s after it comes in both runs, deleted at 18.09 s. (It poisons: the next table; "got nothing from it", written here on 2026-12-04, was wrong) |
 | The coffer | none | Treasure 228 (layout 4377981, 12.9 yalms north of the middle) 0.09 and 0.13 s after the closing scene begins; it held items 2208 and 36138, and 1742 and 36138 |
 | The helpers at the end | deleted | each let go first (ActorControl 417 with no one) |
 | A moogle's cast after it's shown | 0.09 s late (counted from its SetTargetable) | 6.66 (14623, 14624), 6.67 (14622), 8.15 (14621), 6.9 (14625: 6.92 and 7.37), 18.7 s (14626) |
 | `questkit duty-sim`'s party | each of a retail run's other players twice (as `player2` and `party2`), so the spread came down on fifteen | each once (`Dungeon:update`); the server's own list never had them twice |
+
+**And once more on 2026-12-05, with a guide** (Bob: "one last time same as before except now with a trusted video
+guides run down on mechanics", The Scrub's *Thornmarch (Hard)... simplified*,
+[youtube.com/watch?v=3GX13CrTEHg](https://www.youtube.com/watch?v=3GX13CrTEHg), from his transcript), each of its
+statements set against the script, both runs' packets again, and Boss Mod's module read in full
+(`BossMod.Modules/RealmReborn/Trial/T14ThornmarchH`: its actions with whom each is cast on, its areas, the actors'
+radii). The guide and the runs agree on everything the runs reached but its stack, which it gives to the archer
+(the helper casts it under the king's name, 725). What it showed was wrong or missing:
+
+| What | It was | The guide, and what backs it |
+|---|---|---|
+| The pool | did nothing | "a poison puddle in the middle of the arena, which if you run through it gives a 15 second poison damage over time debuff". Bob's run has it: **status 3082 for 15.0 s from no one** (source 0xE0000000, no action) on a Monk and a tank, taking 457 to 501 every 3 s five times from each, lost by ActorControl 21 15.0 s on. They got it 3.2 and 3.9 s after the pool came, within 8 yalms of its middle; a player through it 0.4 to 2.8 s after it came there, and Connor's two (0.5 to 2.1 s after, and after it was hidden) got nothing. So: from 3.0 s after it comes until it's hidden, 8 yalms round it (`poolHarms`, `director:gain_effect` with a tick of 470), again every 3 s for one who stays (a guess). The last pass looked for it among the players' own statuses and missed it in the second half of the status list |
+| 14622's heal (29212) | on itself, under a fifth of its own health | "can heal the moogle it casts on": Boss Mod's action list has it cast on 14625, Connor's run on itself (at 20.0 % with 14625 at 30 %). Either of the two under a fifth, once each |
+| The king's 29206 | each in it 4100 | "a tankbuster stack, so only the tanks should stand in this marker... tanks can take it solo but you'll need good gear and mitigation": shared (Boss Mod's shared tankbuster), 4100 with two in it (`shared_by` 2), so 5200 or so to a tank alone |
+| The third call | its two did what each did in its wave (towers after 8 s, then 29211) | 14624's towers "but this time some players will get an AoE tracking them for three small AoEs" (the king's 29198, then helpers' 29199 three times, Boss Mod's three comets) and 14622's "several sized circular AoEs from the middle... stand outside the first central AoE until that inside AoE goes off and move into it" (29200, then helpers' 29201, 29202 and 29619: 10 yalms, the ring to 20, the ring to 30). Towers with their king stand 16 s (Boss Mod; 8 in their wave) |
+| After the third call | the three calls again every 158.7 s | "a stack marker followed by the King casting a straight line AoE at a random player, then a tankbuster and several roomwide AoEs. Mechanics will repeat from here": 29203 with 29204, 29208 (50 by 10) at one of the party, 29209 on his target, 29210 twice, then the first call again 15.1 s after the last 29210 begins (as retail's second and third calls came after theirs) |
+| Hitboxes | the game's own for each model | Boss Mod's radii: 0.9 for the seven, 3.0 for the king |
+
+Neither run reached anything after the third call's two were brought, so **when** each of those comes is a guess laid
+out like the first two calls (`KING_CLOCK`), and their amounts are those of the nearest thing that was seen (the
+action scripts say which). The Action sheet has the same casts and areas as Boss Mod for all eight.
 
 Looked at and found right: the drop-in (layouts, display flags, HP, levels, the twelve helpers), every NpcYell and
 talk and their times, the map effects of the towers, the king's clock (each row within 0.05 s of both runs), where
@@ -2332,7 +2353,7 @@ every cast the same time after its moogle came, to 0.1 s, but 14625's first, 7.5
 |---|---|
 | 2.0 | (2.4 in Connor's; 2.2 here.) ToggleWeapon and SetBattle on all nineteen, talk 33804 (BNpcName 718, nobody's), and 14620 goes for the nearest of the party. Its auto-attacks (870) every 3.0 s, 29216 (2.7 s, 6 yalms round it) 8.1 s in |
 | 14.6 | **A wave comes the moment the one before has all fallen** (its Kill, not its Defeated 2.05 s later): each of the new ones SetTargetable and its line (NpcYell), the fallen one's line, the director's 0x80000002 with the count of waves fallen (1, 2, 3), and ActionTimeline 4561 on each 0.09 s later, which shows it. 14621 (lines 1950, falling 1952): 29215 (4.7 s, a quarter circle of 20 yalms: 1741 and Vulnerability Up for 60 s) 8.15 s after it's shown and every 10.7 s. 14623 (1960, 1962): 29191 (2.7 s) 6.66 s after it's shown, and **1.07 s after it lands (4.07 s after it begins) a helper's 29192 on each of the party** (5.7 s, Lockon 311 over each, 6 yalms round each: 1231 to 1331 to the casters and healers, the tanks 672 to 718; nobody was caught by another's in Bob's run, two were in Connor's) |
-| 39.6 | 14622 (1955, 1957): 29211 (4.7 s: 680 to 1389 to all eight) 6.8 s in; **under a fifth of its health it heals itself**: line 13786 and 29212 (2.7 s: 3369), 0.4 s after it fell to 19.996 % in Connor's run and not in Bob's, where it went from 20.05 % to nothing in 2.4 s (once, the director's). 14625 (1973, 1975): 29213 (4.7 s, a third of a circle of 30 yalms, facing someone: no damage, **status 3080 for 12 s, 415 to 441 every 3 s**; it took Bob's Summoner from 1908 to 0) 6.9 s after it's shown and every 10.2 s; it never auto-attacks, but goes for its target as the others do |
+| 39.6 | 14622 (1955, 1957): 29211 (4.7 s: 680 to 1389 to all eight) 6.8 s in; **it heals one of the two under a fifth of its health**: line 13786 and 29212 (2.7 s: 3369) on itself 0.4 s after it fell to 19.996 % in Connor's run, on 14625 in Boss Mod's, and not in Bob's, where it went from 20.05 % to nothing in 2.4 s (once each, the director's). 14625 (1973, 1975): 29213 (4.7 s, a third of a circle of 30 yalms, facing someone: no damage, **status 3080 for 12 s, 415 to 441 every 3 s**; it took Bob's Summoner from 1908 to 0) 6.9 s after it's shown and every 10.2 s; it never auto-attacks, but goes for its target as the others do |
 | 62.9 | 14624 (1965, 1967): 29193 (2.7 s) 6.66 s after it's shown with talk 33809 (BNpcName 722, 7 s, nobody's), and **the towers** 1.1 s after it lands (below). 14626 (1978, 1980): 29214 (4.7 s on its target, Lockon 218, piercing: 2027 to a tank) 18.7 s after it's shown |
 | 91.2 | The last falls: talk 33805 and the director's music 1 |
 | 99.3 | **All seven are up**: SetMode `[1]`, SetTargetable 0 and each one's status list with 25760 of 25760 (0 since its fall); they walk to where they stood at the start (ActorMoves, speed 90) |
@@ -2366,7 +2387,7 @@ call's rows count from his cast's beginning, which is when he gets to his spot**
 | 4.75 | Talk 33803; 29217 (5.7 s: 1984 to 2204 to all eight, the tanks 1261) |
 | 5.77 | SetTargetable |
 | 13.8 | Talk 33807; ActionTimeline 7737 on all seven, which hides them. His first auto-attack (872, every 3.0 s: 364 to 624 to a tank) at 17.8 |
-| 22.9 | **The first call.** Talk 33800; he runs to (0, -8) and casts 29188 (3.7 s) at 24.7. **1.5 s after it lands** 14626 is put in the middle and 14623 5 yalms east of it (ActorSetPos; lines 13788 and 1963; 4561 0.05 s later). 14626: line 1981 and 29207 at 35.2 (4.7 s, 8 yalms round it: 1141 and 1789 to the one within 7.3 yalms), event object 2002791 there 0.8 s after it lands for 18.1 s, hidden (7737) 2.1 s after its landing. 14623: 29191 at 46.3 and the helpers' 29192 on each as before, hidden at 58.4 |
+| 22.9 | **The first call.** Talk 33800; he runs to (0, -8) and casts 29188 (3.7 s) at 24.7. **1.5 s after it lands** 14626 is put in the middle and 14623 5 yalms east of it (ActorSetPos; lines 13788 and 1963; 4561 0.05 s later). 14626: line 1981 and 29207 at 35.2 (4.7 s, 8 yalms round it: 1141 and 1789 to the one within 7.3 yalms), event object 2002791 there 0.8 s after it lands for 18.1 s (**the pool: status 3082 for 15 s, 457 to 501 every 3 s, to the two who were in it 3.2 and 3.9 s after it came**), the moogle hidden (7737) 2.1 s after its landing. 14623: 29191 at 46.3 and the helpers' 29192 on each as before, hidden at 58.4 |
 | 37.9 | His 29203 (2.7 s); 1.17 s after it lands **a helper's 29204 on one of the party** (5.7 s, Lockon 93, 6 yalms round them: 2055 to 2139 to five, 1295 and 1351 to the tanks, 7 in it; shared among those in it) |
 | 57.0 | His 29210 (4.7 s: 984 to 1362, the tanks 465 to 762) |
 | 72.1 | **The second call.** Talk 33801; to (0, -12), 29189 at 73.0. 1.5 s after it lands 14620 at (10.39, 6), 14621 at (-10.39, 6), 14625 at (0, 0.1) |
@@ -2375,15 +2396,14 @@ call's rows count from his cast's beginning, which is when he gets to his spot**
 | 101.3 | His 29205 (4.7 s) and, the same moment, **a helper's 29206 on the second he hates** (the other tank; Lockon 259, 6 yalms: 2673 and 2021 to the two tanks in Bob's run, 1984 to a tank and 4104 to a Viper in Connor's) |
 | 111.5 | His 29210 |
 | 126.6 | **The third call.** Talk 33802; to the middle, 29190 at 127.6. 1.5 s after it lands 14624 at (5, -8) and 14622 at (-5, -8) (line 13789). He fell 4.1 s later |
+| (a guess from here: seconds from 29190's beginning) | 10.5 14624's 29193, the towers 4.1 s later for 16 s; 13.1 his 29198, the helpers' 29199 on two of the party 4.1, 6.6 and 9.1 s later; 21.5 14622's 29200, the helpers' 29201, 29202 and 29619 from the middle 4.1, 6.1 and 8.1 s later; 36.0 his 29203 and the stack; 46.5 his 29208 at one of the party; 52.0 his 29209 on his target; 60.0 and 68.5 his 29210; then the first call again |
 | his fall | The seven and the helpers taken away (the helpers let go first), the closing cutscene (scene 3 with cutscene 402 and `[1, 18, 0, 0]`), the coffer (Treasure 228), the duty complete |
 
-**Not known, so guessed or left out** (the whole list is in `known-issues.md`): what 14624 and 14622 do after the third call (here
-what each did in its wave: the towers 5 s after they come, 29211 11 s later); anything of the king's past 137 s (here
-the three calls again every 158.7 s); a moogle's second cast where it fell before one (every 20 s here, the towers
-every 30 s: each timeline says so); 29195; what event object 2002791 does to whoever stands in it (nothing here); the
+**Not known, so guessed or left out** (the whole list is in `known-issues.md`): when anything after the third call's
+two are brought comes and what it takes (what comes is the guide's and Boss Mod's, above); a moogle's second cast
+where it fell before one (every 20 s here, the towers every 30 s: each timeline says so); 29195; the
 second hit in three of his auto-attacks (effect 28 with 7, then 126 to 203); effect 16 with 1232 on a Samurai in
-three landings (theirs, it seems); Boss Mod's nine more actions that never came (29198 to 29202, 29208, 29209,
-29619); a wipe (everything as at the start, the first moogle 2 s after the duty begins again: retail's wasn't seen);
+three landings (theirs, it seems); a wipe (everything as at the start, the first moogle 2 s after the duty begins again: retail's wasn't seen);
 how the bots do with the spread (each in its own circle only if they stand apart). The damage is retail's to level 50
 players in Bob's run (Connor's party was shielded for the king's: 29217 took 954 there for 2100), but the spread's,
 the middle of both.
@@ -2391,7 +2411,7 @@ the middle of both.
 **Tests**: duty fixtures `66-a6893e03` and `66-af05916c` (`questkit duty-sim`: 46 and 43 of retail's events: the talks, every ActionTimeline on
 the seven, the music, the king's coming, the completion; its `wipe_restarts` says a wipe has no boss's stretch to play
 again; it doesn't compare the casts, the helpers', the map effects or whose a line is, which is how the list above got by), `ThornmarchHardTest` (`test_questkit.py`: the first moogle, the waves and whom each goes for, the towers by who stands in them and going with
-their caller, 14622's heal, the king's coming, a wipe; since 2026-12-04 whose each line is, all nineteen in the fight, the spread's time and name, the tanks' hit on his second, the pool hidden, the coffer), `an_npc_its_director_has_lie_where_it_falls_can_be_raised`,
+their caller, 14622's heal, the king's coming, a wipe; since 2026-12-04 whose each line is, all nineteen in the fight, the spread's time and name, the tanks' hit on his second, the pool hidden, the coffer; since 2026-12-05 the heal on either of its wave, the pool's poison and when, and what follows the third call in its order), `an_npc_its_director_has_lie_where_it_falls_can_be_raised`,
 `vulnerability_up_counts_up_and_each_is_a_fifth_more` and `a_director_hears_the_second_an_npc_hates` (`bundle_tests.rs`).
 
 ## At a wipe, duty by duty (2026-11-10)

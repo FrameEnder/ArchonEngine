@@ -19,7 +19,10 @@ with a comment naming the source (see `CLAUDE.md`).
 5. **The client's own data and structures**: the game's sheets (XIVAPI, EXDSchema), FFXIVClientStructs. Exact for
    what the client knows, and silent about server-side behaviour.
 6. **Written guides**: Console Games Wiki, the Fandom wiki. They say what a fight is meant to be (useful for intent),
-   but they're edited by players and don't give timings.
+   but they're edited by players and don't give timings. A **video guide's run-down** is the same kind of source:
+   The Scrub's for Thornmarch (Hard) (2026-12-05, from Bob's transcript) named the pool's poison, which sent the
+   captures to be read again and found it, and the mechanics after the king's third call, which no capture reached.
+   What a guide says and a capture doesn't show is built as the guide has it and marked a guess in the duty's page.
 
 ## What to use for what
 

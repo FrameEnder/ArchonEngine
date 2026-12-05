@@ -1594,6 +1594,81 @@ class ThornmarchHardTest(FrameworkScriptTest):
         self.assertEqual([args[1] for args in self.named("actor_use_action")], [29212])
         self.assertEqual(self.named("yell"), [[9135957, 13786]])
 
+    def test_the_third_wave_s_heals_its_other_under_a_fifth_too(self):
+        # 29212 is a cast on one of its wave: itself in Connor's run, 14625 in Boss Mod's ("can heal the moogle it
+        # casts on", The Scrub's guide.) Once for each.
+        self.begin()
+        self.fell(self.WAVES[:2])
+        self.calls.clear()
+        where = {"player": {"x": 0.0, "y": 0.0, "z": 14.0, "id": 1}}
+        self.update(where, health={9135957: 60, 9135954: 19})
+        self.update(where, health={9135957: 60, 9135954: 15})
+        heals = [args for args in self.named("actor_use_action") if args[1] == 29212]
+        self.assertEqual(len(heals), 1)
+        # (From 14622, on 14625: their actor IDs, the third and the sixth spawned.)
+        self.assertNotEqual(heals[0][0], heals[0][2])
+        self.update(where, health={9135957: 19, 9135954: 15})
+        heals = [args for args in self.named("actor_use_action") if args[1] == 29212]
+        self.assertEqual(len(heals), 2)
+        self.assertEqual(heals[1][0], heals[1][2])
+        # Not once 14622 itself has fallen.
+        self.lua.globals().onActorDeath(self.director, 9135957, None)
+        self.update(where, health={9135954: 10})
+        self.assertEqual(len([args for args in self.named("actor_use_action") if args[1] == 29212]), 2)
+
+    def test_the_pool_poisons_whoever_is_in_it_while_it_s_there(self):
+        # Bob's run: status 3082 for 15 s from no one, 457 to 501 every 3 s, to the two within 8 yalms of its middle
+        # 3 s and more after it came; nobody before that or after it was hidden (both runs.)
+        self.king(0.0)
+        came = hidden = None
+        gains = []
+        for tick in range(150):
+            # The player in the middle throughout, the other 14 yalms off.
+            self.calls.clear()
+            self.update({"player": {"x": 1.0, "y": 0.0, "z": 1.0, "id": 1, "hp": 100},
+                         "party1": {"x": 2.0, "y": 0.0, "z": 14.0, "id": 2, "hp": 100},
+                         9135952: {"x": 0.0, "y": 0.0, "z": 0.0, "id": 77, "hp": 100, "target_id": 1}})
+            names = [name for name, _ in self.calls]
+            if "spawn_eobj" in names:
+                came = tick / 2
+            if "hide_eobj" in names:
+                hidden = tick / 2
+            gains += [(tick / 2, list(args)) for args in self.named("gain_effect")]
+        self.assertIsNotNone(came)
+        self.assertTrue(gains)
+        self.assertEqual({tuple(args) for _, args in gains}, {(1, 3082, 0, 15.0, 470)})
+        self.assertGreaterEqual(min(t for t, _ in gains), came + 3.0)
+        self.assertLessEqual(max(t for t, _ in gains), hidden)
+
+    def test_after_the_third_call_come_what_the_guide_names(self):
+        # Never seen on retail (the king fell first): the towers for 16 s with three volleys of comets, 14622's three
+        # from the middle with the inner first, then a stack, a line at someone, a hit on his target and 29210 twice.
+        self.king(120.0)
+        self.calls.clear()
+        order = []
+        towers = {}
+        for tick in range(230):
+            self.calls.clear()
+            self.king_update()
+            for args in self.named("actor_use_action"):
+                order.append((tick / 2, args[1]))
+                if args[1] == 29208:
+                    self.line_at = args[2]
+            for args in self.named("map_effect"):
+                if args[0] == 8:
+                    towers.setdefault((args[1], args[2]), tick / 2)
+        actions = [action for _, action in order]
+        self.assertEqual([a for a in actions if a in (29190, 29193, 29198, 29200, 29203, 29208, 29209)][:7],
+                         [29190, 29193, 29198, 29200, 29203, 29208, 29209])
+        self.assertEqual(actions.count(29199), 3 * 2)
+        self.assertEqual([a for a in actions if a in (29201, 29202, 29619)], [29201, 29202, 29619])
+        # 29210 twice, and the first call again.
+        self.assertEqual(actions[actions.index(29209) + 1:][:3], [29210, 29210, 29188])
+        # The towers stand 16 s with their king (8 in their wave.)
+        self.assertAlmostEqual(towers[(8, 4)] - towers[(2, 1)], 16.0, delta=0.6)
+        # The line names one of the party, the hit his target.
+        self.assertIn(self.line_at, (1, 2))
+
     def test_the_king_comes_once_the_seven_have_fallen(self):
         self.begin()
         self.fell(self.WAVES)

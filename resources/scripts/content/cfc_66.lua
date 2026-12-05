@@ -32,19 +32,22 @@
 -- 13.8, his first auto-attack at 17.8. Then three times he walks to a spot, says a line and casts (29188, 29189,
 -- 29190), and 1.5 s after it lands some of the seven are put on their spots, shown (4561), cast and are hidden again
 -- (7737) 2.1 s after their cast lands:
---   * 22.9, from (0, -8): 14626's 29207 from the middle (event object 2002791 there for 18.1 s after) and 14623's
---     29191 with the helpers' 29192; his own 29203 with a helper's 29204 on one of the party, and 29210;
+--   * 22.9, from (0, -8): 14626's 29207 from the middle (event object 2002791 there for 18.1 s after: whoever is in
+--     it is poisoned, status 3082) and 14623's 29191 with the helpers' 29192; his own 29203 with a helper's 29204 on
+--     one of the party, and 29210;
 --   * 72.1, from (0, -12): his 29196 round himself, 14621's 29197 from the south-west 2.5 s later and 14620's from
 --     the south-east 2.5 s after that, 14625's 29213 from the middle; his 29205 with a helper's 29206 on the second
 --     he hates (the other tank), and 29210;
 --   * 126.6, from the middle: 14624 and 14622 put 5 yalms east and west, 8 north. He fell 4.1 s later.
 --
--- Not known from either run, so guessed or left out (also in `known-issues.md`): what 14624 and 14622 do with
--- their king (here what
--- each did in its wave: the towers 5 s after they're shown, 29211 11 s after that) and anything of his after 137 s
--- (here the three again, each as before, every 158.7 s: 29210's gap after the second); a moogle's casts after its
--- first where it fell before a second (its timeline says which); a tower nobody stands in (Boss Mod's 29195 on
--- everyone); what event object 2002791 does to whoever stands in it (nothing here); a wipe (everything as at the
+-- Checked on 2026-12-05 against The Scrub's guide (youtube.com/watch?v=3GX13CrTEHg, Bob's transcript) and Boss Mod's
+-- module (BossMod.Modules/RealmReborn/Trial/T14ThornmarchH): they name what neither run reached, the third call's
+-- towers with the king's comets and 14622's three rings, then a stack, a line at someone, a hit on his target and
+-- 29210 twice, and the three calls again. Those are here as they describe them, at guessed times (`KING_CLOCK`.)
+--
+-- Not known from either run, so guessed or left out (also in `known-issues.md`): when anything after the third
+-- call's two are brought comes, and what it takes; a moogle's casts after its first where it fell before a second
+-- (its timeline says which); a tower nobody stands in (Boss Mod's 29195 on everyone); a wipe (everything as at the
 -- start, and the first moogle 2 s after the duty begins again.)
 
 -- Written with the dungeon framework (content/lib/Dungeon.lua, loaded first) for its party, clock and helpers; the
@@ -123,6 +126,9 @@ ACTION_TOWER = 29194
 ACTION_TOWER_EMPTY = 29195
 TOWERS_AFTER = 4.1 -- from 29193's beginning: its 3.0 s to the landing, and 1.1 s
 TOWERS_FOR = 8.05
+-- With their king they stand twice as long: 16 s for every set after the first, by Boss Mod's module (never seen in
+-- the two runs.)
+TOWERS_FOR_KING = 16.0
 TALK_TOWERS = 33809
 TALK_TOWERS_MS = 7000
 TOWER_RADIUS = 5.0
@@ -139,9 +145,14 @@ TOWER_GONE = { 8, 4 }
 TOWER_GONE_OTHER = { 2, 4 }
 -- 14622 heals itself once its health is under a fifth: line 13786 and 29212 (2.7 s: 3369), 0.4 s after it fell
 -- to 19.996 % in Connor's run; in Bob's it fell from 20.05 % to nothing in 2.4 s without one.
+-- 14622's 29212 heals one of its wave, itself or 14625, when it's under a fifth of its health: itself in Connor's
+-- run (5151 of 25760), 14625 in the run Boss Mod's module was made from (its action list has the cast on 14625); "can
+-- also cast Pom Cure which can heal the moogle it casts on" in The Scrub's guide. Once for each here (it was seen
+-- once in a wave.)
 ACTION_HEAL = 29212
 LINE_HEAL = 13786
 HEAL_UNDER = 20
+HEALS = { M_14622, M_14625 }
 -- Two of the party to each tower, by role (the player goes where they like.)
 TOWER_SPOTS = { tank = { 0.0, -10.0 }, healer = { 0.0, 10.0 }, melee = { 10.0, 0.0 }, ranged = { -10.0, 0.0 },
                 dps = { 10.0, 0.0 }, dps2 = { -10.0, 0.0 } }
@@ -169,6 +180,17 @@ POOL_AFTER = 5.8 -- from 29207's beginning: its 5.0 s, and 0.8 s
 POOL_FOR = 18.1
 -- Hidden (ActorControl 106 `[7]`) 14.83 s after it came in both runs, 3.26 s before it was deleted.
 POOL_HIDDEN_AFTER = 14.83
+-- Whoever is in it is poisoned: status 3082 for 15 s from no one (the status list's source 0xE0000000, no action),
+-- 457 to 501 every 3 s to a Monk and a tank alike, five times, in Bob's run (gained 3.2 and 3.9 s after it came by
+-- the two who were within 8 yalms of its middle then; one who ran through it 0.4 to 2.8 s after it came there, and
+-- Connor's two who did 0.5 to 2.1 s after and after it was hidden, got nothing.) So: from 3.0 s after it comes until
+-- it's hidden, 8 yalms round it (29207's area, and Boss Mod's for it.)
+POOL_STATUS = 3082
+POOL_STATUS_FOR = 15.0
+POOL_STATUS_TICK = 470
+POOL_HARMS_AFTER = 3.0
+POOL_STATUS_AGAIN = 3.0
+POOL_RADIUS = 8.0
 APPEAR_TIMELINE = 142
 APPEAR_AFTER = 0.76
 -- Yalms a second to his spot: his cast began 1.78 s after his line from the middle to (0, -8) in both runs, and
@@ -198,7 +220,30 @@ LOOT = { [COFFER] = { { 2208, 36138 }, { 1742, 36138 } } }
 --   "call", talk, x, z, rows: his line, his walk to the spot, and the rows from his cast's beginning as he gets
 --     there (the same from it in both runs, whatever his walk took.)
 -- `again`: the row comes again every `KING_AGAIN` after it.
-KING_AGAIN = 158.65
+-- 15.1 s after a call's last 29210 began the next call's line came, both times: the first call again that long after
+-- the third's (with a second's walk.)
+KING_AGAIN = 188.25
+
+-- After the third call (never seen: Bob's king fell 4.1 s after its two were brought, Connor's before it). What comes
+-- is The Scrub's guide's (youtube.com/watch?v=3GX13CrTEHg: "this time some players will get an AoE tracking them for
+-- three small AoEs", "several sized circular AoEs from the middle of the arena... stand outside the first central
+-- AoE until that inside AoE goes off and move into it", "a stack marker followed by the King casting a straight line
+-- AoE at a random player, then a tankbuster and several roomwide AoEs. Mechanics will repeat from here") and Boss
+-- Mod's module's (which action is which, their casts and areas, three comets, the towers' 16 s); the Action sheet
+-- has the same areas. When each comes is a guess, laid out as the first two calls were.
+ACTION_COMET_CALL = 29198 -- the king's, 3.0 s
+ACTION_COMET = 29199 -- a helper's, 3.0 s, 6 yalms round where someone stood
+COMETS = 3
+COMET_ON = 2 -- how many of the party each time (a guess: "some players")
+COMET_AFTER = 4.1 -- from 29198's beginning, as the towers after 29193
+COMET_EVERY = 2.5
+ACTION_STONE_CALL = 29200 -- 14622's, 3.0 s
+-- Helpers' from the middle, 5.0 s each: 10 yalms round it, then the ring from 10 to 20, then from 20 to 30.
+ACTION_STONES = { 29201, 29202, 29619 }
+STONE_AFTER = 4.1
+STONE_EVERY = 2.0
+ACTION_LINE = 29208 -- the king's, 3.0 s, 50 yalms long and 10 wide, at one of the party
+ACTION_CHARGE = 29209 -- the king's, 5.0 s, on his target
 KING_CLOCK = {
     { 4.75, "talk", 33803, 3000 },
     { 4.83, "king", ACTION_ALL },
@@ -238,15 +283,20 @@ KING_CLOCK = {
         { 38.51, "king", ACTION_RAIDWIDE },
     }, again = true },
     -- The third: 14624 and 14622. Bob's king fell 4.1 s after they were brought (Connor's before the call): from
-    -- their coming on a guess (above.)
+    -- their coming on it's the guide's and Boss Mod's, at guessed times (above.)
     { 126.60, "call", 33802, 0.0, 0.0, {
         { 0.0, "king", 29190 },
         { 5.47, "bring", { { M_14624, 5.0, -8.0 }, { M_14622, -5.0, -8.0 } }, { { M_14624, 13789 } } },
-        { 10.4, "cast", M_14624, ACTION_TOWERS_CALL },
-        { 15.5, "hide", M_14624 },
-        { 21.4, "cast", M_14622, ACTION_MOOGLE_ALL },
-        { 28.5, "hide", M_14622 },
-        { 38.5, "king", ACTION_RAIDWIDE },
+        { 10.5, "cast", M_14624, ACTION_TOWERS_CALL },
+        { 13.1, "king", ACTION_COMET_CALL },
+        { 15.6, "hide", M_14624 },
+        { 21.5, "cast", M_14622, ACTION_STONE_CALL },
+        { 28.6, "hide", M_14622 },
+        { 36.0, "king", ACTION_STACK_CALL },
+        { 46.5, "king", ACTION_LINE },
+        { 52.0, "king", ACTION_CHARGE },
+        { 60.0, "king", ACTION_RAIDWIDE },
+        { 68.5, "king", ACTION_RAIDWIDE },
     }, again = true },
 }
 
@@ -264,7 +314,8 @@ helpers = {}
 towers = nil
 king_target = nil
 king_second = nil
-healed = false
+healed = {}
+pool = nil
 
 -- The party is whoever is in the arena (it's some 21 yalms round the middle; 30 here, to be sure of its edge.)
 D.in_the_party = function(actor)
@@ -282,7 +333,8 @@ end
 function bringAll(director)
     part = "wait"
     wave = 0
-    healed = false
+    healed = {}
+    pool = nil
     fallen = {}
     moogle = {}
     king = nil
@@ -564,8 +616,19 @@ function kingStep(director, row)
 end
 
 function kingCasts(director, action)
+    if action == ACTION_LINE then
+        -- At one of the party.
+        local whom = someoneOfTheParty()
+        director:actor_use_action(king, action, whom and whom.id or nil)
+        return
+    elseif action == ACTION_CHARGE then
+        director:actor_use_action(king, action, king_target)
+        return
+    end
     director:actor_use_action(king, action)
-    if action == ACTION_STACK_CALL then
+    if action == ACTION_COMET_CALL then
+        comets(director)
+    elseif action == ACTION_STACK_CALL then
         D:after(STACK_AFTER, stack)
     elseif action == ACTION_TANKS_CALL then
         -- On the second he hates (the other tank both times: 20 and 54 on his EnmityList to the first's 100, while
@@ -577,6 +640,54 @@ function kingCasts(director, action)
             director:actor_use_action(helper, ACTION_TANKS, whom)
             D:lockon(director, whom, LOCKON_TANKS)
         end
+    end
+end
+
+-- The king's comets: three times, a helper's 29199 where each of two of the party stands as it begins (the same two:
+-- "an AoE tracking them".)
+function comets(director)
+    -- (Different ones, while there are that many standing.)
+    local seen, left = {}, {}
+    for _, member in ipairs(D.party) do
+        if member.hp == nil or member.hp > 0 then
+            left[#left + 1] = member
+        end
+    end
+    for _ = 1, math.min(COMET_ON, #left) do
+        local whom = table.remove(left, math.random(#left))
+        seen[whom.id] = true
+    end
+    for n = 1, COMETS do
+        D:after(COMET_AFTER + (n - 1) * COMET_EVERY, function(d)
+            if part ~= "king" then
+                return
+            end
+            for _, member in ipairs(D.party) do
+                if seen[member.id] and (member.hp == nil or member.hp > 0) then
+                    local helper = D:helperAt(d, member.x, member.y, member.z)
+                    if helper ~= nil then
+                        D:castsFor(d, helper, whose(KING))
+                        d:actor_use_action(helper, ACTION_COMET)
+                    end
+                end
+            end
+        end)
+    end
+end
+
+-- 14622's stones: the helpers' three from the middle, the inner first.
+function stones(director)
+    for n, action in ipairs(ACTION_STONES) do
+        D:after(STONE_AFTER + (n - 1) * STONE_EVERY, function(d)
+            if part ~= "king" then
+                return
+            end
+            local helper = D:helperAt(d, MIDDLE.x, FLOOR, MIDDLE.z)
+            if helper ~= nil then
+                D:castsFor(d, helper, whose(M_14622))
+                d:actor_use_action(helper, action)
+            end
+        end)
     end
 end
 
@@ -633,9 +744,11 @@ function afterCast(director, action)
     elseif action == ACTION_TOWERS_CALL then
         D:after(TOWERS_AFTER, function(d)
             if part == during then
-                bringTowers(d)
+                bringTowers(d, during == "king" and TOWERS_FOR_KING or TOWERS_FOR)
             end
         end)
+    elseif action == ACTION_STONE_CALL then
+        stones(director)
     elseif action == ACTION_POOL then
         local at = moogle_at[M_14626] or MIDDLE
         D:after(POOL_AFTER, function(d)
@@ -643,7 +756,13 @@ function afterCast(director, action)
                 d:spawn_eobj(EOBJ_POOL, { x = at.x, y = FLOOR, z = at.z }, EOBJ_POOL_ARGS, 0, EOBJ_POOL_FLAGS)
             end
         end)
+        D:after(POOL_AFTER + POOL_HARMS_AFTER, function(d)
+            if part == during then
+                pool = { x = at.x, z = at.z, given = {} }
+            end
+        end)
         D:after(POOL_AFTER + POOL_HIDDEN_AFTER, function(d)
+            pool = nil
             if part == during then
                 d:hide_eobj(EOBJ_POOL)
             end
@@ -654,17 +773,35 @@ function afterCast(director, action)
     end
 end
 
--- The four towers: there for 8.05 s, each showing whether someone stands in it; then a helper's 29194 from each
--- stood in, 29195 for one that isn't.
-function bringTowers(director)
+-- The pool poisons whoever of the party is in it (`POOL_STATUS`), and again every 3 s they stay (a guess: neither of
+-- retail's two stayed.)
+function poolHarms(director)
+    if pool == nil or part ~= "king" then
+        return
+    end
+    local now = D.now or 0
+    for _, member in ipairs(D.party) do
+        local last = pool.given[member.id]
+        if (member.hp == nil or member.hp > 0) and Dungeon.within(member, pool, POOL_RADIUS)
+            and (last == nil or now - last >= POOL_STATUS_AGAIN) then
+            pool.given[member.id] = now
+            director:gain_effect(member.id, POOL_STATUS, 0, POOL_STATUS_FOR, POOL_STATUS_TICK)
+        end
+    end
+end
+
+-- The four towers: there for 8.05 s (16 s with their king), each showing whether someone stands in it; then a
+-- helper's 29194 from each stood in, 29195 for one that isn't.
+function bringTowers(director, stand_for)
+    stand_for = stand_for or TOWERS_FOR
     towers = { stood = {}, during = part }
     for i, tower in ipairs(TOWERS) do
         director:map_effect(i - 1, TOWER_COMES_OTHER[1], TOWER_COMES_OTHER[2])
         director:map_effect(tower[1], TOWER_COMES[1], TOWER_COMES[2])
     end
-    director:party_positions(TOWER_SPOTS, TOWERS_FOR + 0.3)
+    director:party_positions(TOWER_SPOTS, stand_for + 0.3)
     watchTowers(director)
-    D:after(TOWERS_FOR - 0.09, function(d)
+    D:after(stand_for - 0.09, function(d)
         if towers == nil then
             return
         end
@@ -672,7 +809,7 @@ function bringTowers(director)
             d:map_effect(tower[1], TOWER_GONE[1], TOWER_GONE[2])
         end
     end)
-    D:after(TOWERS_FOR, function(d)
+    D:after(stand_for, function(d)
         if towers == nil then
             return
         end
@@ -727,6 +864,7 @@ function clear(director)
     end
     helpers = {}
     D.helpers = {}
+    pool = nil
     director:delete_eobj(EOBJ_POOL)
     director:party_positions(nil)
     if towers ~= nil then
@@ -772,12 +910,17 @@ function onUpdate(director, health, player_health, info)
         king_target = him and (him.target_id or him.target) or nil
         king_second = him and him.second_id or nil
         watchTowers(d)
-        local its = health[M_14622]
-        if part == "seven" and wave == 3 and not healed and not fallen[M_14622] and its ~= nil and its > 0
-            and its < HEAL_UNDER then
-            healed = true
-            d:yell(M_14622, LINE_HEAL)
-            d:actor_use_action(moogle[M_14622], ACTION_HEAL)
+        poolHarms(d)
+        if part == "seven" and wave == 3 and not fallen[M_14622] and (health[M_14622] or 0) > 0 then
+            for _, layout in ipairs(HEALS) do
+                local its = health[layout]
+                if not healed[layout] and not fallen[layout] and its ~= nil and its > 0 and its < HEAL_UNDER then
+                    healed[layout] = true
+                    d:yell(M_14622, LINE_HEAL)
+                    d:actor_use_action(moogle[M_14622], ACTION_HEAL, moogle[layout])
+                    break
+                end
+            end
         end
     end)
 end
@@ -808,6 +951,7 @@ function clearAfterKing(director)
     end
     helpers = {}
     D.helpers = {}
+    pool = nil
     director:delete_eobj(EOBJ_POOL)
     director:party_positions(nil)
     towers = nil
