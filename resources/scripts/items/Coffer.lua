@@ -158,6 +158,27 @@ COFFERS = {
         { 7356 }, -- CNJ WHM
         { 7359 }, -- SCH
     },
+    -- 36138: Thornmarch (Hard)'s coffer (item level 75; Bob's mark of 2026-12-05: "should have a wiki showing what
+    -- it drops this needs implementing"). The wiki's page for it (2026-12-05) lists fifteen weapons, no shield, and
+    -- the conjurer's the two-handed one (14890), not the wand (1992); each is the item level 75 weapon of its class
+    -- in the Item sheet (by ClassJobCategory.) Nothing for the jobs that have no such weapon (Gunbreaker and later.)
+    [36138] = {
+        { 1672 }, -- GLA PLD, no shield
+        { 1812 }, -- MRD WAR
+        { 10446 }, -- DRK
+        { 1881 }, -- LNC DRG
+        { 1742 }, -- PGL MNK
+        { 20368 }, -- SAM
+        { 9229 }, -- ROG NIN
+        { 1951 }, -- ARC BRD
+        { 10508 }, -- MCH
+        { 2137 }, -- THM BLM
+        { 2207 }, -- ACN SMN
+        { 20369 }, -- RDM
+        { 14890 }, -- CNJ WHM
+        { 2208 }, -- SCH
+        { 10570 }, -- AST
+    },
 }
 
 -- Coffers that hold one thing out of many, the same for every class (`player:open_loot_coffer`): each row is

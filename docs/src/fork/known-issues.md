@@ -47,8 +47,8 @@ module (`dungeons.md` lists what each changed). What the runs don't show, so is 
   retail party is recorded doing any of it (the duty has no Duty Support): it's what the guide asks of a player. A
   bot whose target stands in the pool goes no nearer than its edge, so a melee one may not reach until the tank has
   it out. The enemies' hitboxes are Boss Mod's (0.9 and 3.0; no packet carries one).
-* **The coffer's loot** is the two runs' (items 2208 and 36138, 1742 and 36138), one of the two at random; what else
-  it can hold isn't known.
+* **The coffer's loot** is one item level 75 weapon and the Mogpon Coffer (36138), as both runs' were (2208 and
+  1742); the other fourteen weapons are the wiki's list for that coffer and the wand it leaves out, not recorded.
 * **The claim in a duty** (every duty, found here): retail's FirstAttack for an enemy fought by a party is kind 2 with
   the party's ID (the PartyList's, eight bytes), the same for every enemy of the duty, and each player's is kind 1
   with the enemy they're fighting; Kawari sends kind 1 with whoever attacked first, for both (`first_attack.rs`). The
@@ -806,8 +806,12 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   untested in game. The first reads of a zone connection (its setup, before `client_loop`) still take one packet each.
 * A coffer's pieces come as its bar ends; retail's came 1.1 s after it (the opening animation). Items' own cast times
   (CastTimeSeconds) are untested in game: if the coffers' is 0 in the sheet, they still open at once.
-* Weapon coffers: only the "Level N Weapon Coffer"s are filled in, from the wiki; the raid and tome coffers say their
-  contents aren't known. Opening one on retail was recorded once (the Level 18, a gladiator's).
+* Weapon coffers: only the "Level N Weapon Coffer"s and Thornmarch (Hard)'s Mogpon Coffer (36138, 2026-12-05) are
+  filled in, from the wiki; the rest say their contents aren't known. Bob, 2026-12-05: "this needs implementing as
+  for every coffer period". There are more than 500 items with the coffers' action (ItemAction 388 and 2462, action
+  4647) and none's contents are in the client's data (AdditionalData links to no sheet), so each is a wiki page
+  to read and match to the Item sheet: not done, a job of its own (a questkit command that reads the wiki's page
+  for each and writes the table is the way). Opening one on retail was recorded once (the Level 18, a gladiator's).
 
 ## Chocobo porters (2026-10-30)
 

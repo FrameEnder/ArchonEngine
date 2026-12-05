@@ -112,6 +112,7 @@ level 50 coffers have the scholar's book apart from the arcanist's and summoner'
 | Level 50 Weapon Coffer (IL 70) | 31691 | It's Possibly a Primal | 1666 + 2302 (GLA), 1806, 1875, 1736, 9225, 1945, 2136, 2193 (ACN SMN), 2048, 2194 (SCH) |
 | Level 50 Weapon Coffer (IL 90) | 31696 | When Yugiri Met the Fraternity | 1679 + 2311 (GLA), 1818, 1888, 1748, 9241, 1957, 2141, 2217 (ACN SMN), 2054, 2218 (SCH) |
 | Level 50 Weapon Coffer (IL 110) | 31701 | The Reason Roaille | 7351 + 7350 (GLA), 7353, 7354, 7352, 9247, 7355, 7357, 7358 (ACN SMN), 7356, 7359 (SCH) |
+| Mogpon Coffer (IL 75) | 36138 | Thornmarch (Hard)'s coffer | 1672 (GLA, no shield), 1812, 10446 (DRK), 1881, 1742, 20368 (SAM), 9229, 1951, 10508 (MCH), 2137, 2207, 20369 (RDM), 14890 (CNJ: the two-handed one, not the wand 1992), 2208 (SCH), 10570 (AST) |
 
 The order in each row is the script's: GLA, MRD, LNC, PGL, ROG, ARC, THM, ACN, CNJ (and SCH). The jobs that came
 later (DRK, MCH, AST and on) have nothing in them, as the wiki lists them, so the coffer says so and stays.

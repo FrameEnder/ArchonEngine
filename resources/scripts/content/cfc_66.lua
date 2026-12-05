@@ -217,7 +217,12 @@ CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
 -- 12.9 yalms north of the middle; the server puts it where its layout object is), and the two items each run's
 -- held (Bob's, then Connor's.)
 COFFER = 228
-LOOT = { [COFFER] = { { 2208, 36138 }, { 1742, 36138 } } }
+-- (The other fourteen: the rest of the item level 75 weapons the wiki lists for the Mogpon Coffer, 36138, and the
+-- conjurer's wand it says the coffer leaves out; each with the coffer, as both runs' were. Not recorded.)
+LOOT = { [COFFER] = { { 2208, 36138 }, { 1742, 36138 }, { 1672, 36138 }, { 1812, 36138 }, { 10446, 36138 },
+                      { 1881, 36138 }, { 20368, 36138 }, { 9229, 36138 }, { 1951, 36138 }, { 10508, 36138 },
+                      { 2137, 36138 }, { 2207, 36138 }, { 20369, 36138 }, { 1992, 36138 }, { 14890, 36138 },
+                      { 10570, 36138 } } }
 
 -- The king's clock: { seconds from his coming, what, ... }.
 --   "talk", text, ms     "king", action     "yell", layout, line     "hide", layout     "fn", name
