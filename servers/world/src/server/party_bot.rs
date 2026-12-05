@@ -90,8 +90,10 @@ const RANGED_STAY_WITHIN: f32 = 20.0;
 /// four hurt, after what hit them all, and its single heal otherwise (Bob's Chronofoil capture 9ba7d981 of
 /// 2026-11-17, the Porta Decumana: 26 area heals, 28 single ones.)
 pub const AREA_HEAL_HURT: usize = 3;
-/// The healer heals someone below this much health (in %), the lowest first.
-const HEAL_BELOW_PERCENT: f32 = 60.0;
+/// The healer heals someone below this much health (in %), the lowest first. 60 until 2026-12-05 (Bob: "I have to
+/// heal far more then I think is needed"): a member at 61 % was left to the next hit, where one of 1700 to 1800 on
+/// 2400 killed it. Between that and retail's Duty Support healers' own lines (85: `party_npc::Kit::heal`); a guess.
+const HEAL_BELOW_PERCENT: f32 = 75.0;
 /// How long a player tank took to answer an enemy hitting someone else in the party (their next action hitting it), in
 /// seconds: the three other players' tank runs in Bob's Chronofoil capture of five Sastasha runs (2026-10-22), 54 times
 /// (median 2.9). The tank bot answers each loose enemy after one of these.
@@ -500,6 +502,8 @@ struct ClassAction {
     hostile: bool,
     single_target: bool,
     heals: bool,
+    /// Its script heals over time (`heal_over_time`): Regen, Aspected Benefic.
+    over_time: bool,
     /// An area attack around the user (CastType 2.)
     area: bool,
     /// How far it reaches, in yalms (Range; -1 melee.)
@@ -913,6 +917,17 @@ impl GameData {
         gear
     }
 
+    /// The highest item level a bot's gear counts at `level`: retail's sync for it (ParamGrow.ItemLevelSync: the
+    /// level itself to 49, 130 at 50), through A Realm Reborn's levels; none above (as before: unchecked there.)
+    pub fn bot_item_level_cap(&mut self, level: u8) -> Option<u16> {
+        (level <= ARR_MAX_LEVEL).then(|| {
+            self.get_param_grow(level as u32)
+                .map(|grow| grow.ItemLevelSync)
+                .filter(|sync| *sync > 0)
+                .unwrap_or(level as u16)
+        })
+    }
+
     /// The best gear `classjob` can wear at `level`: for each slot, the item of the highest item level it can equip
     /// (rarity, then the newest, breaking ties), PvP gear left out. Returns (EquipSlotCategory, item ID) pairs, a
     /// ring twice.
@@ -954,11 +969,20 @@ impl GameData {
         // the best, they gave level-43 Duty Finder bots in the Stone Vigil 5736, 4345 and 3919 HP, where retail's
         // party members there had 2422, 1662 and 1678 at level 41 (Bob's Chronofoil capture 1cefedf4) and a level 41
         // White Mage 1458: his Cure II, 682, took eight casts to fill the tank (bundle 20261110-134029).
-        let item_level_cap = if level <= ARR_MAX_LEVEL {
-            level as u16
-        } else {
-            u16::MAX
-        };
+        //
+        // The level itself was the cap until 2026-12-05, which is right below 50 and wrong at it: retail syncs gear
+        // to ParamGrow.ItemLevelSync, the level's own number up to 49 and 130 at 50, and the others of retail's
+        // party in Thornmarch (Hard) had 5636 to 6437 HP (tanks 6416 to 8772) where the bots' item level 50 gave
+        // 2209 to 2514 (tanks 3510 and 3587) against hits of 1700 to 1800 (`GameData::bot_item_level_cap`.)
+        let item_level_cap = self.bot_item_level_cap(level).unwrap_or(u16::MAX);
+        // A job that begins above this level (a Sage or a Gunbreaker at 50: only ever there synced down) has no
+        // weapon of its own it may equip yet, and was given whatever anyone may hold (an item level 1 one: the
+        // Sage's heals and spells came to nothing). Its first own weapon instead, counted at the cap
+        // (`bot_parameters` syncs it, as retail does a synced player's.)
+        let begins_later = self
+            .get_starting_level(classjob as u16)
+            .is_some_and(|starts| starts > level);
+        let mut first_weapon: Option<(u8, u16, u32)> = None;
         for &GearRow {
             id,
             slot,
@@ -971,6 +995,16 @@ impl GameData {
             restriction,
         } in rows.iter()
         {
+            if begins_later
+                && !pvp
+                && level_equip > level
+                && (slot == MAIN_HAND || slot == TWO_HANDED)
+                && can_wear(wearable, restriction)
+                && wears.contains(&category)
+                && first_weapon.is_none_or(|first| (level_equip, item_level, id) < first)
+            {
+                first_weapon = Some((level_equip, item_level, id));
+            }
             if pvp
                 || level_equip > level
                 || item_level > item_level_cap
@@ -1004,6 +1038,9 @@ impl GameData {
             }
         }
 
+        if let Some((_, item_level, id)) = first_weapon {
+            best.insert(MAIN_HAND, (item_level, 0, id));
+        }
         // A two-handed weapon leaves no room for an off-hand item.
         let two_handed = best
             .get(&MAIN_HAND)
@@ -1114,9 +1151,8 @@ impl GameData {
                 continue;
             }
             // The registered path is the script file itself (`KawariLuaState::action_scripts`.)
-            let (potency, dot_seconds) = std::fs::read_to_string(&usable[&id])
-                .map(|source| script_facts(&source))
-                .unwrap_or((0, None));
+            let source = std::fs::read_to_string(&usable[&id]).unwrap_or_default();
+            let (potency, dot_seconds) = script_facts(&source);
             actions.push(ClassAction {
                 id,
                 level: row.ClassJobLevel,
@@ -1126,6 +1162,7 @@ impl GameData {
                 hostile: row.CanTargetHostile,
                 single_target: row.CastType <= 1,
                 heals: !row.CanTargetHostile && (row.CanTargetParty || row.CanTargetAlly),
+                over_time: source.contains("heal_over_time"),
                 area: row.CastType == 2,
                 range: row.Range,
                 potency,
@@ -1178,6 +1215,7 @@ impl GameData {
                 hostile: row.CanTargetHostile,
                 single_target: row.CastType <= 1,
                 heals: !row.CanTargetHostile && (row.CanTargetParty || row.CanTargetAlly),
+                over_time: false,
                 area: row.CastType == 2,
                 range: row.Range,
                 potency: 0,
@@ -1335,13 +1373,41 @@ fn raise_action(actions: &[ClassAction]) -> Option<(u32, f32)> {
 /// Seraphism (the job guide, 7.x). The rotation scripts use them (`rotations/WhiteMage.lua`).
 const GATED_HEALS: [u32; 2] = [16531, 37015];
 
-/// The healer's heal: its highest level single-target heal on the GCD that needs nothing but MP.
+/// The healer's heal: its highest level single-target heal on the GCD that needs nothing but MP. Not its raise, and
+/// one that heals at once before one that only heals over time (`ClassAction::over_time`): "an action the party can
+/// be the target of" took in both, so until 2026-12-05 a Sage's heal at every level from 12 was Egeiro (in Bob's run
+/// of Thornmarch (Hard) the Sage bot cast it 28 times and Diagnosis never: 3884 HP healed in 7.5 minutes, all
+/// Druochole, to his own 100,000), a Conjurer's or an Arcanist's from 12 to 29 their raise, and a White Mage's from 35
+/// Regen alone.
 fn heal_action(actions: &[ClassAction]) -> Option<u32> {
     actions
         .iter()
         .filter(|a| a.heals && a.gcd && a.single_target && !GATED_HEALS.contains(&a.id))
-        .max_by_key(|a| (a.level, a.id))
+        .filter(|a| !RAISE_ACTIONS.contains(&a.id))
+        .max_by_key(|a| (!a.over_time, a.level, a.id))
         .map(|a| a.id)
+}
+
+/// The healer's heal for everyone round it (`PartyBot::area_heals`, used with `AREA_HEAL_HURT` of the party hurt):
+/// its highest level one on the GCD around itself or its target, one that heals at once before one over time
+/// (Medica before Medica II.) Until 2026-12-05 only Duty Support's healers had any: a Duty Finder healer bot healed
+/// one member a GCD whatever had hit all eight.
+fn area_heal_action(actions: &[ClassAction]) -> Option<u32> {
+    actions
+        .iter()
+        .filter(|a| a.heals && a.gcd && a.area && !RAISE_ACTIONS.contains(&a.id))
+        .max_by_key(|a| (!a.over_time, a.level, a.id))
+        .map(|a| a.id)
+}
+
+/// `action` as a list that lasts (`PartyBot::area_heals` is a Duty Support kit's): one kept for each action.
+fn lasting_list(action: u32) -> &'static [u32] {
+    static LISTS: std::sync::LazyLock<Mutex<HashMap<u32, &'static [u32]>>> =
+        std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
+    LISTS
+        .lock()
+        .entry(action)
+        .or_insert_with(|| Box::leak(Box::new([action])))
 }
 
 /// Puts a glamour's pieces over the gear's looks: each in the slot its EquipSlotCategory fills (as the gear's
@@ -1927,14 +1993,23 @@ pub(super) fn bot_parameters(
     let tribe_row = game_data.get_tribe(tribe)?;
     let param_grow = game_data.get_param_grow(level as u32)?;
     let primary_stat = game_data.get_job_primary_stat(classjob as u16).unwrap_or(1);
-    let weapon = weapon.and_then(|id| game_data.get_item_info(ItemInfoQuery::ById(id)));
+    // Gear above the level's sync (a later job's first weapon, `best_gear`) counts as synced to it.
+    let sync = game_data.bot_item_level_cap(level);
+    let weapon_id = weapon;
+    let mut weapon = weapon.and_then(|id| game_data.get_item_info(ItemInfoQuery::ById(id)));
+    if let (Some(weapon), Some(id)) = (weapon.as_mut(), weapon_id)
+        && let Some((physical, magic)) = game_data.weapon_damage(id, false, sync)
+    {
+        weapon.physical_damage = weapon.physical_damage.min(physical as _);
+        weapon.magic_damage = weapon.magic_damage.min(magic as _);
+    }
 
     let mut parameters = BaseParameters::default();
     parameters.use_retail_formula(level as u16, &param_grow, weapon.as_ref());
     parameters.perform_calculations(primary_stat, &tribe_row, &param_grow, &modifiers);
     let stats: Vec<_> = items
         .iter()
-        .filter_map(|id| game_data.equipped_item_stats(*id, true, None, &[]))
+        .filter_map(|id| game_data.equipped_item_stats(*id, true, sync, &[]))
         .collect();
     parameters.add_equipped_items(&stats);
     parameters.calculate_potencies(&param_grow, Some(&modifiers));
@@ -2177,6 +2252,11 @@ fn spawn_bot(
     } else {
         None
     };
+    let area_heal = if role == BotRole::Healer {
+        area_heal_action(&actions)
+    } else {
+        None
+    };
     let (aoe_action, pull_action) = if role == BotRole::Tank {
         (tank_aoe_action(&actions), tank_pull_action(&actions))
     } else {
@@ -2327,7 +2407,7 @@ fn spawn_bot(
             heal_action: heal,
             heal_below: HEAL_BELOW_PERCENT,
             next_heal: Instant::now(),
-            area_heals: &[],
+            area_heals: area_heal.map(lasting_list).unwrap_or(&[]),
             next_area_heal: 0,
             aoe_action,
             pull_action,
@@ -2366,7 +2446,7 @@ fn spawn_bot(
         .map(|row| row.Abbreviation.to_string())
         .unwrap_or_default();
     tracing::info!(
-        "Party bot {name} ({abbreviation}, level {level}, {hp} HP) joined {leader} as {actor_id} (shown as {}): gear {item_ids:?}, glamour {worn_glamour:?}, rotation {:?}, heal {heal:?}",
+        "Party bot {name} ({abbreviation}, level {level}, {hp} HP) joined {leader} as {actor_id} (shown as {}): gear {item_ids:?}, glamour {worn_glamour:?}, rotation {:?}, heal {heal:?}, area heal {area_heal:?}",
         shown_look.word(),
         actions.iter().map(|a| a.id).collect::<Vec<_>>()
     );
@@ -5780,6 +5860,7 @@ mod tests {
             hostile: true,
             single_target: true,
             heals: false,
+            over_time: false,
             area: false,
             range: -1,
             potency: 0,
@@ -5853,6 +5934,46 @@ mod tests {
         solace.hostile = false;
         solace.heals = true;
         assert_eq!(heal_action(&[heal, solace]), Some(120));
+
+        // Nor is its raise its heal (a Sage's Egeiro, level 12, over Diagnosis, level 2: Bob's run of 2026-12-05),
+        // nor one that only heals over time before one that heals at once (Regen, 35, over Cure II, 30.)
+        let mut diagnosis = action(24284, 2, true, 0);
+        diagnosis.hostile = false;
+        diagnosis.heals = true;
+        let mut egeiro = action(24287, 12, true, 0);
+        egeiro.hostile = false;
+        egeiro.heals = true;
+        assert_eq!(heal_action(&[diagnosis, egeiro]), Some(24284));
+        let mut cure_ii = action(135, 30, true, 0);
+        cure_ii.hostile = false;
+        cure_ii.heals = true;
+        let mut regen = action(137, 35, true, 0);
+        regen.hostile = false;
+        regen.heals = true;
+        regen.over_time = true;
+        assert_eq!(heal_action(&[heal, cure_ii, regen]), Some(135));
+        // With nothing else, the one over time.
+        assert_eq!(heal_action(&[regen]), Some(137));
+        // For everyone round it: Medica (10) before Medica II (50, which heals over time too); no single one.
+        let mut medica = action(124, 10, true, 0);
+        medica.hostile = false;
+        medica.heals = true;
+        medica.single_target = false;
+        medica.area = true;
+        let mut medica_ii = ClassAction {
+            id: 133,
+            level: 50,
+            over_time: true,
+            ..medica
+        };
+        assert_eq!(
+            area_heal_action(&[heal, cure_ii, medica, medica_ii]),
+            Some(124)
+        );
+        medica_ii.over_time = false;
+        assert_eq!(area_heal_action(&[medica, medica_ii]), Some(133));
+        assert_eq!(area_heal_action(&[heal, cure_ii]), None);
+        assert_eq!(lasting_list(124), &[124]);
     }
 
     /// The numbers come from the action scripts themselves.

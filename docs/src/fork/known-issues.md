@@ -832,6 +832,12 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 
 ## Party bots
 
+* **Mitigation is only a brace or a tank's rotation** (2026-12-05, Bob: "are bots even using mitigation actions at
+  all"): a bot uses Reprisal, Feint, Addle, a shield or its own defensive when an attack is being cast that it can't
+  get out of (`dodge::choose_brace`), and a tank's rotation script uses its own in turn. Nothing is saved for a
+  hit that's known to be coming without a cast (Thornmarch (Hard)'s are instant), and no party mitigation is timed
+  to a duty's script. The healer bots' one heal, its heal for everyone and their gear at 50 were the fragility in
+  his run and are fixed ([Party bots](party-bots.md)); the new HP at 50 isn't checked against the game's data yet.
 * Stage 1 only (see [Party Bots](party-bots.md)): `!spawn playernpc` bots are in the party list only once invited,
   aren't level synced outside duties, don't follow you into another zone unless they're in your party, use
   single-target attacks and one heal only. The Duty

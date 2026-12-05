@@ -411,7 +411,17 @@ The packet is 944 bytes (Kawari's `ExamineCharacterInformation`, whose two unkno
   its level (A Realm Reborn's gear is the level it's worn at; since 2026-11-10: later items that any level may wear,
   with item levels far above, made level 43 Duty Finder bots 5736, 4345 and 3919 HP in the Stone Vigil, where retail's
   party members at 41 had 2422, 1662 and 1678, capture 1cefedf4, and a level 41 White Mage's Cure II took eight casts
-  to fill the tank, bundle 20261110-134029).
+  to fill the tank, bundle 20261110-134029). **At 50 it's 130** (since 2026-12-05, `GameData::bot_item_level_cap`):
+  the cap is retail's own sync for the level, ParamGrow.ItemLevelSync, which is the level itself up to 49 (so nothing
+  changes below 50) and 130 at 50. With item level 50 gear the seven bots in Bob's run of Thornmarch (Hard) had 2209
+  to 2514 HP (the tanks 3510 and 3587) against hits of 1700 to 1800 and 1100 after; the others of retail's party
+  there had 5636 to 6437 (tanks 6416 to 8772; Bob's captures a6893e03 and af05916c). **A job that begins above the
+  bot's level** (ClassJob.StartingLevel: a Sage or a Gunbreaker at 50) has no weapon of its own to equip yet and
+  was given whatever anyone may hold (the Sage an item level 1 one, the Gunbreaker a level 30 one): now its first
+  own weapon, counted as synced to the cap (`bot_parameters`: `weapon_damage` and `equipped_item_stats` with the
+  sync, as a synced player's). Above 50 there's no cap (as before), so that weapon counts in full there: unchecked.
+  Not run against the game's data here (no game install in a session): the join line in the log gives each bot's HP
+  and gear.
 * **Hit as a player is.** Enemies' hits on a bot are scaled as their hits on players, with a player's defences (its
   class's and statuses'); until 2026-10-23 they were unscaled, NPC against NPC, about eight times as hard (see
   [Combat](combat.md#enemy-damage-to-players)).
@@ -477,8 +487,19 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
       pulls, so it doesn't use another GCD at once).
   * **DPS** attack what the tank is attacking (the enemy most after a tank bot, or your target if you're the tank),
     else your target, else what they were on.
-  * The **healer** heals whoever in the party is lowest when someone is below 60 % (its highest level single-target
-    heal on the GCD, at most once a GCD), and otherwise attacks like a DPS.
+  * The **healer** heals whoever in the party is lowest when someone is below 75 % (60 until 2026-12-05; its highest
+    level single-target heal on the GCD, at most once a GCD), everyone round it when three or more are below that
+    (`area_heal_action`: Medica, Cure III, Succor, Helios, Prognosis; since 2026-12-05, only Duty Support's healers
+    before), and otherwise attacks like a DPS. **Which heal** (`heal_action`; Bob's mark of 2026-12-05 in Thornmarch
+    (Hard): "are bots even using mitigation actions at all they seem far too fragile"): "its highest level action
+    the party can be the target of" was its raise for a Sage at every level from 12 (Egeiro over Diagnosis), for a
+    Conjurer or an Arcanist from 12 to 29, and Regen alone for a White Mage from 35. In that run the Sage bot cast
+    Egeiro 28 times and Diagnosis never; all it healed in 7.5 minutes was 3884 HP of Druochole (its rotation's),
+    against Bob's own 100,000. Now never the raise, and a heal that lands at once before one that only heals over
+    time (`ClassAction::over_time`, the script's `heal_over_time`): Cure II, Benefic II, Adloquium, Diagnosis.
+    **What they did use** in that run: Feint 9 times, Addle 5, Rampart 6, Shadow Wall 3, Dark Mind 7, Nebula 2,
+    Camouflage 5 (the braces and the tanks' rotations). Thornmarch's hits on everyone are instant (no cast to
+    brace for), so the fragility was the healing and the gear (below), not those.
   * Melee bots fight from 3 yalms, ranged bots and healers from 15 and stay within 20 of the one they follow.
   * **Getting out of area attacks** (`server/dodge.rs`, 2026-10-24, Bob: "they should move out of an AOEs way to a
     safe area as close as possible"): every bot, and every party NPC, standing in an area attack an enemy is casting
