@@ -1483,6 +1483,25 @@ pub fn handle_zone_messages(
 
             true
         }
+        ToServer::UpdateHouseExterior(from_actor_id, update_house) => {
+            let mut network = network.lock();
+            let data = data.lock();
+
+            let Some(instance) = data.find_actor_instance(*from_actor_id) else {
+                return true;
+            };
+
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateHouse(*update_house));
+
+            network.send_in_range_inclusive_instance(
+                *from_actor_id,
+                instance,
+                FromServer::PacketSegment(ipc, *from_actor_id),
+                DestinationNetwork::ZoneClients,
+            );
+
+            true
+        }
         ToServer::ChangeWeather(from_actor_id, weather_id) => {
             let mut network = network.lock();
             let mut data = data.lock();

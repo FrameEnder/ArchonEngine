@@ -31,7 +31,7 @@ use kawari::{
             InviteReply, InviteType, OnlineStatus, PartyMemberEntry, PartyMemberPositions,
             PartyUpdateStatus, PlayerVisibility, PrepareZoningFlag, ReadyCheckReply,
             ServerZoneIpcSegment, SpawnNpc, SpawnObject, SpawnPlayer, SpawnTreasure, StrategyBoard,
-            StrategyBoardUpdate, WaymarkPlacementMode, WaymarkPosition, WaymarkPreset,
+            StrategyBoardUpdate, UpdateHouse, WaymarkPlacementMode, WaymarkPosition, WaymarkPreset,
             ZoneDiceRollResult,
         },
     },
@@ -491,6 +491,8 @@ pub enum ToServer {
     ChangeWeather(ObjectId, u8),
     /// Give this player's homepoint to the server.
     SetHomepoint(ObjectId, i32),
+    /// The client updated their housing exterior and people in the ward need to know about it.
+    UpdateHouseExterior(ObjectId, UpdateHouse),
 }
 
 #[derive(Clone, Debug)]

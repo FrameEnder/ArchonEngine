@@ -870,6 +870,14 @@ pub enum ActorControlCategory {
         unlocked: bool,
     },
 
+    /// The server instructs the client to open the estate construction permit selection menu, so the client can proceed with estate construction.
+    #[brw(magic = 1001u32)]
+    ShowConstructionPermitSelectionMenu { plot_index: u32 },
+
+    /// The server responds to CT PlotEditingNotification. This is apparently used to acknowledge when the client is editing their plot.
+    #[brw(magic = 1005u32)]
+    PlotEditingNotificationResponse { plot_index: i8 },
+
     /// The server updates a map icon for the current ward. Seen when plot-related events occur (buying plot).
     // TODO: Look through more captures of this, it likely also happens for locking/unlocking, demolishing, relinquishing, etc. It may also do more than just update some map icons.
     #[brw(magic = 1006u32)]

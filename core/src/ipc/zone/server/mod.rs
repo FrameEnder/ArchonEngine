@@ -208,6 +208,9 @@ pub use owned_housing::OwnedHousing;
 mod inventory_action_ack;
 pub use inventory_action_ack::{InventoryActionAck, InventoryActionAckAction, TradingAction};
 
+mod update_house;
+pub use update_house::UpdateHouse;
+
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ContainerType, ItemOperationKind, ObjectId, read_bool_from, read_string,
     write_bool_as, write_string,
@@ -1503,6 +1506,7 @@ pub enum ServerZoneIpcData {
         handler_id: HandlerId,
         unk1: [u8; 36],
     },
+    UpdateHouse(UpdateHouse),
 }
 
 #[cfg(test)]

@@ -19,8 +19,9 @@ use kawari::{
     ipc::{
         chat::ChatChannelType,
         zone::{
-            ActorControlCategory, ChatMessage, Condition, Conditions, GameMasterRank,
+            ActorControlCategory, ChatMessage, Condition, Conditions, GameMasterRank, House,
             ServerNoticeFlags, ServerNoticeMessage, ServerZoneIpcData, ServerZoneIpcSegment,
+            UpdateHouse,
         },
     },
 };
@@ -435,6 +436,8 @@ impl ZoneConnection {
                 }
 
                 if !owned_housing.personal.is_empty() {
+                    let plot_index = owned_housing.personal.id.unit.apartment_division_plot_index;
+
                     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateLandData {
                         estate_type: EstateType::PersonalEstate,
                         land_data: LandData::default(),
@@ -442,11 +445,21 @@ impl ZoneConnection {
                     self.send_ipc_self(ipc).await;
 
                     self.actor_control_self(ActorControlCategory::UpdateWardMapIcon {
-                        plot_index: owned_housing.personal.id.unit.apartment_division_plot_index,
+                        plot_index,
                         plot_state: PlotState::UnownedLand,
                         owner_type: PlotOwnerType::default(),
                     })
                     .await;
+
+                    self.handle
+                        .send(crate::ToServer::UpdateHouseExterior(
+                            self.player_data.character.actor_id,
+                            UpdateHouse {
+                                plot_index: plot_index as u32,
+                                house: House::default(),
+                            },
+                        ))
+                        .await;
                 }
 
                 true

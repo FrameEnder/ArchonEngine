@@ -359,6 +359,10 @@ pub enum ClientTriggerCommand {
         page: u32,
     },
 
+    /// When a player selects "Build Estate Hall" in the Housing submenus.
+    #[brw(magic = 1100u32)]
+    OpenConstructionPermitSelectionMenu { plot_index: i8 },
+
     /// When a player selects "Remodel Exterior" in the Housing menu.
     #[brw(magic = 1101u32)]
     OpenRemodelExteriorMenu { plot_index: i8 },
@@ -370,6 +374,13 @@ pub enum ClientTriggerCommand {
     /// When a player selects "Remove Estate Hall" in the Housing submenus.
     #[brw(magic = 1103u32)]
     OpenRemoveEstateHallMenu { plot_index: i8 },
+
+    /// When the client begins editing a plot in some way (used to notify the server for multiple housing-related submenus).
+    #[brw(magic = 1104u32)]
+    PlotEditingNotification {
+        /// The plot to edit. If it's -1 then the client isn't editing any plot.
+        plot_index: i8,
+    },
 
     /// When a player interacts with any Placard in a ward.
     #[brw(magic = 1105u32)]

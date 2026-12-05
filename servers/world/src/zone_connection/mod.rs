@@ -197,6 +197,8 @@ pub struct ZoneConnection {
     pub cached_eobj_base_ids: HashMap<u32, u32>,
     /// Used to access args2 in Lua.
     pub cached_eobj_args2: HashMap<ObjectId, u32>,
+    /// Temporary data for certain housing menus.
+    pub editing_plot_index: i8,
 }
 
 impl ZoneConnection {

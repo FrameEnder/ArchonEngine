@@ -698,6 +698,19 @@ pub enum ClientZoneIpcData {
         /// The event arg for the upcoming scene.
         event_arg: u32,
     },
+    BuildHousePreset {
+        /// Row index into the Item sheet, pointing to the desired permit to use.
+        permit_item_id: u32,
+        /// The index of the plot the client is building on.
+        plot_index: u8,
+        /// A localised prefix string sent by the client for the default name of the estate, to be used in the form {prefix}{ward_index}-{plot_index}. For example, if the client's language is German, they would send "Unterkunft", and the resulting estate name would look like "Unterkunft7-50" if they owned a private house in ward 7, plot 50.
+        #[brw(pad_size_to = 23)]
+        #[br(count = 23)]
+        #[br(map = read_string)]
+        #[bw(map = write_string)]
+        #[brw(pad_after = 4)] // Padding/garbage
+        estate_name_prefix: String,
+    },
 }
 
 #[cfg(test)]

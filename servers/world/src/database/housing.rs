@@ -4,8 +4,8 @@ use physis::layer::WardDivision;
 use super::{WorldDatabase, models, schema};
 use crate::GameData;
 use crate::database::House;
-use kawari::common::{HouseId, HousingFlag, LandData, LandFlag, PlotState, internal_housing_row};
-use kawari::ipc::zone::{HousingAppealTag, OwnedHousing, PlotSize};
+use kawari::common::{HouseId, HousingFlag, LandData, LandFlag, PlotState};
+use kawari::ipc::zone::{HousingAppealTag, OwnedHousing};
 
 impl WorldDatabase {
     pub fn find_house(&mut self, the_house_id: HouseId) -> Option<House> {
@@ -50,16 +50,13 @@ impl WorldDatabase {
                         .unwrap_or_default();
                     let plot_number = the_house_id.unit.apartment_division_plot_index as usize;
 
-                    let internal_row = internal_housing_row(zone_id);
-
-                    let mut plot_size = PlotSize::default();
-
-                    if let Some(internal_row) = internal_row
-                        && let Some(land_sets) = game_data.get_land_sets(internal_row)
-                    {
-                        plot_size = PlotSize::from_repr(land_sets[plot_number].PlotSize)
-                            .unwrap_or_default();
-                    }
+                    let Some(plot_size) = game_data.get_plot_size(zone_id, plot_number as u32)
+                    else {
+                        tracing::warn!(
+                            "find_houses_in_ward: Unable to obtain plot size info for plot {plot_number} in zone id {zone_id}"
+                        );
+                        continue;
+                    };
 
                     let mut flags = HousingFlag::LOCKED;
                     if the_house.is_free_company {
@@ -195,6 +192,7 @@ impl WorldDatabase {
             house_id: the_id,
             owner_id: the_owner,
             appeal_tags: the_appeal_tags,
+            is_locked: true,
             ..Default::default()
         };
 
@@ -295,6 +293,59 @@ impl WorldDatabase {
                 .execute(&mut self.connection)
                 .unwrap();
         }
+    }
+
+    /// Sets the estate's name, displayed in EstateProfile and in the ward selection menu.
+    pub fn set_estate_name(&mut self, the_house_id: HouseId, the_name: String) {
+        use schema::house::dsl::*;
+        let the_id = i64::from(the_house_id);
+
+        diesel::update(house)
+            .filter(house_id.eq(the_id))
+            .set(house_name.eq(the_name))
+            .execute(&mut self.connection)
+            .unwrap();
+    }
+
+    /// Sets the estate's greeting message, displayed in EstateProfile.
+    pub fn set_estate_greeting(&mut self, the_house_id: HouseId, the_greeting: String) {
+        use schema::house::dsl::*;
+        let the_id = i64::from(the_house_id);
+
+        diesel::update(house)
+            .filter(house_id.eq(the_id))
+            .set(house_greeting.eq(the_greeting))
+            .execute(&mut self.connection)
+            .unwrap();
+    }
+
+    /// Sets the estate's HousingAppealTags, displayed in EstateProfile.
+    pub fn set_estate_appealtags(
+        &mut self,
+        the_house_id: HouseId,
+        the_tags: [HousingAppealTag; 3],
+    ) {
+        use schema::house::dsl::*;
+        let the_id = i64::from(the_house_id);
+
+        let tags_string = serde_json::to_string(&the_tags).unwrap_or_default();
+        diesel::update(house)
+            .filter(house_id.eq(the_id))
+            .set(appeal_tags.eq(tags_string))
+            .execute(&mut self.connection)
+            .unwrap();
+    }
+
+    /// Sets the estate's locked status.
+    pub fn set_estate_guest_access(&mut self, the_house_id: HouseId, locked: bool) {
+        use schema::house::dsl::*;
+        let the_id = i64::from(the_house_id);
+
+        diesel::update(house)
+            .filter(house_id.eq(the_id))
+            .set(is_locked.eq(locked))
+            .execute(&mut self.connection)
+            .unwrap();
     }
 
     // Returns an OwnedHousing containing properties the given content id owns or has estates shared with.

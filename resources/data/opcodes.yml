@@ -823,6 +823,10 @@ ServerZoneIpcType:
   comment: Seen during the Triple Triad match.
   opcode: 319
   size: 40
+- name: UpdateHouse
+  comment: Sent to clients in a housing ward when a house has been updated.
+  opcode: 624
+  size: 48
 ClientZoneIpcType:
 - name: InitRequest
   comment: Sent by the client when they successfully initialize with the server, and they need several bits of information (e.g. what zone to load.)
@@ -1244,6 +1248,10 @@ ClientZoneIpcType:
   comment: Sent when the client selects certain UI options (e.g., the 'Purchase Construction Permit' option in Housing submenus).
   opcode: 669
   size: 8
+- name: BuildHousePreset
+  comment: Sent when the client builds their estate from a permit's preset.
+  opcode: 893
+  size: 32
 ServerLobbyIpcType:
 - name: NackReply
   comment: Sent by the server to indicate an lobby error occured.

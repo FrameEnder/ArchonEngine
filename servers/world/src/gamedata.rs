@@ -36,6 +36,7 @@ use icarus::GoldSaucerContent::GoldSaucerContentSheet;
 use icarus::HalloweenNpcSelect::HalloweenNpcSelectSheet;
 use icarus::HousingAethernet::HousingAethernetSheet;
 use icarus::HousingLandSet::{HousingLandSetSheet, LandSetElement};
+use icarus::HousingPreset::HousingPresetSheet;
 use icarus::IKDRoute::IKDRouteSheet;
 use icarus::InstanceContent::InstanceContentSheet;
 use icarus::Item::ItemSheet;
@@ -62,7 +63,7 @@ use icarus::Tribe::TribeRow;
 use icarus::WarpLogic::WarpLogicSheet;
 use icarus::WeatherRate::WeatherRateSheet;
 use icarus::{Tribe::TribeSheet, Warp::WarpSheet};
-use kawari::ipc::zone::{CommonSpawn, DamageElement};
+use kawari::ipc::zone::{CommonSpawn, DamageElement, PlotSize};
 use parking_lot::Mutex;
 use physis::equipment::EquipSlotCategory;
 use physis::excel::Sheet;
@@ -151,6 +152,7 @@ pub struct GameData {
     pub fate_event_range_lookup: HashMap<u32, u32>,
     pub classjob_category_sheet: Sheet,
     pub race_sheet: RaceSheet,
+    pub housing_preset_sheet: HousingPresetSheet,
 }
 
 /// Struct detailing various information about an item, pulled from the Items sheet.
@@ -386,6 +388,7 @@ impl GameData {
         load_sheet!(HousingAethernetSheet, housing_aethernet_sheet);
         load_sheet!(WarpLogicSheet, warp_logic_sheet);
         load_sheet!(RaceSheet, race_sheet);
+        load_sheet!(HousingPresetSheet, housing_preset_sheet);
 
         let _ = set.join_all().await;
 
@@ -1627,6 +1630,43 @@ impl GameData {
         } else {
             Some(InstanceQuery::Public)
         }
+    }
+
+    /// Returns a tuple containing the exterior roof, walls, windows and door associated with a given housing permit item.
+    pub fn get_housingpreset_exterior_details_from_permit(
+        &self,
+        housing_permit_item_id: u32,
+    ) -> Option<(u16, u16, u16, u16)> {
+        let permit_data = self.item_sheet.row(housing_permit_item_id)?;
+        let housing_preset = self.housing_preset_sheet.row(permit_data.AdditionalData)?;
+        let roof_id = self
+            .item_sheet
+            .row(housing_preset.ExteriorRoof as u32)?
+            .AdditionalData;
+        let walls_id = self
+            .item_sheet
+            .row(housing_preset.ExteriorWall as u32)?
+            .AdditionalData;
+        let window_id = self
+            .item_sheet
+            .row(housing_preset.ExteriorWindow as u32)?
+            .AdditionalData;
+        let door_id = self
+            .item_sheet
+            .row(housing_preset.ExteriorDoor as u32)?
+            .AdditionalData;
+
+        Some((
+            roof_id as u16,
+            walls_id as u16,
+            window_id as u16,
+            door_id as u16,
+        ))
+    }
+
+    pub fn get_plot_size(&mut self, territory_type_id: u16, plot_index: u32) -> Option<PlotSize> {
+        let land_sets = self.get_land_sets(internal_housing_row(territory_type_id)?)?;
+        PlotSize::from_repr(land_sets[plot_index as usize].PlotSize)
     }
 }
 

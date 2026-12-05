@@ -9,11 +9,11 @@ use kawari::{
 };
 
 use crate::{
-    ContentEventHandler, CraftingEventHandler, FateEventHandler, FishingEventHandler, GameData,
-    GatheringEventHandler, GimmickAccessorEventHandler, GimmickBillEventHandler,
-    GimmickRectEventHandler, InclusionShopEventHandler, LuaEventHandler, PlacardEventHandler,
-    ShopEventHandler, SpecialShopEventHandler, TripleTriadEventHandler, WorldDatabase,
-    ZoneConnection,
+    BuildHouseEventHandler, ContentEventHandler, CraftingEventHandler, FateEventHandler,
+    FishingEventHandler, GameData, GatheringEventHandler, GimmickAccessorEventHandler,
+    GimmickBillEventHandler, GimmickRectEventHandler, InclusionShopEventHandler, LuaEventHandler,
+    PlacardEventHandler, ShopEventHandler, SpecialShopEventHandler, TripleTriadEventHandler,
+    WorldDatabase, ZoneConnection,
 };
 
 use super::lua::LuaPlayer;
@@ -33,6 +33,17 @@ pub struct Event {
 #[allow(unused)]
 #[async_trait]
 pub trait EventHandler: std::fmt::Debug + Send + Sync {
+    async fn on_build_house(
+        &self,
+        event: &Event,
+        target_id: &ObjectTypeId,
+        player: &mut LuaPlayer,
+        connection: &mut ZoneConnection,
+        permit_item_id: u32,
+        plot_index: u32,
+        estate_name_prefix: String,
+    ) {
+    }
     async fn on_ui_opened(
         &self,
         event: &Event,
@@ -227,6 +238,7 @@ pub fn dispatch_event(
             // First check if we need to run a Rust-based CustomTalk. Otherwise, onward to Lua.
             match script_name.as_str() {
                 "CmnDefHousingSignboard_00135" => Some(Box::new(PlacardEventHandler::new())),
+                "CmnDefHousingBuildHouse_00149" => Some(Box::new(BuildHouseEventHandler::new())),
                 _ => {
                     let Ok(script_id) = extract_script_id(&script_name) else {
                         tracing::error!(

@@ -20,8 +20,8 @@ use physis::equipment::EquipSlot;
 use kawari::ipc::chat::ClientChatIpcData;
 
 use kawari::ipc::zone::{
-    ActorControlCategory, BoughtMarketBoardItem, CWLSLeaveReason, ClientTriggerTarget, Conditions,
-    ContentFinderUserAction, CrossRealmListing, CrossRealmListings, DutyFinderSetting,
+    ActorControlCategory, BoughtMarketBoardItem, CWLSLeaveReason, ClientTriggerTarget, Condition,
+    Conditions, ContentFinderUserAction, CrossRealmListing, CrossRealmListings, DutyFinderSetting,
     DutySupportInformation, EventLogMessage, EventType, FurnitureTranslatedForObserver,
     InventoryActionAck, InventoryActionAckAction, ItemInfo, LinkshellInviteResponse,
     MarketBoardHistory, MarketBoardHistoryEntry, MarketBoardItem, MarketBoardItems,
@@ -196,6 +196,7 @@ async fn initial_setup(
                     content_handler_id: None,
                     cached_eobj_base_ids: HashMap::new(),
                     cached_eobj_args2: HashMap::new(),
+                    editing_plot_index: -1,
                 };
 
                 // Handle setup before passing off control to the zone connection.
@@ -1479,17 +1480,17 @@ async fn process_packet(
                                     }
 
                                     if !closed {
-                                        connection.conditions.set_condition(
-                                            kawari::ipc::zone::Condition::UsingHousingFunctions,
-                                        );
+                                        connection
+                                            .conditions
+                                            .set_condition(Condition::UsingHousingFunctions);
 
                                         connection
                                             .actor_control_self(ActorControlCategory::FurnitureMenu)
                                             .await;
                                     } else {
-                                        connection.conditions.remove_condition(
-                                            kawari::ipc::zone::Condition::UsingHousingFunctions,
-                                        );
+                                        connection
+                                            .conditions
+                                            .remove_condition(Condition::UsingHousingFunctions);
                                     }
                                     connection.send_conditions().await;
                                 }
@@ -1881,6 +1882,29 @@ async fn process_packet(
                                                 | SceneFlags::LOCK_HUD
                                                 | SceneFlags::LOCK_HOTBAR,
                                             vec![1, 1090519040, 1, 2257767, 4128768],
+                                        )
+                                        .await;
+                                }
+                                ClientTriggerCommand::OpenConstructionPermitSelectionMenu {
+                                    plot_index,
+                                } => {
+                                    connection.actor_control_self(ActorControlCategory::ShowConstructionPermitSelectionMenu {
+                                        plot_index: plot_index as u32,
+                                    }).await;
+                                }
+                                ClientTriggerCommand::PlotEditingNotification { plot_index } => {
+                                    // If they're still editing the same plot, there's nothing to update.
+                                    if connection.editing_plot_index == plot_index {
+                                        continue;
+                                    }
+
+                                    // Otherwise, make note of which plot they're editing and respond.
+                                    connection.editing_plot_index = plot_index;
+                                    connection
+                                        .actor_control_self(
+                                            ActorControlCategory::PlotEditingNotificationResponse {
+                                                plot_index,
+                                            },
                                         )
                                         .await;
                                 }
@@ -4066,6 +4090,46 @@ async fn process_packet(
                                         )
                                         .await;
                                 }
+                            }
+                        }
+                        ClientZoneIpcData::BuildHousePreset {
+                            permit_item_id,
+                            plot_index,
+                            estate_name_prefix,
+                        } => {
+                            let actor_id = ObjectTypeId {
+                                object_id: connection.player_data.character.actor_id,
+                                object_type: ObjectTypeKind::None,
+                            };
+
+                            // This EventScene happens in an unorthodox manner compared to most other events, so we (for now at least) hardcode the intended handler id.
+                            let handler_id =
+                                HandlerId(kawari_world::BuildHouseEventHandler::HANDLER_ID);
+
+                            connection
+                                .start_event(
+                                    actor_id,
+                                    handler_id,
+                                    EventType::Housing,
+                                    1,
+                                    events,
+                                    lua_player,
+                                )
+                                .await;
+
+                            if let Some(event) = events.last_mut() {
+                                event
+                                    .0
+                                    .on_build_house(
+                                        &event.1,
+                                        &actor_id,
+                                        lua_player,
+                                        &mut *connection,
+                                        *permit_item_id,
+                                        *plot_index as u32,
+                                        estate_name_prefix.clone(),
+                                    )
+                                    .await;
                             }
                         }
                         ClientZoneIpcData::Unknown { unk } => {
