@@ -1305,6 +1305,8 @@ pub fn npc_behavior(
     let rooms = instance.rooms.clone();
     // The floor of the boss room being fought (`dodge::arena`): the party bots' walks stop on it.
     let arena = crate::server::dodge::arena(instance);
+    // What lies on the ground (`dodge::Hazard`): the party bots' walks stop short of it and go round it.
+    let hazards = crate::server::dodge::hazards(instance, now);
     let room_of = |layout_id: u32| {
         rooms
             .iter()
@@ -1836,6 +1838,15 @@ pub fn npc_behavior(
                             }
                             _ => goal,
                         };
+                        // Nor into what lies on the ground (`dodge::keep_out`): its edge, as a player after a boss
+                        // standing in a pool.
+                        let over_hazards =
+                            !hazards.is_empty() && instance.party_bots.contains_key(id);
+                        let goal = if over_hazards {
+                            crate::server::dodge::keep_out(goal, current_pos, &hazards)
+                        } else {
+                            goal
+                        };
                         let gap = if following_owner {
                             f32::INFINITY
                         } else {
@@ -1894,6 +1905,17 @@ pub fn npc_behavior(
                                     None => stopped_short = true,
                                 }
                             }
+                        }
+                        // And round it, not through it (`dodge::way_round`.)
+                        if over_hazards {
+                            path = crate::server::party_bot::round_hazards(
+                                &instance.navmesh,
+                                arena.as_ref(),
+                                &hazards,
+                                current_pos,
+                                path.into(),
+                            )
+                            .into();
                         }
                         let found_path = !path.is_empty() || stopped_short;
                         // Detour's path starts where it stands: no step there.

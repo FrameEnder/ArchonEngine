@@ -432,6 +432,28 @@ pub(crate) fn dodge_way(
     Some(path)
 }
 
+/// `path` from `from`, round what lies on the ground (`dodge::way_round`): by points on the navmesh and the boss
+/// room's floor only, each put on the navmesh's ground.
+pub(crate) fn round_hazards(
+    navmesh: &crate::navmesh::Navmesh,
+    arena: Option<&dodge::Arena>,
+    hazards: &[dodge::Hazard],
+    from: Vec3A,
+    path: Vec<Vec3A>,
+) -> Vec<Vec3A> {
+    if hazards.is_empty() {
+        return path;
+    }
+    let walkable = |point: Vec3A| {
+        (!navmesh.is_available() || navmesh.ground_under(point).is_some())
+            && arena.is_none_or(|arena| arena.holds(point))
+    };
+    dodge::way_round(from, path, hazards, &walkable)
+        .into_iter()
+        .map(|point| navmesh.ground_under(point).unwrap_or(point))
+        .collect()
+}
+
 /// Boss fights (`boss_fight`, `placement::boss_fight_spot`): how far beyond the edge of what it fights a ranged bot or
 /// healer stands (melee: `MELEE_BEHIND`), how much further it lets that get before it takes a new spot, and how far
 /// round from where that faces (degrees; the first of a kind, the next, the third), from retail's party in Bob's
@@ -4202,6 +4224,9 @@ fn update_party(
     let mut lines: Vec<(ObjectId, u32)> = Vec::new();
     // Enemies' area attacks being cast: everyone in one gets out of it (`dodge.rs`.)
     let dangers: Vec<Danger> = dodge::dangers(instance, &mut game_data.lock(), now);
+    // What lies on the ground (`dodge::Hazard`: among the dangers too, so whoever is in one leaves): no spot of the
+    // fight's is in one, and no walk goes through one.
+    let hazards: Vec<dodge::Hazard> = dodge::hazards(instance, now);
     // A boss room's floor while its boss is fought: no spot off it counts (`dodge::arena`.)
     let arena = dodge::arena(instance);
     let mut dodges: Vec<(ObjectId, Option<dodge::Dodge>)> = Vec::new();
@@ -4311,7 +4336,33 @@ fn update_party(
         // whirlwinds, stepping out of their lanes, where the Duty Support members went to their set spots: Bob's
         // Chronofoil captures 341808b0 and 1cefedf4; his bundle 20261110-182408: "party bots normally wouldn't dodge but
         // player bots should".)
-        let authored = roles.get(bot_id).and_then(|(role, nth)| {
+        // Where the director has sent this one member (`director:member_position`: baiting an attack away from the
+        // rest), any bot, before its role's spot; not while the spot is in something being cast or lying there.
+        let sent = instance
+            .member_cues
+            .get(bot_id)
+            .filter(|cue| cue.until > now)
+            .and_then(|cue| {
+                let to = Vec3A::new(cue.at.x, here.y, cue.at.y);
+                if dangers
+                    .iter()
+                    .any(|danger| !danger.stack && danger.catches(to, DODGE_MARGIN))
+                {
+                    return None;
+                }
+                let flat = |a: Vec3A, b: Vec3A| Vec3A::new(a.x - b.x, 0.0, a.z - b.z).length();
+                if flat(here, to) <= AT_SPOT {
+                    return Some((None, cue.until, dodge::AUTHORED_REACTION_SECONDS));
+                }
+                let path = dodge_way(navmesh, collision.as_deref(), here, to)?;
+                Some((
+                    Some(path.last().copied()?),
+                    cue.until,
+                    dodge::AUTHORED_REACTION_SECONDS,
+                ))
+            });
+        let authored = sent.or_else(|| {
+            let (role, nth) = roles.get(bot_id)?;
             bot.party_npc.as_ref()?;
             let (at, until, react) = dodge::authored_spot(
                 &instance.party_spots,
@@ -4336,8 +4387,13 @@ fn update_party(
         // target is now (it follows them), and hold once they're well inside it.
         let stack = if authored.is_none() {
             stack_spot(&dangers, *bot_id, here).and_then(|(to, until)| match to {
-                None => Some((None, until)),
+                // (Not in what lies on the ground: its target leaves that first, and the rest stand at its edge.)
+                None => (!hazards
+                    .iter()
+                    .any(|hazard| hazard.holds(here, DODGE_MARGIN)))
+                .then_some((None, until)),
                 Some(to) => {
+                    let to = dodge::keep_out(to, here, &hazards);
                     let path = dodge_way(navmesh, collision.as_deref(), here, to)?;
                     Some((Some(path.last().copied()?), until))
                 }
@@ -4504,9 +4560,14 @@ fn update_party(
                     if path.back().is_none_or(|end| flat(*end, to) > AT_SPOT) {
                         // Along the navmesh only, never straight off it (Bob, 2026-10-24), nor through a wall the
                         // director has up (`dodge_way`); with no way there now, it stays.
-                        path = dodge_way(navmesh, collision.as_deref(), here, to)
-                            .unwrap_or_default()
-                            .into();
+                        path = round_hazards(
+                            navmesh,
+                            arena.as_ref(),
+                            &hazards,
+                            here,
+                            dodge_way(navmesh, collision.as_deref(), here, to).unwrap_or_default(),
+                        )
+                        .into();
                         reaimed = now;
                     }
                     let walled_for = bot
@@ -4572,8 +4633,8 @@ fn update_party(
             };
             let facing = formation_facing.unwrap_or_default();
             let (ahead, side) = spots.get(bot_id).copied().unwrap_or((-2.0, 0.0));
-            let spot = spot_around(anchor, facing, ahead, side);
             let here = spawn.common.position.0;
+            let spot = dodge::keep_out(spot_around(anchor, facing, ahead, side), here, &hazards);
             let flat = |a: Vec3A, b: Vec3A| Vec3A::new(a.x - b.x, 0.0, a.z - b.z).length();
             // Out of combat the bot walks itself (`walking_itself`: NPCs' own walking leaves it alone), so nothing
             // else steers it: with both, it reached its spot and was pulled back along its old path, to and fro
@@ -4887,10 +4948,14 @@ fn update_party(
                         _ => (&BOSS_ANGLES_MELEE, MELEE_BEHIND),
                     };
                     let reach = bot.attack_range + enemy.hitbox;
+                    // (Nor in what lies on the ground: `dodge::Hazard`.)
                     let walkable = |point: Vec3A| {
-                        !navmesh.is_available()
+                        (!navmesh.is_available()
                             || (navmesh.ground_under(point).is_some()
-                                && arena.as_ref().is_none_or(|arena| arena.holds(point)))
+                                && arena.as_ref().is_none_or(|arena| arena.holds(point))))
+                            && !hazards
+                                .iter()
+                                .any(|hazard| hazard.holds(point, dodge::HAZARD_CLEAR))
                     };
                     bot.boss_spot
                         .filter(|spot| {

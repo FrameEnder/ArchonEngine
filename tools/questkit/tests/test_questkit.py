@@ -1669,6 +1669,61 @@ class ThornmarchHardTest(FrameworkScriptTest):
         # The line names one of the party, the hit his target.
         self.assertIn(self.line_at, (1, 2))
 
+    def test_the_bots_are_told_of_the_pool_from_its_cast_until_it_s_hidden(self):
+        # Bob, 2026-12-05: "the bots aren't told to leave the puddle". From 29207's beginning (a player sees its
+        # marker) until it's hidden, 8 yalms round where 14626 stood.
+        self.king(0.0)
+        told = cast = None
+        for tick in range(150):
+            self.calls.clear()
+            self.king_update()
+            if 29207 in [args[1] for args in self.named("actor_use_action")]:
+                cast = tick
+            if self.named("hazard"):
+                told = (tick, list(self.named("hazard")[0]))
+        self.assertIsNotNone(told)
+        self.assertEqual(told[0], cast)
+        key, x, y, z, radius, seconds = told[1]
+        self.assertEqual((key, radius), (2002791, 8.0))
+        self.assertAlmostEqual(seconds, 5.8 + 14.83)
+        # A wipe takes it away.
+        self.calls.clear()
+        self.lua.globals().clear(self.director)
+        self.assertEqual(self.named("clear_hazard"), [[2002791]])
+
+    def test_the_comets_bots_take_them_to_the_wall_between_the_towers(self):
+        # Bob, 2026-12-05: "dodge the tracking AoEs". Each of the two is sent to a spot of its own before each comet
+        # and back to its tower after the last; no comet's spot is within a comet (6) and a body of a tower's outer
+        # half, nor of the comet before it.
+        self.king(120.0)
+        sent = {}
+        spots = None
+        for tick in range(230):
+            self.calls.clear()
+            self.king_update()
+            for args in self.named("member_position"):
+                sent.setdefault(args[0], []).append(list(args[1:]))
+            for args in self.named("party_positions"):
+                if args and args[0] is not None and len(args) > 1 and abs(args[1] - 16.3) < 0.01:
+                    spots = args[0]
+        self.assertEqual(sorted(sent), [1, 2])
+        towers = [(0.0, -12.5), (0.0, 12.5), (12.5, 0.0), (-12.5, 0.0)]
+        for member, rows in sent.items():
+            self.assertEqual(len(rows), 4)
+            self.assertEqual(rows[-1], [])  # called off: its tower's spot again
+            last = None
+            for x, z, seconds in rows[:3]:
+                self.assertLess(math.hypot(x, z), 20.0)
+                for tx, tz in towers:
+                    self.assertGreater(math.hypot(x - tx, z - tz), 6.0 + 0.5 + 1.0)
+                if last is not None:
+                    self.assertGreater(math.hypot(x - last[0], z - last[1]), 6.0 + 0.5 + 1.0)
+                last = (x, z)
+        # Their own spots at this call: the towers' outer halves, out of the first ring (10 yalms round the middle.)
+        self.assertIsNotNone(spots)
+        roles = ("tank", "healer", "melee", "ranged")
+        self.assertEqual(sorted(tuple(spots[role][i] for i in (1, 2)) for role in roles), sorted(towers))
+
     def test_the_king_comes_once_the_seven_have_fallen(self):
         self.begin()
         self.fell(self.WAVES)

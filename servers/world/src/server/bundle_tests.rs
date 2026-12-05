@@ -3580,3 +3580,43 @@ fn a_quest_s_escort_says_where_it_is_and_fades_when_sent_away() {
     assert!(world.instance.find_actor(kuplo).is_none());
     assert!(world.instance.escorts.is_empty());
 }
+
+/// Bob, 2026-12-05, of Thornmarch (Hard)'s pool, comets and rings: "the bots aren't told to leave the puddle, dodge the
+/// tracking AoEs, or move in and out of the rings ... do fix this I want to try making the bots as intelligent as
+/// possible". What a director names on the ground (`director:hazard`, `Instance::hazards`) is kept out of for as long
+/// as it's there: a walk after someone in it stops at its edge, and one past it goes round (`dodge::keep_out`,
+/// `party_bot::round_hazards`; the leaving itself is `dodge::Hazard::danger`, among the dangers.)
+#[test]
+fn the_party_s_walks_keep_out_of_what_lies_on_the_ground() {
+    use crate::server::{dodge, party_bot::round_hazards};
+    use std::time::{Duration, Instant};
+    let mut world = TestWorld::new();
+    let now = Instant::now();
+    // The pool: 8 yalms round where 14626 stood, from its cast until it's hidden.
+    world.instance.hazards.push(dodge::Hazard {
+        key: 2002791,
+        centre: Vec3A::new(0.0, 0.0, 0.0),
+        radius: 8.0,
+        until: now + Duration::from_secs_f32(20.63),
+    });
+    let hazards = dodge::hazards(&world.instance, now);
+    assert_eq!(hazards.len(), 1);
+    let from = Vec3A::new(0.0, 0.0, 14.0);
+    // After the king in its middle: its edge, on the side come from.
+    let goal = dodge::keep_out(Vec3A::new(0.0, 0.0, 1.0), from, &hazards);
+    assert!((goal.z - 9.1).abs() < 0.01, "{goal}");
+    // To the tower across it: round, no leg within its edge.
+    let tower = Vec3A::new(0.0, 0.0, -12.5);
+    let way = round_hazards(&world.instance.navmesh, None, &hazards, from, vec![tower]);
+    assert!(way.len() > 2 && way.last() == Some(&tower), "{way:?}");
+    let mut at = from;
+    for point in &way {
+        for step in 0..=10 {
+            let on = at.lerp(*point, step as f32 / 10.0);
+            assert!(!hazards[0].holds(on, 0.0), "{on} of {way:?}");
+        }
+        at = *point;
+    }
+    // Hidden: it's nothing any more.
+    assert!(dodge::hazards(&world.instance, now + Duration::from_secs(21)).is_empty());
+}

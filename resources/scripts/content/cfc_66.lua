@@ -156,6 +156,12 @@ HEALS = { M_14622, M_14625 }
 -- Two of the party to each tower, by role (the player goes where they like.)
 TOWER_SPOTS = { tank = { 0.0, -10.0 }, healer = { 0.0, 10.0 }, melee = { 10.0, 0.0 }, ranged = { -10.0, 0.0 },
                 dps = { 10.0, 0.0 }, dps2 = { -10.0, 0.0 } }
+-- With their king (the third call) 14622's rings come from the middle while they're stood in, the first 10 yalms
+-- round it landing as they do and the next (10 to 20) 2 s after: the outer half of each tower, out of the first, and
+-- in once it has gone off (the guide: "stand outside the first central AoE until that inside AoE goes off and move
+-- into it".) The bots keep a cue's spot through what lands after it's over (`dodge::authored_spot`.)
+TOWER_SPOTS_KING = { tank = { 0.0, -12.5 }, healer = { 0.0, 12.5 }, melee = { 12.5, 0.0 }, ranged = { -12.5, 0.0 },
+                     dps = { 12.5, 0.0 }, dps2 = { -12.5, 0.0 } }
 
 -- The king's own.
 ACTION_ALL = 29217
@@ -237,6 +243,12 @@ COMETS = 3
 COMET_ON = 2 -- how many of the party each time (a guess: "some players")
 COMET_AFTER = 4.1 -- from 29198's beginning, as the towers after 29193
 COMET_EVERY = 2.5
+-- Where a bot the comets follow takes them (`director:member_position`), one spot for each comet: by the wall between
+-- two towers, each 7.7 yalms from the last (a comet is 6 round) and its comet 7.9 or more from whoever stands in a
+-- tower's outer half. { yalms from the middle, degrees round it for each comet }, one row for each of the two. No
+-- retail party is recorded at it: it's what the guide's "an AoE tracking them" asks of a player, away from the rest.
+COMET_BAIT_OUT = 18.5
+COMET_BAITS = { { 21.0, 45.0, 69.0 }, { 201.0, 225.0, 249.0 } }
 ACTION_STONE_CALL = 29200 -- 14622's, 3.0 s
 -- Helpers' from the middle, 5.0 s each: 10 yalms round it, then the ring from 10 to 20, then from 20 to 30.
 ACTION_STONES = { 29201, 29202, 29619 }
@@ -653,26 +665,42 @@ function comets(director)
             left[#left + 1] = member
         end
     end
-    for _ = 1, math.min(COMET_ON, #left) do
+    for row = 1, math.min(COMET_ON, #left) do
         local whom = table.remove(left, math.random(#left))
-        seen[whom.id] = true
+        seen[whom.id] = row
+        -- To where it takes the first (a bot: a player goes where they like.)
+        baitAt(director, whom.id, row, 1, COMET_AFTER + COMET_EVERY)
     end
     for n = 1, COMETS do
         D:after(COMET_AFTER + (n - 1) * COMET_EVERY, function(d)
-            if part ~= "king" then
-                return
-            end
             for _, member in ipairs(D.party) do
-                if seen[member.id] and (member.hp == nil or member.hp > 0) then
-                    local helper = D:helperAt(d, member.x, member.y, member.z)
-                    if helper ~= nil then
-                        D:castsFor(d, helper, whose(KING))
-                        d:actor_use_action(helper, ACTION_COMET)
+                local row = seen[member.id]
+                if row ~= nil then
+                    if part ~= "king" or n == COMETS or (member.hp ~= nil and member.hp <= 0) then
+                        -- The last: back to its tower.
+                        d:member_position(member.id)
+                    else
+                        baitAt(d, member.id, row, n + 1, COMET_EVERY * 2)
+                    end
+                    if part == "king" and (member.hp == nil or member.hp > 0) then
+                        local helper = D:helperAt(d, member.x, member.y, member.z)
+                        if helper ~= nil then
+                            D:castsFor(d, helper, whose(KING))
+                            d:actor_use_action(helper, ACTION_COMET)
+                        end
                     end
                 end
             end
         end)
     end
+end
+
+-- Sends the `row`th of those the comets follow to where it takes the `n`th.
+function baitAt(director, id, row, n, seconds)
+    local angles = COMET_BAITS[(row - 1) % #COMET_BAITS + 1]
+    local angle = math.rad(angles[(n - 1) % #angles + 1])
+    director:member_position(id, MIDDLE.x + math.sin(angle) * COMET_BAIT_OUT,
+                             MIDDLE.z + math.cos(angle) * COMET_BAIT_OUT, seconds)
 end
 
 -- 14622's stones: the helpers' three from the middle, the inner first.
@@ -744,13 +772,19 @@ function afterCast(director, action)
     elseif action == ACTION_TOWERS_CALL then
         D:after(TOWERS_AFTER, function(d)
             if part == during then
-                bringTowers(d, during == "king" and TOWERS_FOR_KING or TOWERS_FOR)
+                if during == "king" then
+                    bringTowers(d, TOWERS_FOR_KING, TOWER_SPOTS_KING)
+                else
+                    bringTowers(d, TOWERS_FOR, TOWER_SPOTS)
+                end
             end
         end)
     elseif action == ACTION_STONE_CALL then
         stones(director)
     elseif action == ACTION_POOL then
         local at = moogle_at[M_14626] or MIDDLE
+        -- The bots leave it, keep out of it and go round it (`dodge::Hazard`), from the cast on: out before it poisons.
+        director:hazard(EOBJ_POOL, at.x, FLOOR, at.z, POOL_RADIUS, POOL_AFTER + POOL_HIDDEN_AFTER)
         D:after(POOL_AFTER, function(d)
             if part == during then
                 d:spawn_eobj(EOBJ_POOL, { x = at.x, y = FLOOR, z = at.z }, EOBJ_POOL_ARGS, 0, EOBJ_POOL_FLAGS)
@@ -792,14 +826,14 @@ end
 
 -- The four towers: there for 8.05 s (16 s with their king), each showing whether someone stands in it; then a
 -- helper's 29194 from each stood in, 29195 for one that isn't.
-function bringTowers(director, stand_for)
+function bringTowers(director, stand_for, spots)
     stand_for = stand_for or TOWERS_FOR
     towers = { stood = {}, during = part }
     for i, tower in ipairs(TOWERS) do
         director:map_effect(i - 1, TOWER_COMES_OTHER[1], TOWER_COMES_OTHER[2])
         director:map_effect(tower[1], TOWER_COMES[1], TOWER_COMES[2])
     end
-    director:party_positions(TOWER_SPOTS, stand_for + 0.3)
+    director:party_positions(spots or TOWER_SPOTS, stand_for + 0.3)
     watchTowers(director)
     D:after(stand_for - 0.09, function(d)
         if towers == nil then
@@ -865,6 +899,7 @@ function clear(director)
     helpers = {}
     D.helpers = {}
     pool = nil
+    director:clear_hazard(EOBJ_POOL)
     director:delete_eobj(EOBJ_POOL)
     director:party_positions(nil)
     if towers ~= nil then
@@ -952,6 +987,7 @@ function clearAfterKing(director)
     helpers = {}
     D.helpers = {}
     pool = nil
+    director:clear_hazard(EOBJ_POOL)
     director:delete_eobj(EOBJ_POOL)
     director:party_positions(nil)
     towers = nil

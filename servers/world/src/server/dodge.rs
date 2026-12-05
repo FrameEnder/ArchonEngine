@@ -6,6 +6,12 @@
 //! 1.9 yalms each 0.31 s sample), stopped just outside it (11.0 yalms from its middle, all three), waited there until
 //! it had gone off, and walked back in 1.3-1.5 s after it had (6.1-6.2 s into the cast). Single-target casts and its
 //! self-buff (430) moved nobody.
+//!
+//! And keeping out of what lies on the ground with no cast (`Hazard`, `director:hazard`): Thornmarch (Hard)'s pool,
+//! which poisons whoever is in it (Bob, 2026-12-05: "I want to try making the bots as intelligent as possible given
+//! content is only going to get more difficult"). No retail party member is recorded with one (Thornmarch (Hard) has
+//! no Duty Support), so this is how a careful player treats it: out of it before it starts to hurt, no fighting spot
+//! in it, and round it, never through.
 
 use std::time::{Duration, Instant};
 
@@ -184,6 +190,186 @@ impl Danger {
     }
 }
 
+/// Something on the ground that hurts whoever stands in it for as long as it's there, with no cast to see coming: a
+/// pool, a patch of fire (`director:hazard`). A circle, kept out of from the moment the director names it (as its
+/// cast begins, say: a player sees the marker) until it's gone.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Hazard {
+    /// The director's name for it (an event object's base ID, usually), to take it away by.
+    pub key: u32,
+    pub centre: Vec3A,
+    pub radius: f32,
+    pub until: Instant,
+}
+
+/// How far past a hazard's edge a party member keeps: a body (`PLAYER_HITBOX_RADIUS`) and `DODGE_MARGIN`.
+pub const HAZARD_CLEAR: f32 = 1.0;
+/// How far apart the points of a way round one are, round its middle (`way_round`.)
+const ROUND_STEP: f32 = std::f32::consts::FRAC_PI_4;
+
+impl Hazard {
+    /// How far `point` is from its middle, across the ground.
+    fn off(&self, point: Vec3A) -> f32 {
+        Vec2::new(point.x - self.centre.x, point.z - self.centre.z).length()
+    }
+
+    /// Whether `point` is in it, or within `clear` of its edge.
+    pub fn holds(&self, point: Vec3A, clear: f32) -> bool {
+        self.off(point) < self.radius + clear
+    }
+
+    /// Whether the straight way from `a` to `b` comes within `clear` of its edge.
+    fn crossed_by(&self, a: Vec3A, b: Vec3A, clear: f32) -> bool {
+        let (a, b) = (Vec2::new(a.x, a.z), Vec2::new(b.x, b.z));
+        let centre = Vec2::new(self.centre.x, self.centre.z);
+        let along = b - a;
+        let share = if along.length_squared() > 0.0 {
+            ((centre - a).dot(along) / along.length_squared()).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        (a + along * share - centre).length() < self.radius + clear
+    }
+
+    /// As an area attack to be out of (`dangers`): one that "goes off" now, so a member in it leaves at once, is back
+    /// to its fight the moment it's out (a later time would hold it where it got out until then), and no spot in it
+    /// is a safe one for anything else.
+    pub fn danger(&self, now: Instant) -> Option<Danger> {
+        (self.until > now).then_some(Danger {
+            action_id: 0,
+            shape: AreaShape::Circle {
+                radius: self.radius,
+                on_target: true,
+            },
+            caster_id: ObjectId::default(),
+            caster: self.centre,
+            rotation: 0.0,
+            aimed_at: self.centre,
+            follows: None,
+            caster_radius: 0.0,
+            until: now,
+            stack: false,
+            knockback: 0.0,
+        })
+    }
+}
+
+/// The hazards on the ground now (those not yet gone.)
+pub fn hazards(instance: &Instance, now: Instant) -> Vec<Hazard> {
+    instance
+        .hazards
+        .iter()
+        .filter(|hazard| hazard.until > now)
+        .copied()
+        .collect()
+}
+
+/// `goal`, or the nearest point to it out of every hazard (`HAZARD_CLEAR` past its edge): straight out from the
+/// hazard's middle through the goal (towards `from`, for a goal on its middle.) Where a member's walk after anyone
+/// stops.
+pub fn keep_out(goal: Vec3A, from: Vec3A, hazards: &[Hazard]) -> Vec3A {
+    let mut goal = goal;
+    // (Out of one may be into another: a few turns.)
+    for _ in 0..4 {
+        let Some(hazard) = hazards
+            .iter()
+            .find(|hazard| hazard.holds(goal, HAZARD_CLEAR))
+        else {
+            break;
+        };
+        let centre = Vec2::new(hazard.centre.x, hazard.centre.z);
+        let out = (Vec2::new(goal.x, goal.z) - centre)
+            .try_normalize()
+            .or_else(|| (Vec2::new(from.x, from.z) - centre).try_normalize())
+            .unwrap_or(Vec2::X);
+        let at = centre + out * (hazard.radius + HAZARD_CLEAR + 0.1);
+        goal = Vec3A::new(at.x, goal.y, at.y);
+    }
+    goal
+}
+
+/// A way (`path`, from `from`) that goes round the hazards instead of through them: where a leg crosses one that
+/// neither of its ends is in, points round it are put in, the shorter way round if `walkable` has all of them, else
+/// the longer, else the leg is left as it was (through it: there's no other way.) A leg that starts in one goes
+/// straight out, and one that ends in one goes in (its goal is the caller's: `keep_out`.)
+pub fn way_round(
+    from: Vec3A,
+    path: Vec<Vec3A>,
+    hazards: &[Hazard],
+    walkable: &impl Fn(Vec3A) -> bool,
+) -> Vec<Vec3A> {
+    let mut way = path;
+    // (Round one may cross another: once for each.)
+    for _ in 0..hazards.len() {
+        let mut next = Vec::with_capacity(way.len());
+        let mut at = from;
+        let mut changed = false;
+        for point in way {
+            let round = hazards
+                .iter()
+                .filter(|hazard| {
+                    !hazard.holds(at, 0.0)
+                        && !hazard.holds(point, 0.0)
+                        && hazard.crossed_by(at, point, HAZARD_CLEAR * 0.5)
+                })
+                .find_map(|hazard| round_one(hazard, at, point, walkable));
+            if let Some(round) = round {
+                changed = true;
+                next.extend(round);
+            }
+            next.push(point);
+            at = point;
+        }
+        way = next;
+        if !changed {
+            break;
+        }
+    }
+    way
+}
+
+/// The points to pass on the way from `a` to `b` round `hazard`: every `ROUND_STEP` round its middle, far enough out
+/// that the straight legs between them clear it by `HAZARD_CLEAR`.
+fn round_one(
+    hazard: &Hazard,
+    a: Vec3A,
+    b: Vec3A,
+    walkable: &impl Fn(Vec3A) -> bool,
+) -> Option<Vec<Vec3A>> {
+    let centre = Vec2::new(hazard.centre.x, hazard.centre.z);
+    let angle = |point: Vec3A| (point.x - centre.x).atan2(point.z - centre.y);
+    let (start, end) = (angle(a), angle(b));
+    let turn = (end - start + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
+        - std::f32::consts::PI;
+    let out = (hazard.radius + HAZARD_CLEAR) / (ROUND_STEP / 2.0).cos();
+    let the_other_way = turn - turn.signum() * std::f32::consts::TAU;
+    [turn, the_other_way].into_iter().find_map(|turn| {
+        let steps = ((turn.abs() / ROUND_STEP).ceil() as usize).max(2);
+        let points: Vec<Vec3A> = (1..steps)
+            .map(|i| {
+                let at = start + turn * i as f32 / steps as f32;
+                Vec3A::new(
+                    centre.x + at.sin() * out,
+                    a.y + (b.y - a.y) * i as f32 / steps as f32,
+                    centre.y + at.cos() * out,
+                )
+            })
+            .collect();
+        points
+            .iter()
+            .all(|point| walkable(*point))
+            .then_some(points)
+    })
+}
+
+/// Where a director has sent one member of the party for a while (`director:member_position`): someone baiting an
+/// attack away from the rest, whatever its role's spot is.
+#[derive(Debug, Clone, Copy)]
+pub struct MemberCue {
+    pub at: Vec2,
+    pub until: Instant,
+}
+
 /// Every area attack a hostile NPC is casting now: one at war with the players' side (by battalion, `action::at_war`;
 /// the HOSTILE character flag is sent for allies too.)
 pub fn dangers(instance: &Instance, game_data: &mut GameData, now: Instant) -> Vec<Danger> {
@@ -250,6 +436,13 @@ pub fn dangers(instance: &Instance, game_data: &mut GameData, now: Instant) -> V
         })
         // And what a director sweeps along a line (`director:sweep_bnpc`): the way ahead of each moving one.
         .chain(instance.sweeps.iter().filter_map(|sweep| sweep.danger(now)))
+        // And what lies on the ground (`Hazard`.)
+        .chain(
+            instance
+                .hazards
+                .iter()
+                .filter_map(|hazard| hazard.danger(now)),
+        )
         .collect()
 }
 
@@ -637,6 +830,10 @@ impl AuthoredSpots {
     }
 }
 
+/// How long after a cue is over what's cast over its spot must go off for the spot to be kept till then
+/// (`authored_spot`): time to get out of it, a few yalms at a run.
+pub const CUE_THEN_OUT: Duration = Duration::from_millis(1200);
+
 /// Spots a director sends the party to for a while, whatever is being cast (`director:party_positions`): Isgebind's
 /// party spreading out as it took off for its Sheets of Ice (Bob's capture 1cefedf4.)
 #[derive(Debug, Clone)]
@@ -651,7 +848,9 @@ pub struct PartyCue {
 /// the soonest danger they go with (`AuthoredSpots`), else the director's cue (`PartyCue`.) None when there are
 /// none, when the role has no spot, or when its spot is in one of the dangers, to its hit edge (then it dodges by the
 /// shapes, as a second Swinge aimed at the tank where it stood moved only the tank, to the cone's edge: Bob's capture
-/// 1cefedf4.)
+/// 1cefedf4.) A cue's spot is left only for what goes off before the cue is over, or too soon after to get out of
+/// (`CUE_THEN_OUT`): a tower is stood in until it lands though a ring due two seconds later is being cast over it
+/// (Thornmarch (Hard)'s third call), and the ring is got out of then.
 pub fn authored_spot(
     authored: &[AuthoredSpots],
     cue: Option<&PartyCue>,
@@ -682,6 +881,7 @@ pub fn authored_spot(
                     .map(|at| (at, cue.until, cue.react, None))
             })
     };
+    let by_cue = from_cast.is_none();
     let (at, until, react, inside) = from_cast.or_else(from_cue)?;
     let point = Vec3A::new(at.x, 0.0, at.y);
     // Height doesn't matter to the shapes on the ground (`in_area_with_reach` goes by x and z.) Retail's spots are
@@ -690,6 +890,7 @@ pub fn authored_spot(
     let caught = dangers
         .iter()
         .filter(|danger| !inside.is_some_and(|skip| std::ptr::eq(skip, *danger)))
+        .filter(|danger| !by_cue || danger.until < until + CUE_THEN_OUT)
         .any(|danger| danger.catches(point, 0.0));
     (!caught).then_some((at, until, react))
 }
@@ -1373,5 +1574,134 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn pool(now: Instant) -> Hazard {
+        // Thornmarch (Hard)'s: 8 yalms round the middle.
+        Hazard {
+            key: 2002791,
+            centre: Vec3A::ZERO,
+            radius: 8.0,
+            until: now + Duration::from_secs(15),
+        }
+    }
+
+    #[test]
+    fn what_lies_on_the_ground_is_got_out_of_and_kept_out_of() {
+        // Bob, 2026-12-05: "the bots aren't told to leave the puddle".
+        let now = Instant::now();
+        let pool = pool(now);
+        let lying = pool.danger(now).unwrap();
+        // At once (it "goes off" now), whenever it's asked.
+        assert_eq!(lying.until, now);
+        assert_eq!(
+            pool.danger(now + Duration::from_secs(5)).unwrap().until,
+            now + Duration::from_secs(5)
+        );
+        assert!(pool.danger(now + Duration::from_secs(15)).is_none());
+        // Whoever is in it leaves, to a spot out of it; whoever isn't is left alone.
+        let inside = Vec3A::new(3.0, 0.0, 0.0);
+        assert!(lying.catches(inside, DODGE_MARGIN));
+        let to = safe_spot(inside, inside, &[lying], |_| true).unwrap();
+        assert!(!pool.holds(to, 0.5));
+        assert!(!lying.catches(Vec3A::new(10.0, 0.0, 0.0), DODGE_MARGIN));
+        // Getting out of something else, no spot in the pool will do: a circle on someone by its edge.
+        let comet = Danger {
+            aimed_at: Vec3A::new(11.0, 0.0, 0.0),
+            ..danger(AreaShape::Circle {
+                radius: 6.0,
+                on_target: true,
+            })
+        };
+        let from = Vec3A::new(10.0, 0.0, 0.0);
+        let to = safe_spot(from, Vec3A::ZERO, &[comet, lying], |_| true).unwrap();
+        assert!(!pool.holds(to, 0.5), "{to}");
+        assert!(!comet.catches(to, 0.0));
+    }
+
+    #[test]
+    fn a_walk_stops_at_a_hazard_s_edge_and_goes_round_it() {
+        let now = Instant::now();
+        let pool = pool(now);
+        let from = Vec3A::new(-15.0, 0.0, 0.0);
+        // After a boss standing in it: to its edge on the walker's side of him, no further.
+        let goal = keep_out(Vec3A::new(-1.0, 0.0, 0.0), from, &[pool]);
+        assert!((goal.x + 9.1).abs() < 0.01 && goal.z.abs() < 0.01, "{goal}");
+        // One on its very middle: towards where the walker comes from.
+        let goal = keep_out(Vec3A::ZERO, from, &[pool]);
+        assert!((goal.x + 9.1).abs() < 0.01, "{goal}");
+        // A goal out of it is left alone.
+        let across = Vec3A::new(15.0, 0.0, 1.0);
+        assert_eq!(keep_out(across, from, &[pool]), across);
+        // Across it: round it, every leg clear of it, by the shorter side (the goal's a little to +z.)
+        let clear = |way: &[Vec3A]| {
+            let mut at = from;
+            way.iter().all(|point| {
+                let ok = !pool.crossed_by(at, *point, 0.0);
+                at = *point;
+                ok
+            })
+        };
+        let way = way_round(from, vec![across], &[pool], &|_| true);
+        assert!(way.len() > 2 && way.last() == Some(&across), "{way:?}");
+        assert!(clear(&way), "{way:?}");
+        assert!(way[..way.len() - 1].iter().all(|point| point.z > 0.0));
+        // That side isn't floor: the other way round.
+        let way = way_round(from, vec![across], &[pool], &|point| point.z <= 0.0);
+        assert!(way.len() > 2 && clear(&way), "{way:?}");
+        assert!(way[..way.len() - 1].iter().all(|point| point.z < 0.0));
+        // Neither is: straight, as it was (there's no other way.)
+        assert_eq!(
+            way_round(from, vec![across], &[pool], &|_| false),
+            vec![across]
+        );
+        // A way that doesn't cross it is as it was, and so is one from inside it (straight out.)
+        let past = vec![Vec3A::new(-15.0, 0.0, 20.0)];
+        assert_eq!(way_round(from, past.clone(), &[pool], &|_| true), past);
+        assert_eq!(
+            way_round(Vec3A::new(1.0, 0.0, 0.0), vec![across], &[pool], &|_| true),
+            vec![across]
+        );
+    }
+
+    #[test]
+    fn a_cue_s_spot_is_kept_through_what_lands_after_the_cue_is_over() {
+        // Thornmarch (Hard)'s third call: a tower stood in till it lands (the cue), 14622's second ring (10 to 20
+        // yalms round the middle) cast over it and landing 2 s after. The first ring (10 round the middle) lands
+        // with the tower: a spot in that is left.
+        let now = Instant::now();
+        let cue = PartyCue {
+            spots: spots(&[("tank", 0.0, -12.5), ("healer", 0.0, 8.0)]),
+            from: now,
+            until: now + Duration::from_secs(5),
+            react: AUTHORED_REACTION_SECONDS,
+        };
+        let ring = |inner: f32, outer: f32, lands: u64| Danger {
+            aimed_at: Vec3A::ZERO,
+            caster_radius: 0.0,
+            until: now + Duration::from_secs(lands),
+            ..danger(AreaShape::Donut {
+                radius: outer,
+                hole: inner / outer,
+                on_target: true,
+            })
+        };
+        let first = Danger {
+            aimed_at: Vec3A::ZERO,
+            caster_radius: 0.0,
+            until: now + Duration::from_secs(5),
+            ..danger(AreaShape::Circle {
+                radius: 10.0,
+                on_target: true,
+            })
+        };
+        let dangers = [first, ring(10.0, 20.0, 7)];
+        assert!(authored_spot(&[], Some(&cue), &dangers, "tank", 0, now).is_some());
+        assert!(authored_spot(&[], Some(&cue), &dangers, "healer", 0, now).is_none());
+        // One landing as the cue ends, or too soon after to get out of: left.
+        let dangers = [ring(10.0, 20.0, 5)];
+        assert!(authored_spot(&[], Some(&cue), &dangers, "tank", 0, now).is_none());
+        let dangers = [ring(10.0, 20.0, 6)];
+        assert!(authored_spot(&[], Some(&cue), &dangers, "tank", 0, now).is_none());
     }
 }

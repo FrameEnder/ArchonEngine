@@ -228,6 +228,12 @@ pub struct Instance {
     /// while (`director:party_positions`): retail's Duty Support members' spots (`dodge::authored_spot`.)
     pub party_spots: Vec<crate::server::dodge::AuthoredSpots>,
     pub party_cue: Option<crate::server::dodge::PartyCue>,
+    /// Where the director has sent single members of the party for a while (`director:member_position`), before
+    /// their role's spot.
+    pub member_cues: HashMap<ObjectId, crate::server::dodge::MemberCue>,
+    /// What lies on the ground and hurts whoever stands in it (`director:hazard`, `dodge::Hazard`): the party's
+    /// members keep out of them.
+    pub hazards: Vec<crate::server::dodge::Hazard>,
     /// How many have been tossed into the air here (`action::toss_target`): each toss carries its number, as retail's.
     pub tosses: u32,
     /// The world's bots shown here (`world_bots.rs`): the NPC tick leaves them alone, and enemies never go after them.

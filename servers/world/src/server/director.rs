@@ -406,6 +406,20 @@ pub enum LuaDirectorTask {
         spots: Option<crate::server::dodge::RoleSpots>,
         seconds: f32,
     },
+    /// Sends one member of the party (an actor ID) to a spot for `seconds`, before its role's spot
+    /// (`dodge::MemberCue`); None calls it off.
+    MemberPosition {
+        member: ObjectId,
+        at: Option<(f32, f32)>,
+        seconds: f32,
+    },
+    /// Names something on the ground that hurts whoever stands in it (`dodge::Hazard`): a circle `radius` wide, gone
+    /// after `seconds`. None takes `key`'s away.
+    Hazard {
+        key: u32,
+        circle: Option<(glam::Vec3A, f32)>,
+        seconds: f32,
+    },
     /// Sends a BNpc along a line to `to` at `speed` yalms a second after `delay` seconds, `helper` (or itself) using
     /// `action` where it is every `every` seconds from `cast_after` seconds on until it arrives (`server/sweep.rs`.)
     SweepBattleNpc {
@@ -2099,6 +2113,42 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        // `director:member_position(actor_id, x, z, seconds)` sends one of the party's members (a bot: a player goes
+        // where they like) to a spot for that long, before its role's spot; without a spot, calls it off.
+        methods.add_method_mut(
+            "member_position",
+            |_, this, (member, x, z, seconds): (u32, Option<f32>, Option<f32>, Option<f32>)| {
+                this.tasks.push(LuaDirectorTask::MemberPosition {
+                    member: ObjectId(member),
+                    at: x.zip(z),
+                    seconds: seconds.unwrap_or(0.0),
+                });
+                Ok(())
+            },
+        );
+        // `director:hazard(key, x, y, z, radius, seconds)` names something on the ground that hurts whoever stands
+        // in it, there for `seconds`: the party's members leave it, keep out of it and walk round it
+        // (`dodge::Hazard`). `director:clear_hazard(key)` takes it away sooner.
+        methods.add_method_mut(
+            "hazard",
+            |_, this, (key, x, y, z, radius, seconds): (u32, f32, f32, f32, f32, Option<f32>)| {
+                this.tasks.push(LuaDirectorTask::Hazard {
+                    key,
+                    circle: Some((glam::Vec3A::new(x, y, z), radius)),
+                    // (Without a time: until it's cleared. A day.)
+                    seconds: seconds.unwrap_or(86400.0),
+                });
+                Ok(())
+            },
+        );
+        methods.add_method_mut("clear_hazard", |_, this, key: u32| {
+            this.tasks.push(LuaDirectorTask::Hazard {
+                key,
+                circle: None,
+                seconds: 0.0,
+            });
+            Ok(())
+        });
         methods.add_method_mut(
             "sweep_bnpc",
             |_,
@@ -4760,6 +4810,41 @@ fn run_director_tasks(
                     until: now + Duration::from_secs_f32(seconds.max(0.0)),
                     react: crate::server::dodge::AUTHORED_REACTION_SECONDS,
                 });
+            }
+            LuaDirectorTask::MemberPosition {
+                member,
+                at,
+                seconds,
+            } => {
+                instance.member_cues.remove(member);
+                if let Some((x, z)) = at {
+                    instance.member_cues.insert(
+                        *member,
+                        crate::server::dodge::MemberCue {
+                            at: glam::Vec2::new(*x, *z),
+                            until: std::time::Instant::now()
+                                + Duration::from_secs_f32(seconds.max(0.0)),
+                        },
+                    );
+                }
+            }
+            LuaDirectorTask::Hazard {
+                key,
+                circle,
+                seconds,
+            } => {
+                let now = std::time::Instant::now();
+                instance
+                    .hazards
+                    .retain(|hazard| hazard.key != *key && hazard.until > now);
+                if let Some((centre, radius)) = circle {
+                    instance.hazards.push(crate::server::dodge::Hazard {
+                        key: *key,
+                        centre: *centre,
+                        radius: *radius,
+                        until: now + Duration::from_secs_f32(seconds.max(0.0)),
+                    });
+                }
             }
             LuaDirectorTask::SweepBattleNpc {
                 who,

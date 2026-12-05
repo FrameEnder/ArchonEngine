@@ -343,6 +343,8 @@ pub fn wipe_tick(
         instance.later_director_tasks.clear();
         instance.sweeps.clear();
         instance.party_cue = None;
+        instance.member_cues.clear();
+        instance.hazards.clear();
         // Nor is what the director had the damage dealers go for (`Instance::party_focus`): with it, they went back
         // after a Death Claw left standing (Bob's mark of 2026-11-26, "resetting was a complete failure".)
         instance.party_focus.clear();

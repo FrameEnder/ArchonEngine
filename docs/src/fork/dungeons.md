@@ -2377,6 +2377,19 @@ its Kill came 0 to 3 to timeline 2, state 4 and 8 to 11 to timeline 8, state 4, 
 east, ranged west), and a tower nobody stands in gets 29195 instead, on everyone, as Boss Mod has it (never seen:
 1092, a guess).
 
+**What the bots are told** (2026-12-05, Bob: "the bots aren't told to leave the puddle, dodge the tracking AoEs, or
+move in and out of the rings ... do fix this"). The pool is a hazard from 29207's beginning until it's hidden
+(`director:hazard(2002791, …, 8.0, 20.63)`): whoever is in it leaves, nobody's spot or dodge is in it, and walks go
+round it. The two the comets follow are each sent to the wall between two towers (`director:member_position`,
+`COMET_BAITS`: 18.5 yalms out at 21, 45 and 69 degrees, and at 201, 225 and 249; one spot for each comet, 7.7 yalms
+apart, each comet 7.9 or more from whoever stands in a tower's outer half), moving on as each comet begins where they
+stand, and back to their tower after the third (5.4 s before the towers land). At the third call the towers' spots
+are their outer halves (`TOWER_SPOTS_KING`, 12.5 yalms out: in the tower, 2 yalms out of the first ring's reach,
+which lands as the towers do); the second ring (10 to 20 yalms) lands 2 s later and is being cast over them
+meanwhile, so the bots keep the tower until it lands and then go in (`dodge::authored_spot`'s `CUE_THEN_OUT`), as the
+guide says ("stand outside the first central AoE until that inside AoE goes off and move into it"). The third ring
+they're inside of already. All of it is from the guide's words and the areas; none is recorded or played.
+
 **The king**, one clock from his coming (`KING_CLOCK`; seconds from then in Bob's run, where he fell at 137.1;
 Connor's, to 110.0, had every row to 0.05 s but those after the second call, 0.5 s later for his longer walk: **a
 call's rows count from his cast's beginning, which is when he gets to his spot** at 4.5 yalms a second):

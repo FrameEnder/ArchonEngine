@@ -541,6 +541,33 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
     whirlwinds) is a danger while it moves: the way ahead of it to its end, as wide as its action's reach each side, and
     a little behind it (`Sweep::danger`), gone as it arrives. One that hasn't set off isn't (retail's party stood in its
     lane meanwhile). So a dodger in its way gets out sideways or behind it, as retail's did when the second pair went.
+    **What lies on the ground** (`dodge::Hazard`; since 2026-12-05, Bob of Thornmarch (Hard): "the bots aren't told to
+    leave the puddle ... I want to try making the bots as intelligent as possible given content is only going to get
+    more difficult"). Something with no cast that hurts whoever stands in it (a pool, a patch of fire) is named by
+    the duty's director: `director:hazard(key, x, y, z, radius, seconds)`, a circle there for `seconds` (a day
+    without them), `director:clear_hazard(key)` to take it away sooner (a wipe takes all). `Instance::hazards`. For
+    as long as it's there:
+    * it's among the dangers (`Hazard::danger`, one that goes off "now"): a bot in it leaves at once for the nearest
+      spot out of it, and is back to its fight as soon as it's out; no spot in it is a safe one from anything else
+      being cast, so nobody dodges into it;
+    * no walk ends in it: a chase or a spot of the fight's is put at its edge, `HAZARD_CLEAR` (1 yalm) out, on the
+      line from its middle (`dodge::keep_out`: `npc_behavior`'s goal, the out-of-combat diamond's spot, the spot
+      a stack is taken at), and a boss fight's own spot is never chosen in it (`boss_fight_spot`'s `walkable`);
+    * no walk goes through it: where a leg of a path crosses it, points round it are put in every 45 degrees, far
+      enough out that the legs between them clear it by a yalm, the shorter way round if all of it is floor (the
+      navmesh and the boss room's `Arena`), else the longer, else straight as before (`dodge::way_round`,
+      `party_bot::round_hazards`: the fight's paths in `npc_behavior` and the dodging's);
+    * a stack's own target in it leaves it first (it isn't held there for the others).
+    No retail party is recorded at one; it's how a player treats one. Name it as its cast begins (a player sees the
+    marker), not when it starts to hurt.
+    **One member somewhere** (`dodge::MemberCue`, `director:member_position(actor_id, x, z, seconds)`; without a spot,
+    called off): one bot sent to a spot of its own for a while, before its role's (`party_positions`), to take
+    something that follows it away from the rest: Thornmarch (Hard)'s comets. Not while the spot is in something
+    being cast (then its role's spot, or the shapes); a player's ID does nothing.
+    **A cue's spot and what lands after it** (`dodge::authored_spot`, `CUE_THEN_OUT` 1.2 s): a `party_positions` spot
+    used to be left as soon as anything being cast covered it. Now only for what goes off before the cue is over, or
+    within 1.2 s after: a tower is stood in until it lands though a ring due 1.7 s later is already being cast over
+    it, and the bot gets out of the ring then (its set-off is already past: it goes at once).
 * **Its job's rotation script** (`resources/scripts/rotations/`, `server/bot_rotation.rs`; since 2026-11-10): one
   Lua script per job and its base class (Paladin, Warrior, Monk, Dragoon, Bard, Ninja, White Mage, Black Mage,
   Summoner, Scholar; and from the stage after, Dark Knight, Gunbreaker, Machinist, Samurai, Dancer, Reaper, Viper, Red

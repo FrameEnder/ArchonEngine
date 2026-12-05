@@ -38,8 +38,12 @@ module (`dungeons.md` lists what each changed). What the runs don't show, so is 
 * **Never seen at all**: a wipe (here everything as at the start); 29216's damage (it caught no one: 29215's).
 * **The bots**: sent to the towers two by two and away from the three rounds as retail's players went, and to whoever
   the stack is on; for the spread they stand as they stood, so those close together are caught by each other's.
-  Nothing sends them out of the pool, away from the comets or in and out of the three rings: whatever the bots do
-  about any area they see. The enemies' hitboxes are Boss Mod's (0.9 and 3.0; no packet carries one).
+  Since 2026-12-05 they leave the pool and keep out of it, the two the comets follow take them to the wall between
+  two towers, and at the third call each stands in its tower's outer half (out of the first ring) and goes in once
+  the towers have landed ([Party bots](party-bots.md), "What lies on the ground"). None of it is played, and no
+  retail party is recorded doing any of it (the duty has no Duty Support): it's what the guide asks of a player. A
+  bot whose target stands in the pool goes no nearer than its edge, so a melee one may not reach until the tank has
+  it out. The enemies' hitboxes are Boss Mod's (0.9 and 3.0; no packet carries one).
 * **The coffer's loot** is the two runs' (items 2208 and 36138, 1742 and 36138), one of the two at random; what else
   it can hold isn't known.
 * **The claim in a duty** (every duty, found here): retail's FirstAttack for an enemy fought by a party is kind 2 with
