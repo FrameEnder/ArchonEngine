@@ -397,11 +397,17 @@ impl ZoneConnection {
         )))
         .await;
 
+        let opposite_division = match ward_division {
+            WardDivision::MainDivision => WardDivision::SubDivision,
+            WardDivision::SubDivision => WardDivision::MainDivision,
+            _ => unreachable!(), // In theory, anyway...
+        };
+
         self.send_ipc_self(ServerZoneIpcSegment::new(
             ServerZoneIpcData::UpdateMapMarkersForWardDivision(UpdateMapMarkersForWardDivision {
                 ward_division_info: WardDivisionInfo {
                     apartment_building_state: ApartmentBuildingState::None, // TODO: Get the apartment state for the opposite division
-                    ward_division,
+                    ward_division: opposite_division,
                 },
                 info: division_map_markers,
             }),
