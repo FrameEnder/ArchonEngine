@@ -527,7 +527,9 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
     (`PartyCue::everyone`, 2026-12-05), for what only standing somewhere answers and no shape says, Thornmarch (Hard)'s
     towers. Until then this page said every bot went, but the code took only party NPCs: in Bob's run of 2026-12-05
     the seven Duty Finder bots never went to the third call's towers, all four landed empty and the party died
-    (bundle test `a_cue_for_everyone_is_the_duty_finder_bots_too`). `spots` names a spot (x, z) for `tank`, `healer`, `melee`,
+    (bundle test `a_cue_for_everyone_is_the_duty_finder_bots_too`). Such a cue's places are each given a standing
+    bot (`dodge::cover_spots`): by role, then the last of the fullest place to one nobody's role covers (the melee's
+    tower with no melee among the bots), again whenever one falls. `spots` names a spot (x, z) for `tank`, `healer`, `melee`,
     `ranged` or `dps` (either; a second DPS `dps2`); a role with none, or whose spot is in one of the attacks being cast
     (to its hit edge: retail's spots are trusted that far, some stood 0.5 yalms out), dodges by the shapes as before (a
     second Swinge aimed at the tank where it stood: only the tank moved, to the cone's edge, as on retail). An attack

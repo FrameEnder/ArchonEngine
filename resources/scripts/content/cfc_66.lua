@@ -673,8 +673,16 @@ function comets(director)
             left[#left + 1] = member
         end
     end
-    for row = 1, math.min(COMET_ON, #left) do
-        local whom = table.remove(left, math.random(#left))
+    local chosen = {}
+    for _ = 1, math.min(COMET_ON, #left) do
+        chosen[#chosen + 1] = table.remove(left, math.random(#left))
+    end
+    -- Each to the run that begins nearer it (4.1 s to get there: 24 yalms at a run), not across the floor.
+    if #chosen == 2 and baitFrom(chosen[1], 1) + baitFrom(chosen[2], 2)
+        > baitFrom(chosen[1], 2) + baitFrom(chosen[2], 1) then
+        chosen[1], chosen[2] = chosen[2], chosen[1]
+    end
+    for row, whom in ipairs(chosen) do
         seen[whom.id] = row
         D:lockon(director, whom.id, LOCKON_COMET)
         -- To where its run begins (a bot: a player goes where they like.)
@@ -706,12 +714,23 @@ function comets(director)
     end)
 end
 
--- Sends the `row`th of those the comets follow to the `n`th end of its run.
-function baitAt(director, id, row, n, seconds)
+-- Where the `n`th end of the `row`th run is (x, z.)
+function baitSpot(row, n)
     local angles = COMET_BAITS[(row - 1) % #COMET_BAITS + 1]
     local angle = math.rad(angles[n])
-    director:member_position(id, MIDDLE.x + math.sin(angle) * COMET_BAIT_OUT,
-                             MIDDLE.z + math.cos(angle) * COMET_BAIT_OUT, seconds)
+    return MIDDLE.x + math.sin(angle) * COMET_BAIT_OUT, MIDDLE.z + math.cos(angle) * COMET_BAIT_OUT
+end
+
+-- How far `member` is from where the `row`th run begins.
+function baitFrom(member, row)
+    local x, z = baitSpot(row, 1)
+    return math.sqrt((member.x - x) ^ 2 + (member.z - z) ^ 2)
+end
+
+-- Sends the `row`th of those the comets follow to the `n`th end of its run.
+function baitAt(director, id, row, n, seconds)
+    local x, z = baitSpot(row, n)
+    director:member_position(id, x, z, seconds)
 end
 
 -- 14622's stones: the helpers' three from the middle, the inner first.

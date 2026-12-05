@@ -803,6 +803,48 @@ impl RoleSpots {
     }
 }
 
+/// Who goes where when every one of `spots`' places has to have someone (a cue for everyone, `PartyCue::everyone`:
+/// Thornmarch (Hard)'s towers): each of `members` (ID, role, its number among that role; those standing, in a set
+/// order) by its role, and then, for a place nobody's role sends them to (the melee's tower with no melee among
+/// the bots), one from the place with the most, its last, while any place has two. The same every time for the
+/// same members; one fewer (a member fallen) and the rest cover again.
+pub fn cover_spots(
+    spots: &RoleSpots,
+    members: &[(ObjectId, &str, usize)],
+) -> std::collections::HashMap<ObjectId, Vec2> {
+    let mut places: Vec<Vec2> = Vec::new();
+    for (_, at) in &spots.0 {
+        if !places.contains(at) {
+            places.push(*at);
+        }
+    }
+    let mut going: Vec<(ObjectId, Vec2)> = members
+        .iter()
+        .filter_map(|(id, role, nth)| Some((*id, spots.for_role(role, *nth)?)))
+        .collect();
+    let count = |going: &[(ObjectId, Vec2)], place: Vec2| {
+        going.iter().filter(|(_, at)| *at == place).count()
+    };
+    while let Some(empty) = places
+        .iter()
+        .copied()
+        .find(|place| count(&going, *place) == 0)
+    {
+        let Some(most) = places
+            .iter()
+            .copied()
+            .max_by_key(|place| count(&going, *place))
+            .filter(|place| count(&going, *place) >= 2)
+        else {
+            break;
+        };
+        if let Some(moved) = going.iter_mut().rev().find(|(_, at)| *at == most) {
+            moved.1 = empty;
+        }
+    }
+    going.into_iter().collect()
+}
+
 /// Where a duty's party goes as an enemy casts an action (`director:party_spots`): retail's Duty Support members
 /// didn't run from such a cast by its shape, but to spots their duty set for that cast from that place, whether it
 /// would have caught them or not.
@@ -1717,5 +1759,50 @@ mod tests {
         assert!(authored_spot(&[], Some(&cue), &dangers, "tank", 0, now).is_none());
         let dangers = [ring(10.0, 20.0, 6)];
         assert!(authored_spot(&[], Some(&cue), &dangers, "tank", 0, now).is_none());
+    }
+
+    #[test]
+    fn every_place_of_a_cue_for_everyone_has_someone() {
+        // Thornmarch (Hard)'s towers by role: tanks north, healers south, melee east, ranged west. Seven bots with
+        // no melee among them (their player is it): the east tower had nobody but the player.
+        let towers = spots(&[
+            ("tank", 0.0, -12.5),
+            ("healer", 0.0, 12.5),
+            ("melee", 12.5, 0.0),
+            ("ranged", -12.5, 0.0),
+            ("dps", 12.5, 0.0),
+            ("dps2", -12.5, 0.0),
+        ]);
+        let east = Vec2::new(12.5, 0.0);
+        let members = [
+            (ObjectId(1), "tank", 0),
+            (ObjectId(2), "tank", 1),
+            (ObjectId(3), "healer", 0),
+            (ObjectId(4), "healer", 1),
+            (ObjectId(5), "ranged", 0),
+            (ObjectId(6), "ranged", 1),
+            (ObjectId(7), "ranged", 2),
+        ];
+        let going = cover_spots(&towers, &members);
+        assert_eq!(going.len(), 7);
+        // The last of the three at the west one goes east; the rest by their roles.
+        assert_eq!(going[&ObjectId(7)], east);
+        assert_eq!(going[&ObjectId(5)], Vec2::new(-12.5, 0.0));
+        assert_eq!(going[&ObjectId(1)], going[&ObjectId(2)]);
+        // With a melee, everyone by role.
+        let mut with_melee = members.to_vec();
+        with_melee[6] = (ObjectId(7), "melee", 0);
+        let going = cover_spots(&towers, &with_melee);
+        assert_eq!(going[&ObjectId(7)], east);
+        assert_eq!(going[&ObjectId(6)], Vec2::new(-12.5, 0.0));
+        // Three left: three towers, one each (no fourth to send.)
+        let going = cover_spots(&towers, &members[..3]);
+        let mut at: Vec<_> = going
+            .values()
+            .map(|at| (at.x as i32, at.y as i32))
+            .collect();
+        at.sort();
+        at.dedup();
+        assert_eq!(at.len(), 3);
     }
 }

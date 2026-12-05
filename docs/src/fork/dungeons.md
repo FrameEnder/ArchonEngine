@@ -2388,7 +2388,8 @@ are their outer halves (`TOWER_SPOTS_KING`, 12.5 yalms out: in the tower, 2 yalm
 which lands as the towers do); the second ring (10 to 20 yalms) lands 2 s later and is being cast over them
 meanwhile, so the bots keep the tower until it lands and then go in (`dodge::authored_spot`'s `CUE_THEN_OUT`), as the
 guide says ("stand outside the first central AoE until that inside AoE goes off and move into it"). The third ring
-they're inside of already. All of it is from the guide's words and the areas; none is recorded on retail.
+they're inside of already. Every tower gets a standing bot whatever the bots' roles (`dodge::cover_spots`: with no
+melee among them nobody was sent east), and each of the comets' two takes the run beginning nearer it. All of it is from the guide's words and the areas; none is recorded on retail.
 
 **Played on 2026-12-05** (Bob, a Duty Finder party of seven bots; his mark: "the meteor part of it doesn't go off
 right ... the blue circle stays ... it's that multi-layer AOE I keep dying on"; his server's capture zone-1796484543,

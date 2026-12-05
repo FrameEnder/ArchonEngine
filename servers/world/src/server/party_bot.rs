@@ -4253,6 +4253,26 @@ fn update_party(
             *nth += 1;
         }
     }
+    // A cue for everyone (`PartyCue::everyone`): each of its places gets a bot that's standing, whatever the
+    // roles among them (`dodge::cover_spots`.)
+    let covering: HashMap<ObjectId, glam::Vec2> = instance
+        .party_cue
+        .as_ref()
+        .filter(|cue| cue.everyone && cue.until > now)
+        .map(|cue| {
+            let mut standing: Vec<(ObjectId, &str, usize)> = roles
+                .iter()
+                .filter(|(id, _)| {
+                    instance
+                        .find_actor(**id)
+                        .is_some_and(|actor| actor.get_common_spawn().health_points > 0)
+                })
+                .map(|(id, (role, nth))| (*id, *role, *nth))
+                .collect();
+            standing.sort_by_key(|(id, _, _)| id.0);
+            dodge::cover_spots(&cue.spots, &standing)
+        })
+        .unwrap_or_default();
     // The party where it stands (for bracing: who an attack catches, and who's most hurt.)
     let allies: Vec<(ObjectId, Vec3A, f32)> = members
         .iter()
@@ -4370,6 +4390,18 @@ fn update_party(
             if !duty_support && cue.is_none() {
                 return None;
             }
+            // Sent to a place nobody's role covers (`covering`): that spot as its role's.
+            let own = cue
+                .zip(covering.get(bot_id))
+                .filter(|(cue, at)| cue.spots.for_role(role, *nth) != Some(**at))
+                .map(|(cue, at)| dodge::PartyCue {
+                    spots: dodge::RoleSpots(vec![(role.to_string(), *at)]),
+                    ..cue.clone()
+                });
+            let (cue, nth) = match own.as_ref() {
+                Some(own) => (Some(own), &0),
+                None => (cue, nth),
+            };
             let (at, until, react) = dodge::authored_spot(
                 if duty_support {
                     &instance.party_spots
