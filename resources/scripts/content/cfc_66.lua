@@ -239,16 +239,24 @@ KING_AGAIN = 188.25
 -- has the same areas. When each comes is a guess, laid out as the first two calls were.
 ACTION_COMET_CALL = 29198 -- the king's, 3.0 s
 ACTION_COMET = 29199 -- a helper's, 3.0 s, 6 yalms round where someone stood
+COMET_CAST = 3.0
 COMETS = 3
 COMET_ON = 2 -- how many of the party each time (a guess: "some players")
 COMET_AFTER = 4.1 -- from 29198's beginning, as the towers after 29193
-COMET_EVERY = 2.5
--- Where a bot the comets follow takes them (`director:member_position`), one spot for each comet: by the wall between
--- two towers, each 7.7 yalms from the last (a comet is 6 round) and its comet 7.9 or more from whoever stands in a
--- tower's outer half. { yalms from the middle, degrees round it for each comet }, one row for each of the two. No
--- retail party is recorded at it: it's what the guide's "an AoE tracking them" asks of a player, away from the rest.
+-- A second apart (Bob, 2026-12-05, of retail's: "it should drop 3 AOE's delayed by a second that follow a
+-- player/bot dropping where they stood when it was activated on them"; 2.5 s here before.)
+COMET_EVERY = 1.0
+-- The marker over each of the two as his 29198 begins (Bob's mark of 2026-12-05: "the AOE tracking marker doesn't
+-- seem to be on any bot or player"; none was sent.) No retail capture has it: Lockon 197 is the sheet's
+-- tracking_lockon01i, its marker for an attack that follows someone.
+LOCKON_COMET = 197
+-- Where a bot the comets follow takes them (`director:member_position`): from one spot by the wall between two
+-- towers to another, running all the while they're placed (a second apart, each where it stands as it begins), so
+-- each lands behind it. Both spots, and the straight run between them, 7.2 yalms or more from whoever stands in a
+-- tower's outer half (a comet is 6 round, and a body.) { yalms from the middle, degrees round it from, to }, one
+-- row for each of the two. No retail party is recorded at it: it's what the guide's "an AoE tracking them" asks.
 COMET_BAIT_OUT = 18.5
-COMET_BAITS = { { 21.0, 45.0, 69.0 }, { 201.0, 225.0, 249.0 } }
+COMET_BAITS = { { 15.0, 75.0 }, { 195.0, 255.0 } }
 ACTION_STONE_CALL = 29200 -- 14622's, 3.0 s
 -- Helpers' from the middle, 5.0 s each: 10 yalms round it, then the ring from 10 to 20, then from 20 to 30.
 ACTION_STONES = { 29201, 29202, 29619 }
@@ -655,8 +663,8 @@ function kingCasts(director, action)
     end
 end
 
--- The king's comets: three times, a helper's 29199 where each of two of the party stands as it begins (the same two:
--- "an AoE tracking them".)
+-- The king's comets: three times, a second apart, a helper's 29199 where each of two of the party stands as it
+-- begins (the same two, marked as his 29198 begins: "an AoE tracking them".)
 function comets(director)
     -- (Different ones, while there are that many standing.)
     local seen, left = {}, {}
@@ -668,37 +676,40 @@ function comets(director)
     for row = 1, math.min(COMET_ON, #left) do
         local whom = table.remove(left, math.random(#left))
         seen[whom.id] = row
-        -- To where it takes the first (a bot: a player goes where they like.)
-        baitAt(director, whom.id, row, 1, COMET_AFTER + COMET_EVERY)
+        D:lockon(director, whom.id, LOCKON_COMET)
+        -- To where its run begins (a bot: a player goes where they like.)
+        baitAt(director, whom.id, row, 1, COMET_AFTER)
     end
     for n = 1, COMETS do
         D:after(COMET_AFTER + (n - 1) * COMET_EVERY, function(d)
             for _, member in ipairs(D.party) do
                 local row = seen[member.id]
-                if row ~= nil then
-                    if part ~= "king" or n == COMETS or (member.hp ~= nil and member.hp <= 0) then
-                        -- The last: back to its tower.
-                        d:member_position(member.id)
-                    else
-                        baitAt(d, member.id, row, n + 1, COMET_EVERY * 2)
+                if row ~= nil and part == "king" and (member.hp == nil or member.hp > 0) then
+                    if n == 1 then
+                        -- Off along the wall till the last has landed.
+                        baitAt(d, member.id, row, 2, (COMETS - 1) * COMET_EVERY + COMET_CAST + 0.3)
                     end
-                    if part == "king" and (member.hp == nil or member.hp > 0) then
-                        local helper = D:helperAt(d, member.x, member.y, member.z)
-                        if helper ~= nil then
-                            D:castsFor(d, helper, whose(KING))
-                            d:actor_use_action(helper, ACTION_COMET)
-                        end
+                    local helper = D:helperAt(d, member.x, member.y, member.z)
+                    if helper ~= nil then
+                        D:castsFor(d, helper, whose(KING))
+                        d:actor_use_action(helper, ACTION_COMET)
                     end
                 end
             end
         end)
     end
+    -- The last landed: back to their towers.
+    D:after(COMET_AFTER + (COMETS - 1) * COMET_EVERY + COMET_CAST + 0.3, function(d)
+        for id in pairs(seen) do
+            d:member_position(id)
+        end
+    end)
 end
 
--- Sends the `row`th of those the comets follow to where it takes the `n`th.
+-- Sends the `row`th of those the comets follow to the `n`th end of its run.
 function baitAt(director, id, row, n, seconds)
     local angles = COMET_BAITS[(row - 1) % #COMET_BAITS + 1]
-    local angle = math.rad(angles[(n - 1) % #angles + 1])
+    local angle = math.rad(angles[n])
     director:member_position(id, MIDDLE.x + math.sin(angle) * COMET_BAIT_OUT,
                              MIDDLE.z + math.cos(angle) * COMET_BAIT_OUT, seconds)
 end
@@ -833,7 +844,9 @@ function bringTowers(director, stand_for, spots)
         director:map_effect(i - 1, TOWER_COMES_OTHER[1], TOWER_COMES_OTHER[2])
         director:map_effect(tower[1], TOWER_COMES[1], TOWER_COMES[2])
     end
-    director:party_positions(spots or TOWER_SPOTS, stand_for + 0.3)
+    -- Every bot, Duty Finder's too (`PartyCue::everyone`): nothing but someone in it stops a tower, and no shape tells
+    -- a bot to stand in one (Bob's capture of 2026-12-05: none went, all four landed empty and the party died.)
+    director:party_positions(spots or TOWER_SPOTS, stand_for + 0.3, true)
     watchTowers(director)
     D:after(stand_for - 0.09, function(d)
         if towers == nil then

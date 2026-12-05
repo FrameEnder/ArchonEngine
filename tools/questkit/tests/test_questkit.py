@@ -1692,9 +1692,9 @@ class ThornmarchHardTest(FrameworkScriptTest):
         self.assertEqual(self.named("clear_hazard"), [[2002791]])
 
     def test_the_comets_bots_take_them_to_the_wall_between_the_towers(self):
-        # Bob, 2026-12-05: "dodge the tracking AoEs". Each of the two is sent to a spot of its own before each comet
-        # and back to its tower after the last; no comet's spot is within a comet (6) and a body of a tower's outer
-        # half, nor of the comet before it.
+        # Bob, 2026-12-05: "dodge the tracking AoEs". Each of the two is sent to one end of a run by the wall between
+        # two towers, off to the other as the first comet is placed, and back to its tower after the last lands;
+        # neither end, nor the run between, within a comet (6) and a body of a tower's outer half.
         self.king(120.0)
         sent = {}
         spots = None
@@ -1705,24 +1705,54 @@ class ThornmarchHardTest(FrameworkScriptTest):
                 sent.setdefault(args[0], []).append(list(args[1:]))
             for args in self.named("party_positions"):
                 if args and args[0] is not None and len(args) > 1 and abs(args[1] - 16.3) < 0.01:
-                    spots = args[0]
+                    spots = args
         self.assertEqual(sorted(sent), [1, 2])
         towers = [(0.0, -12.5), (0.0, 12.5), (12.5, 0.0), (-12.5, 0.0)]
         for member, rows in sent.items():
-            self.assertEqual(len(rows), 4)
+            self.assertEqual(len(rows), 3)
             self.assertEqual(rows[-1], [])  # called off: its tower's spot again
-            last = None
-            for x, z, seconds in rows[:3]:
+            (x1, z1, _), (x2, z2, _) = rows[0], rows[1]
+            for step in range(11):
+                x, z = x1 + (x2 - x1) * step / 10, z1 + (z2 - z1) * step / 10
                 self.assertLess(math.hypot(x, z), 20.0)
                 for tx, tz in towers:
-                    self.assertGreater(math.hypot(x - tx, z - tz), 6.0 + 0.5 + 1.0)
-                if last is not None:
-                    self.assertGreater(math.hypot(x - last[0], z - last[1]), 6.0 + 0.5 + 1.0)
-                last = (x, z)
-        # Their own spots at this call: the towers' outer halves, out of the first ring (10 yalms round the middle.)
+                    self.assertGreater(math.hypot(x - tx, z - tz), 6.0 + 0.5 + 0.5)
+            # The run is long enough that each comet lands behind it.
+            self.assertGreater(math.hypot(x2 - x1, z2 - z1), 15.0)
+        # Their own spots at this call: the towers' outer halves, out of the first ring (10 yalms round the middle),
+        # for every bot, the Duty Finder's too (Bob's capture of 2026-12-05: none went.)
         self.assertIsNotNone(spots)
+        self.assertEqual(spots[2], True)
         roles = ("tank", "healer", "melee", "ranged")
-        self.assertEqual(sorted(tuple(spots[role][i] for i in (1, 2)) for role in roles), sorted(towers))
+        self.assertEqual(sorted(tuple(spots[0][role][i] for i in (1, 2)) for role in roles), sorted(towers))
+
+    def test_the_comets_are_marked_and_come_a_second_apart(self):
+        # Bob's mark of 2026-12-05: "the AOE tracking marker doesn't seem to be on any bot or player, it should drop
+        # 3 AOE's delayed by a second that follow a player/bot dropping where they stood when it was activated".
+        self.king(120.0)
+        marked = []
+        comets = []
+        called = None
+        for tick in range(230):
+            self.calls.clear()
+            self.king_update()
+            for args in self.named("actor_use_action"):
+                if args[1] == 29198:
+                    called = tick / 2
+                if args[1] == 29199:
+                    comets.append(tick / 2)
+            for args in self.named("actor_control"):
+                if args[1] == 34 and list(args[2].values())[0] == 197:
+                    marked.append((tick / 2, args[0]))
+        self.assertIsNotNone(called)
+        # Both marked as his cast begins.
+        self.assertEqual(sorted(who for _, who in marked), [1, 2])
+        self.assertTrue(all(at == called for at, _ in marked))
+        times = sorted(set(comets))
+        self.assertEqual(len(comets), 6)
+        self.assertEqual(len(times), 3)
+        self.assertAlmostEqual(times[1] - times[0], 1.0, delta=0.5)
+        self.assertAlmostEqual(times[2] - times[1], 1.0, delta=0.5)
 
     def test_the_king_comes_once_the_seven_have_fallen(self):
         self.begin()

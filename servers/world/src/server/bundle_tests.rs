@@ -3620,3 +3620,35 @@ fn the_party_s_walks_keep_out_of_what_lies_on_the_ground() {
     // Hidden: it's nothing any more.
     assert!(dodge::hazards(&world.instance, now + Duration::from_secs(21)).is_empty());
 }
+
+/// Bob's mark of 2026-12-05 at Thornmarch (Hard)'s third call: "the meteor part of it doesn't go off right ... the blue
+/// circle stays ... it's that multi-layer AOE I keep dying on". His capture (zone-1796484543, both runs): the Duty
+/// Finder's bots never went to the towers (`party_positions` was for Duty Support's members only, `party_npc`), each
+/// tower showed nobody in it (map effect timeline 64, the blue ring) as they stepped out of the rings' markers, and
+/// all four landed empty: four 29195 on everyone with 14622's first ring, 3721 to 0. A cue for everyone
+/// (`PartyCue::everyone`) is taken by every bot; one without is still Duty Support's alone.
+#[test]
+fn a_cue_for_everyone_is_the_duty_finder_bots_too() {
+    use crate::server::dodge::{AUTHORED_REACTION_SECONDS, PartyCue, RoleSpots, authored_spot};
+    use std::time::Instant;
+    let now = Instant::now();
+    let cue = |everyone| PartyCue {
+        spots: RoleSpots(vec![("tank".to_string(), glam::Vec2::new(0.0, -12.5))]),
+        from: now,
+        until: now + Duration::from_secs_f32(16.3),
+        react: AUTHORED_REACTION_SECONDS,
+        everyone,
+    };
+    let towers = cue(true);
+    let lanes = cue(false);
+    // A Player NPC (not Duty Support's) takes the towers' cue, and its spot.
+    let taken = PartyCue::for_bot(Some(&towers), false);
+    assert!(taken.is_some());
+    let spot = authored_spot(&[], taken, &[], "tank", 0, now).map(|(at, _, _)| at);
+    assert_eq!(spot, Some(glam::Vec2::new(0.0, -12.5)));
+    // Not a Duty Support cue (the Stone Vigil's lanes): it goes by the shapes there, as players did.
+    assert!(PartyCue::for_bot(Some(&lanes), false).is_none());
+    // Duty Support's members take both.
+    assert!(PartyCue::for_bot(Some(&lanes), true).is_some());
+    assert!(PartyCue::for_bot(Some(&towers), true).is_some());
+}

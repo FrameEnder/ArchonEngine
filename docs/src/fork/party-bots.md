@@ -519,10 +519,15 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
     role, every time, caught or not, setting off as the cast began (or as the boss ran to cast it) and holding there,
     still fighting, until it had gone off (Bob's capture 1cefedf4: Chudo-Yudo's ten Swinges from three spots, Isgebind's
     eleven Cauterizes from five, the five Typhoons' whirlwinds, the Sheets of Ice three times; [Dungeons](dungeons.md#the-stone-vigil)).
-    A duty's director now says where, and every bot and party NPC goes by it (`dodge::authored_spot`, before the
+    A duty's director now says where, and its party NPCs go by it (`dodge::authored_spot`, before the
     shapes): `director:party_spots(action, x, z, spots)` for a cast of `action` from near (x, z) (within 3 yalms,
     `CASTER_NEAR`; anywhere without them), `director:party_positions(spots, seconds)` for a while whatever is cast (a
-    flight's spreading out, the whirlwinds' lanes). `spots` names a spot (x, z) for `tank`, `healer`, `melee`,
+    flight's spreading out, the whirlwinds' lanes). The Duty Finder's bots (Player NPCs, `party_npc` none) go by the
+    shapes there, as retail's players did, unless the cue is for everyone: `party_positions(spots, seconds, true)`
+    (`PartyCue::everyone`, 2026-12-05), for what only standing somewhere answers and no shape says, Thornmarch (Hard)'s
+    towers. Until then this page said every bot went, but the code took only party NPCs: in Bob's run of 2026-12-05
+    the seven Duty Finder bots never went to the third call's towers, all four landed empty and the party died
+    (bundle test `a_cue_for_everyone_is_the_duty_finder_bots_too`). `spots` names a spot (x, z) for `tank`, `healer`, `melee`,
     `ranged` or `dps` (either; a second DPS `dps2`); a role with none, or whose spot is in one of the attacks being cast
     (to its hit edge: retail's spots are trusted that far, some stood 0.5 yalms out), dodges by the shapes as before (a
     second Swinge aimed at the tank where it stood: only the tank moved, to the cone's edge, as on retail). An attack

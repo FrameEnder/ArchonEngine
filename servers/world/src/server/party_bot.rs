@@ -4361,12 +4361,22 @@ fn update_party(
                     dodge::AUTHORED_REACTION_SECONDS,
                 ))
             });
+        // A Player NPC (the Duty Finder's) takes a cue the director gives everyone (`PartyCue::everyone`:
+        // Thornmarch (Hard)'s towers, which no shape tells it to stand in), never a Duty Support member's spots.
+        let duty_support = bot.party_npc.is_some();
+        let cue = dodge::PartyCue::for_bot(instance.party_cue.as_ref(), duty_support);
         let authored = sent.or_else(|| {
             let (role, nth) = roles.get(bot_id)?;
-            bot.party_npc.as_ref()?;
+            if !duty_support && cue.is_none() {
+                return None;
+            }
             let (at, until, react) = dodge::authored_spot(
-                &instance.party_spots,
-                instance.party_cue.as_ref(),
+                if duty_support {
+                    &instance.party_spots
+                } else {
+                    &[]
+                },
+                cue,
                 &dangers,
                 role,
                 *nth,

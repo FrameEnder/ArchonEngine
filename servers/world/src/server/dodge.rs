@@ -842,6 +842,18 @@ pub struct PartyCue {
     pub from: Instant,
     pub until: Instant,
     pub react: (f32, f32),
+    /// Every bot goes, not only Duty Support's members (`director:party_positions(spots, seconds, true)`): a
+    /// mechanic the whole party has to answer, whoever is in it, as Thornmarch (Hard)'s towers, which nobody but
+    /// someone standing in them stops. Without it only party NPCs take the spots, as retail's Duty Support members did
+    /// (the Stone Vigil's lanes, the Porta Decumana's corners), and the Duty Finder's bots go by the shapes as players.
+    pub everyone: bool,
+}
+
+impl PartyCue {
+    /// This cue, if it's for a bot that is (`duty_support`) or isn't a Duty Support member (`everyone`.)
+    pub fn for_bot(cue: Option<&PartyCue>, duty_support: bool) -> Option<&PartyCue> {
+        cue.filter(|cue| duty_support || cue.everyone)
+    }
 }
 
 /// Where the `nth` party member of `role` should be now by its director's authority, and until when: the spots for
@@ -1348,6 +1360,7 @@ mod tests {
             from: now,
             until: now + Duration::from_secs(8),
             react: AUTHORED_REACTION_SECONDS,
+            everyone: false,
         };
         let healer = authored_spot(&[], Some(&cue), &[], "healer", 0, now);
         assert_eq!(healer.map(|(at, ..)| at), Some(Vec2::new(0.0, -229.0)));
@@ -1675,6 +1688,7 @@ mod tests {
             from: now,
             until: now + Duration::from_secs(5),
             react: AUTHORED_REACTION_SECONDS,
+            everyone: false,
         };
         let ring = |inner: f32, outer: f32, lands: u64| Danger {
             aimed_at: Vec3A::ZERO,

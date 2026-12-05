@@ -7,7 +7,8 @@ commit, under today's date. A commit can't contain its own hash, so write `—` 
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-05 | — | Party bots (what lies on the ground: `director:hazard`, left, kept out of and walked round; one member sent somewhere: `director:member_position`; a cue's spot kept through what lands after it); dungeons (Thornmarch (Hard): what the bots are told of the pool, the comets and the rings); quest battles (the director's table); known issues (Thornmarch's bots). |
+| 2026-12-05 | — | Party bots (a cue for everyone: `party_positions(spots, seconds, true)`, the Duty Finder's bots too); dungeons (Thornmarch (Hard) from Bob's run of 2026-12-05: the third call's towers landed empty, the comets' marker and second apart, the run their two take); known issues (Thornmarch's bots and comets). |
+| 2026-12-05 | `54c8da54d` | Party bots (what lies on the ground: `director:hazard`, left, kept out of and walked round; one member sent somewhere: `director:member_position`; a cue's spot kept through what lands after it); dungeons (Thornmarch (Hard): what the bots are told of the pool, the comets and the rings); quest battles (the director's table); known issues (Thornmarch's bots). |
 | 2026-12-05 | `909496e9b` | Dungeons (Thornmarch (Hard) against a guide and Boss Mod's module: the pool's poison, the heal, the shared tank hit, the third call and after); known issues (its list again); sources (video guides) |
 | 2026-12-04 | `e5404dc04` | Dungeons (Thornmarch (Hard) gone over: what was wrong; `castsFor`); combat (Vulnerability Up); quest battles (`second_id`); known issues (Thornmarch's list again; the claim in a duty); dungeons (a level 50 duty's tomestones at its clear) |
 | 2026-12-04 | `e187bc90e` | Quests (event objects the server doesn't spawn; an escort's leaving, name and nearness); known issues (1190 from the threshold on; PopType 3 objects) |

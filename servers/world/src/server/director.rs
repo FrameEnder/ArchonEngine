@@ -405,6 +405,7 @@ pub enum LuaDirectorTask {
     PartyPositions {
         spots: Option<crate::server::dodge::RoleSpots>,
         seconds: f32,
+        everyone: bool,
     },
     /// Sends one member of the party (an actor ID) to a spot for `seconds`, before its role's spot
     /// (`dodge::MemberCue`); None calls it off.
@@ -2105,10 +2106,11 @@ impl UserData for LuaDirector {
         );
         methods.add_method_mut(
             "party_positions",
-            |_, this, (spots, seconds): (Option<mlua::Table>, Option<f32>)| {
+            |_, this, (spots, seconds, everyone): (Option<mlua::Table>, Option<f32>, Option<bool>)| {
                 this.tasks.push(LuaDirectorTask::PartyPositions {
                     spots: spots.map(role_spots).transpose()?,
                     seconds: seconds.unwrap_or(0.0),
+                    everyone: everyone.unwrap_or(false),
                 });
                 Ok(())
             },
@@ -4802,13 +4804,18 @@ fn run_director_tasks(
                     .retain(|old| !(old.action == entry.action && old.caster == entry.caster));
                 instance.party_spots.push(entry);
             }
-            LuaDirectorTask::PartyPositions { spots, seconds } => {
+            LuaDirectorTask::PartyPositions {
+                spots,
+                seconds,
+                everyone,
+            } => {
                 let now = std::time::Instant::now();
                 instance.party_cue = spots.clone().map(|spots| crate::server::dodge::PartyCue {
                     spots,
                     from: now,
                     until: now + Duration::from_secs_f32(seconds.max(0.0)),
                     react: crate::server::dodge::AUTHORED_REACTION_SECONDS,
+                    everyone: *everyone,
                 });
             }
             LuaDirectorTask::MemberPosition {

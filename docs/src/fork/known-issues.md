@@ -14,7 +14,8 @@ module (`dungeons.md` lists what each changed). What the runs don't show, so is 
   rings from the middle, a stack, a line at someone, a hit on his target, 29210 twice, then the calls again); **when
   each comes is a guess**, laid out as the first two calls were, and so is what each takes (the nearest thing seen:
   the spread's for a comet, 29207's for the rings, 29215's for the line, 29214's for the hit). How many get comets
-  (two here) and whether the same ones each time (here yes) isn't known; nor whether the later towers stand where
+  (two here) and whether the same ones each time (here yes) isn't known, nor the comets' marker (Lockon 197, by its
+  name in the sheet); that they come a second apart is Bob's account of retail; nor whether the later towers stand where
   the first did (Boss Mod's module has four more places, between them, and takes either). A party slower than
   retail's eight sees this part.
 * **The pool's poison** (status 3082) is from two players of one run: that it starts 3 s after the pool comes, ends
@@ -40,7 +41,9 @@ module (`dungeons.md` lists what each changed). What the runs don't show, so is 
   the stack is on; for the spread they stand as they stood, so those close together are caught by each other's.
   Since 2026-12-05 they leave the pool and keep out of it, the two the comets follow take them to the wall between
   two towers, and at the third call each stands in its tower's outer half (out of the first ring) and goes in once
-  the towers have landed ([Party bots](party-bots.md), "What lies on the ground"). None of it is played, and no
+  the towers have landed ([Party bots](party-bots.md), "What lies on the ground"). Bob's run of 2026-12-05 found the
+  Duty Finder's bots never took the towers' cue (fixed the same day: a cue for everyone); the bots in the towers, the
+  comets' run along the wall and the rings after them aren't played yet, and no
   retail party is recorded doing any of it (the duty has no Duty Support): it's what the guide asks of a player. A
   bot whose target stands in the pool goes no nearer than its edge, so a melee one may not reach until the tank has
   it out. The enemies' hitboxes are Boss Mod's (0.9 and 3.0; no packet carries one).

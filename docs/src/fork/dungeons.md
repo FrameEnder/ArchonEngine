@@ -2380,15 +2380,28 @@ east, ranged west), and a tower nobody stands in gets 29195 instead, on everyone
 **What the bots are told** (2026-12-05, Bob: "the bots aren't told to leave the puddle, dodge the tracking AoEs, or
 move in and out of the rings ... do fix this"). The pool is a hazard from 29207's beginning until it's hidden
 (`director:hazard(2002791, …, 8.0, 20.63)`): whoever is in it leaves, nobody's spot or dodge is in it, and walks go
-round it. The two the comets follow are each sent to the wall between two towers (`director:member_position`,
-`COMET_BAITS`: 18.5 yalms out at 21, 45 and 69 degrees, and at 201, 225 and 249; one spot for each comet, 7.7 yalms
-apart, each comet 7.9 or more from whoever stands in a tower's outer half), moving on as each comet begins where they
-stand, and back to their tower after the third (5.4 s before the towers land). At the third call the towers' spots
+round it. The two the comets follow are marked (Lockon 197) and each sent to the wall between two towers (`director:member_position`,
+`COMET_BAITS`: 18.5 yalms out at 15 degrees, then off to 75 as the first comet is placed; 195 and 255 for the other),
+so the three, a second apart, land behind it as it runs, the run 7.2 yalms or more from whoever stands in a tower's
+outer half; back to their tower after the third lands (8 s before the towers land). At the third call the towers' spots
 are their outer halves (`TOWER_SPOTS_KING`, 12.5 yalms out: in the tower, 2 yalms out of the first ring's reach,
 which lands as the towers do); the second ring (10 to 20 yalms) lands 2 s later and is being cast over them
 meanwhile, so the bots keep the tower until it lands and then go in (`dodge::authored_spot`'s `CUE_THEN_OUT`), as the
 guide says ("stand outside the first central AoE until that inside AoE goes off and move into it"). The third ring
-they're inside of already. All of it is from the guide's words and the areas; none is recorded or played.
+they're inside of already. All of it is from the guide's words and the areas; none is recorded on retail.
+
+**Played on 2026-12-05** (Bob, a Duty Finder party of seven bots; his mark: "the meteor part of it doesn't go off
+right ... the blue circle stays ... it's that multi-layer AOE I keep dying on"; his server's capture zone-1796484543,
+two runs to the third call). Both runs the same: **no bot went to a tower** (the cue was taken by Duty Support's
+members only: [Party bots](party-bots.md)), so each tower showed nobody in it (timeline 64, the blue ring; 32, someone
+in it, is the red), the bots that had wandered into one stepped out of the rings' markers as the second was cast
+(27.6 s after 29190 began), and all four landed empty 30.6 s in: four 29195 on everyone with the first ring (29201),
+3721 to 0 and 4093 to 0. The rings themselves were right: the omens (111 `gl_sircle_2010bf`, 112
+`gl_sircle_3020bf`) give the holes Kawari hits by, and the first caught Bob only where he stood, 6.6 and 9.4 yalms
+from the middle, in his tower's inner half. Now the towers' cue is for every bot (`party_positions(…, true)`). The
+comets: no marker was sent over the two (now Lockon 197, the sheet's `tracking_lockon01i`, a guess), and they came
+2.5 s apart; Bob: "it should drop 3 AOE's delayed by a second that follow a player/bot dropping where they stood when
+it was activated on them" (now a second apart, `COMET_EVERY`).
 
 **The king**, one clock from his coming (`KING_CLOCK`; seconds from then in Bob's run, where he fell at 137.1;
 Connor's, to 110.0, had every row to 0.05 s but those after the second call, 0.5 s later for his longer walk: **a
@@ -2409,7 +2422,7 @@ call's rows count from his cast's beginning, which is when he gets to his spot**
 | 101.3 | His 29205 (4.7 s) and, the same moment, **a helper's 29206 on the second he hates** (the other tank; Lockon 259, 6 yalms: 2673 and 2021 to the two tanks in Bob's run, 1984 to a tank and 4104 to a Viper in Connor's) |
 | 111.5 | His 29210 |
 | 126.6 | **The third call.** Talk 33802; to the middle, 29190 at 127.6. 1.5 s after it lands 14624 at (5, -8) and 14622 at (-5, -8) (line 13789). He fell 4.1 s later |
-| (a guess from here: seconds from 29190's beginning) | 10.5 14624's 29193, the towers 4.1 s later for 16 s; 13.1 his 29198, the helpers' 29199 on two of the party 4.1, 6.6 and 9.1 s later; 21.5 14622's 29200, the helpers' 29201, 29202 and 29619 from the middle 4.1, 6.1 and 8.1 s later; 36.0 his 29203 and the stack; 46.5 his 29208 at one of the party; 52.0 his 29209 on his target; 60.0 and 68.5 his 29210; then the first call again |
+| (a guess from here: seconds from 29190's beginning) | 10.5 14624's 29193, the towers 4.1 s later for 16 s; 13.1 his 29198 (Lockon 197 over two of the party), the helpers' 29199 where they stand 4.1, 5.1 and 6.1 s later; 21.5 14622's 29200, the helpers' 29201, 29202 and 29619 from the middle 4.1, 6.1 and 8.1 s later; 36.0 his 29203 and the stack; 46.5 his 29208 at one of the party; 52.0 his 29209 on his target; 60.0 and 68.5 his 29210; then the first call again |
 | his fall | The seven and the helpers taken away (the helpers let go first), the closing cutscene (scene 3 with cutscene 402 and `[1, 18, 0, 0]`), the coffer (Treasure 228), the duty complete |
 
 **Not known, so guessed or left out** (the whole list is in `known-issues.md`): when anything after the third call's
@@ -2424,7 +2437,7 @@ the middle of both.
 **Tests**: duty fixtures `66-a6893e03` and `66-af05916c` (`questkit duty-sim`: 46 and 43 of retail's events: the talks, every ActionTimeline on
 the seven, the music, the king's coming, the completion; its `wipe_restarts` says a wipe has no boss's stretch to play
 again; it doesn't compare the casts, the helpers', the map effects or whose a line is, which is how the list above got by), `ThornmarchHardTest` (`test_questkit.py`: the first moogle, the waves and whom each goes for, the towers by who stands in them and going with
-their caller, 14622's heal, the king's coming, a wipe; since 2026-12-04 whose each line is, all nineteen in the fight, the spread's time and name, the tanks' hit on his second, the pool hidden, the coffer; since 2026-12-05 the heal on either of its wave, the pool's poison and when, and what follows the third call in its order), `an_npc_its_director_has_lie_where_it_falls_can_be_raised`,
+their caller, 14622's heal, the king's coming, a wipe; since 2026-12-04 whose each line is, all nineteen in the fight, the spread's time and name, the tanks' hit on his second, the pool hidden, the coffer; since 2026-12-05 the heal on either of its wave, the pool's poison and when, and what follows the third call in its order; then the comets' marker, their second apart and their two's run, the towers' cue for every bot), `an_npc_its_director_has_lie_where_it_falls_can_be_raised`, `a_cue_for_everyone_is_the_duty_finder_bots_too`,
 `vulnerability_up_counts_up_and_each_is_a_fifth_more` and `a_director_hears_the_second_an_npc_hates` (`bundle_tests.rs`).
 
 ## At a wipe, duty by duty (2026-11-10)
