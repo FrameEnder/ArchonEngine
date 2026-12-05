@@ -2,7 +2,7 @@
   "quest": 638,
   "script": "SubWil500_00638",
   "source": "Bob's Chronofoil capture abdc2c14 (2026-12-05)",
-  "params": {"ACTOR0": 1001426},
+  "params": {"ACTOR0": 1001426, "HOW_TO_01": 97, "LOC_GENERAL_ACTION": 14, "UNLOCK_IMAGE_MATERIA": 246},
   "steps": [
     {
       "talk": 1001426,

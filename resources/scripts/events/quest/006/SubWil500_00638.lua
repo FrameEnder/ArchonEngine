@@ -1,13 +1,17 @@
 -- Quest: Forging the Spirit (Central Thanalan)
 --
--- Checked against Bob's Chronofoil capture abdc2c14 (2026-12-05, the whole quest; its fixture is
--- tools/questkit/fixtures/638.json). The client's quest script hasn't been seen (no kawari-questdump of 638 yet): the
--- scene numbers and what they answer are the capture's.
--- Sequence 0:   ACTOR0 (the Quest sheet's issuer, 1001426) offers it (scene 0, a yield returning 1 when accepted);
---               retail went straight to sequence 255 from there, with no second scene and no notice.
--- Sequence 255: ACTOR0 again (the sheet's TargetEnd is the issuer): scene 1, a yield returning 1. The reward (three of
---               item 5594) and the unlock (the sheet's GeneralActionReward 14, Materia Extraction: retail's
---               ActorControlSelf 41 [13, 1], its UnlockLink) are the sheet's, given by finish_quest.
+-- Checked against the client's quest script (kawari-questdump, 2026-12-05) and Bob's Chronofoil capture abdc2c14
+-- (2026-12-05, the whole quest; its fixture is tools/questkit/fixtures/638.json).
+-- Sequence 0:   ACTOR0 (1001426) offers it (scene 0, a yield returning 1 when accepted: the client's QuestOffer, its
+--               talk and QuestAccepted are all in that one scene); retail went straight to sequence 255 from there,
+--               with no notice.
+-- Sequence 255: ACTOR0 again: scene 1, a yield returning the client's QuestReward (1, and the item chosen: none to
+--               choose here). The reward (three of item 5594) and the unlock (the sheet's GeneralActionReward 14,
+--               the script's LOC_GENERAL_ACTION, Materia Extraction: retail's ActorControlSelf 41 [13, 1], its
+--               UnlockLink) are the sheet's, given by finish_quest. The client shows the unlock itself in that scene
+--               (LearningAction, ScreenImage UNLOCK_IMAGE_MATERIA, HowTo HOW_TO_01 97: its ClientTrigger 306 [97]
+--               as the scene ended.)
+-- The client has only these two scenes.
 
 SCENE_OFFER = 0
 SCENE_REWARD = 1
