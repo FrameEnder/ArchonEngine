@@ -113,7 +113,7 @@ impl ZoneConnection {
 
         if let Some(house_details) = house_details {
             let greeting = house_details.house_greeting.clone();
-            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::HousingEstateGreeting(
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::GetHousingEstateGreeting(
                 HousingEstateGreeting {
                     id: house_id,
                     greeting,

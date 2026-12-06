@@ -135,9 +135,6 @@ pub use estate_profile::*;
 mod plot_acquire_info;
 pub use plot_acquire_info::PlotAcquireInfo;
 
-mod housing_estate_greeting;
-pub use housing_estate_greeting::HousingEstateGreeting;
-
 mod trust_information;
 pub use trust_information::{TrustContent, TrustInformation};
 
@@ -241,7 +238,9 @@ use crate::ipc::{
 };
 
 use crate::ipc::zone::social_list::{FriendGroupIconInfo, GrandCompany};
-use crate::ipc::zone::{ActionType, InviteReply, InviteType, InviteUpdateType, SearchInfo};
+use crate::ipc::zone::{
+    ActionType, HousingEstateGreeting, InviteReply, InviteType, InviteUpdateType, SearchInfo,
+};
 
 pub type ServerZoneIpcSegment =
     IpcSegment<ServerIpcSegmentHeader<ServerZoneIpcType>, ServerZoneIpcType, ServerZoneIpcData>;
@@ -630,7 +629,7 @@ pub enum ServerZoneIpcData {
     HousingWardInfo(HousingWardInfo),
     EstateProfile(EstateProfile),
     PlotAcquireInfo(PlotAcquireInfo),
-    HousingEstateGreeting(HousingEstateGreeting),
+    GetHousingEstateGreeting(HousingEstateGreeting),
     SupportDeskNotification {
         unk1: [u8; 16],
     },

@@ -707,7 +707,7 @@ ServerZoneIpcType:
   comment: Contains pricing info for an unoccupied plot. Sent if a plot is vacant and purchaseable.
   opcode: 322
   size: 8
-- name: HousingEstateGreeting
+- name: GetHousingEstateGreeting
   comment: Contains the greeting text for a specific housing plot. This packet is sent either when hovering the greeting text bubble in the house list or when the 'Edit Greeting' menu is opened.
   opcode: 848
   size: 208
@@ -1268,6 +1268,10 @@ ClientZoneIpcType:
   comment: Sent when the client builds their estate from a permit's preset.
   opcode: 893
   size: 32
+- name: SetHousingEstateGreeting
+  comment: Sent when the client updates their estate's greeting.
+  opcode: 595
+  size: 208
 ServerLobbyIpcType:
 - name: NackReply
   comment: Sent by the server to indicate an lobby error occured.

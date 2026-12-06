@@ -32,10 +32,10 @@ mod dye_information;
 pub use dye_information::DyeInformation;
 
 use crate::ipc::zone::{
-    CWLSPermissionRank, InviteReply, InviteType, LETTER_MSG_MAX_LENGTH, LinkshellInviteResponse,
-    MAX_MAIL_ATTACHMENTS_STORAGE, OnlineStatusMask, SearchInfo, SearchUIClassJobMask,
-    SearchUIGrandCompanies, SocialListUILanguages, StrategyBoard, StrategyBoardUpdate,
-    WaymarkPreset,
+    CWLSPermissionRank, HousingEstateGreeting, InviteReply, InviteType, LETTER_MSG_MAX_LENGTH,
+    LinkshellInviteResponse, MAX_MAIL_ATTACHMENTS_STORAGE, OnlineStatusMask, SearchInfo,
+    SearchUIClassJobMask, SearchUIGrandCompanies, SocialListUILanguages, StrategyBoard,
+    StrategyBoardUpdate, WaymarkPreset,
 };
 
 use crate::ipc::zone::black_list::RequestBlacklist;
@@ -711,6 +711,7 @@ pub enum ClientZoneIpcData {
         #[brw(pad_after = 4)] // Padding/garbage
         estate_name_prefix: String,
     },
+    SetHousingEstateGreeting(HousingEstateGreeting),
 }
 
 #[cfg(test)]

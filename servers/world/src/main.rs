@@ -4132,6 +4132,7 @@ async fn process_packet(
                                     .await;
                             }
                         }
+                        ClientZoneIpcData::SetHousingEstateGreeting { .. } => todo!(),
                         ClientZoneIpcData::Unknown { unk } => {
                             tracing::warn!(
                                 "Unknown Zone packet {:?} recieved ({} bytes)",
