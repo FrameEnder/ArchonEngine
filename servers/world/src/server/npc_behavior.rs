@@ -3636,6 +3636,13 @@ pub fn npc_use_action(
             .map(|actor| actor.position().0)
             .unwrap_or(position.0),
     );
+    // Where its director aimed it (`director:aim_action`), if it did: a charge's far end, a leap's landing (the Path
+    // Infernal's duty's 35037 and 35053 and their helpers', whose ActorCasts retail placed there.)
+    let target_position = instance
+        .action_aims
+        .get(&(actor_id, action_id))
+        .copied()
+        .unwrap_or(target_position);
     if let Some(NetworkedActor::Npc { cast, .. }) = instance.find_actor_mut(actor_id) {
         *cast = Some(NpcCast {
             until: Instant::now() + Duration::from_secs_f32(cast_time),

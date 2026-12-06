@@ -1,0 +1,210 @@
+{
+ "appends": "territory/1166",
+ "layers": [
+  {
+   "name": "PATH_INFERNAL",
+   "territories": [
+    1166
+   ],
+   "objects": [
+    {
+     "data": {
+      "base_id": 9020,
+      "gimmick_id": 0,
+      "hostile": false,
+      "hp": 44,
+      "level": 1,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12564,
+      "nonpop": true,
+      "type": "battle_npc",
+      "display_flags": 262152,
+      "character_data_flags": 1
+     },
+     "layout_id": 0,
+     "position": {
+      "x": 10.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "rotation": -1.5705
+    },
+    {
+     "data": {
+      "base_id": 16356,
+      "gimmick_id": 0,
+      "hostile": true,
+      "hp": 329450,
+      "level": 50,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12564,
+      "nonpop": true,
+      "type": "battle_npc",
+      "display_flags": 262144,
+      "character_data_flags": 2
+     },
+     "layout_id": 10069992,
+     "position": {
+      "x": 10.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "rotation": -1.5705
+    },
+    {
+     "data": {
+      "base_id": 16357,
+      "gimmick_id": 0,
+      "hostile": false,
+      "hp": 8673,
+      "level": 50,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12565,
+      "nonpop": true,
+      "type": "battle_npc",
+      "display_flags": 262145,
+      "character_data_flags": 1
+     },
+     "layout_id": 10085297,
+     "position": {
+      "x": -12.5,
+      "y": 0.0,
+      "z": -3.0
+     },
+     "rotation": 1.5708
+    },
+    {
+     "data": {
+      "base_id": 16358,
+      "gimmick_id": 0,
+      "hostile": false,
+      "hp": 8673,
+      "level": 50,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12565,
+      "nonpop": true,
+      "type": "battle_npc",
+      "stationary": true,
+      "display_flags": 393224,
+      "character_data_flags": 1
+     },
+     "layout_id": 10085298,
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "rotation": 1.5708
+    },
+    {
+     "data": {
+      "base_id": 16463,
+      "gimmick_id": 0,
+      "hostile": true,
+      "hp": 26252,
+      "level": 50,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12566,
+      "nonpop": true,
+      "type": "battle_npc",
+      "stationary": true,
+      "display_flags": 393224,
+      "character_data_flags": 3
+     },
+     "layout_id": 10085299,
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 5.0
+     },
+     "rotation": -1.5709
+    },
+    {
+     "data": {
+      "base_id": 16463,
+      "gimmick_id": 0,
+      "hostile": true,
+      "hp": 26252,
+      "level": 50,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12566,
+      "nonpop": true,
+      "type": "battle_npc",
+      "stationary": true,
+      "display_flags": 393224,
+      "character_data_flags": 3
+     },
+     "layout_id": 10085310,
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -5.0
+     },
+     "rotation": -1.5705
+    },
+    {
+     "data": {
+      "base_id": 16463,
+      "gimmick_id": 0,
+      "hostile": true,
+      "hp": 26252,
+      "level": 50,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12566,
+      "nonpop": true,
+      "type": "battle_npc",
+      "stationary": true,
+      "display_flags": 393224,
+      "character_data_flags": 3
+     },
+     "layout_id": 10085311,
+     "position": {
+      "x": 8.0,
+      "y": 0.0,
+      "z": 15.0
+     },
+     "rotation": -1.5709
+    },
+    {
+     "data": {
+      "base_id": 16463,
+      "gimmick_id": 0,
+      "hostile": true,
+      "hp": 26252,
+      "level": 50,
+      "link_family": 0,
+      "link_range": 20,
+      "max_links": 0,
+      "name_id": 12566,
+      "nonpop": true,
+      "type": "battle_npc",
+      "stationary": true,
+      "display_flags": 393224,
+      "character_data_flags": 3
+     },
+     "layout_id": 10085312,
+     "position": {
+      "x": 8.0,
+      "y": 0.0,
+      "z": -15.0
+     },
+     "rotation": -1.5709
+    }
+   ]
+  }
+ ]
+}

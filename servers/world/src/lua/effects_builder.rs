@@ -431,6 +431,16 @@ pub struct EffectsBuilder {
     /// away is missed. Retail's Akoman's 513 in quest battle 17 (Bob's Chronofoil capture df6f5af9: every target facing
     /// it within 58 degrees paralysed, every one turned 94 degrees or more away missed.)
     pub gaze: bool,
+    /// If set, whoever has this status as the action lands evades it: nothing of it lands on them (no damage, no
+    /// status), they stay in its result with only the action's own effect, and the director hears `onActionEvaded`.
+    /// The Path Infernal's duty (InstanceContent 5066): the player's Dodge (33997) puts status 3709 on them, and each
+    /// of the enemy's attacks that came while it was on did nothing to them (retail's target entry was `[27, action,
+    /// 0x80]` alone, fourteen times of fourteen in Bob's Chronofoil capture d9454551) and was followed by ActorControl
+    /// 1543 from the player.
+    pub evaded_with: Option<u16>,
+    /// If true, the director hears `onActionLanded` for this action though its caster has no layout ID (a boss's
+    /// helper: BNpcBase 9020, layout 0), with the caster's actor ID as the callback's fifth argument.
+    pub heard: bool,
     /// If set, each player it lands on is walked towards the caster, whatever they do (`ForcedMoveTowards`), and drawn
     /// in a pose (ActorControl 82 with its value, retail's unknown), for a while: what a Seduced status does. Lady
     /// Amandine's Beguiling Mist (28643) in Haukke Manor (Bob's Chronofoil captures: speed 4, pose 1132, 3.0 s.)
@@ -686,6 +696,16 @@ impl UserData for EffectsBuilder {
                 Ok(())
             },
         );
+        // `effects:evaded_with(status)`: whoever has the status evades the action (see `EffectsBuilder::evaded_with`.)
+        methods.add_method_mut("evaded_with", |_, this, status: u16| {
+            this.evaded_with = Some(status);
+            Ok(())
+        });
+        // `effects:heard()`: the director hears this action's landing whoever cast it (`EffectsBuilder::heard`.)
+        methods.add_method_mut("heard", |_, this, _: ()| {
+            this.heard = true;
+            Ok(())
+        });
         // A gaze: only those facing the caster are affected (see `EffectsBuilder::gaze`.)
         methods.add_method_mut("gaze", |_, this, _: ()| {
             this.gaze = true;

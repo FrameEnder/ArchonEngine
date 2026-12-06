@@ -125,6 +125,11 @@ pub enum LuaDirectorTask {
     FinishGimmickEvent {
         actor_id: ObjectId,
     },
+    /// A WalkInEvent to one player (`director:walk_in_event`.)
+    WalkIn {
+        actor_id: ObjectId,
+        event: WalkInEvent,
+    },
     LogMessage {
         id: u32,
         params: Vec<u32>,
@@ -203,6 +208,11 @@ pub enum LuaDirectorTask {
     Command {
         id: u32,
         args: [u32; 7],
+    },
+    /// An ActorControlSelf of any category to every player (`director:control_self`.)
+    ControlSelf {
+        category: u32,
+        params: [u32; 5],
     },
     /// The least health damage leaves an NPC (0: none), `Instance::health_floors`.
     SetHealthFloor {
@@ -1075,6 +1085,9 @@ pub struct ActorInfo {
     pub hp: u32,
     pub max_hp: u32,
     pub position: glam::Vec3A,
+    /// Which way it faces (`info[…].rotation`): a boss's cone goes where it looks as the cast begins (the Path
+    /// Infernal's duty's helpers', put on its spot facing as it does.)
+    pub rotation: f32,
     /// Who it's targeting: an NPC's layout ID, or the player.
     pub target_layout: Option<u32>,
     pub target_is_player: bool,
@@ -1972,6 +1985,55 @@ impl UserData for LuaDirector {
             this.tasks.push(LuaDirectorTask::KillBattleNpc { who });
             Ok(())
         });
+        // `director:walk_in_event(actor_id, path, { x, y, z }, rotation, speed, arg, kind)`: a WalkInEvent to that
+        // player: the client walks them along the zone's ClientPath `path` to the spot (`speed` in tenths of a yalm
+        // a second, 150 unless given; `kind` the byte after the event type, 0 unless given) and answers with
+        // ClientTrigger 606 `[arg]` (`onWalkInFinished`.) The Path Infernal's duty's first quick time event: path
+        // 10154315 to (-4, 0, 0), speed 150, `arg` 1, `kind` 6.
+        methods.add_method_mut(
+            "walk_in_event",
+            |lua,
+             this,
+             (actor_id, path_id, position, rotation, speed, arg, kind): (
+                u32,
+                u32,
+                Value,
+                f32,
+                Option<u16>,
+                Option<u8>,
+                Option<u8>,
+            )| {
+                let position: Position = lua.from_value(position)?;
+                this.tasks.push(LuaDirectorTask::WalkIn {
+                    actor_id: ObjectId(actor_id),
+                    event: WalkInEvent {
+                        path_id,
+                        unk1: arg.unwrap_or(0),
+                        rotation,
+                        speed: speed.unwrap_or(150),
+                        unk6: kind.unwrap_or(0),
+                        position,
+                        ..Default::default()
+                    },
+                });
+                Ok(())
+            },
+        );
+        // `director:control_self(category, { params })`: an ActorControlSelf of any category, with up to five
+        // parameters, to every player in the instance: the ones Kawari has no name for. The Path Infernal's duty's
+        // duty actions (1512 [23], 1513 [33997, 0, 34790, 0], 1515 [1], 1516 [1, 1]) and its QTEs' (263, 253, 260.)
+        methods.add_method_mut(
+            "control_self",
+            |_, this, (category, list): (u32, Option<Vec<u32>>)| {
+                let mut params = [0u32; 5];
+                for (slot, value) in params.iter_mut().zip(list.unwrap_or_default()) {
+                    *slot = value;
+                }
+                this.tasks
+                    .push(LuaDirectorTask::ControlSelf { category, params });
+                Ok(())
+            },
+        );
         methods.add_method_mut("command", |_, this, (id, list): (u32, Option<Vec<u32>>)| {
             let mut args = [0u32; 7];
             for (slot, value) in args.iter_mut().zip(list.unwrap_or_default()) {
@@ -2565,7 +2627,7 @@ impl DirectorData {
     }
 
     /// Called every server tick for scripts that define `onUpdate`, with the health (in percent) of every living NPC
-    /// by its layout ID, the player's, and (fourth) everyone's details: `info[layout] = { hp, max_hp, x, y, z, target, id,
+    /// by its layout ID, the player's, and (fourth) everyone's details: `info[layout] = { hp, max_hp, x, y, z, rotation, target, id,
     /// target_id, second_id }` (`target`: the layout ID it's after, or "player"; `id` and `target_id` the actor IDs,
     /// `second_id` the second on an NPC's enmity list, if there is one),
     /// `info["actor" .. id]` the same for every living NPC by its actor ID, and `info.player` the same for the player, for scripts that need real numbers or distances (content/lib/Battle.lua.)
@@ -2594,6 +2656,7 @@ impl DirectorData {
                 entry.set("x", actor.position.x)?;
                 entry.set("y", actor.position.y)?;
                 entry.set("z", actor.position.z)?;
+                entry.set("rotation", actor.rotation)?;
                 if let Some(target) = actor.target_layout {
                     entry.set("target", target)?;
                 } else if actor.target_is_player {
@@ -2892,7 +2955,94 @@ impl DirectorData {
     /// battles 15, 18 and 29) move their director on and have the masked mage speak only when their breath hit: 1.1
     /// and 1.3 s after the action in two fights, and not at all in the one where Bob stepped out of it (his capture
     /// 0cafbf61, 2026-11-17.)
-    pub fn on_action_landed(&mut self, layout_id: u32, action_id: u32, players: u32) {
+    /// `onActionEvaded(director, layout_id, action_id, caster, evader)`: a battle NPC's action did nothing to
+    /// `evader` (an actor ID), who had the status it's evaded with (`EffectsBuilder::evaded_with`.)
+    pub fn on_action_evaded(
+        &mut self,
+        layout_id: u32,
+        action_id: u32,
+        caster: ObjectId,
+        evader: ObjectId,
+    ) {
+        if self
+            .lua
+            .0
+            .globals()
+            .get::<Function>("onActionEvaded")
+            .is_err()
+        {
+            return;
+        }
+        let mut run_script = || {
+            let mut lua_director = self.create_lua_director();
+            let err = self.lua.0.scope(|scope| {
+                let data = scope.create_userdata_ref_mut(&mut lua_director)?;
+                let func: Function = self.lua.0.globals().get("onActionEvaded")?;
+                func.call::<()>((data, layout_id, action_id, caster.0, evader.0))?;
+                Ok(())
+            });
+            self.apply_lua_director(lua_director);
+            err
+        };
+        if let Err(err) = run_script() {
+            tracing::warn!("Syntax error during onActionEvaded: {err:?}");
+        }
+    }
+
+    /// `onDirectorTrigger(director, actor_id, id, arg1, arg2, arg3)`: a ClientTrigger 808 for this director that the
+    /// server has no name for (`DirectorTrigger::Unknown`.) The Path Infernal's duty's quick time events end with
+    /// `[0x80000002, which]` from the client (Bob's Chronofoil capture d9454551 of 2026-12-06: `[…, 0]` 8.0 s after
+    /// the first's QTEActivate, `[…, 1]` for the second.)
+    pub fn on_director_trigger(&mut self, actor_id: ObjectId, id: u32, args: [u32; 3]) {
+        self.call_if_defined("onDirectorTrigger", |func, data| {
+            func.call::<()>((data, actor_id.0, id, args[0], args[1], args[2]))
+        });
+    }
+
+    /// `onWalkInFinished(director, actor_id, arg)`: the client's ClientTrigger 606 as the walk the server sent it on
+    /// (`director:walk_in_event`) ends, with the WalkInEvent's own `arg`.
+    pub fn on_walk_in_finished(&mut self, actor_id: ObjectId, arg: u32) {
+        self.call_if_defined("onWalkInFinished", |func, data| {
+            func.call::<()>((data, actor_id.0, arg))
+        });
+    }
+
+    /// `onPlayerAction(director, actor_id, action_id)`: a player used an action whose script asked for the director to
+    /// hear (`effects:heard()`.) The Path Infernal's duty says its hint (talk 37914) with each dodge until the player
+    /// has used what a dodge gives them, 34515, once (all five runs of Bob's Chronofoil capture d9454551.)
+    pub fn on_player_action(&mut self, actor_id: ObjectId, action_id: u32) {
+        self.call_if_defined("onPlayerAction", |func, data| {
+            func.call::<()>((data, actor_id.0, action_id))
+        });
+    }
+
+    /// Calls a script's global function with the director, if the script has it.
+    fn call_if_defined(
+        &mut self,
+        name: &str,
+        call: impl FnOnce(&Function, mlua::AnyUserData) -> mlua::Result<()>,
+    ) {
+        let Ok(func) = self.lua.0.globals().get::<Function>(name) else {
+            return;
+        };
+        let mut lua_director = self.create_lua_director();
+        let err = self.lua.0.scope(|scope| {
+            let data = scope.create_userdata_ref_mut(&mut lua_director)?;
+            call(&func, data)
+        });
+        self.apply_lua_director(lua_director);
+        if let Err(err) = err {
+            tracing::warn!("Syntax error during {name}: {err:?}");
+        }
+    }
+
+    pub fn on_action_landed(
+        &mut self,
+        layout_id: u32,
+        action_id: u32,
+        players: u32,
+        caster: ObjectId,
+    ) {
         if self
             .lua
             .0
@@ -2907,7 +3057,7 @@ impl DirectorData {
             let err = self.lua.0.scope(|scope| {
                 let data = scope.create_userdata_ref_mut(&mut lua_director)?;
                 let func: Function = self.lua.0.globals().get("onActionLanded")?;
-                func.call::<()>((data, layout_id, action_id, players))?;
+                func.call::<()>((data, layout_id, action_id, players, caster.0))?;
                 Ok(())
             });
             self.apply_lua_director(lua_director);
@@ -3276,6 +3426,7 @@ fn update_director(instance: &mut Instance) {
             hp: common.health_points,
             max_hp: common.max_health_points,
             position: common.position.0,
+            rotation: common.rotation,
             target_layout: layout_of.get(&target).copied(),
             target_is_player: players.contains(&target),
             has_target: target.is_valid(),
@@ -3311,6 +3462,7 @@ fn update_director(instance: &mut Instance) {
                 hp: common.health_points,
                 max_hp: common.max_health_points,
                 position: common.position.0,
+                rotation: common.rotation,
                 target_layout: layout_of.get(&target).copied(),
                 target_is_player: players.contains(&target),
                 has_target: target.is_valid(),
@@ -3340,6 +3492,7 @@ fn update_director(instance: &mut Instance) {
                 hp: common.health_points,
                 max_hp: common.max_health_points,
                 position: common.position.0,
+                rotation: common.rotation,
                 target_layout: layout_of.get(&target).copied(),
                 target_is_player: players.contains(&target),
                 has_target: target.is_valid(),
@@ -5020,6 +5173,35 @@ fn run_director_tasks(
                     ActorControlCategory::PlayDismountAnimation { unk1, unk2, unk3 },
                 );
             }
+            LuaDirectorTask::ControlSelf { category, params } => {
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(
+                    ActorControlSelf {
+                        category: ActorControlCategory::Unknown {
+                            category: *category,
+                            param1: params[0],
+                            param2: params[1],
+                            param3: params[2],
+                            param4: params[3],
+                            param5: params[4],
+                        },
+                    },
+                ));
+                let mut network = network.lock();
+                network.send_to_instance(
+                    ObjectId::default(),
+                    instance,
+                    FromServer::PacketSegment(ipc, ObjectId::default()),
+                    DestinationNetwork::ZoneClients,
+                );
+            }
+            LuaDirectorTask::WalkIn { actor_id, event } => {
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::WalkInEvent(*event));
+                network.lock().send_to_by_actor_id(
+                    *actor_id,
+                    FromServer::PacketSegment(ipc, *actor_id),
+                    DestinationNetwork::ZoneClients,
+                );
+            }
             LuaDirectorTask::Command { id, args } => {
                 let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(
                     ActorControlSelf {
@@ -5227,7 +5409,7 @@ fn run_director_tasks(
                 action,
                 position,
             } => {
-                let Some(actor_id) = resolve_bnpc(instance, *who) else {
+                let Some(actor_id) = actor_or_bnpc(instance, *who) else {
                     tracing::warn!("Failed to find bnpc {who} to aim its action {action}!");
                     continue;
                 };
@@ -6655,10 +6837,83 @@ mod tests {
                 .any(|task| matches!(task, LuaDirectorTask::SetSequence { sequence: 5 }))
         };
         // Its Plaincracker isn't what the script waits for.
-        director.on_action_landed(4082418, 482, 1);
+        director.on_action_landed(4082418, 482, 1, ObjectId(0));
         assert!(!moved_on(&director));
-        director.on_action_landed(4082418, 445, 1);
+        director.on_action_landed(4082418, 445, 1, ObjectId(0));
         assert!(moved_on(&director));
+    }
+
+    /// The Path Infernal's duty's quick time events (Bob's Chronofoil capture d9454551 of 2026-12-06): the director
+    /// sends the player on a walk (WalkInEvent: ClientPath 10154315 to (-4, 0, 0), speed 150, argument 1, kind 6) and
+    /// hears its end (ClientTrigger 606 `[1]`), then the client's answer to the event (ClientTrigger 808 `[director,
+    /// 0x80000002, which]`), of an attack a dodging player evaded and of the player's own action that asks for it
+    /// (`effects:heard()`); what it answers with are ActorControlSelfs Kawari has no name for.
+    #[test]
+    fn a_script_hears_the_client_through_a_quick_time_event() {
+        let mut director = DirectorData::default();
+        director
+            .lua
+            .0
+            .load(
+                "function onGimmickAccessor(director, actor_id, id, params)
+                    director:walk_in_event(actor_id, 10154315, { x = -4.0, y = 0.0, z = 0.0 }, -1.571, 150, 1, 6)
+                    director:control_self(253, { 0, 1, 0, 487338, 6 })
+                end
+                function onWalkInFinished(director, actor_id, argument)
+                    director:set_sequence(10 + argument)
+                end
+                function onDirectorTrigger(director, actor_id, id, which)
+                    if id == 0x80000002 then
+                        director:set_sequence(20 + which)
+                    end
+                end
+                function onActionEvaded(director, layout_id, action_id, caster, evader)
+                    if action_id == 35044 and evader == 0x10000001 then
+                        director:set_sequence(30)
+                    end
+                end
+                function onPlayerAction(director, actor_id, action_id)
+                    if action_id == 34515 then
+                        director:set_sequence(40)
+                    end
+                end",
+            )
+            .exec()
+            .unwrap();
+        let player = ObjectId(0x1000_0001);
+        let at_sequence = |director: &DirectorData, wanted: u8| {
+            director.tasks.iter().any(
+                |task| matches!(task, LuaDirectorTask::SetSequence { sequence } if *sequence == wanted),
+            )
+        };
+        director.gimmick_accessor(player, 2013511, &[]);
+        assert!(director.tasks.iter().any(|task| matches!(
+            task,
+            LuaDirectorTask::WalkIn { actor_id, event }
+                if *actor_id == player
+                    && event.path_id == 10154315
+                    && event.unk1 == 1
+                    && event.unk6 == 6
+                    && event.speed == 150
+                    && event.position.0.x == -4.0
+        )));
+        assert!(director.tasks.iter().any(|task| matches!(
+            task,
+            LuaDirectorTask::ControlSelf {
+                category: 253,
+                params: [0, 1, 0, 487338, 6]
+            }
+        )));
+        director.on_walk_in_finished(player, 1);
+        assert!(at_sequence(&director, 11));
+        // The second event's answer isn't the first's.
+        director.on_director_trigger(player, 0x8000_0002, [1, 0, 0]);
+        assert!(at_sequence(&director, 21));
+        assert!(!at_sequence(&director, 20));
+        director.on_action_evaded(0, 35044, ObjectId(0x4000_0001), player);
+        assert!(at_sequence(&director, 30));
+        director.on_player_action(player, 34515);
+        assert!(at_sequence(&director, 40));
     }
 
     /// A room's floor keeps the party in from the pull on, not before (Brayflox's Longstop's last boss's terrace.)

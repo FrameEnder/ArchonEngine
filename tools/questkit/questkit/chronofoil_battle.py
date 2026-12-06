@@ -63,6 +63,7 @@ def run_from_visit(capture: Capture, tables: dict, visit: Visit) -> dict:
     enmity: list[dict] = []
     hp: dict[int, int] = {}
     you = None
+    objects: dict[int, int] = {}  # event objects by actor: their EObj (SpawnObject's base at 4, its actor at 8)
     zoning = None
     yours: list = []
     start = visit.start
@@ -110,6 +111,26 @@ def run_from_visit(capture: Capture, tables: dict, visit: Visit) -> dict:
                 position = [round(v, 2) for v in struct.unpack_from("<fff", data, moved_at)]
                 sample(t, you or src, P=position, R=round(rotation, 3))
                 continue
+            # What the client asks of a duty's director itself: a talk with one of its objects (StartTalkEvent: the
+            # object's actor, then its handler at 8), the end of a walk the server sent it on (ClientTrigger 606 and
+            # the WalkInEvent's own argument) and a director trigger the content answers (ClientTrigger 808: the
+            # handler, the trigger and its argument; 0x80000000 and up, a quick time event's result). The Path
+            # Infernal's duty's two quick time events (Bob's Chronofoil capture d9454551), which a fixture replays to
+            # the script (`battle_sim`, "client").
+            if name == "StartTalkEvent" and len(data) >= 12:
+                target, handler = struct.unpack_from("<I4xI", data, 0)
+                if target in objects:
+                    events.append({"S": at(t), "Kind": "client", "Id": 0,
+                                   "Text": f"talk object {objects[target]} handler 0x{handler:08X}"})
+                continue
+            if name == "ClientTrigger" and len(data) >= 16:
+                trigger, first, second, third = struct.unpack_from("<4I", data, 0)
+                if trigger == 606:
+                    events.append({"S": at(t), "Kind": "client", "Id": 0, "Text": f"walk in finished {first}"})
+                elif trigger == 808 and first >= 0x80000000 and second >= 0x80000000:
+                    events.append({"S": at(t), "Kind": "client", "Id": 0,
+                                   "Text": f"director trigger {second} argument {third}"})
+                continue
             # When the client finishes a director's scene (a cutscene halfway through, the closing scene.)
             if name.startswith(("EventReturnHandler", "EventYieldHandler")) and len(data) >= 6:
                 handler, scene = struct.unpack_from("<IH", data, 0)
@@ -120,6 +141,9 @@ def run_from_visit(capture: Capture, tables: dict, visit: Visit) -> dict:
         if you is None and segment.dst:
             you = segment.dst
         try:
+            if name == "SpawnObject" and len(data) >= 12:
+                base, actor = struct.unpack_from("<II", data, 4)
+                objects[actor] = base
             if name == "SpawnNpc" and len(data) >= SPAWN + 508:
                 spawn(t, src, data, SPAWN, "")
             elif name == "SpawnPlayer" and len(data) >= 32 + 508:

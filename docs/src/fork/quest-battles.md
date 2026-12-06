@@ -66,9 +66,13 @@ Callbacks:
 |---|---|
 | `onSetup(director)` | The instance was created. |
 | `onCommence(director)` | The player is in: spawn NPCs, set the first sequence, start the chatter. A dungeon's script that defines it hears it as the duty commences (DutyCommence, since 2026-11-03): Brayflox's Longstop's dragon flies off 3.7 s later. |
-| `onUpdate(director, health, player_health, info)` | Every logic tick (500 ms). `health` maps each living NPC's layout ID to its health %, `player_health` the player's; `info` has everyone's real numbers and position (`info[layout] = { hp, max_hp, x, y, z }`, `info.player` the same, and the party's NPCs, which have no layout ID, as `info.party1`, `info.party2`...), for highest-HP and nearest choices. Waves, thresholds and timed steps live here. Since 2026-10-30 every player is in `info` too, as `player1`, `player2`... (`player` is one of them), and an NPC targeting a party NPC (no layout ID) has `target` `"party"` (it had none, so a boss pulled by a Duty Support tank looked unpulled.) Since 2026-11-06 each entry has its actor ID (`id`) and its target's (`target_id`, when it has one): whom the Navel's Weight of the Land isn't under, and where a gaoled player stands. Since 2026-12-04 an NPC's has `second_id` too, the second on its enmity list among the living (`director::second_hated`; none with fewer than two): whom Thornmarch (Hard)'s king's 29206 falls on. |
+| `onUpdate(director, health, player_health, info)` | Every logic tick (500 ms). `health` maps each living NPC's layout ID to its health %, `player_health` the player's; `info` has everyone's real numbers and position (`info[layout] = { hp, max_hp, x, y, z, rotation }`; `rotation`, which way it faces, since 2026-12-06, `info.player` the same, and the party's NPCs, which have no layout ID, as `info.party1`, `info.party2`...), for highest-HP and nearest choices. Waves, thresholds and timed steps live here. Since 2026-10-30 every player is in `info` too, as `player1`, `player2`... (`player` is one of them), and an NPC targeting a party NPC (no layout ID) has `target` `"party"` (it had none, so a boss pulled by a Duty Support tank looked unpulled.) Since 2026-11-06 each entry has its actor ID (`id`) and its target's (`target_id`, when it has one): whom the Navel's Weight of the Land isn't under, and where a gaoled player stands. Since 2026-12-04 an NPC's has `second_id` too, the second on its enmity list among the living (`director::second_hated`; none with fewer than two): whom Thornmarch (Hard)'s king's 29206 falls on. |
 | `onActorCast(director, layout_id, action_id, actor_id, x, y, z, target_id)` | An NPC began an action from its timeline or rotation (its cast bar, or an instant one). Optional. For scripts that answer what a boss does: the Copperbell Mines' Kottos' 28543 sets off its markers and leaps. Since 2026-10-30 also where its target stood as it began (`x, y, z`, nil without one): the Thousand Maws of Toto-Rak's last boss's eggs land where its 698 was aimed. Since 2026-11-06 the target's actor ID after them (`target_id`, nil without one): the Navel's Rock Throw gaols that one. |
-| `onActionLanded(director, layout_id, action_id, players)` | A battle NPC's action landed on players (it wasn't dodged or missed), half a second after it went off, as its result does (`QueuedTaskData::ActionLanded`, from `execute_action`); `players` is how many. Optional. The clay golems' breath (quest battles 15, 18, 29): sequence and second line only when it hit (2026-11-17). |
+| `onActionLanded(director, layout_id, action_id, players, caster)` | (`caster`, the actor ID of who used it, since 2026-12-06; a helper with no layout ID is heard only if its action's script says `effects:heard()`.) A battle NPC's action landed on players (it wasn't dodged or missed), half a second after it went off, as its result does (`QueuedTaskData::ActionLanded`, from `execute_action`); `players` is how many. Optional. The clay golems' breath (quest battles 15, 18, 29): sequence and second line only when it hit (2026-11-17). |
+| `onActionEvaded(director, layout_id, action_id, caster, evader)` | (2026-12-06) A battle NPC's action did nothing to `evader` (an actor ID), who had the status its script names (`effects:evaded_with(status)`): half a second after it, as `onActionLanded`. The Path Infernal's duty's dodge. Optional. |
+| `onPlayerAction(director, actor_id, action_id)` | (2026-12-06) A player used an action whose script asks for it (`effects:heard()`): the Path Infernal's duty's 34515, whose first use ends its hints. Optional. |
+| `onWalkInFinished(director, actor_id, argument)` | (2026-12-06) The client's ClientTrigger 606 as a walk the director sent the player on (`walk_in_event`) ends, with the walk's own argument. Optional. |
+| `onDirectorTrigger(director, actor_id, id, arg1, arg2, arg3)` | (2026-12-06) A ClientTrigger 808 for this director that the server has no name for: a quick time event's answer, `[0x80000002, which]`. Optional. |
 | `onActorDeath(director, layout_id, position)` | An NPC died. Optional (the server skips it when a script, or a FATE's, doesn't define it). |
 | `onPlayerDeath(director)` | The player fell. |
 | `onPartyWipe(director)` | A duty's party wipe (every player down, `server/wipe.rs`), as everyone is sent back to the start: reset the fight (the Bowl of Embers takes Ifrit away and brings him back). Whatever the script had `delay`ed is dropped first. Optional. |
@@ -85,7 +89,9 @@ Director methods (`servers/world/src/server/director.rs`), the ones the fork add
 | `spawn_bnpc(layout_id, x, y, z, rotation)` | (upstream) Spawns a drop-in NPC, and returns its actor ID (fork): several spawned from one layout ID (retail's invisible helpers share one) can then be told apart by the methods below that take an actor ID. With a position (fork, 2026-10-30) it spawns there instead of its layout's spot, and faces `rotation` if given: the Thousand Maws of Toto-Rak's adds and eggs, one layout ID each, wherever retail put them. |
 | `delay(seconds)` | The tasks queued after it wait that long (to the tick, 500 ms), until the next `delay` (`delay(0)` is at once again): a boss's choreography timed to the tenth of a second from one moment (`LuaDirectorTask::Later`, `Instance::later_director_tasks`). |
 | `warp_bnpc(npc, x, y, z, rotation, keep_facing)` | Puts an NPC (actor ID or layout ID) somewhere at once: an ActorSetPos from it, as retail moves its helpers before they cast. `keep_facing` (2026-11-23) keeps the way it faces (else `rotation`, 0 if not given): Castrum Meridianum's last boss put at each volley's spot. |
-| `aim_action(npc, action, x, y, z)` | (2026-11-18) Where the NPC's action at no one is aimed from now on: the position its landing carries (`Instance::action_aims`), which is where the client plays it to. Cape Westwind's boss's leap, 28872, names the arena's middle ([Combat](combat.md), "An action at no one that isn't an area"). |
+| `control_self(category, { params })` | (2026-12-06) An ActorControlSelf of any category, with up to five parameters, to every player in the instance: the ones Kawari has no name for (the Path Infernal's duty's duty actions, 1512, 1513, 1515, 1516, and its quick time events' 236, 240, 253, 260, 263.) |
+| `walk_in_event(actor_id, path, { x, y, z }, rotation, speed, argument, kind)` | (2026-12-06) A WalkInEvent to that player: the client walks them along the zone's ClientPath to the spot (`speed` 150 unless given) and says so when it's there (`onWalkInFinished`.) |
+| `aim_action(npc, action, x, y, z)` | (`npc` an actor ID too since 2026-12-06, for one of several helpers; and a cast the director starts, `use_action` or `actor_use_action`, is placed where it's aimed: its ActorCast's position and its area's.) (2026-11-18) Where the NPC's action at no one is aimed from now on: the position its landing carries (`Instance::action_aims`), which is where the client plays it to. Cape Westwind's boss's leap, 28872, names the arena's middle ([Combat](combat.md), "An action at no one that isn't an area"). |
 | `jump_bnpc(npc, x, y, z, rotation, speed, keep_facing)` | (`speed`, the ActorMove's speed byte, 90 unless given, and `keep_facing`, true to land facing as it stood, since 2026-11-18: Cape Westwind's boss's were 60 and kept.) An NPC (actor ID or layout ID) leaps somewhere: ActorControl `SnapNextMove` (239) then an ActorMove there (speed byte 90), as retail's Kottos landed each leap; it carries on from where it lands. Without `rotation` it faces the way it leapt (retail's Kottos did). |
 | `hold_timeline(npc, seconds)` | Holds an NPC's timeline (actor ID or layout ID) that long: what comes due meanwhile waits until then (late, not dropped), while it moves and auto-attacks as ever (`Instance::timeline_held`; a longer hold already on stays, `hold_timeline_until`). A boss's next attack waits for its helpers' to land: the Magitek Vanguard F-1's (Bob, 2026-11-22: its Targeted Support marks were still down into its Hypercharge). |
 | `busy_bnpc(npc, seconds)` | Keeps an NPC (actor ID or layout ID) from moving, turning or acting on its own for that long, its timeline still counting (`Instance::busy_npcs`): Kottos from its 28543 to its 28546, through its leaps. |
@@ -2381,6 +2387,58 @@ given as retail did, nothing more: if 3134 holds the player in place or 2194 str
 move 0.6 s after it lands isn't played; retail's `[0x40000007, 0]` and `[0x40000007, 1]` at his death aren't sent; hitboxes; the map
 effects need the duty's layout to have index 0 as retail's (nothing checks it here). Where each action reaches is the
 Action sheet's.
+
+### The Path Infernal's duty (InstanceContent 5066) (`content/questbattle/5066.lua`)
+
+Quest 4798's battle ([Events](events.md#the-path-infernal)) is **InstanceContent 5066** (director 0x800313CA,
+territory 1166, ContentFinderCondition 959), a quest's solo battle as Cape Westwind is: entered from the quest, begun
+with DutyCommence, won into the quest's sequence 2, lost out to where the player came in from. Built on 2026-12-06
+from **five retail runs**, all Bob's Chronofoil capture d9454551 (visits 0.8, 0.10, 0.12 and 0.14 lost, 0.16 won,
+404 s from the pull), in five passes (the changelog's row). **Not played in game yet.** The script's header has every
+number; this is what the battle is and what it needed.
+
+* **Who is there** (drop-in `territory_1166.json`, all `nonpop`): the enemy (10069992, base 16356, 329450 HP), which
+  never auto-attacks and stops 11 yalms from whom it's after (`PathInfernalEnemy_16356.json`); its ally (10085297,
+  base 16357, 8673 HP: `PathInfernalAlly_16357.json`, his rotation from the five runs), whom it turns on 5 s in; a
+  second of him in the middle, unseen (10085298); four of base 16463 (26252 HP) that stand in the arena untargetable
+  until their part; fifty-seven helpers (base 9020, layout 0.) Every attack is a helper's cast: the enemy's own
+  actions do nothing (107 action scripts, `actions/…/PathInfernal*.lua`: the enemy's, the helpers', the ally's and the
+  player's three).
+* **The dodge.** The player has two duty actions (ActorControlSelf 1512 `[23]`, 1513 `[33997, 0, 34790, 0]`, 1515
+  `[1]`, 1516 `[1, 1]`: `director:control_self`). 33997 gives status 3709 for 2.0 s, and an attack landing on someone
+  who has it leaves its own effect on them and nothing else (`effects:evaded_with(3709)`: retail's results had `[27]`
+  alone, 51 of 51.) The director hears (`onActionEvaded`) and answers as retail did: ActorControl 1543 `[0]` from the
+  player, status 3710 for 5.0 s (33997 is 34515 while it lasts), and talk 37914 with log message 10338 until the
+  player has used 34515 once (`onPlayerAction`: once in each lost run, twice in the clear). An attack that must be
+  dodged (its area is everything, or follows the player) is warned of by a helper's cast that gives status 3787 for
+  2.0 s; as that ends the director gives 3711 until the dodge or the hit (`onActionLanded`, which a helper's action
+  reaches with `effects:heard()`.)
+* **The clock** is the script's (no timeline): ten actions in the first 90 s, the same to 0.1 s in the four runs that
+  got there. At 97.5 s the enemy's health decides (64.2 % went on, 69.7 % did three more first: 65 here.) Then its leap
+  to the east wall, four charges across the arena, and the **first quick time event**; nine more actions and a leap to
+  the middle; the **second quick time event**; the **four** (the enemy away, the duty's gauge filling at 125 of 10000 a
+  second, six spots twice, the ally's 36255 on all four); then 35083 every 25.4 s until its health is at 1.
+* **Where its charge goes** (35037): to the wall's point, of twenty-four (every 15 degrees round the middle), nearest to
+  where the line from it through the player meets the wall (135, -75 and -165 degrees in the captures, the line at
+  133, -82 and -172.5.) Its helpers' 35038 is a lane from where it stood to there, 20 wide: the Action sheet gives a
+  charge no length (CastType 8, EffectRange 0), so its area is from the caster to where the director aimed it
+  (`ActionInfo::lane_to`, `director:aim_action` with the helper's actor ID.) 35056's four lanes are the same.
+* **The quick time events** are the client's, and the server waits for it. The first: the event object 2013511 (layout
+  10145856, GimmickAccessor 1113) becomes usable (ActorControl 106 `[0]`); the player takes it (`onGimmickAccessor`) and
+  is walked to (-4, 0, 0) (`director:walk_in_event`: ClientPath 10154315, speed 150, argument 1, kind 6); the client's
+  ClientTrigger 606 `[1]` as it gets there (`onWalkInFinished`) starts the event (QTEActivate, 0x80000008 `[0]`, then
+  0x8000000A 4.0 s on), and its ClientTrigger 808 `[director, 0x80000002, 0]` ends it (`onDirectorTrigger`.) The
+  second has no object and no walk: QTEActivate `[1]`, 0x8000000A 7.3 s on, and the client's `[…, 0x80000002, 1]`.
+  Both answered 4.0 to 4.1 s after 0x8000000A on retail; a client that never does is given up on after 15 s (a guess.)
+* **Checked** with `questkit battle-sim` against all five runs (`battles/5066.json` and `5066-d9454551-8`, `-10`,
+  `-12`, `-14`): the talks and the scripted NpcYells, and **every helper's cast** (439 in the clear) from within a
+  yalm of retail's spot and 2 s of its time, the charges' and leaps' by where they're aimed. The fixtures replay what
+  the simulator had no way to before: the player's dodges (`evaded`), their own heard actions (`player_actions`) and
+  what the client asked of the director (`client`: the object, the walk's end, the two answers.)
+* **Guessed or unknown** ([known issues](known-issues.md)): what the fourteen attacks nobody was hit by take; a quick
+  time event failed; the gauge full; the six spots past the second set; 35083's spots from its fourth use; the ally's
+  health at 0 (it stops at 1); the ally's own lines with his attacks (unsaid); what the controls and statuses it sends
+  do.
 
 ## Adding a quest battle
 

@@ -8,10 +8,21 @@ add one when something is found.
 Bob's Chronofoil capture d9454551 ("another event to include this is story with a trial/dungeon at the end") and his
 dumps of the three quests ([Events](events.md#the-path-infernal)).
 
-* **The duty isn't built**: InstanceContent 5066 has no script, so 4798 stops at it (agreeing to its scene 5 puts the
-  player in the empty arena; the duty menu leaves). It has what nothing here has yet: duty actions (ActorControl
-  1515), the InstanceContent's QTE rows (20, 21), an ally the enemy fights, and some forty lines of BattleTalk and
-  NpcYell. Boss Mod and cactbot have nothing for it; the draft is `drafts/duty-959` in kawari-diagnostics.
+* **The duty is built and unplayed** (`content/questbattle/5066.lua`; [Quest battles](quest-battles.md)). It matches
+  the capture's five runs in the simulator, which can't say whether the client takes it. What to watch for in game:
+  the two duty actions on the duty bar and 33997 turning into 34515 after a dodge (statuses 3709, 3710 and 3711 and
+  ActorControl 1543 are sent as retail's; what makes the client swap the action isn't known); the first quick time
+  event's object being usable only when it should be (nothing is sent for it before ActorControl 106 `[0]`, as
+  retail); the walk (WalkInEvent) and both events' prompts; the gauge (ContentGauge 76); the enemy standing where
+  its leaps put it.
+* **Guessed in the duty** (never seen on retail): what fourteen of the helpers' attacks take (each dodged or stepped
+  out of every time: 1800 or a like attack's, `Helper_9020.json`); a quick time event failed or unanswered (given up
+  on after 15 s as if won; the first waits for its object to be taken however long that is); the gauge full after 80 s (the enemy's 35080 comes as if the four had fallen); more of
+  the six spots while the four stand (two sets only); 35083's spots from its fourth use (the second's and third's turn
+  about); the ally's 36255 again every 15 s while any of the four stands; the ally at 0 health (he stops at 1); 35082's
+  damage growing with the gauge (2703 and 4944 whatever it shows). The ally's own NpcYells with his attacks (16238,
+  16239, 16241 to 16243, 16246: thirty in the clear, after no one action of his every time) aren't said. Retail's
+  ActorControl 701 `[598]` to the player (eight in the clear, `[563]` once) isn't sent: what it is isn't known.
 * The quests are unplayed. Scenes the client has that retail didn't play in the capture aren't answered: 4796's 8;
   4797's 6, 9, 12, 16, 19, 20; 4798's 6, 9, 10, 12, 13, 17 to 20.
 * ClientTrigger 833 `[quest, 5]` (the client's walking companion starting) has no name and no answer.

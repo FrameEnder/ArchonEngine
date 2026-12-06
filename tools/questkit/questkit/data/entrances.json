@@ -1055,12 +1055,7 @@
     0.0
    ],
    "facing": 1.5708,
-   "circle": {
-    "base": 2013511,
-    "layout": 10145856,
-    "bound": 10148439,
-    "hidden_after": 153.3
-   }
+   "circle": null
   },
   {
    "capture": "e834e436",

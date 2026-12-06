@@ -471,19 +471,21 @@ finish, the duty entered five times, the fifth the clear) and the quests' client
 * **The quests** are transcribed from the capture against the client's scripts (`questkit transcribe`; fixtures
   `4796.json`, `4797.json`, `4798.json`, replayed in CI). They use what earlier quests do: talks, a progress bar
   (EventAction 12), zone changes to pop ranges, walking into event ranges (4797's four, 4798's one: an event of type
-  10 started on the player with the range as its argument), and the scene on coming back from the duty (4798's 7, in
-  New Gridania at sequence 2).
+  10 started on the player with the range as its argument), and the scene on coming back from the duty (4798's 7,
+  at sequence 2 in the zone the win puts them in: territory 133 at (-45.28, 10.88, -221.64), the duty script's
+  `EXIT_AFTER_WIN`; a loss goes back to where the quest took them in, (-30.0, 10.4, -259.4)).
 * **The one who walks with the player** (4797 in New Gridania, 4798 in Eastern Thanalan; the scripts'
   `ET_DOUKOU` 5 and `ET_SENDOU` 6, `SEQEV_…`) is the client's own: no NPC is spawned for it. The client says so with
   ClientTrigger **833** `[quest, 5]` as the scene before ends, and the server's part is the unlock (ActorControlSelf
   41 `[560, 1]`, `[561, 1]`) with the new sequence. Kawari sends the unlocks and has no name for 833 (unanswered on
   retail too).
-* **The duty isn't built** (2026-12-06): `content/questbattle/5066.lua` doesn't exist, so agreeing to 4798's scene 5
-  puts the player in the empty arena. What it holds (the clear, 542 s): the player as themselves (level 50, duty
-  actions enabled: ActorControl 1515), an ally (BNpcBase 16357, 8,673 HP) the enemy targets from 10 s on, a second
-  16358 of the same HP, the enemy (16356, 329,450 HP; 39 uses of 24 actions, and its helpers' casts), four 16463
-  (26,252 HP each) that fall around 332 to 335 s, some forty BattleTalks and NpcYells, map effects at 152 and 153 s
-  (the entrance circle goes then), and scene 4 at 409 s. Its draft is `drafts/duty-959` in kawari-diagnostics.
+* **The duty** (`content/questbattle/5066.lua`, 2026-12-06, not played yet) is built from the capture's five runs:
+  [Quest battles](quest-battles.md#the-path-infernals-duty-instancecontent-5066-contentquestbattle5066lua). The player
+  as themselves with two duty actions (a dodge and a strike), an ally the enemy fights, the enemy (BNpcBase 16356,
+  329,450 HP) whose every attack is a helper's cast, two quick time events, four of BNpcBase 16463 to strike down
+  while the enemy is away, and scene 4 as its health reaches 1. (The object the capture's reading took for the
+  duty's entrance circle, hidden 153 s in, is the first quick time event's prompt: `chronofoil_entrances` leaves out
+  what retail had brought out itself.)
 
 Not played.
 

@@ -452,7 +452,9 @@ reads, chat left out), so `compare` and the rest can use it.
   them in `questkit/data/layer_keys.json`, which the tests check on every push
   (`LayerKeys.test_the_table_gives_every_key_retail_named`). Run it on every new capture ([Travel](travel.md)).
   It also reads every duty entry (`chronofoil_entrances.py`: where retail put the player, the client's first facing,
-  the entrance circle retail hid) and fails where `ENTRANCE_CIRCLE_IDS` or `entrance_facing.json` hasn't it;
+  the entrance circle retail hid; an object retail had brought out itself with ActorControl 106 `[0]` first is a
+  gimmick, not the circle, since 2026-12-06: the Path Infernal's duty's quick time event's prompt was taken for
+  territory 1166's) and fails where `ENTRANCE_CIRCLE_IDS` or `entrance_facing.json` hasn't it;
   `--save` keeps those in `questkit/data/entrances.json` (`DutyEntrances`; [Dungeons](dungeons.md#where-players-come-in)).
 * **`--spots`** (2026-11-22) tells, for every enemy that cast three times or more in the captures' duties (not the
   helpers and launchers, whose places are the director's), whether it held one spot through its fight, whether it

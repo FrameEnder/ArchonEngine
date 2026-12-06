@@ -643,6 +643,17 @@ impl ActionInfo {
         }
     }
 
+    /// A lane to a point: the area of a charge the Action sheet gives no length (CastType 8, EffectRange 0), from
+    /// where its caster stands to where it's aimed (`director:aim_action`), XAxisModifier wide. The Path Infernal's
+    /// duty's helpers' 35038 and 35060 (20 wide, across the arena: Bob's Chronofoil capture d9454551 of 2026-12-06,
+    /// whose casts named the far wall and whose results came from the near one.)
+    pub fn lane_to(&self, from: glam::Vec3A, aim: glam::Vec3A) -> Option<AreaShape> {
+        (self.cast_type == 8 && self.effect_range == 0).then(|| AreaShape::Line {
+            length: glam::Vec2::new(aim.x - from.x, aim.z - from.z).length(),
+            width: (self.x_axis_modifier as f32).max(1.0),
+        })
+    }
+
     /// The shape this action covers on the ground, if it isn't single-target.
     pub fn area_shape(&self) -> Option<AreaShape> {
         let range = self.effect_range as f32;

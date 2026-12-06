@@ -2188,13 +2188,43 @@ pub async fn server_main_loop(
                                 layout_id,
                                 action_id,
                                 players,
+                                caster,
                             } => {
                                 let mut data = data.lock();
                                 if let Some(instance) =
                                     data.find_actor_instance_mut(task.from_actor_id)
                                     && let Some(director) = &mut instance.directors.first_mut()
                                 {
-                                    director.on_action_landed(*layout_id, *action_id, *players);
+                                    director.on_action_landed(
+                                        *layout_id, *action_id, *players, *caster,
+                                    );
+                                }
+                            }
+                            QueuedTaskData::PlayerAction { action_id } => {
+                                let mut data = data.lock();
+                                if let Some(instance) =
+                                    data.find_actor_instance_mut(task.from_actor_id)
+                                    && let Some(director) = &mut instance.directors.first_mut()
+                                {
+                                    director.on_player_action(task.from_actor_id, *action_id);
+                                }
+                            }
+                            QueuedTaskData::ActionEvaded {
+                                layout_id,
+                                action_id,
+                                caster,
+                            } => {
+                                let mut data = data.lock();
+                                if let Some(instance) =
+                                    data.find_actor_instance_mut(task.from_actor_id)
+                                    && let Some(director) = &mut instance.directors.first_mut()
+                                {
+                                    director.on_action_evaded(
+                                        *layout_id,
+                                        *action_id,
+                                        *caster,
+                                        task.from_actor_id,
+                                    );
                                 }
                             }
                             QueuedTaskData::PacketSegment { segment } => {
@@ -2725,12 +2755,22 @@ pub async fn server_main_loop(
                                 }
                             }
                         }
-                        ClientTriggerCommand::WalkInTriggerFinished { .. } => {
+                        ClientTriggerCommand::WalkInTriggerFinished { unk1 } => {
                             // This is where we finally release the client after the walk-in trigger.
                             let msg = FromServer::Conditions(Conditions::default());
 
-                            let mut network = network.lock();
-                            network.send_to(from_id, msg, DestinationNetwork::ZoneClients);
+                            {
+                                let mut network = network.lock();
+                                network.send_to(from_id, msg, DestinationNetwork::ZoneClients);
+                            }
+                            // A director that sent them on it hears (`onWalkInFinished`: the Path Infernal's
+                            // duty's first quick time event begins there.)
+                            let mut data = data.lock();
+                            if let Some(instance) = data.find_actor_instance_mut(from_actor_id)
+                                && let Some(director) = instance.directors.first_mut()
+                            {
+                                director.on_walk_in_finished(from_actor_id, *unk1);
+                            }
                         }
                         ClientTriggerCommand::SummonMinion { minion_id } => {
                             let msg = FromServer::ActorSummonsMinion(*minion_id);
@@ -3527,7 +3567,10 @@ pub async fn server_main_loop(
                         } => {
                             // Keybound Brawler's client asking for its player's lock (`keybound.rs`.)
                             if let kawari::common::DirectorTrigger::Unknown {
-                                id, unk1, unk3, ..
+                                id,
+                                unk1,
+                                unk2,
+                                unk3,
                             } = trigger
                             {
                                 let mut data = data.lock();
@@ -3541,6 +3584,19 @@ pub async fn server_main_loop(
                                         *unk1,
                                         *unk3,
                                     );
+                                    // What the server has no name for is the duty's own script's
+                                    // (`onDirectorTrigger`: a quick time event's result.)
+                                    if let Some(director) = instance
+                                        .directors
+                                        .iter_mut()
+                                        .find(|director| director.id == *handler_id)
+                                    {
+                                        director.on_director_trigger(
+                                            from_actor_id,
+                                            *id,
+                                            [*unk1, *unk2, *unk3],
+                                        );
+                                    }
                                 }
                             }
                             handle_director_trigger(

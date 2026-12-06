@@ -68,7 +68,19 @@ pub enum QueuedTaskData {
         layout_id: u32,
         action_id: u32,
         players: u32,
+        /// Who cast it (the callback's fifth argument: several helpers share layout 0.)
+        caster: ObjectId,
     },
+    /// A battle NPC's action was evaded by `from_actor_id` with a status (`EffectsBuilder::evaded_with`): the
+    /// director hears of it as the hit would have landed (`onActionEvaded`.)
+    ActionEvaded {
+        layout_id: u32,
+        action_id: u32,
+        caster: ObjectId,
+    },
+    /// A player's action whose script asked for the director to hear of it (`EffectsBuilder::heard`), from the player
+    /// (`onPlayerAction`): the Path Infernal's duty's 34515, whose first use ends the hints to use it.
+    PlayerAction { action_id: u32 },
     /// Generically send a packet segment, only used for `do_change_zone`. Don't abuse this as a generic task, you almost certainly want to create a new variant.
     PacketSegment { segment: ServerZoneIpcSegment },
     /// A mount appearing under `from_actor_id` (its Mount packet), sent to everyone near, itself too (`action.rs`.)

@@ -3652,3 +3652,100 @@ fn a_cue_for_everyone_is_the_duty_finder_bots_too() {
     assert!(PartyCue::for_bot(Some(&lanes), true).is_some());
     assert!(PartyCue::for_bot(Some(&towers), true).is_some());
 }
+
+/// The Path Infernal's duty (Bob's Chronofoil capture d9454551 of 2026-12-06): an attack that lands while the player
+/// has their dodge's status (3709) leaves its own effect on them and nothing else, and the director hears (`[27]`
+/// alone in retail's results, then ActorControl 1543 from the player.) The helpers' scripts say so, the warnings and
+/// the attacks they warn of are heard as they land (a helper has no layout ID), and the player's dodge gives the
+/// status and ends the moment to dodge.
+#[test]
+fn a_dodged_attack_leaves_only_itself() {
+    use crate::lua::EffectsBuilder;
+    use crate::server::action::evaded_effects;
+    use kawari::ipc::zone::{DamageType, TargetEffectKind};
+    let evaded = evaded_effects(35044);
+    assert_eq!(evaded.len(), 1);
+    assert!(matches!(
+        evaded[0].0,
+        TargetEffectKind::ExecuteCombo {
+            action_id: 35044,
+            unk5: 128,
+            ..
+        }
+    ));
+
+    let lua = mlua::Lua::new();
+    let constructor = lua
+        .create_function(|_, ()| Ok(EffectsBuilder::default()))
+        .unwrap();
+    lua.globals().set("EffectsBuilder", constructor).unwrap();
+    lua.globals()
+        .set("DAMAGE_TYPE_MAGIC", DamageType::Magic)
+        .unwrap();
+    lua.globals()
+        .set("DAMAGE_TYPE_BLUNT", DamageType::Blunt)
+        .unwrap();
+    lua.globals()
+        .set("DAMAGE_TYPE_UNIQUE", DamageType::Unique)
+        .unwrap();
+    lua.load("function magicalDamage() return 100 end")
+        .exec()
+        .unwrap();
+    let run = |folder: &str, script: &str| -> EffectsBuilder {
+        let path = format!(
+            "{}/../../resources/scripts/actions/{folder}/{script}.lua",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        lua.load(std::fs::read_to_string(&path).unwrap())
+            .exec()
+            .unwrap();
+        let do_action: mlua::Function = lua.globals().get("doAction").unwrap();
+        do_action.call((mlua::Value::Nil, false)).unwrap()
+    };
+    // What must be dodged: evaded with 3709, and heard when it lands.
+    for (folder, script) in [
+        ("350", "PathInfernalHelper_35044"),
+        ("350", "PathInfernalHelper_35051"),
+        ("360", "PathInfernalHelper_36051"),
+        ("350", "PathInfernalHelper_35054"),
+        ("350", "PathInfernalHelper_35090"),
+    ] {
+        let effects = run(folder, script);
+        assert_eq!(effects.evaded_with, Some(3709), "{script}");
+        assert!(effects.heard, "{script}");
+    }
+    // What can be stepped out of is evaded the same way, and nobody waits to hear of it.
+    let spot = run("360", "PathInfernalHelper_36050");
+    assert_eq!(spot.evaded_with, Some(3709));
+    assert!(!spot.heard);
+    // The warnings: status 3787 for 2.0 s, heard.
+    for script in [
+        "PathInfernalHelper_35045",
+        "PathInfernalHelper_35052",
+        "PathInfernalHelper_35055",
+        "PathInfernalHelper_35091",
+    ] {
+        let warning = run("350", script);
+        assert!(warning.heard, "{script}");
+        assert!(warning.evaded_with.is_none(), "{script}");
+        assert!(matches!(
+            warning.effects[0].0,
+            TargetEffectKind::GainEffect {
+                effect_id: 3787,
+                duration: 2.0,
+                ..
+            }
+        ));
+    }
+    // The dodge itself: 3709 on the player for 2.0 s, 3711 gone.
+    let dodge = run("339", "PathInfernalPlayer_33997");
+    assert!(matches!(
+        dodge.effects[0].0,
+        TargetEffectKind::GainEffectSelf {
+            effect_id: 3709,
+            duration: 2.0,
+            ..
+        }
+    ));
+    assert_eq!(dodge.consumed_effects, [3711]);
+}

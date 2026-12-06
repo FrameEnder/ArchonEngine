@@ -41,7 +41,8 @@ NPC begins an action (the magitek vanguard's Drill Cannons move battles 46-48 on
 
 Placed: a fixture can hold where retail's NPCs without a layout ID (a director's helpers) cast from (`placed`:
 `[[t, action, x, z], ...]`, from their ActorCasts), which the script is held to: an `actor_use_action` of that action
-within the tolerance, by an NPC it put within `PLACED_WITHIN` yalms of there (`warp_bnpc`) beforehand (casts on
+within the tolerance, by an NPC it put within `PLACED_WITHIN` yalms of there (`warp_bnpc`) beforehand, or aimed there
+(`aim_action`: a charge's lane, the Path Infernal's duty's) (casts on
 someone else are left out: their position is the target's). A fixture made
 with them has the player's and the NPCs' positions too, so a script choosing by where the player stands (Cape
 Westwind's rows, nearest first) chooses as retail's did.
@@ -56,6 +57,27 @@ Object talks: a fixture can hold when the player talked to an event object the d
 the script hears as `onObjectTalk(director, 1, 2, base)` if it has spawned that object by then (`spawn_eobj`); an
 `event_action` it answers with ends `bar` seconds later (`onEventActionCast(director, 1, 2)`), as the server's does (In
 the Eyes of Gods and Men's rosary, quest battle 60.)
+
+Evaded: a fixture can hold when one of the NPCs' attacks did nothing to the player because they had dodged it
+(`evaded`: `[t, …]`, from retail's ActorControl 1543 `[0]` from the player, the Path Infernal's duty's), which the
+script hears as `onActionEvaded(director, 0, 0, 0, player)` 0.4 s sooner, as the server's does half a second after
+the attack (`EffectsBuilder::evaded_with`; retail's control came 0.9 s after it.)
+
+Player actions: a fixture can hold the player's own actions whose scripts tell the director (`player_actions`:
+`[[t, action], ...]`, those with `effects:heard()`), which the script hears as `onPlayerAction(director, player,
+action)`: the Path Infernal's duty's 34515, whose first use ends its hints.
+
+Client: a fixture can hold what the client asked of the director itself (`client`: `[[t, "gimmick", base]`, a talk
+with one of its event objects; `[t, "walk_in", argument]`, the end of a walk it was sent on; `[t, "trigger", id,
+argument]`, a director trigger the server has no name for: a quick time event's result), which the script hears as
+`onGimmickAccessor(director, player, base, {})`, `onWalkInFinished(director, player, argument)` and
+`onDirectorTrigger(director, player, id, argument, 0, 0)`, each no sooner than retail's and, for a talk, once the script
+has let the object be used (`eobj_control(base, 106, { 0 })`) and for a walk's end once it has sent the player on one
+(`walk_in_event`); one the script isn't ready for holds the ones after it back.
+
+Unscripted: a fixture can name events of its run that its script isn't held to (`unscripted`: `{"yell": [16239, …]}`),
+with the reason in its `source`: the Path Infernal's duty's ally's own lines with his attacks, thirty NpcYells after no
+one action of his every time.
 
 `random` (`[2, 1, …]`) is what `math.random` gives the script's first rolls, in order: retail's choices, where a run
 shows them (which of two sets of helper casts came first.)
@@ -142,6 +164,11 @@ def _number_after(text: str, word: str) -> int | None:
 
 
 CONTROL_SET_BATTLE = 4
+CONTROL_EVADED = 1543  # from a player whom an attack did nothing to: they had dodged (the Path Infernal's duty)
+CONTROL_EOBJ_STATE = 106
+# The server tells the director of an evaded attack half a second after it (`EFFECT_RESULT_AFTER`); retail's control
+# came 0.9 s after it.
+EVADED_HEARD_BEFORE = 0.4
 # What stands in for the player who pulled an NPC (`info[layout].target`.)
 PLAYER_ID = 0x10000001
 
@@ -371,6 +398,33 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
     if placed:
         fixture["placed"] = placed
         fixture["positions"] = positions
+    # The player's dodges (ActorControl 1543 `[0]` from them: an attack that did nothing to one who had dodged.)
+    evaded = [rel(control["S"]) for control in run.get("Controls", [])
+              if str(control.get("Id")) in you and control.get("Category") == CONTROL_EVADED
+              and (control.get("Params") or [1])[0] == 0 and rel(control["S"]) >= 0]
+    if evaded:
+        fixture["evaded"] = evaded
+    # The player's own actions the director hears of (their scripts' `effects:heard()`.)
+    heard = heard_actions()
+    used = [[rel(action["S"]), action["Action"]] for action in run.get("Actions", [])
+            if str(action.get("Source")) in you and action.get("Action") in heard and rel(action["S"]) >= 0]
+    if used:
+        fixture["player_actions"] = used
+    # What the client asked of the director (`chronofoil_battle`'s "client" events.)
+    client = []
+    for event in run.get("Events", []):
+        text = event.get("Text", "")
+        if event.get("Kind") != "client" or rel(event["S"]) < 0:
+            continue
+        if text.startswith("talk object"):
+            client.append([rel(event["S"]), "gimmick", _number_after(text, "object")])
+        elif text.startswith("walk in finished"):
+            client.append([rel(event["S"]), "walk_in", _number_after(text, "finished")])
+        elif text.startswith("director trigger"):
+            client.append([rel(event["S"]), "trigger", _number_after(text, "trigger"),
+                           _number_after(text, "argument")])
+    if client:
+        fixture["client"] = client
     # When each NPC took the fight up (ActorControl 4, SetBattle `[1]`): a script that waits for its boss to have
     # someone to go for (`info[layout].target`) sees it then, which can be before anything has hit it (The Ultimate
     # Weapon's last battle's boss, 5.4 s before the first hit in one run.)
@@ -383,6 +437,16 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
     if pulled:
         fixture["pulled"] = pulled
     return fixture
+
+
+def heard_actions() -> set[int]:
+    """The actions whose scripts tell the director (`effects:heard()`), by the number their file names end with."""
+    found = set()
+    for path in (repo.SCRIPTS / "actions").glob("*/*.lua"):
+        number = path.stem.rsplit("_", 1)[-1]
+        if number.isdigit() and "effects:heard()" in path.read_text():
+            found.add(int(number))
+    return found
 
 
 def save(fixture: dict, path: Path | None = None) -> Path:
@@ -545,6 +609,11 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
     landed_heard: set[tuple] = set()
     eobjs: set[int] = set()  # the event objects the script brought out (spawn_eobj), by base
     talks_due = [list(talk) for talk in fixture.get("object_talks", [])]
+    evades_due = list(fixture.get("evaded", []))
+    used_due = [list(use) for use in fixture.get("player_actions", [])]
+    client_due = [list(asked) for asked in fixture.get("client", [])]
+    usable: set[int] = set()  # event objects the script has let be used (eobj_control 106 [0])
+    walks = [0]  # walks the script has sent the player on, not yet ended
     bars_due: list[float] = []  # when the event actions the script started on an object talk end
 
     def follow_calls(outside_update: bool = True):
@@ -572,6 +641,11 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                 alive.discard(int(args[0]))
             elif name == "spawn_eobj" and args:
                 eobjs.add(int(args[0]))
+            elif name == "eobj_control" and len(args) >= 3 and int(args[1]) == CONTROL_EOBJ_STATE:
+                state = list(args[2].values())[:1] if isinstance(args[2], dict) else []
+                (usable.add if state == [0] else usable.discard)(int(args[0]))
+            elif name == "walk_in_event":
+                walks[0] += 1
             elif name == "play_cutscene":
                 # A duty's cutscene is the director's scene 3 (Cape Westwind's before its last part.)
                 scenes_due.append((t + fixture.get("scenes", {}).get(str(CUTSCENE_SCENE), 1.0), CUTSCENE_SCENE))
@@ -620,6 +694,34 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                     if g.onActionLanded is not None:
                         g.onActionLanded(director, layout, action, players)
                     follow_calls()
+            # The player's own actions the director hears of.
+            for due in [d for d in used_due if d[0] <= t]:
+                used_due.remove(due)
+                if g.onPlayerAction is not None:
+                    g.onPlayerAction(director, PLAYER_ID, due[1])
+                follow_calls()
+            # The player's dodges, and what the client asked of the director, in retail's order.
+            for due in [d for d in evades_due if d - EVADED_HEARD_BEFORE <= t]:
+                evades_due.remove(due)
+                if g.onActionEvaded is not None:
+                    g.onActionEvaded(director, 0, 0, 0, PLAYER_ID)
+                follow_calls()
+            while client_due and client_due[0][0] <= t:
+                kind, value = client_due[0][1], client_due[0][2]
+                if kind == "gimmick" and value in usable:
+                    if g.onGimmickAccessor is not None:
+                        g.onGimmickAccessor(director, PLAYER_ID, value, lua.table_from([]))
+                elif kind == "walk_in" and walks[0] > 0:
+                    walks[0] -= 1
+                    if g.onWalkInFinished is not None:
+                        g.onWalkInFinished(director, PLAYER_ID, value)
+                elif kind == "trigger":
+                    if g.onDirectorTrigger is not None:
+                        g.onDirectorTrigger(director, PLAYER_ID, value, client_due[0][3], 0, 0)
+                else:
+                    break
+                client_due.pop(0)
+                follow_calls()
             # The player talking to an object the script brought out, and the event action it answered with.
             for talk in [d for d in talks_due if d[0] <= t and d[1] in eobjs]:
                 talks_due.remove(talk)
@@ -838,12 +940,16 @@ def spawn_problems(fixture: dict, calls: list[tuple]) -> list[str]:
 def script_placed(calls: list[tuple]) -> list[list]:
     """The actions the script had an NPC use from where it had just put it: `[t, action, x, z]`."""
     at: dict = {}
+    aimed: dict = {}
     placed = []
     for t, name, args in calls:
         if name == "warp_bnpc" and len(args) >= 4:
             at[args[0]] = (float(args[1]), float(args[3]))
+        elif name == "aim_action" and len(args) >= 5:
+            # A cast aimed at a point (a charge's lane, a leap) is placed there, as retail's ActorCast names it.
+            aimed[(args[0], int(args[1]))] = (float(args[2]), float(args[4]))
         elif name == "actor_use_action" and len(args) >= 2 and args[0] in at:
-            placed.append([t, int(args[1]), *at[args[0]]])
+            placed.append([t, int(args[1]), *aimed.get((args[0], int(args[1])), at[args[0]])])
     return placed
 
 
@@ -922,9 +1028,15 @@ def compare(fixture: dict, calls: list[tuple], result: SimResult) -> list[str]:
     for kind in OPTIONAL_KINDS:
         if not any(event[1] == kind for event in fixture["events"]):
             mine = [e for e in mine if e[1] != kind]
+    # What a fixture says its script isn't held to (`unscripted`: `{kind: [values]}`): retail's and the script's of
+    # those are both left out.
+    unscripted = {(kind, value) for kind, values in fixture.get("unscripted", {}).items() for value in values}
+    mine = [e for e in mine if (e[1], e[2] if len(e) > 2 else None) not in unscripted]
     used = [False] * len(mine)
     problems = []
     for event in fixture["events"]:
+        if (event[1], event[2] if len(event) > 2 else None) in unscripted:
+            continue
         t, kind = event[0], event[1]
         value = event[2] if len(event) > 2 else None
         if kind == "spawn":

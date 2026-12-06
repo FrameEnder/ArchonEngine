@@ -12,7 +12,8 @@ recorded by territory and layout ID (resources/data/entrance_circles.json), whic
 
 `observe` reads every duty entry out of a capture: the territory and ContentFinderCondition, where retail put the
 player (ZoneInit's position), which way the client said it faced in its first position update, and the circle (the
-first object with a bound layout that retail hid with ActorControl 106 [7] in the duty). `check` says where the
+first object with a bound layout that retail hid with ActorControl 106 [7] in the duty, unless it had brought it out
+itself with 106 [0] first: a gimmick). `check` says where the
 server doesn't know the circle (by layout ID) or the facing. The observations are numbers only, kept in
 `tools/questkit/questkit/data/entrances.json` so the test suite runs the check without the captures
 (`questkit chronofoil <captures> --layers --save` adds a capture's).
@@ -39,6 +40,10 @@ GAME_RS = repo.ROOT / "core" / "src" / "common" / "game.rs"
 ENTRANCE_FACING = repo.ROOT / "resources" / "data" / "entrance_facing.json"
 ENTRANCE_CIRCLES = repo.ROOT / "resources" / "data" / "entrance_circles.json"
 HIDE = (106, 7)
+# An object retail brought out mid-duty (ActorControl 106 [0]) and put away again is a gimmick, not the circle: the
+# Path Infernal's duty's quick time event's prompt (EObj 2013511, layout 10145856: out 152 s in, away 1.2 s later as the
+# player took it), which this took for territory 1166's circle until 2026-12-06.
+SHOW = (106, 0)
 # The first position update counts as the entrance's facing only this soon after the zone loaded (as
 # entrance_facing.json's were taken), before the player could have turned.
 FACING_WITHIN = 3.0
@@ -54,6 +59,7 @@ def observe(capture, tables: dict) -> list[dict]:
     entries: list[dict] = []
     current = None
     objects: dict[int, tuple] = {}
+    brought_out: set[int] = set()
 
     def finish():
         if current is not None:
@@ -67,6 +73,7 @@ def observe(capture, tables: dict) -> list[dict]:
             territory, cfc = struct.unpack_from("<H", d, 2)[0], struct.unpack_from("<H", d, 6)[0]
             current = None
             objects = {}
+            brought_out = set()
             if cfc:
                 current = {
                     "capture": capture.id[:8],
@@ -84,8 +91,12 @@ def observe(capture, tables: dict) -> list[dict]:
             base, actor, layout = struct.unpack_from("<III", d, 4)
             bound = struct.unpack_from("<I", d, 24)[0]
             objects[actor] = (base, layout, bound, struct.unpack_from("<3f", d, 52))
+        elif (segment.dir == "out" and name == "ActorControl" and len(d) >= 8
+              and segment.src in objects and struct.unpack_from("<HxxI", d, 0) == SHOW):
+            brought_out.add(segment.src)
         elif (segment.dir == "out" and name == "ActorControl" and len(d) >= 8 and current["circle"] is None
-              and segment.src in objects and struct.unpack_from("<HxxI", d, 0) == HIDE):
+              and segment.src in objects and segment.src not in brought_out
+              and struct.unpack_from("<HxxI", d, 0) == HIDE):
             base, layout, bound, where = objects[segment.src]
             if bound and math.dist(where, current["position"]) <= CIRCLE_WITHIN:
                 current["circle"] = {"base": base, "layout": layout, "bound": bound,

@@ -675,6 +675,107 @@ class BattleSimPlayerTest(unittest.TestCase):
             "action 28865 from (-692.2, -816.6) at 11.0 s on retail: the script never did it"])
         self.assertEqual(battle_sim.placed_problems({"tolerance": 2.0}, wrong), [])
 
+    def test_an_aimed_cast_is_placed_where_its_aimed(self):
+        """The Path Infernal's duty's charge: its helper stands where the enemy did and its ActorCast names the wall
+        (Bob's Chronofoil capture d9454551: 35038 cast "at" (14.11, -14.15) from (-7.0, -5.5)). A script that aims
+        it there (`aim_action`) is the one that matches."""
+        fixture = {"tolerance": 2.0, "placed": [[86.5, 35038, 14.11, -14.15]]}
+        aimed = [(86.5, "warp_bnpc", [0, -6.97, 0.02, -5.45, 1.9]),
+                 (86.5, "aim_action", [0, 35038, 14.12, 0.0, -14.12]), (86.5, "actor_use_action", [0, 35038])]
+        self.assertEqual(battle_sim.placed_problems(fixture, aimed), [])
+        unaimed = [aimed[0], aimed[2]]
+        self.assertEqual(battle_sim.placed_problems(fixture, unaimed), [
+            "action 35038 at 86.5 s: retail's from (14.1, -14.2), the script's from (-7.0, -5.5)"])
+        # An aim for another action isn't this cast's.
+        other = [aimed[0], (86.5, "aim_action", [0, 35039, 14.12, 0.0, -14.12]), aimed[2]]
+        self.assertEqual(len(battle_sim.placed_problems(fixture, other)), 1)
+
+    def test_what_a_fixture_keeps_of_the_player_and_the_client(self):
+        """The Path Infernal's duty (Bob, 2026-12-06): the script answers the player's dodges, their own 34515 and the
+        client's side of two quick time events, none of which a fixture had. A run gives them (`evaded`,
+        `player_actions`, `client`), and `unscripted` leaves out what the script isn't held to."""
+        run = {"Actors": {"1": {"Kind": "battle npc", "LayoutId": 77, "MaxHp": 1000, "Seen": 0.0},
+                          "9": {"Kind": "you", "MaxHp": 100, "Seen": 0.0}},
+               "Controls": [{"S": 5.0, "Id": 0, "Category": battle_sim.CONTROL_DIRECTOR,
+                             "Params": [1, battle_sim.DUTY_COMMENCE, 0]},
+                            {"S": 14.0, "Id": 9, "Category": battle_sim.CONTROL_EVADED, "Params": [0, 0, 0, 0]},
+                            # (`[3]` is a quick time event's, not a dodge; and another's isn't the player's.)
+                            {"S": 15.0, "Id": 9, "Category": battle_sim.CONTROL_EVADED, "Params": [3, 0, 0, 0]},
+                            {"S": 16.0, "Id": 1, "Category": battle_sim.CONTROL_EVADED, "Params": [0, 0, 0, 0]}],
+               "Samples": [], "Actions": [
+                   {"S": 20.0, "Source": 9, "Action": 34515, "Targets": []},
+                   {"S": 21.0, "Source": 9, "Action": 132, "Targets": []}],
+               "Events": [{"S": 30.0, "Kind": "client", "Id": 0, "Text": "talk object 2013511 handler 0x000F0459"},
+                          {"S": 30.5, "Kind": "client", "Id": 0, "Text": "walk in finished 1"},
+                          {"S": 38.5, "Kind": "client", "Id": 0,
+                           "Text": "director trigger 2147483650 argument 0"}]}
+        fixture = battle_sim.fixture_from_run(run, 5066)
+        self.assertEqual(fixture["evaded"], [9.0])
+        self.assertEqual(fixture["player_actions"], [[15.0, 34515]])
+        self.assertEqual(fixture["client"], [[25.0, "gimmick", 2013511], [25.5, "walk_in", 1],
+                                             [33.5, "trigger", 2147483650, 0]])
+        self.assertIn(34515, battle_sim.heard_actions())
+        self.assertNotIn(34790, battle_sim.heard_actions())
+        # `unscripted`: retail's and the script's of those are both left out.
+        fixture = {"npcs": {}, "events": [[1.0, "yell", 16239], [2.0, "yell", 16240]],
+                   "unscripted": {"yell": [16239]}}
+        result = battle_sim.SimResult(5066, None)
+        self.assertEqual(battle_sim.compare(fixture, [(2.0, "yell", [1, 16240])], result), [])
+        self.assertEqual(battle_sim.compare(fixture, [(1.0, "yell", [1, 16239]), (2.0, "yell", [1, 16240])], result),
+                         [])
+        self.assertEqual(len(battle_sim.compare(dict(fixture, unscripted={}), [(2.0, "yell", [1, 16240])], result)),
+                         1)
+
+    def test_the_path_infernals_duty_against_its_five_runs(self):
+        """Bob, 2026-12-06: "do the duty with 5 passes". The script against every run of the capture (d9454551): the
+        clear, and the four the player fell in, one of them past the gate with the enemy at 69.7 %."""
+        runs = {path.name: json.loads(path.read_text()) for path in battle_sim.BATTLES.glob("5066*.json")}
+        self.assertEqual(len(runs), 5)
+        results = {name: battle_sim.simulate(fixture) for name, fixture in runs.items()}
+        for name, result in results.items():
+            self.assertIsNone(result.error, name)
+            self.assertEqual(result.problems, [], name)
+
+        def talks(name, text):
+            return [t for t, call, args in results[name].calls if call == "battle_talk" and args[2] == text]
+
+        # The hint comes with each dodge until 34515 has been used: twice in the clear, once in the others.
+        self.assertEqual(len(talks("5066.json", 37914)), 2)
+        for name in runs:
+            if name != "5066.json":
+                self.assertEqual(len(talks(name, 37914)), 1, name)
+                self.assertEqual(len(talks(name, 37915)), 1, name)  # the player fell
+        clear = results["5066.json"].calls
+        # The charge goes to the wall's point of twenty-four nearest the line through the player: 135 and -75
+        # degrees in the clear.
+        aims = [(round(args[2], 1), round(args[4], 1)) for _, call, args in clear
+                if call == "aim_action" and args[1] == 35037]
+        self.assertEqual(aims, [(14.1, -14.1), (-19.3, 5.2)])
+        # Both quick time events wait for the client: QTEActivate, the input, and the end as it answers.
+        commands = [(round(t, 1), args[0]) for t, call, args in clear
+                    if call == "command" and args[0] in (0x80000008, 0x8000000A, 0x80000009)]
+        self.assertEqual([command for _, command in commands],
+                         [0x80000008, 0x8000000A, 0x80000009, 0x80000008, 0x8000000A, 0x80000009])
+        answers = [asked[0] for asked in runs["5066.json"]["client"] if asked[1] == "trigger"]
+        self.assertAlmostEqual(commands[2][0], answers[0], delta=0.6)
+        self.assertAlmostEqual(commands[5][0], answers[1], delta=0.6)
+        # The first's object is usable only until it's taken, and the player is walked to their place.
+        states = [list(args[2].values()) for _, call, args in clear if call == "eobj_control"]
+        self.assertEqual(states, [[0], [7]])
+        self.assertEqual(len([1 for _, call, _ in clear if call == "walk_in_event"]), 1)
+        # Won at the enemy's floor, into the quest's sequence 2, 408 s in.
+        won = [(t, args[0]) for t, call, args in clear if call == "complete_quest_battle"]
+        self.assertEqual(len(won), 1)
+        self.assertEqual(won[0][1], 2)
+        self.assertAlmostEqual(won[0][0], 407.8, delta=1.0)
+        # The run that was above 65 % at the gate did the three more first: its leap east 29.5 s later.
+        gated = [t for t, call, args in results["5066-d9454551-12.json"].calls
+                 if call == "aim_action" and args[1] == 35053]
+        ungated = [t for t, call, args in clear if call == "aim_action" and args[1] == 35053]
+        pulled = {name: min(talks(name, 37901)) for name in runs}
+        self.assertAlmostEqual(ungated[0] - pulled["5066.json"], 98.0, delta=1.0)
+        self.assertAlmostEqual(gated[0] - pulled["5066-d9454551-12.json"], 127.5, delta=1.0)
+
     def test_cape_westwinds_push_waits_for_the_line_behind_the_spots(self):
         """Below 15 % as a round's 28868 began, retail's boss still cast the 28870 that comes 5.2 s behind it and
         leapt as that one's lock ended (306.95 s into Bob's Chronofoil capture 178b0de0, visit 0.6); the script's
@@ -3203,6 +3304,16 @@ class DutyEntrances(unittest.TestCase):
         self.assertIn("no entry", chronofoil_entrances.check([dict(seen, circle=None, territory=9999)])[0])
         # No circle and no facing seen: nothing to say.
         self.assertEqual(chronofoil_entrances.check([dict(seen, circle=None, facing=None)]), [])
+
+    def test_a_gimmick_brought_out_mid_duty_isnt_the_circle(self):
+        """The Path Infernal's duty's first quick time event's prompt (EObj 2013511, layout 10145856) is brought out
+        152 s in (ActorControl 106 [0]) and put away as the player takes it (106 [7]): until 2026-12-06 that was read
+        as territory 1166's entrance circle, and the server hid it at DutyCommence."""
+        infernal = [seen for seen in chronofoil_entrances.load() if seen["territory"] == 1166]
+        self.assertEqual(len(infernal), 5)
+        self.assertTrue(all(seen["circle"] is None and seen["position"] == [-15.0, 0.0, 0.0] for seen in infernal))
+        self.assertNotIn(1166, chronofoil_entrances.known_circle_layouts())
+        self.assertEqual(chronofoil_entrances.SHOW, (106, 0))
 
     def test_the_list_as_the_server_has_it(self):
         circles = chronofoil_entrances.known_circles()

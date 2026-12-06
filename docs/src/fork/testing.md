@@ -92,7 +92,14 @@ Then two checks:
   Ultimate Weapon's two sets of 29756 in either order, `5061-6320ae56`); a quest fixture's step has the same
   ([questkit](questkit.md)). battle-sim fixtures can hold what landed on the player (`landed`: `[[t, layout, action,
   players], ...]`, written by `--make` from retail's ActionEffects with the player among the targets and not missed,
-  auto-attacks left out), which the script hears as `onActionLanded` half a second later, as the server's does. An
+  auto-attacks left out), which the script hears as `onActionLanded` half a second later, as the server's does.
+  Since 2026-12-06 (the Path Infernal's duty, whose five fixtures use them all) a fixture can also hold the player's
+  dodges (`evaded`: retail's ActorControl 1543 `[0]`, heard as `onActionEvaded`), the player's own actions whose
+  scripts say `effects:heard()` (`player_actions`, heard as `onPlayerAction`), what the client asked of the director
+  (`client`: a talk with one of its objects once the script has made it usable, the end of a walk it was sent on, a
+  director trigger; `questkit chronofoil --battle` writes them as "client" events), and events its script isn't held
+  to (`unscripted`, with the reason in `source`); and a helper's cast the script aims (`aim_action`) is held to where
+  retail's ActorCast placed it, the far end. An
   `appear` is the fight's only when the script brings the NPC out: one the drop-in has
   out from the start (not `nonpop`) or the script brings out in `onSetup` shows on retail when the party comes near
   enough to be sent it, and is skipped (the Stone Vigil's 37 of trash and two bosses, and its whirlwind helpers, in

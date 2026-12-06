@@ -1,0 +1,7 @@
+{
+    "autoattack_action_id": 0,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "fixed": true,
+    "comment": "The Path Infernal's duty (InstanceContent 5066, ContentFinderCondition 959; content/questbattle/5066.lua; Bob's Chronofoil capture d9454551 of 2026-12-06, five runs, one the clear): BNpcBase 16463 (BNpcName 12566, level 50, 26252 HP), the four that stand in the arena. None moved or acted in any run (no ActorMove, no action): they're there to be struck down while the enemy is away."
+}

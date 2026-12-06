@@ -1109,6 +1109,10 @@ pub fn execute_action(
     let facing_target: Option<f32>;
     // Other players caught in an enemy's area attack, with what it does to each of them.
     let mut area_bystanders: Vec<(ObjectId, Vec<TargetEffect>)> = Vec::new();
+    // Who evaded it with a status (`EffectsBuilder::evaded_with`), and whether the director hears of its landing
+    // whoever cast it (`EffectsBuilder::heard`.)
+    let mut evaded_by: Vec<ObjectId> = Vec::new();
+    let mut heard = false;
     {
         let data = data.lock();
 
@@ -1402,8 +1406,21 @@ pub fn execute_action(
         // An area attack an NPC casts on itself (retail's invisible helpers marking the ground, as the Copperbell Mines'
         // Kottos' three did with 28544, Bob's captures of 2026-10-25): it lands on everyone inside it its battalion is
         // at war with, and not on itself. (Aimed at someone, the area above takes that one's side instead.)
+        // A lane to a point (CastType 8 with no EffectRange: a charge's path, XAxisModifier wide, as long as the way
+        // to where it's aimed): the Action sheet gives it no length, so its area is from the caster to where its
+        // director aimed it (`director:aim_action`), facing that way. The Path Infernal's duty's 35038 and 35060
+        // (20 wide, across the arena; Bob's Chronofoil capture d9454551.)
+        let lane = action_info.and_then(|info| {
+            let aim = *instance
+                .action_aims
+                .get(&(from_actor_id, request.action_id))?;
+            let from = actor.position().0;
+            Some((info.lane_to(from, aim)?, facing_towards(from, aim)))
+        });
         if let Some(effects_builder) = &mut effects_builder
-            && let Some(shape) = action_info.and_then(|info| info.area_shape())
+            && let Some(shape) = action_info
+                .and_then(|info| info.area_shape())
+                .or(lane.map(|(shape, _)| shape))
             && let NetworkedActor::Npc { cast, timeline, .. } = actor
             && !plays_as_player(instance, from_actor_id)
             && request.target.object_id == from_actor_id
@@ -1416,6 +1433,7 @@ pub fn execute_action(
                 Some(cast) => (cast.rotation, cast.target_position),
                 None => (request.rotation1, actor.position().0),
             };
+            let rotation = lane.and_then(|(_, facing)| facing).unwrap_or(rotation);
             let enemies = game_data
                 .lock()
                 .get_battalion_enemies(common_spawn.battalion as u32);
@@ -1504,6 +1522,33 @@ pub fn execute_action(
             for (id, effects) in &mut area_bystanders {
                 if looks_away(*id) {
                     *effects = vec![TargetEffect(TargetEffectKind::Miss)];
+                }
+            }
+        }
+
+        // An action evaded with a status (`EffectsBuilder::evaded_with`): nothing of it lands on whoever has the status,
+        // and they stay in the result with the action's own effect alone, as retail showed them.
+        if let Some(effects_builder) = &mut effects_builder {
+            heard = effects_builder.heard;
+            if let Some(status) = effects_builder.evaded_with {
+                let evades = |id: ObjectId| {
+                    id != from_actor_id
+                        && instance
+                            .find_actor(id)
+                            .and_then(|other| other.status_effects())
+                            .is_some_and(|statuses| statuses.get(status).is_some())
+                };
+                let only_itself = || evaded_effects(request.action_id);
+                if evades(request.target.object_id) && !effects_builder.effects.is_empty() {
+                    effects_builder.effects = only_itself();
+                    effects_builder.periodic.clear();
+                    evaded_by.push(request.target.object_id);
+                }
+                for (id, effects) in &mut area_bystanders {
+                    if evades(*id) {
+                        *effects = only_itself();
+                        evaded_by.push(*id);
+                    }
                 }
             }
         }
@@ -2789,6 +2834,21 @@ pub fn execute_action(
             // A director hears of a battle NPC's action that landed on players, as it lands (`onActionLanded`.)
             {
                 let mut data = data.lock();
+                // (And of a player's own action that asks for it, `EffectsBuilder::heard`: `onPlayerAction`.)
+                if heard
+                    && let Some(instance) = data.find_actor_instance_mut(from_actor_id)
+                    && !instance.directors.is_empty()
+                    && let Some(NetworkedActor::Player { .. }) = instance.find_actor(from_actor_id)
+                {
+                    instance.insert_task(
+                        ClientId::default(),
+                        from_actor_id,
+                        Duration::ZERO,
+                        QueuedTaskData::PlayerAction {
+                            action_id: request.action_id,
+                        },
+                    );
+                }
                 if let Some(instance) = data.find_actor_instance_mut(from_actor_id)
                     && !instance.directors.is_empty()
                     && let Some(NetworkedActor::Npc { .. }) = instance.find_actor(from_actor_id)
@@ -2801,13 +2861,14 @@ pub fn execute_action(
                         .iter()
                         .copied()
                         .filter(|target| {
-                            matches!(
-                                instance.find_actor(*target),
-                                Some(NetworkedActor::Player { .. })
-                            )
+                            !evaded_by.contains(target)
+                                && matches!(
+                                    instance.find_actor(*target),
+                                    Some(NetworkedActor::Player { .. })
+                                )
                         })
                         .collect();
-                    if layout_id != 0
+                    if (layout_id != 0 || heard)
                         && let Some(first) = players.first()
                     {
                         instance.insert_task(
@@ -2818,6 +2879,20 @@ pub fn execute_action(
                                 layout_id,
                                 action_id: request.action_id,
                                 players: players.len() as u32,
+                                caster: from_actor_id,
+                            },
+                        );
+                    }
+                    // And of one evaded (`EffectsBuilder::evaded_with`), from whoever evaded it.
+                    for evader in &evaded_by {
+                        instance.insert_task(
+                            ClientId::default(),
+                            *evader,
+                            EFFECT_RESULT_AFTER,
+                            QueuedTaskData::ActionEvaded {
+                                layout_id,
+                                action_id: request.action_id,
+                                caster: from_actor_id,
                             },
                         );
                     }
@@ -3012,6 +3087,20 @@ fn is_living_enemy_spawn(common: &CommonSpawn, caster_enemies: &[bool]) -> bool 
         ObjectKind::BattleNpc(BattleNpcSubKind::Enemy | BattleNpcSubKind::Part)
     ) && common.health_points > 0
         && spawn_at_war(caster_enemies, common)
+}
+
+/// What an action leaves on one who evaded it (`EffectsBuilder::evaded_with`): its own effect alone (kind 27, the
+/// action's ID), no damage and no status, as retail's results had the Path Infernal's duty's player while status 3709
+/// was on them (Bob's Chronofoil capture d9454551 of 2026-12-06: 51 of the helpers' attacks, every one `[27]` alone.)
+pub(crate) fn evaded_effects(action_id: u32) -> Vec<TargetEffect> {
+    vec![TargetEffect(TargetEffectKind::ExecuteCombo {
+        sequence: 0,
+        unk2: 0,
+        unk3: 0,
+        unk4: 0,
+        unk5: 128,
+        action_id: action_id as u16,
+    })]
 }
 
 /// An NPC no player's area action lands on, though it's of an enemy battalion and alive: one a director made
@@ -5110,6 +5199,53 @@ mod area_tests {
         assert!(at(wide, 9.2, -2.8));
         assert!(!at(wide, -1.1, 4.0));
         assert!(!at(wide, 12.8, -15.2));
+    }
+
+    /// The Path Infernal's duty's charge (the helpers' 35038: CastType 8, no EffectRange, XAxisModifier 20) has no
+    /// area of the sheet's own: it's a lane from the helper to where the director aimed it, 20 wide. Retail's first in
+    /// the clear went from (-7.0, -5.5) to the wall at (14.11, -14.15) (Bob's Chronofoil capture d9454551.)
+    #[test]
+    fn a_charge_s_lane_reaches_where_it_s_aimed() {
+        let charge = ActionInfo {
+            cast_type: 8,
+            effect_range: 0,
+            x_axis_modifier: 20,
+            ..Default::default()
+        };
+        assert!(charge.area_shape().is_none());
+        let from = Vec3A::new(-7.0, 0.0, -5.5);
+        let aim = Vec3A::new(14.11, 0.0, -14.15);
+        let lane = charge.lane_to(from, aim).expect("a lane");
+        let AreaShape::Line { length, width } = lane else {
+            panic!("a lane is a line");
+        };
+        assert!((length - 22.8).abs() < 0.1);
+        assert_eq!(width, 20.0);
+        let facing = facing_towards(from, aim).expect("somewhere to face");
+        // Along it by `along` yalms and `aside` to its left.
+        let caught = |along: f32, aside: f32| {
+            let (dx, dz) = ((aim.x - from.x) / length, (aim.z - from.z) / length);
+            let point = Vec3A::new(
+                from.x + dx * along + dz * aside,
+                0.0,
+                from.z + dz * along - dx * aside,
+            );
+            in_area(lane, from, facing, from, point, 0.0)
+        };
+        assert!(caught(11.0, 0.0));
+        assert!(caught(22.0, 9.0));
+        assert!(caught(1.0, -9.0));
+        assert!(!caught(11.0, 11.0));
+        assert!(!caught(24.0, 0.0));
+        assert!(!caught(-2.0, 0.0));
+        // One with a length of the sheet's is the sheet's line, not a lane.
+        let line = ActionInfo {
+            cast_type: 4,
+            effect_range: 10,
+            x_axis_modifier: 2,
+            ..Default::default()
+        };
+        assert!(line.lane_to(from, aim).is_none());
     }
 
     /// Bob's mark of 2026-11-26: "they killed me in two hits". His own Photon Stream (1129, a line aimed at himself)

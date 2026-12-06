@@ -1,0 +1,91 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "npcs": 126
+        },
+        "35098": {
+            "npcs": 255
+        },
+        "35099": {
+            "npcs": 256
+        },
+        "35100": {
+            "npcs": 320
+        },
+        "35103": {
+            "npcs": 335
+        },
+        "35104": {
+            "npcs": 232
+        },
+        "35105": {
+            "npcs": 166
+        },
+        "36255": {
+            "npcs": 21001
+        },
+        "35106": {
+            "npcs": 3902
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The Path Infernal's duty (InstanceContent 5066, ContentFinderCondition 959; content/questbattle/5066.lua; Bob's Chronofoil capture d9454551 of 2026-12-06, five runs, one the clear): the enemy's ally, BNpcBase 16357 (BNpcName 12565, level 50, 8673 HP). `npcs` are the clear's median damage to the enemy, `every` the median time between uses in the five runs (`questkit sources --duty 959`). 35096, 35097, 35101, 35895 and 36255 are the director's to have him use (in the enemy's charges, as the first quick time event is won, as he takes a new enemy on, and on the four), and his NpcYells aren't said: see the script.",
+    "rotation": {
+        "pace": 1.6,
+        "actions": [
+            {
+                "action": 35093,
+                "every": 11.9,
+                "comment": "30 uses; no damage"
+            },
+            {
+                "action": 35094,
+                "every": 25.0,
+                "comment": "17 uses; no damage"
+            },
+            {
+                "action": 35095,
+                "every": 11.6,
+                "comment": "17 uses; no damage"
+            },
+            {
+                "action": 35098,
+                "every": 6.0,
+                "comment": "105 uses"
+            },
+            {
+                "action": 35099,
+                "every": 6.4,
+                "comment": "91 uses"
+            },
+            {
+                "action": 35100,
+                "every": 9.2,
+                "comment": "64 uses"
+            },
+            {
+                "action": 35103,
+                "every": 26.5,
+                "comment": "28 uses"
+            },
+            {
+                "action": 35104,
+                "every": 26.4,
+                "comment": "25 uses"
+            },
+            {
+                "action": 35105,
+                "every": 1.6,
+                "comment": "194 uses"
+            },
+            {
+                "action": 35106,
+                "every": 30.0,
+                "self_hp_below": 60.0,
+                "comment": "2 uses, 5.2 and 9.2 s after he had been hit for 3902 and 4944 (at 55 and 38 % of his health): 3902 of his own back"
+            }
+        ]
+    }
+}
