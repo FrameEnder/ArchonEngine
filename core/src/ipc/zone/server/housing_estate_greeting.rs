@@ -8,11 +8,10 @@ use crate::common::{HouseId, read_string, write_string};
 pub struct HousingEstateGreeting {
     pub id: HouseId,
 
-    #[brw(pad_size_to = 193)]
-    #[br(count = 193)]
+    #[brw(pad_size_to = 192)]
+    #[br(count = 192)]
     #[br(map = read_string)]
     #[bw(map = write_string)]
+    #[brw(pad_after = 8)]
     pub greeting: String,
-
-    pub unk1: [u8; 7],
 }
