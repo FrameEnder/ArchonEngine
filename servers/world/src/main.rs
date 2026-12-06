@@ -4135,6 +4135,7 @@ async fn process_packet(
                         ClientZoneIpcData::SetHousingEstateGreeting { .. } => todo!(),
                         ClientZoneIpcData::RequestEstateRightsholders { .. } => todo!(),
                         ClientZoneIpcData::UpdateEstateRightsholders { .. } => todo!(),
+                        ClientZoneIpcData::UpdateSharedEstateTenantsPermissions { .. } => todo!(),
                         ClientZoneIpcData::Unknown { unk } => {
                             tracing::warn!(
                                 "Unknown Zone packet {:?} recieved ({} bytes)",

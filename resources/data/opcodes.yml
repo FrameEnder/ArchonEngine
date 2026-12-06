@@ -1292,6 +1292,10 @@ ClientZoneIpcType:
   comment: Sent when the client changes something in the 'Estate Holder Rights' menu.
   opcode: 904
   size: 56
+- name: UpdateSharedEstateTenantsPermissions
+  comment: Sent when the client adds/removes a tenant, or changes any permission for any of them in the 'Shared Estate Settings' menu.
+  opcode: 265
+  size: 48
 ServerLobbyIpcType:
 - name: NackReply
   comment: Sent by the server to indicate an lobby error occured.

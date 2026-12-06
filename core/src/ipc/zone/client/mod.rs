@@ -47,8 +47,8 @@ pub use super::social_list::{
 use super::config::Config;
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ClientLanguage, HandlerId, HouseId, JumpState, MoveAnimationState,
-    MoveAnimationType, ObjectId, Position, read_bool_from, read_string, write_bool_as,
-    write_string,
+    MoveAnimationType, ObjectId, Position, SharedEstateFlag, read_bool_from, read_string,
+    write_bool_as, write_string,
 };
 use crate::opcodes::ClientZoneIpcType;
 use crate::packet::ServerIpcSegmentHeader;
@@ -727,6 +727,20 @@ pub enum ClientZoneIpcData {
         secondary_rightsholder_third_content_id: u64,
         /// Technically read by the Client, but it's not fully valid. Should always be 0
         unknown_rightsholder_content_id: u64,
+    },
+    UpdateSharedEstateTenantsPermissions {
+        first_tenant_content_id: u64,
+        second_tenant_content_id: u64,
+        third_tenant_content_id: u64,
+
+        #[brw(pad_after = 7)]
+        first_tenant_flags: SharedEstateFlag,
+
+        #[brw(pad_after = 7)]
+        second_tenant_flags: SharedEstateFlag,
+
+        #[brw(pad_after = 7)]
+        third_tenant_flags: SharedEstateFlag,
     },
 }
 
