@@ -211,6 +211,18 @@ pub use inventory_action_ack::{InventoryActionAck, InventoryActionAckAction, Tra
 mod update_house;
 pub use update_house::UpdateHouse;
 
+mod housing_estate_name;
+pub use housing_estate_name::HousingEstateName;
+
+mod housing_estate_guest_access;
+pub use housing_estate_guest_access::HousingEstateGuestAccess;
+
+mod housing_estate_tenants;
+pub use housing_estate_tenants::{EstateTenant, HousingEstateTenants};
+
+mod housing_estate_tags;
+pub use housing_estate_tags::HousingEstateTags;
+
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ContainerType, ItemOperationKind, ObjectId, read_bool_from, read_string,
     write_bool_as, write_string,
@@ -1507,6 +1519,10 @@ pub enum ServerZoneIpcData {
         unk1: [u8; 36],
     },
     UpdateHouse(UpdateHouse),
+    HousingEstateName(HousingEstateName),
+    HousingEstateGuestAccess(HousingEstateGuestAccess),
+    HousingEstateTenants(HousingEstateTenants),
+    HousingEstateTags(HousingEstateTags),
 }
 
 #[cfg(test)]
