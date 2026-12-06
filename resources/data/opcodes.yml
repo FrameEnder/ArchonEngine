@@ -827,6 +827,22 @@ ServerZoneIpcType:
   comment: Sent to clients in a housing ward when a house has been updated.
   opcode: 624
   size: 48
+- name: HousingEstateName
+  comment: Sent to clients in a housing ward when a house has been updated.
+  opcode: 131
+  size: 32
+- name: HousingEstateGuestAccess
+  comment: Sent to clients in a housing ward when a house has been updated.
+  opcode: 140
+  size: 16
+- name: HousingEstateTenants
+  comment: Sent to clients in a housing ward when a house has been updated.
+  opcode: 604
+  size: 98
+- name: HousingEstateTags
+  comment: Sent to clients in a housing ward when a house has been updated.
+  opcode: 889
+  size: 16
 ClientZoneIpcType:
 - name: InitRequest
   comment: Sent by the client when they successfully initialize with the server, and they need several bits of information (e.g. what zone to load.)
