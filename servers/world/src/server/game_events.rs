@@ -254,6 +254,15 @@ mod tests {
         // The registrar's ContentEntry (0x2C0078) is the duty's way in.
         assert_eq!(content_entry_duty(120), Some(1095));
         assert_eq!(content_entry_duty(117), None);
+        // The Path Infernal: three quests, the last one's solo duty, no way in but the quest.
+        let event = events
+            .iter()
+            .find(|event| event.key == "path_infernal")
+            .expect("The Path Infernal is listed");
+        assert_eq!(event.festival, 147);
+        assert_eq!(event.quests, vec![4796, 4797, 4798]);
+        assert_eq!(event.duties, vec![959]);
+        assert!(event.content_entries.is_empty());
     }
 
     #[test]

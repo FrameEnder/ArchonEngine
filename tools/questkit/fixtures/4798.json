@@ -1,0 +1,204 @@
+{
+  "quest": 4798,
+  "script": "FesSxt103_04798",
+  "source": "Bob's Chronofoil capture d9454551 (2026-12-06)",
+  "params": {
+    "ACTOR0": 1046050,
+    "ACTOR1": 1046055,
+    "TERRITORYTYPE0": 1166,
+    "QUESTBATTLE0": 5066,
+    "EOBJECT0": 2013583,
+    "TERRITORYTYPE1": 133,
+    "ACTOR2": 1046054,
+    "ACTOR3": 1046052,
+    "ACTOR4": 1046053,
+    "EVENTRANGE0": 10158121,
+    "ACTOR5": 1046057,
+    "EOBJECT1": 2013517,
+    "ACTOR6": 1046056,
+    "CUT_FESSXT10130": 3239,
+    "CUT_FESSXT10135": 3248,
+    "CUT_FESSXT10140": 3240,
+    "CUT_FESSXT10150": 3241,
+    "CUT_FESSXT10160": 3242,
+    "LOC_ACTOR_C": 1046004,
+    "LOC_ACTOR_I": 1008326,
+    "BIND_CLIVE_W1F3_DOKO": 10158124,
+    "BIND_IHOSHIZIN_W1F3_DOKO": 10158126,
+    "BIND_TORGAL_W1F3_SENDO": 10158125,
+    "SEQEV_CLIVE": 173,
+    "SEQEV_IHOSHIZIN": 177,
+    "SEQEV_TORGAL": 176,
+    "LOC_AT_MEMAI": 4260,
+    "IMG_SXT_QUEST_ACCEPT": 1227,
+    "IMG_SXT_QUEST_COMPLETE": 1228,
+    "LOC_IHO_OJIGI": 5733,
+    "LOC_BGM_AWAY": 20007,
+    "ET_DOUKOU": 5,
+    "ET_SENDOU": 6
+  },
+  "steps": [
+    {
+      "talk": 1046050,
+      "layout": 10158025,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2001", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1046055,
+      "layout": 10158079,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8602fff", "results": [0, 0]},
+        {"scene": 4, "flags": "0xf8482efb", "results": [0, 0]},
+        {"scene": 5, "flags": "0xf8402efb", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 1166}
+      ],
+      "arrivals": [[-15.0, 0.0, 0.0, -2.334]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1046055,
+      "layout": 10158079,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8602fff", "results": [0, 0]},
+        {"scene": 4, "flags": "0xf8482efb", "results": [0, 0]},
+        {"scene": 5, "flags": "0xf8402efb", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 1166}
+      ],
+      "arrivals": [[-15.0, 0.0, 0.0, -2.338]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1046055,
+      "layout": 10158079,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8602fff", "results": [0, 0]},
+        {"scene": 4, "flags": "0xf8482efb", "results": [0, 0]},
+        {"scene": 5, "flags": "0xf8402efb", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 1166}
+      ],
+      "arrivals": [[-15.0, 0.0, 0.0, -0.615]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1046055,
+      "layout": 10158079,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8602fff", "results": [0, 0]},
+        {"scene": 4, "flags": "0xf8482efb", "results": [0, 0]},
+        {"scene": 5, "flags": "0xf8402efb", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 1166}
+      ],
+      "arrivals": [[-15.0, 0.0, 0.0, -0.615]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1046055,
+      "layout": 10158079,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8602fff", "results": [0, 0]},
+        {"scene": 4, "flags": "0xf8482efb", "results": [0, 0]},
+        {"scene": 5, "flags": "0xf8402efb", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 1166}
+      ],
+      "arrivals": [[-15.0, 0.0, 0.0, 0.108]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "battle_won": 2,
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": []}
+    },
+    {
+      "enter_territory": 133,
+      "scenes": [
+        {"scene": 7, "flags": "0xf8416efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1046054,
+      "layout": 10158126,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 8, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1046052,
+      "layout": 10158124,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 11, "flags": "0x2000", "results": [3, 0]}
+      ],
+      "effects": [
+        {"unlock": 561}
+      ],
+      "expect": {"sequence": 5, "vars": "000000000000", "notices": []}
+    },
+    {
+      "range": 10158121,
+      "scenes": [
+        {"scene": 16, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 5, "vars": "000000000000", "notices": []}
+    },
+    {
+      "range": 10158121,
+      "scenes": [
+        {"scene": 16, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 5, "vars": "000000000000", "notices": []}
+    },
+    {
+      "range": 10158121,
+      "scenes": [
+        {"scene": 16, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 5, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1046052,
+      "layout": 10158124,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 14, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 15, "flags": "0xf8406efb", "results": [3, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[4, [1, 1]]]}
+    },
+    {
+      "talk": 1046056,
+      "layout": 10158120,
+      "what": "ACTOR6",
+      "scenes": [
+        {"scene": 21, "flags": "0x2001", "results": [1, 0, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -15,6 +15,20 @@
    "retail_end": null,
    "source": "Connor's Chronofoil captures of 2026-11-03 to 11-09 and Bob's of 2026-10-29: ZoneInit's festivals [257, 256, 120], phases [0, 2, 0]; the Lodestone: from 2026-10-28 08:00 UTC until patch 8.0",
    "docs": "docs/src/fork/events.md#keybound-brawler"
+  },
+  {
+   "key": "path_infernal",
+   "label": "The Path Infernal",
+   "festival": 147,
+   "phase": 0,
+   "quests": [4796, 4797, 4798],
+   "duties": [959],
+   "content_entries": {},
+   "territories": [1166],
+   "retail_start": null,
+   "retail_end": null,
+   "source": "Bob's Chronofoil capture d9454551 of 2026-12-06 (the three quests and the duty): ZoneInit's festivals [257, 147, 256, 120], phases [0, 0, 2, 0]; the quests' NPCs and objects are on layers of festival 147. When retail began this run of it isn't known",
+   "docs": "docs/src/fork/events.md#the-path-infernal"
   }
  ]
 }

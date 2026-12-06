@@ -450,3 +450,40 @@ request's sequence, the score, the next words; at the third its fall, `DEFEATED`
 `four_words_break_a_caster_s_cast`, `a_cast_that_lands_hurts_the_barrier`, `the_barrier_s_map_effects`,
 `the_barrier_s_words_raise_its_shield`, `a_client_asks_for_its_lock`, `a_state_ends_with_its_time_or_the_wave`.
 **Nothing of it has run against a client**: what isn't known is in [Known Issues](known-issues.md).
+
+## The Path Infernal
+
+The FFXVI collaboration (festival **147**, "The Path Infernal" in upstream's `festivals.yml`): three quests in a row
+and a solo duty in the last. From **Bob's Chronofoil capture d9454551** (2026-12-06: the three quests start to
+finish, the duty entered five times, the fifth the clear) and the quests' client scripts (kawari-questdump,
+2026-12-06). ZoneInit carried the game festivals `[257, 147, 256, 120]` with phases `[0, 0, 2, 0]` outside the duty.
+
+| What | ID |
+|---|---|
+| Festival | 147 |
+| The quests | 4796 (`events/quest/047/FesSxt101_04796.lua`), 4797 (`FesSxt102_04797.lua`), 4798 (`FesSxt103_04798.lua`); 4796 asks for quest 4522 ([Quests](quests.md)) |
+| The duty | ContentFinderCondition 959, territory 1166, **InstanceContent 5066** (type 7, one player, level and sync 50, item level sync 110, 60 minutes; QTE rows 20 and 21, ContentTodo 71): the quest's QUESTBATTLE0, entered from 4798's scene 5 like Cape Westwind's (director 0x800313CA), never from the Duty Finder |
+| Unlock links | 560 (4797, as its NPC starts walking with the player) and 561 (4798) |
+
+* **The quests' NPCs and objects** are on layers of festival 147 (`QST_FesSxt`, `QST_FesSxt101`, `QST_FesSxt103` in
+  Ul'dah, Eastern Thanalan, Limsa Lominsa and both Gridanias), so they're out only while the event is on
+  (`path_infernal` in `fork_events.json`).
+* **The quests** are transcribed from the capture against the client's scripts (`questkit transcribe`; fixtures
+  `4796.json`, `4797.json`, `4798.json`, replayed in CI). They use what earlier quests do: talks, a progress bar
+  (EventAction 12), zone changes to pop ranges, walking into event ranges (4797's four, 4798's one: an event of type
+  10 started on the player with the range as its argument), and the scene on coming back from the duty (4798's 7, in
+  New Gridania at sequence 2).
+* **The one who walks with the player** (4797 in New Gridania, 4798 in Eastern Thanalan; the scripts'
+  `ET_DOUKOU` 5 and `ET_SENDOU` 6, `SEQEV_…`) is the client's own: no NPC is spawned for it. The client says so with
+  ClientTrigger **833** `[quest, 5]` as the scene before ends, and the server's part is the unlock (ActorControlSelf
+  41 `[560, 1]`, `[561, 1]`) with the new sequence. Kawari sends the unlocks and has no name for 833 (unanswered on
+  retail too).
+* **The duty isn't built** (2026-12-06): `content/questbattle/5066.lua` doesn't exist, so agreeing to 4798's scene 5
+  puts the player in the empty arena. What it holds (the clear, 542 s): the player as themselves (level 50, duty
+  actions enabled: ActorControl 1515), an ally (BNpcBase 16357, 8,673 HP) the enemy targets from 10 s on, a second
+  16358 of the same HP, the enemy (16356, 329,450 HP; 39 uses of 24 actions, and its helpers' casts), four 16463
+  (26,252 HP each) that fall around 332 to 335 s, some forty BattleTalks and NpcYells, map effects at 152 and 153 s
+  (the entrance circle goes then), and scene 4 at 409 s. Its draft is `drafts/duty-959` in kawari-diagnostics.
+
+Not played.
+

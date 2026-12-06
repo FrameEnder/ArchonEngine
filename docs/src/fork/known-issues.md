@@ -3,22 +3,19 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
-## Bob's Chronofoil capture d9454551: quests 4796 to 4798 and duty 959 (2026-12-06)
+## The Path Infernal: quests 4796 to 4798 and duty 959 (2026-12-06)
 
-Bob: "I have another event to include this is story with a trial/dungeon at the end". Read in, not built:
+Bob's Chronofoil capture d9454551 ("another event to include this is story with a trial/dungeon at the end") and his
+dumps of the three quests ([Events](events.md#the-path-infernal)).
 
-* **Three quests in a row** (4796, 4797, 4798; 60, 107 and 118 events in the capture, start to finish): Ul'dah,
-  Eastern Thanalan, Limsa Lominsa and both Gridanias. Besides talks they use events of **type 10** started on the
-  player with a layout object as the argument (4797's scenes 5, 8, 11 and 15; 4798's scene 16: things looked at or
-  stood by), a type 15 scene on coming back from the duty (4798's scene 7), and unlocks 560 and 561. Their client
-  scripts haven't been dumped; none is scripted.
-* **Duty 959** (territory 1166, level 50, entered from 4798's scene 5 and not the Duty Finder; director 0x800313CA):
-  one enemy (BNpcBase 16356, 329,450 HP) and an ally who fights beside the player (16357, 8,673 HP, some 600 action
-  uses in the clear). Entered five times: four ended inside 1.5 to 3.7 minutes and the quest's NPC was talked to
-  again each time; the fifth is the clear, 9.1 minutes. Its draft is `drafts/duty-959` in kawari-diagnostics
-  (`questkit sources --duty 959`): Boss Mod and cactbot have nothing for it. No script.
-* Done from it: the duty's entrance (`entrance_facing.json` 1.5708, `entrance_circles.json` layout 10145856, EObj
-  2013511, hidden 153.3 s in), which `questkit chronofoil --layers --save` asked for.
+* **The duty isn't built**: InstanceContent 5066 has no script, so 4798 stops at it (agreeing to its scene 5 puts the
+  player in the empty arena; the duty menu leaves). It has what nothing here has yet: duty actions (ActorControl
+  1515), the InstanceContent's QTE rows (20, 21), an ally the enemy fights, and some forty lines of BattleTalk and
+  NpcYell. Boss Mod and cactbot have nothing for it; the draft is `drafts/duty-959` in kawari-diagnostics.
+* The quests are unplayed. Scenes the client has that retail didn't play in the capture aren't answered: 4796's 8;
+  4797's 6, 9, 12, 16, 19, 20; 4798's 6, 9, 10, 12, 13, 17 to 20.
+* ClientTrigger 833 `[quest, 5]` (the client's walking companion starting) has no name and no answer.
+* When retail began this run of the event isn't known (`retail_start` null).
 
 ## Thornmarch (Hard) (2026-12-02, gone over 2026-12-04 and 12-05, unplayed)
 
