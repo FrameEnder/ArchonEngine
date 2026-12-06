@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use mlua::{LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 use parking_lot::Mutex;
-use physis::savedata::chardat::CustomizeData;
+use physis::{layer::WardDivision, savedata::chardat::CustomizeData};
 
 use crate::{
     GameData, PlayerData, RemakeMode, StatusEffects, ToServer,
@@ -1039,6 +1039,12 @@ impl UserData for LuaPlayer {
         });
         fields.add_field_method_get("homepoint", |_, this| {
             Ok(this.player_data.aetheryte.homepoint)
+        });
+        fields.add_field_method_get("in_subdivision", |_, this| {
+            let division_type = this
+                .zone_data
+                .get_ward_division(this.player_data.volatile.position);
+            Ok(division_type == WardDivision::SubDivision)
         });
     }
 }

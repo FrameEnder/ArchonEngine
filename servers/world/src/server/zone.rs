@@ -16,7 +16,7 @@ use crate::{
     common::{TerritoryTypeLocation, WarpTarget},
     lua::{KawariLua, LuaZone},
     server::{
-        NetworkedActor, WorldServer,
+        NetworkedActor, WorldDatabase, WorldServer,
         actor::{create_npc_common_spawn, set_character_mode},
         fate::inform_fate_spawn,
         instance::{Instance, remove_actor_from_instance},
@@ -31,7 +31,7 @@ use kawari::{
         ENTRANCE_CIRCLE_IDS, EOBJ_EXIT, EOBJ_HOUSING_ENTRANCE, EOBJ_SHORTCUT,
         EOBJ_SHORTCUT_EXPLORER_MODE, EventState, GimmickRectTriggerType, HandlerType, ObjectId,
         Position, TerritoryIntendedUse, WARP_DELAY, cylinder_test, euler_to_direction,
-        internal_housing_row,
+        internal_apartment_zone_id, internal_fc_chamber_zone_id, internal_housing_row,
     },
     config::get_config,
     ipc::zone::{
@@ -1111,6 +1111,7 @@ pub fn handle_zone_messages(
     network: Arc<Mutex<NetworkState>>,
     game_data: Arc<Mutex<GameData>>,
     lua: Arc<Mutex<KawariLua>>,
+    database: Arc<Mutex<WorldDatabase>>,
     msg: &ToServer,
 ) -> bool {
     match msg {
@@ -1242,21 +1243,49 @@ pub fn handle_zone_messages(
                     );
                 }
                 WarpTarget::House(house_id) => {
-                    let zone_id = 1249; // TODO: placeholder
+                    // The zone id we need has to be looked up.
+                    let zone_id;
+                    {
+                        let mut database = database.lock();
 
-                    change_zone_warp_to_pop_range(
-                        &mut data,
-                        &mut network,
-                        &mut game_data,
-                        &lua,
-                        zone_id,
-                        0,
-                        *from_actor_id,
-                        Some(InstanceQuery::House {
-                            house_id: *house_id,
-                        }),
-                        warp_info,
-                    );
+                        // Select the zone id based on the interior type. Apartments & FC chambers ask their respective functions and houses ask the database.
+                        zone_id = if house_id.is_apartment()
+                            && let Some(apt_zone_id) =
+                                internal_apartment_zone_id(house_id.territory_type_id)
+                        {
+                            Some(apt_zone_id)
+                        } else if house_id.is_fc_chamber()
+                            && let Some(chamber_zone_id) =
+                                internal_fc_chamber_zone_id(house_id.territory_type_id)
+                        {
+                            Some(chamber_zone_id)
+                        } else if house_id.is_house()
+                            && let Some(style) = database.find_estate_style(*house_id)
+                        {
+                            game_data.get_housing_territory_from_housingrenovation(style)
+                        } else {
+                            None
+                        };
+                    }
+
+                    if let Some(zone_id) = zone_id {
+                        change_zone_warp_to_pop_range(
+                            &mut data,
+                            &mut network,
+                            &mut game_data,
+                            &lua,
+                            zone_id,
+                            0,
+                            *from_actor_id,
+                            Some(InstanceQuery::House {
+                                house_id: *house_id,
+                            }),
+                            warp_info,
+                        );
+                    } else {
+                        // TODO: How can we better handle this?
+                        tracing::warn!("Unable to find zone id for house id: {:?}!?", *house_id);
+                    }
                 }
                 WarpTarget::ExitBox(id) => {
                     // first, find the zone jump in the current zone

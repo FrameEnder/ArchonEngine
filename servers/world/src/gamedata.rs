@@ -37,6 +37,7 @@ use icarus::HalloweenNpcSelect::HalloweenNpcSelectSheet;
 use icarus::HousingAethernet::HousingAethernetSheet;
 use icarus::HousingLandSet::{HousingLandSetSheet, LandSetElement};
 use icarus::HousingPreset::HousingPresetSheet;
+use icarus::HousingRenovation::HousingRenovationSheet;
 use icarus::IKDRoute::IKDRouteSheet;
 use icarus::InstanceContent::InstanceContentSheet;
 use icarus::Item::ItemSheet;
@@ -153,6 +154,7 @@ pub struct GameData {
     pub classjob_category_sheet: Sheet,
     pub race_sheet: RaceSheet,
     pub housing_preset_sheet: HousingPresetSheet,
+    pub housing_renovation_sheet: HousingRenovationSheet,
 }
 
 /// Struct detailing various information about an item, pulled from the Items sheet.
@@ -389,6 +391,7 @@ impl GameData {
         load_sheet!(WarpLogicSheet, warp_logic_sheet);
         load_sheet!(RaceSheet, race_sheet);
         load_sheet!(HousingPresetSheet, housing_preset_sheet);
+        load_sheet!(HousingRenovationSheet, housing_renovation_sheet);
 
         let _ = set.join_all().await;
 
@@ -1664,9 +1667,16 @@ impl GameData {
         ))
     }
 
+    /// Returns a PlotSize associated with a given zone id and plot index.
     pub fn get_plot_size(&mut self, territory_type_id: u16, plot_index: u32) -> Option<PlotSize> {
         let land_sets = self.get_land_sets(internal_housing_row(territory_type_id)?)?;
         PlotSize::from_repr(land_sets[plot_index as usize].PlotSize)
+    }
+
+    /// Returns a zone id from a given housing style on the HousingRenovation sheet.
+    pub fn get_housing_territory_from_housingrenovation(&self, style_id: i32) -> Option<u16> {
+        let row = self.housing_renovation_sheet.row(style_id as u32)?;
+        Some(row.Territory)
     }
 }
 

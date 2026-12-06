@@ -11,7 +11,11 @@ use mlua::{UserData, UserDataFields, UserDataMethods};
 use serde_derive::{Deserialize, Serialize};
 use strum_macros::{Display, EnumIter, EnumString, FromRepr};
 
-use crate::{festivals::festival_name, ipc::zone::DutyFinderSetting, opcodes::ClientZoneIpcType};
+use crate::{
+    festivals::festival_name,
+    ipc::zone::{DutyFinderSetting, PlotSize},
+    opcodes::ClientZoneIpcType,
+};
 
 /// Maxmimum length of a character's name.
 pub const CHAR_NAME_MAX_LENGTH: usize = 32;
@@ -1195,6 +1199,39 @@ impl HouseId {
             unk1: 0,
         }
     }
+
+    /// Convenience helper that returns a HouseId representing an apartment (not an estate) from its constituent parts.
+    pub fn from_apartment_ids(
+        territory_type_id: u16,
+        ward_index: u8,
+        room_number: u16,
+        world_id: u16,
+        is_in_subdivision: bool,
+    ) -> Self {
+        let apartment_division_plot_index = if is_in_subdivision { 1 } else { 0 };
+        let mut the_id = HouseId::from_plot_ids(
+            territory_type_id,
+            ward_index,
+            apartment_division_plot_index,
+            world_id,
+        );
+        the_id.unit.apartment_flag = true;
+        the_id.room_number = room_number;
+
+        the_id
+    }
+
+    pub fn is_fc_chamber(&self) -> bool {
+        !self.unit.apartment_flag && self.room_number > 0
+    }
+
+    pub fn is_apartment(&self) -> bool {
+        self.unit.apartment_flag
+    }
+
+    pub fn is_house(&self) -> bool {
+        !self.is_apartment() && self.room_number == 0
+    }
 }
 
 #[cfg(feature = "server")]
@@ -1529,16 +1566,77 @@ pub fn is_private_area(intended_use: TerritoryIntendedUse) -> bool {
         || intended_use == TerritoryIntendedUse::OpeningArea
 }
 
+pub const MIST_ZONE_ID: u16 = 339;
+pub const LAVBEDS_ZONE_ID: u16 = 340;
+pub const GOBLET_ZONE_ID: u16 = 341;
+pub const SHIROGANE_ZONE_ID: u16 = 641;
+pub const EMPYREUM_ZONE_ID: u16 = 979;
+
 /// Returns the internal housing row used for certain sheets.
 pub fn internal_housing_row(zone_id: u16) -> Option<u32> {
     match zone_id {
-        339 => Some(0), // Mist
-        340 => Some(1), // The Lavender Beds
-        341 => Some(2), // The Goblet
-        641 => Some(3), // Shirogane
-        979 => Some(4), // Empyreum
+        MIST_ZONE_ID => Some(0),      // Mist
+        LAVBEDS_ZONE_ID => Some(1),   // The Lavender Beds
+        GOBLET_ZONE_ID => Some(2),    // The Goblet
+        SHIROGANE_ZONE_ID => Some(3), // Shirogane
+        EMPYREUM_ZONE_ID => Some(4),  // Empyreum
         _ => None,
     }
+}
+
+// TODO: If we find that these functions below are able to be found via sheets, we should do that instead
+
+/// Returns the apartment zone id relevant to a given housing district.
+pub fn internal_apartment_zone_id(ward_zone_id: u16) -> Option<u16> {
+    match ward_zone_id {
+        MIST_ZONE_ID => Some(608),      // Topmast Apartment
+        LAVBEDS_ZONE_ID => Some(609),   // Lily Hills Apartment
+        GOBLET_ZONE_ID => Some(610),    // Sultana's Breath Apartment
+        SHIROGANE_ZONE_ID => Some(655), // Kobai Goten Apartment
+        EMPYREUM_ZONE_ID => Some(999),  // Ingleside Apartment
+        _ => None,
+    }
+}
+
+/// Returns the private chamber zone id relevant to a given housing district.
+pub fn internal_fc_chamber_zone_id(ward_zone_id: u16) -> Option<u16> {
+    match ward_zone_id {
+        MIST_ZONE_ID => Some(384),
+        LAVBEDS_ZONE_ID => Some(385),
+        GOBLET_ZONE_ID => Some(386),
+        SHIROGANE_ZONE_ID => Some(652),
+        EMPYREUM_ZONE_ID => Some(983),
+        _ => None,
+    }
+}
+
+/// Returns the default interior style for a given housing district and plot type.
+pub fn internal_interior_style(ward_zone_id: u16, plot_size: PlotSize) -> Option<i32> {
+    // Pick the base row that would typically be used on the HousingRenovation sheet.
+    let base_style = match ward_zone_id {
+        MIST_ZONE_ID => Some(1),       // Riviera Style
+        LAVBEDS_ZONE_ID => Some(4),    // Glade Style
+        GOBLET_ZONE_ID => Some(7),     // Oasis Style
+        SHIROGANE_ZONE_ID => Some(10), // Far Eastern Style
+        EMPYREUM_ZONE_ID => Some(13),  // Highland Style
+        _ => None,
+    };
+
+    // Next select how much to add to the base style/row.
+    let size_offset = match plot_size {
+        PlotSize::Small => Some(0),
+        PlotSize::Medium => Some(1),
+        PlotSize::Large => Some(2),
+    };
+
+    // Return the actual style.
+    if let Some(base_style) = base_style
+        && let Some(size_offset) = size_offset
+    {
+        return Some(base_style + size_offset);
+    }
+
+    None
 }
 
 #[binrw]

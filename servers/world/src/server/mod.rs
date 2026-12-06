@@ -1081,6 +1081,7 @@ pub async fn server_main_loop(
             network.clone(),
             game_data.clone(),
             lua.clone(),
+            database.clone(),
             &msg,
         );
         handled |= handle_action_messages(data.clone(), game_data.clone(), network.clone(), &msg);

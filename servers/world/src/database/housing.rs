@@ -4,7 +4,9 @@ use physis::layer::WardDivision;
 use super::{WorldDatabase, models, schema};
 use crate::GameData;
 use crate::database::House;
-use kawari::common::{HouseId, HousingFlag, LandData, LandFlag, PlotState};
+use kawari::common::{
+    HouseId, HousingFlag, LandData, LandFlag, PlotState, internal_interior_style,
+};
 use kawari::ipc::zone::{HousingAppealTag, OwnedHousing};
 
 impl WorldDatabase {
@@ -179,7 +181,12 @@ impl WorldDatabase {
 
     // Adds a new estate to the database.
     // TODO: Free companies' estates, later on down the road.
-    pub fn add_house(&mut self, the_house_id: HouseId, for_owner_id: u64) {
+    pub fn add_house(
+        &mut self,
+        game_data: &mut GameData,
+        the_house_id: HouseId,
+        for_owner_id: u64,
+    ) {
         use schema::house::dsl::*;
         use schema::house_exterior::dsl::*;
         use schema::house_interior::dsl::*;
@@ -211,8 +218,25 @@ impl WorldDatabase {
             .execute(&mut self.connection)
             .unwrap();
 
+        // If this estate is an actual house, we need to pick an appropriate default region-specific interior.
+        let the_house_style = if the_house_id.is_house() {
+            if let Some(plot_size) = game_data.get_plot_size(
+                the_house_id.territory_type_id,
+                the_house_id.unit.apartment_division_plot_index as u32,
+            ) && let Some(the_style) =
+                internal_interior_style(the_house_id.territory_type_id, plot_size)
+            {
+                the_style
+            } else {
+                1 // Default to a small Limsa cottage interior if something goes wrong
+            }
+        } else {
+            0 // If it's not a house, we still need to set it, so we'll set it to an invalid value which isn't checked elsewhere.
+        };
+
         let the_interior = models::HouseInterior {
             house_id: the_id,
+            house_style: the_house_style,
             ..Default::default()
         };
 
@@ -406,5 +430,21 @@ impl WorldDatabase {
             serde_json::from_str(&house_details.appeal_tags).unwrap_or_default();
 
         tags
+    }
+
+    /// Returns the estate's interior style. This helps determine which zone id the server should spawn when entering a house.
+    pub fn find_estate_style(&mut self, the_house_id: HouseId) -> Option<i32> {
+        use schema::house_interior::dsl::*;
+        let the_id = i64::from(the_house_id);
+
+        if let Ok(the_style) = house_interior
+            .filter(house_id.eq(the_id))
+            .select(house_style)
+            .first::<i32>(&mut self.connection)
+        {
+            return Some(the_style);
+        }
+
+        None
     }
 }

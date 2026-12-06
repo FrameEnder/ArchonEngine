@@ -364,8 +364,12 @@ impl EventHandler for PlacardEventHandler {
 
                     // Once the bid is placed, create the house in the database and inform the player they placed the bid
                     let mut database = connection.database.lock();
-                    database
-                        .add_house(house_id, connection.player_data.character.content_id as u64);
+                    let mut game_data = connection.game_data.lock();
+                    database.add_house(
+                        &mut game_data,
+                        house_id,
+                        connection.player_data.character.content_id as u64,
+                    );
                     player.play_scene(
                         Self::SCENE_LOTTO_BID,
                         SceneFlags::HIDE_HOTBAR,
