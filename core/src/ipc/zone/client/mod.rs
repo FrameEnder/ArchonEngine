@@ -712,6 +712,9 @@ pub enum ClientZoneIpcData {
         estate_name_prefix: String,
     },
     SetHousingEstateGreeting(HousingEstateGreeting),
+    RequestEstateRightsholders {
+        id: HouseId,
+    },
 }
 
 #[cfg(test)]

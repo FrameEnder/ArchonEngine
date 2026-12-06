@@ -1,4 +1,5 @@
 use binrw::binrw;
+use bitflags::bitflags;
 use strum_macros::FromRepr;
 
 #[cfg(feature = "server")]
@@ -198,4 +199,25 @@ pub struct HousingEstateGreeting {
     #[bw(map = write_string)]
     #[brw(pad_after = 8)]
     pub greeting: String,
+}
+
+#[binrw]
+#[derive(Clone, Copy, Eq, PartialEq, Default)]
+pub struct EstateRightsholdersEnabledFlag(u8);
+
+bitflags! {
+    impl EstateRightsholdersEnabledFlag : u8 {
+        const MAIN_RIGHTSHOLDER = 0x1;
+        const SECONDARY_RIGHTSHOLDER_FIRST = 0x2;
+        const SECONDARY_RIGHTSHOLDER_SECOND = 0x4;
+        const SECONDARY_RIGHTSHOLDER_THIRD = 0x8;
+        /// Always enabled.
+        const UNKOWN_RIGHTSHOLDER = 0x10;
+    }
+}
+
+impl std::fmt::Debug for EstateRightsholdersEnabledFlag {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        bitflags::parser::to_writer(self, f)
+    }
 }

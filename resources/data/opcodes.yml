@@ -843,6 +843,10 @@ ServerZoneIpcType:
   comment: Sent to the client when the 'Estate Tag Settings' menu is opened.
   opcode: 889
   size: 16
+- name: HousingEstateRightsholders
+  comment: Sent to the client when the 'Estate Holder Rights' menu is opened.
+  opcode: 114
+  size: 216
 ClientZoneIpcType:
 - name: InitRequest
   comment: Sent by the client when they successfully initialize with the server, and they need several bits of information (e.g. what zone to load.)
@@ -1272,6 +1276,10 @@ ClientZoneIpcType:
   comment: Sent when the client updates their estate's greeting.
   opcode: 595
   size: 208
+- name: RequestEstateRightsholders
+  comment: Sent when the client opens the 'Estate Holder Rights' menu.
+  opcode: 824
+  size: 8
 ServerLobbyIpcType:
 - name: NackReply
   comment: Sent by the server to indicate an lobby error occured.

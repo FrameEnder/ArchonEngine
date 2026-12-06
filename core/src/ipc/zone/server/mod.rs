@@ -220,6 +220,9 @@ pub use housing_estate_tenants::{EstateTenant, HousingEstateTenants};
 mod housing_estate_tags;
 pub use housing_estate_tags::HousingEstateTags;
 
+mod housing_estate_rightholders;
+pub use housing_estate_rightholders::HousingEstateRightsholders;
+
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ContainerType, ItemOperationKind, ObjectId, read_bool_from, read_string,
     write_bool_as, write_string,
@@ -1522,6 +1525,7 @@ pub enum ServerZoneIpcData {
     HousingEstateGuestAccess(HousingEstateGuestAccess),
     HousingEstateTenants(HousingEstateTenants),
     HousingEstateTags(HousingEstateTags),
+    HousingEstateRightsholders(HousingEstateRightsholders),
 }
 
 #[cfg(test)]
