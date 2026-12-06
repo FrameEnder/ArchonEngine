@@ -725,7 +725,7 @@ pub enum ClientZoneIpcData {
         secondary_rightsholder_first_content_id: u64,
         secondary_rightsholder_second_content_id: u64,
         secondary_rightsholder_third_content_id: u64,
-        /// Technically read by the Client, but it's not fully valid. Should always be 0
+        /// Technically read by the client, but it's not fully valid. Should always be 0
         unknown_rightsholder_content_id: u64,
     },
     UpdateSharedEstateTenantsPermissions {

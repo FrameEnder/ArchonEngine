@@ -37,6 +37,7 @@ pub struct HousingEstateRightsholders {
     #[bw(map = write_string)]
     pub secondary_rightsholder_third_name: String,
 
+    /// Technically read by the client, but it's not fully valid. Should always be 0
     #[brw(pad_size_to = 32)]
     #[br(count = 32)]
     #[br(map = read_string)]
@@ -48,5 +49,6 @@ pub struct HousingEstateRightsholders {
     pub secondary_rightsholder_first_content_id: u64,
     pub secondary_rightsholder_second_content_id: u64,
     pub secondary_rightsholder_third_content_id: u64,
+    /// Technically read by the client, but it's not fully valid. Should always be 0
     pub unknown_rightsholder_content_id: u64,
 }
