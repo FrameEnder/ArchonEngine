@@ -117,7 +117,6 @@ impl ZoneConnection {
                 HousingEstateGreeting {
                     id: house_id,
                     greeting,
-                    ..Default::default()
                 },
             ));
             self.send_ipc_self(ipc).await;
