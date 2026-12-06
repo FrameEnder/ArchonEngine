@@ -838,7 +838,7 @@ ServerZoneIpcType:
 - name: HousingEstateTenants
   comment: Sent to clients in a housing ward when a house has been updated.
   opcode: 604
-  size: 98
+  size: 152
 - name: HousingEstateTags
   comment: Sent to clients in a housing ward when a house has been updated.
   opcode: 889
