@@ -708,7 +708,7 @@ ServerZoneIpcType:
   opcode: 322
   size: 8
 - name: HousingEstateGreeting
-  comment: Contains the greeting text for a specific housing plot. This packet is sent when hovering the greeting text bubble in the house list.
+  comment: Contains the greeting text for a specific housing plot. This packet is sent either when hovering the greeting text bubble in the house list or when the 'Edit Greeting' menu is opened.
   opcode: 848
   size: 208
 - name: NpcYell
@@ -828,19 +828,19 @@ ServerZoneIpcType:
   opcode: 624
   size: 48
 - name: HousingEstateName
-  comment: Sent to clients in a housing ward when a house has been updated.
+  comment: Sent to the client when the 'Rename Estate' menu is opened.
   opcode: 131
   size: 32
 - name: HousingEstateGuestAccess
-  comment: Sent to clients in a housing ward when a house has been updated.
+  comment: Sent to the client when the 'Guest Access Settings' menu is opened.
   opcode: 140
   size: 16
 - name: HousingEstateTenants
-  comment: Sent to clients in a housing ward when a house has been updated.
+  comment: Sent to the client when the 'Estate Holder Rights' submenu or the 'Shared Estate Settings' menu is opened.
   opcode: 604
   size: 152
 - name: HousingEstateTags
-  comment: Sent to clients in a housing ward when a house has been updated.
+  comment: Sent to the client when the 'Estate Tag Settings' menu is opened.
   opcode: 889
   size: 16
 ClientZoneIpcType:
