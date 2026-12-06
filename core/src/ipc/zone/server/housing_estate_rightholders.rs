@@ -1,5 +1,5 @@
 use crate::{
-    common::{HouseId, read_string, write_string},
+    common::{CHAR_NAME_MAX_LENGTH, HouseId, read_string, write_string},
     ipc::zone::EstateRightsholdersEnabledFlag,
 };
 
@@ -13,33 +13,33 @@ pub struct HousingEstateRightsholders {
     #[brw(pad_after = 3)]
     pub flags: EstateRightsholdersEnabledFlag,
 
-    #[brw(pad_size_to = 32)]
-    #[br(count = 32)]
+    #[brw(pad_size_to = CHAR_NAME_MAX_LENGTH)]
+    #[br(count = CHAR_NAME_MAX_LENGTH)]
     #[br(map = read_string)]
     #[bw(map = write_string)]
     pub main_rightsholder_name: String,
 
-    #[brw(pad_size_to = 32)]
-    #[br(count = 32)]
+    #[brw(pad_size_to = CHAR_NAME_MAX_LENGTH)]
+    #[br(count = CHAR_NAME_MAX_LENGTH)]
     #[br(map = read_string)]
     #[bw(map = write_string)]
     pub secondary_rightsholder_first_name: String,
 
-    #[brw(pad_size_to = 32)]
-    #[br(count = 32)]
+    #[brw(pad_size_to = CHAR_NAME_MAX_LENGTH)]
+    #[br(count = CHAR_NAME_MAX_LENGTH)]
     #[br(map = read_string)]
     #[bw(map = write_string)]
     pub secondary_rightsholder_second_name: String,
 
-    #[brw(pad_size_to = 32)]
-    #[br(count = 32)]
+    #[brw(pad_size_to = CHAR_NAME_MAX_LENGTH)]
+    #[br(count = CHAR_NAME_MAX_LENGTH)]
     #[br(map = read_string)]
     #[bw(map = write_string)]
     pub secondary_rightsholder_third_name: String,
 
     /// Technically read by the client, but it's not fully valid. Should always be 0
-    #[brw(pad_size_to = 32)]
-    #[br(count = 32)]
+    #[brw(pad_size_to = CHAR_NAME_MAX_LENGTH)]
+    #[br(count = CHAR_NAME_MAX_LENGTH)]
     #[br(map = read_string)]
     #[bw(map = write_string)]
     #[brw(pad_after = 4)]
