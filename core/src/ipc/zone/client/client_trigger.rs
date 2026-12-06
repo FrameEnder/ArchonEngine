@@ -486,7 +486,7 @@ pub enum ClientTriggerCommand {
 
     /// When a player changes either option in the "Guest Access Settings" menu.
     #[brw(magic = 1118u32)]
-    ChangeEstateGuestAccessSettings {
+    UpdateEstateGuestAccessSettings {
         #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
         house_id: HouseId,
 
@@ -507,9 +507,9 @@ pub enum ClientTriggerCommand {
         house_id: HouseId,
     },
 
-    /// When a player changes any tag in the "Estate Tag Settings" menu.
+    /// When a player changes any of the tags in the "Estate Tag Settings" menu.
     #[brw(magic = 1120u32)]
-    ChangeEstateTags {
+    UpdateEstateTags {
         #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
         house_id: HouseId,
 
