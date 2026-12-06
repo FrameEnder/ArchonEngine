@@ -307,7 +307,7 @@ mod tests {
         // First ensure it succeeded.
         match extract_script_id("CmnDefBeginnerGuide_00327") {
             Ok(id) => assert_eq!(id, 327),
-            Err(_) => assert!(false), // We don't care about the error, anything going wrong is an automatic test failure
+            Err(_) => panic!(), // We don't care about the error, anything going wrong is an automatic test failure
         }
 
         // Next, fail intentionally with a bogus string and ensure it indeed failed.
