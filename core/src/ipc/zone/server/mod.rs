@@ -226,6 +226,9 @@ pub use housing_estate_rightholders::HousingEstateRightsholders;
 mod log_message_text_parameters;
 pub use log_message_text_parameters::LogMessageTextParameters;
 
+mod log_message_target_text_parameters;
+pub use log_message_target_text_parameters::LogMessageTargetTextParameters;
+
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ContainerType, ItemOperationKind, ObjectId, read_bool_from, read_string,
     write_bool_as, write_string,
@@ -1530,6 +1533,7 @@ pub enum ServerZoneIpcData {
     HousingEstateTags(HousingEstateTags),
     HousingEstateRightsholders(HousingEstateRightsholders),
     LogMessageTextParameters(LogMessageTextParameters),
+    LogMessageTargetTextParameters(LogMessageTargetTextParameters),
 }
 
 #[cfg(test)]

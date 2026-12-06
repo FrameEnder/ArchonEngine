@@ -851,6 +851,10 @@ ServerZoneIpcType:
   comment: Sent to the client when they successfully rename their estate.
   opcode: 107
   size: 40
+- name: LogMessageTargetTextParameters
+  comment: Sent to the client when they successfully change any estate rightsholders settings or add a new tenant to the estate.
+  opcode: 593
+  size: 64
 ClientZoneIpcType:
 - name: InitRequest
   comment: Sent by the client when they successfully initialize with the server, and they need several bits of information (e.g. what zone to load.)
