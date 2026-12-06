@@ -951,6 +951,34 @@ pub enum ActorControlCategory {
         unk2: u32,
     },
 
+    #[brw(magic = 1049u32)]
+    HousingEstateStoreroomStatus {
+        placed_outdoor_maximum: u8,
+        stored_outdoor: u8,
+        placed_outdoor: u8,
+
+        /// If false, the Outdoor number of the "Relocation Status" line in the UI will be red, alongside the "Unable to renovate." text showing.
+        #[br(map = read_bool_from::<u8>)]
+        #[bw(map = write_bool_as::<u8>)]
+        relocation_status_outdoor_valid: bool,
+
+        placed_indoor: u16,
+
+        /// If false, the Indoor number of the "Relocation Status" line in the UI will be red, alongside the "Unable to renovate." text showing.
+        #[br(map = read_bool_from::<u8>)]
+        #[bw(map = write_bool_as::<u8>)]
+        relocation_status_indoor_valid: bool,
+
+        /// If false, the Indoor number of the "Design Status" line in the UI will be red, alongside the "Unable to renovate." text showing.
+        #[br(map = read_bool_from::<u8>)]
+        #[bw(map = write_bool_as::<u8>)]
+        design_status_indoor_valid: bool,
+
+        placed_indoor_maximum: u16,
+        stored_indoor: u16,
+        stored_indoor_maximum: u16,
+    },
+
     #[brw(magic = 1204u32)]
     ToggleTripleTriadCardUnlock {
         id: u32, // Index to TripleTriadCard sheet
