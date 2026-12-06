@@ -282,20 +282,22 @@ mod tests {
 
     #[test]
     fn test_build_house() {
+        use kawari::config::get_config;
         let lua = KawariLua::new();
+        let world_id = get_config().world.world_id;
 
         assert_eq!(
             lua.0
                 .load(
                     r#"local builder = WarpBuilder()
-                       builder:to_house(1)
+                       builder:to_house(65535, 0, 0)
                        return builder"#
                 )
                 .call::<WarpBuilder>(())
                 .unwrap()
                 .build(),
             WarpInfo {
-                target: WarpTarget::House(HouseId::default()),
+                target: WarpTarget::House(HouseId::from_plot_ids(65535, 0, 0, world_id)),
                 vfx_id: 0,
                 loading_screen_vfx_id: 0,
                 warp_type: WarpType::Normal,
