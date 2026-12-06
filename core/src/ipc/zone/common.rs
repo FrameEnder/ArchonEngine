@@ -61,7 +61,7 @@ pub enum FellowshipActivityTag {
 #[binrw]
 #[repr(u8)]
 #[brw(repr = u8)]
-#[derive(Clone, Copy, Debug, Default, FromRepr)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, FromRepr)]
 #[cfg_attr(feature = "server", derive(Deserialize, Serialize))]
 pub enum HousingAppealTag {
     #[default]

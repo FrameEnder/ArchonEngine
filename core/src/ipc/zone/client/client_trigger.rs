@@ -7,8 +7,7 @@ use crate::common::{
     ContainerType, DirectorTrigger, DistanceRange, HandlerId, ObjectId, ObjectTypeId,
     read_bool_from, write_bool_as,
 };
-use crate::ipc::zone::WaymarkPosition;
-use crate::ipc::zone::client::HouseId;
+use crate::ipc::zone::{HousingAppealTag, WaymarkPosition, client::HouseId};
 
 #[binrw]
 #[derive(Debug, PartialEq, Clone, IntoStaticStr)]
@@ -506,6 +505,18 @@ pub enum ClientTriggerCommand {
     OpenEstateTagMenu {
         #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
         house_id: HouseId,
+    },
+
+    /// When a player changes any tag in the "Estate Tag Settings" menu.
+    #[brw(magic = 1120u32)]
+    ChangeEstateTags {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+
+        /// Not defined as an array since it's in reverse order.
+        third_tag: HousingAppealTag,
+        second_tag: HousingAppealTag,
+        first_tag: HousingAppealTag,
     },
 
     /// The client requests the furnishing inventory in the placed/storeroom tab of the Indoor Furnishings menu.
