@@ -485,6 +485,22 @@ pub enum ClientTriggerCommand {
         house_id: HouseId,
     },
 
+    /// When a player changes either option in the "Guest Access Settings" menu.
+    #[brw(magic = 1118u32)]
+    ChangeEstateGuestAccessSettings {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+
+        #[br(map = read_bool_from::<u8>)]
+        #[bw(map = write_bool_as::<u8>)]
+        #[brw(pad_after = 1)]
+        teleportation: bool,
+
+        #[br(map = read_bool_from::<u8>)]
+        #[bw(map = write_bool_as::<u8>)]
+        entrance_access: bool,
+    },
+
     /// When a player selects "Estate Tag Settings" in the Housing submenus.
     #[brw(magic = 1119u32)]
     OpenEstateTagMenu {

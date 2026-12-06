@@ -3,8 +3,8 @@ use strum_macros::IntoStaticStr;
 
 use crate::{
     common::{
-        CharacterMode, DirectorEvent, EquipDisplayFlag, EventState, FateState, HandlerId, ObjectId,
-        ObjectTypeId, PlotOwnerType, PlotState, SharedGroupTimelineState, read_bool_from,
+        CharacterMode, DirectorEvent, EquipDisplayFlag, EventState, FateState, HandlerId, HouseId,
+        ObjectId, ObjectTypeId, PlotOwnerType, PlotState, SharedGroupTimelineState, read_bool_from,
         read_packed_float, write_bool_as, write_packed_float,
     },
     ipc::zone::{online_status::OnlineStatus, server::ContainerType},
@@ -915,6 +915,17 @@ pub enum ActorControlCategory {
         unk2: u32,
         unk3: u32,
         unk4: u32,
+    },
+
+    /// The server sends this after updating "Guest Access Settings" at the client's request.
+    #[brw(magic = 1014u32)]
+    ChangeEstateGuestAccessSettings {
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+        /// This updates the house icon on the minimap accordingly
+        #[br(map = read_bool_from::<u8>)]
+        #[bw(map = write_bool_as::<u8>)]
+        is_open: bool,
     },
 
     /// The server displays the Interior Furnishings menu for the client.
