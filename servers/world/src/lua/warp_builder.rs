@@ -307,4 +307,34 @@ mod tests {
             },
         );
     }
+
+    #[test]
+    fn test_build_apartment() {
+        use kawari::config::get_config;
+        let lua = KawariLua::new();
+        let world_id = get_config().world.world_id;
+
+        assert_eq!(
+            lua.0
+                .load(
+                    r#"local builder = WarpBuilder()
+                       builder:to_apartment(65535, 0, 0, false)
+                       return builder"#
+                )
+                .call::<WarpBuilder>(())
+                .unwrap()
+                .build(),
+            WarpInfo {
+                target: WarpTarget::House(HouseId::from_apartment_ids(
+                    65535, 0, 0, world_id, false
+                )),
+                vfx_id: 0,
+                loading_screen_vfx_id: 0,
+                warp_type: WarpType::Normal,
+                player_visibility: PlayerVisibility::Keep,
+                fade_out_length: 1,
+                flags: PrepareZoningFlag::default()
+            },
+        );
+    }
 }
