@@ -1284,6 +1284,10 @@ ClientZoneIpcType:
   comment: Sent when the client opens the 'Estate Holder Rights' menu.
   opcode: 824
   size: 8
+- name: UpdateEstateRightsholders
+  comment: Sent when the client changes something in the 'Estate Holder Rights' menu.
+  opcode: 904
+  size: 56
 ServerLobbyIpcType:
 - name: NackReply
   comment: Sent by the server to indicate an lobby error occured.

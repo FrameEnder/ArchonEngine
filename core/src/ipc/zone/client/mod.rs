@@ -32,10 +32,10 @@ mod dye_information;
 pub use dye_information::DyeInformation;
 
 use crate::ipc::zone::{
-    CWLSPermissionRank, HousingEstateGreeting, InviteReply, InviteType, LETTER_MSG_MAX_LENGTH,
-    LinkshellInviteResponse, MAX_MAIL_ATTACHMENTS_STORAGE, OnlineStatusMask, SearchInfo,
-    SearchUIClassJobMask, SearchUIGrandCompanies, SocialListUILanguages, StrategyBoard,
-    StrategyBoardUpdate, WaymarkPreset,
+    CWLSPermissionRank, EstateRightsholdersEnabledFlag, HousingEstateGreeting, InviteReply,
+    InviteType, LETTER_MSG_MAX_LENGTH, LinkshellInviteResponse, MAX_MAIL_ATTACHMENTS_STORAGE,
+    OnlineStatusMask, SearchInfo, SearchUIClassJobMask, SearchUIGrandCompanies,
+    SocialListUILanguages, StrategyBoard, StrategyBoardUpdate, WaymarkPreset,
 };
 
 use crate::ipc::zone::black_list::RequestBlacklist;
@@ -714,6 +714,19 @@ pub enum ClientZoneIpcData {
     SetHousingEstateGreeting(HousingEstateGreeting),
     RequestEstateRightsholders {
         id: HouseId,
+    },
+    UpdateEstateRightsholders {
+        id: HouseId,
+
+        #[brw(pad_after = 7)] // Garbage data
+        flags: EstateRightsholdersEnabledFlag,
+
+        main_rightsholder_content_id: u64,
+        secondary_rightsholder_first_content_id: u64,
+        secondary_rightsholder_second_content_id: u64,
+        secondary_rightsholder_third_content_id: u64,
+        /// Technically read by the Client, but it's not fully valid. Should always be 0
+        unknown_rightsholder_content_id: u64,
     },
 }
 
