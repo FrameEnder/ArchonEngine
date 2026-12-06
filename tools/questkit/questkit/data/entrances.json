@@ -998,6 +998,71 @@
    "circle": null
   },
   {
+   "capture": "d9454551",
+   "territory": 1166,
+   "content_finder_condition": 959,
+   "position": [
+    -15.0,
+    0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": null
+  },
+  {
+   "capture": "d9454551",
+   "territory": 1166,
+   "content_finder_condition": 959,
+   "position": [
+    -15.0,
+    0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": null
+  },
+  {
+   "capture": "d9454551",
+   "territory": 1166,
+   "content_finder_condition": 959,
+   "position": [
+    -15.0,
+    0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": null
+  },
+  {
+   "capture": "d9454551",
+   "territory": 1166,
+   "content_finder_condition": 959,
+   "position": [
+    -15.0,
+    0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": null
+  },
+  {
+   "capture": "d9454551",
+   "territory": 1166,
+   "content_finder_condition": 959,
+   "position": [
+    -15.0,
+    0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2013511,
+    "layout": 10145856,
+    "bound": 10148439,
+    "hidden_after": 153.3
+   }
+  },
+  {
    "capture": "e834e436",
    "territory": 1359,
    "content_finder_condition": 1095,
