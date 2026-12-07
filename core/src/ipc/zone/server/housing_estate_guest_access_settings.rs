@@ -6,7 +6,7 @@ use binrw::binrw;
 
 #[binrw]
 #[derive(Debug, Default, Clone)]
-pub struct HousingEstateGuestAccess {
+pub struct HousingEstateGuestAccessSettings {
     #[br(map = read_bool_from::<u8>)]
     #[bw(map = write_bool_as::<u8>)]
     pub entrance_access: bool,

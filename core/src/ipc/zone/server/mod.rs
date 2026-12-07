@@ -211,8 +211,8 @@ pub use update_house::UpdateHouse;
 mod housing_estate_name;
 pub use housing_estate_name::HousingEstateName;
 
-mod housing_estate_guest_access;
-pub use housing_estate_guest_access::HousingEstateGuestAccess;
+mod housing_estate_guest_access_settings;
+pub use housing_estate_guest_access_settings::HousingEstateGuestAccessSettings;
 
 mod housing_estate_tenants;
 pub use housing_estate_tenants::{EstateTenant, HousingEstateTenants};
@@ -1528,7 +1528,7 @@ pub enum ServerZoneIpcData {
     },
     UpdateHouse(UpdateHouse),
     HousingEstateName(HousingEstateName),
-    HousingEstateGuestAccess(HousingEstateGuestAccess),
+    HousingEstateGuestAccessSettings(HousingEstateGuestAccessSettings),
     HousingEstateTenants(HousingEstateTenants),
     HousingEstateTags(HousingEstateTags),
     HousingEstateRightsholders(HousingEstateRightsholders),

@@ -831,7 +831,7 @@ ServerZoneIpcType:
   comment: Sent to the client when the 'Rename Estate' menu is opened.
   opcode: 131
   size: 32
-- name: HousingEstateGuestAccess
+- name: HousingEstateGuestAccessSettings
   comment: Sent to the client when the 'Guest Access Settings' menu is opened.
   opcode: 140
   size: 16
