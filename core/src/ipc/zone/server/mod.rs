@@ -638,7 +638,7 @@ pub enum ServerZoneIpcData {
     HousingWardInfo(HousingWardInfo),
     EstateProfile(EstateProfile),
     PlotAcquireInfo(PlotAcquireInfo),
-    GetHousingEstateGreeting(HousingEstateGreeting),
+    HousingEstateGreeting(HousingEstateGreeting),
     SupportDeskNotification {
         unk1: [u8; 16],
     },

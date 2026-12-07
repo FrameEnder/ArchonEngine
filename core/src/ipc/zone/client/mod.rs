@@ -745,6 +745,18 @@ pub enum ClientZoneIpcData {
         #[brw(pad_after = 7)]
         third_tenant_flags: SharedEstateFlag,
     },
+    RenameEstate {
+        /// The id of the estate to be renamed.
+        house_id: HouseId,
+
+        /// The new name of the estate.
+        #[brw(pad_size_to = 20)]
+        #[br(count = 20)]
+        #[br(map = read_string)]
+        #[bw(map = write_string)]
+        #[brw(pad_after = 4)]
+        new_name: String,
+    },
 }
 
 #[cfg(test)]

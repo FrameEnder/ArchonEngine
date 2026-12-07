@@ -627,3 +627,19 @@ impl Default for WarpInfo {
         }
     }
 }
+
+/// Kawari-internal type used to determine which housing menu we need to show. Some menus require server-side intervention to open.
+#[derive(Debug)]
+pub enum EstateMenuKind {
+    Name,
+    Greeting,
+}
+
+/// Kawari-internal type used to modify a housing estate's details in a common function.
+#[derive(Default, Clone, Debug)]
+pub struct EstateModifyDetails {
+    pub name: Option<String>,
+    pub greeting: Option<String>,
+    pub light_level: Option<(u32, bool)>,
+    pub lock_status: Option<bool>,
+}

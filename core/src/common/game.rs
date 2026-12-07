@@ -805,6 +805,10 @@ pub enum LogMessageType {
     PlotBidInsufficientGil = 3314,
     /// "You purchase the deed to plot <param 3>, ward <param 2>, PlaceName <param 1>."
     PersonalPlotPurchased = 3350,
+    /// "You change the estate name to <string>."
+    EstateNameChanged = 3380,
+    /// "Greeting updated.", used when updating an estate's greeting message.
+    GreetingUpdated = 3381,
     /// "Unable to execute command. You are not authorized to purchase land."
     NotAuthorizedToPurchasePlot = 3392,
     /// "This plot of land is not yet reay for purchase."

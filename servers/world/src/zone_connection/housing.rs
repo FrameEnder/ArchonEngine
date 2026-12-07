@@ -1,12 +1,13 @@
-use crate::ZoneConnection;
+use crate::{EstateMenuKind, EstateModifyDetails, ZoneConnection};
 
 use kawari::{
     common::{EstateType, HouseId, HouseUnit, HousingFlag, LogMessageType},
     config::get_config,
     ipc::zone::{
-        EstateProfile, EstateProfileIcon, HousingEstateGreeting, HousingWardInfo,
-        HousingWardSummaryItem, HousingWardSummaryItemFlags, PurchaseType, ServerZoneIpcData,
-        ServerZoneIpcSegment, TenantType,
+        ActorControlCategory, EstateProfile, EstateProfileIcon, HousingEstateGreeting,
+        HousingEstateName, HousingWardInfo, HousingWardSummaryItem, HousingWardSummaryItemFlags,
+        LogMessageTextParameters, PurchaseType, ServerZoneIpcData, ServerZoneIpcSegment,
+        TenantType,
     },
 };
 
@@ -113,7 +114,7 @@ impl ZoneConnection {
 
         if let Some(house_details) = house_details {
             let greeting = house_details.house_greeting.clone();
-            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::GetHousingEstateGreeting(
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::HousingEstateGreeting(
                 HousingEstateGreeting {
                     id: house_id,
                     greeting,
@@ -194,5 +195,145 @@ impl ZoneConnection {
         }
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::HousingWardInfo(info));
         self.send_ipc_self(ipc).await;
+    }
+
+    pub async fn modify_estate(&mut self, house_id: HouseId, details: EstateModifyDetails) {
+        let house_details;
+        {
+            let mut database = self.database.lock();
+            house_details = database.find_house(house_id)
+        }
+        let Some(house_details) = house_details else {
+            tracing::warn!(
+                "modify_estate: Unable to find house details for house {:?}",
+                house_id
+            );
+            self.send_eventlogmessage(None, LogMessageType::UnexpectedErrorOccurred, None)
+                .await;
+            return;
+        };
+
+        // TODO: Logic for FCs
+        if self.player_data.character.content_id != house_details.owner_id {
+            tracing::warn!(
+                "modify_estate: Player {} does not own this estate! Rejecting modifications!",
+                self.player_data.character.content_id
+            );
+            self.send_eventlogmessage(None, LogMessageType::UnexpectedErrorOccurred, None)
+                .await;
+            return;
+        }
+
+        if let Some(name) = details.name {
+            {
+                let mut database = self.database.lock();
+                database.set_estate_name(house_id, name.clone());
+            }
+
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::LogMessageTextParameters(
+                LogMessageTextParameters {
+                    log_message: LogMessageType::EstateNameChanged as u32,
+                    text: name,
+                    ..Default::default()
+                },
+            ));
+            self.send_ipc_self(ipc).await;
+            return;
+        } else if let Some(greeting) = details.greeting {
+            {
+                let mut database = self.database.lock();
+                database.set_estate_greeting(house_id, greeting);
+            }
+
+            self.actor_control_self(ActorControlCategory::LogMessage {
+                log_message: LogMessageType::GreetingUpdated as u32,
+                id: 0,
+            })
+            .await;
+            return;
+        } else if let Some((new_light_level, enable_ssao)) = details.light_level {
+            let updated_successfully;
+            let old_light_level;
+            {
+                let mut database = self.database.lock();
+                if let Some(mut estate_interior) = database.find_house_interior_details(house_id) {
+                    old_light_level = estate_interior.light_level;
+                    estate_interior.light_level = new_light_level as u8;
+                    estate_interior.enable_ssao = enable_ssao;
+                    database.modify_interior(house_id, Some(estate_interior), None);
+                    updated_successfully = true;
+                } else {
+                    tracing::warn!(
+                        "modify_estate: Unable to find interior details for estate {:?}",
+                        house_id
+                    );
+                    updated_successfully = false;
+                    old_light_level = 0;
+                };
+            }
+
+            if updated_successfully {
+                self.actor_control_self(ActorControlCategory::InteriorSettings {
+                    skip_light_level_message: old_light_level == (new_light_level as u8),
+                    light_level: new_light_level,
+                    enable_ssao,
+                })
+                .await;
+
+                self.broadcast_actor_control(ActorControlCategory::InteriorSettingsForObserver {
+                    light_level: new_light_level,
+                    enable_ssao,
+                })
+                .await;
+                return;
+            }
+        } else if let Some(_lock_status) = details.lock_status {
+            tracing::warn!("modify_estate: Changing the estate's locked status is unimplemented");
+        } else {
+            tracing::warn!("modify_estate: No parameters to modify were given!?");
+        }
+
+        self.send_eventlogmessage(None, LogMessageType::UnexpectedErrorOccurred, None)
+            .await;
+    }
+
+    /// Sends responses for estate editing menus that require server-side intervention to open.
+    pub async fn send_estate_editor_menu(&mut self, house_id: HouseId, which: EstateMenuKind) {
+        let house_details;
+        {
+            let mut database = self.database.lock();
+            house_details = database.find_house(house_id)
+        }
+        let Some(house_details) = house_details else {
+            tracing::warn!(
+                "modify_estate: Unable to find house details for house {:?}",
+                house_id
+            );
+            self.send_eventlogmessage(None, LogMessageType::UnexpectedErrorOccurred, None)
+                .await;
+            return;
+        };
+
+        // Don't need to do owner checks because modify_estate handles that: it doesn't really matter if the client can see public info
+        match which {
+            EstateMenuKind::Name => {
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::HousingEstateName(
+                    HousingEstateName {
+                        id: house_id,
+                        name: house_details.house_name.clone(),
+                    },
+                ));
+                self.send_ipc_self(ipc).await;
+            }
+            EstateMenuKind::Greeting => {
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::HousingEstateGreeting(
+                    HousingEstateGreeting {
+                        id: house_id,
+                        greeting: house_details.house_greeting.clone(),
+                    },
+                ));
+                self.send_ipc_self(ipc).await;
+            }
+        }
     }
 }

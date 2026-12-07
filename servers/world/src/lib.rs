@@ -31,8 +31,8 @@ pub use custom_ipc_connection::CustomIpcConnection;
 
 mod common;
 pub use common::{
-    ClientHandle, ClientId, FromServer, MessageInfo, ServerHandle, TerritoryTypeLocation, ToServer,
-    WarpInfo, WarpTarget,
+    ClientHandle, ClientId, EstateMenuKind, EstateModifyDetails, FromServer, MessageInfo,
+    ServerHandle, TerritoryTypeLocation, ToServer, WarpInfo, WarpTarget,
 };
 
 mod navmesh;

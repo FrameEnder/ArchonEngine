@@ -944,23 +944,30 @@ pub enum ActorControlCategory {
         slot: u32,
     },
 
-    /// The server sets the interior lighting level for an observing client.
+    /// The server sets the interior settings for an observing client.
     #[brw(magic = 1034u32)]
-    InteriorLightLevelForObserver {
+    InteriorSettingsForObserver {
         /// The light level set by the resident.
-        level: u32,
-        /// Same unk from the resident's client trigger. It's always 1.
-        unk1: u32,
+        light_level: u32,
+        /// If SSAO should be enabled in this interior for furniture.
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        enable_ssao: bool,
     },
 
-    /// The server sets the interior lighting level for the client.
+    /// The server sets the interior settings for the client who submitted them.
     #[brw(magic = 1035u32)]
-    InteriorLightLevel {
-        unk1: u32,
+    InteriorSettings {
+        /// If the client should skip showing the "Room brightness set to {x}" text. The client also does its own check for this, so the server's version is largely redundant. It's set to true if the light level wasn't changed by the client.
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        skip_light_level_message: bool,
         /// The light level set by the client.
-        level: u32,
-        /// This repeats the client trigger's unk back to them. It's always 1.
-        unk2: u32,
+        light_level: u32,
+        /// If SSAO should be enabled in this interior for furniture.
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        enable_ssao: bool,
     },
 
     #[brw(magic = 1049u32)]

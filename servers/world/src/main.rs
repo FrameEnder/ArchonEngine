@@ -43,12 +43,13 @@ use kawari::packet::oodle::OodleNetwork;
 use kawari::packet::{ConnectionState, ConnectionType, SegmentData, parse_packet_header};
 use kawari_world::lua::{KawariLua, KawariLuaState, LuaPlayer};
 use kawari_world::{
-    ChatConnection, CustomIpcConnection, Event, EventHandler, GameData, ItemInfoQuery, Roulette,
-    TerritoryTypeLocation, WarpInfo, WarpTarget, ZoneConnection,
+    ChatConnection, CustomIpcConnection, Event, EventHandler, GameData, InstanceQuery,
+    ItemInfoQuery, Roulette, TerritoryTypeLocation, WarpInfo, WarpTarget, ZoneConnection,
 };
 use kawari_world::{
-    ChatConnectionChannels, ChatPlayerData, ClientHandle, ClientId, FromServer, MessageInfo,
-    PlayerData, ServerHandle, ToServer, WorldDatabase, server_main_loop,
+    ChatConnectionChannels, ChatPlayerData, ClientHandle, ClientId, EstateMenuKind,
+    EstateModifyDetails, FromServer, MessageInfo, PlayerData, ServerHandle, ToServer,
+    WorldDatabase, server_main_loop,
 };
 
 use mlua::Function;
@@ -1445,31 +1446,24 @@ async fn process_packet(
                                 ClientTriggerCommand::RequestApartmentList { starting_index } => {
                                     connection.send_apartment_list(starting_index).await;
                                 }
-                                ClientTriggerCommand::SetInteriorLightLevel { level, unk } => {
-                                    // TODO: Also reject if they're not the owner/shared tenant
-                                    let intended_use = lua_player.zone_data.intended_use;
-                                    if !in_housing_area(intended_use) {
-                                        continue;
+                                ClientTriggerCommand::SetInteriorSettings {
+                                    level,
+                                    enable_ssao,
+                                } => {
+                                    if let InstanceQuery::House { house_id } =
+                                        lua_player.zone_data.query
+                                    {
+                                        let details = EstateModifyDetails {
+                                            light_level: Some((level, enable_ssao)),
+                                            ..Default::default()
+                                        };
+                                        connection.modify_estate(house_id, details).await;
+                                    } else {
+                                        tracing::warn!(
+                                            "Player {} attempted to adjust an interior light level while not in a housing interior!?",
+                                            connection.player_data.character.content_id
+                                        );
                                     }
-
-                                    connection
-                                        .actor_control_self(
-                                            ActorControlCategory::InteriorLightLevel {
-                                                unk1: 0,
-                                                level,
-                                                unk2: unk,
-                                            },
-                                        )
-                                        .await;
-
-                                    connection
-                                        .broadcast_actor_control(
-                                            ActorControlCategory::InteriorLightLevelForObserver {
-                                                level,
-                                                unk1: unk,
-                                            },
-                                        )
-                                        .await;
                                 }
                                 ClientTriggerCommand::FurnitureMenuToggled { closed, .. } => {
                                     // TODO: Use plot_index for Outside furnishing
@@ -1906,6 +1900,16 @@ async fn process_packet(
                                                 plot_index,
                                             },
                                         )
+                                        .await;
+                                }
+                                ClientTriggerCommand::OpenEditGreetingMenu { house_id } => {
+                                    connection
+                                        .send_estate_editor_menu(house_id, EstateMenuKind::Greeting)
+                                        .await;
+                                }
+                                ClientTriggerCommand::OpenRenameEstateMenu { house_id } => {
+                                    connection
+                                        .send_estate_editor_menu(house_id, EstateMenuKind::Name)
                                         .await;
                                 }
                                 _ => {
@@ -4189,15 +4193,30 @@ async fn process_packet(
                                     .await;
                             }
                         }
-                        ClientZoneIpcData::SetHousingEstateGreeting { .. } => {}
+                        ClientZoneIpcData::SetHousingEstateGreeting(greeting_info) => {
+                            let details = EstateModifyDetails {
+                                greeting: Some(greeting_info.greeting.clone()),
+                                ..Default::default()
+                            };
+
+                            connection.modify_estate(greeting_info.id, details).await;
+                        }
                         ClientZoneIpcData::RequestEstateRightsholders { .. } => {}
                         ClientZoneIpcData::UpdateEstateRightsholders { .. } => {}
                         ClientZoneIpcData::UpdateSharedEstateTenantsPermissions { .. } => {}
+                        ClientZoneIpcData::RenameEstate { house_id, new_name } => {
+                            let details = EstateModifyDetails {
+                                name: Some(new_name.clone()),
+                                ..Default::default()
+                            };
+
+                            connection.modify_estate(*house_id, details).await;
+                        }
                         ClientZoneIpcData::Unknown { unk } => {
                             tracing::warn!(
                                 "Unknown Zone packet {:?} recieved ({} bytes)",
                                 data.header.op_code,
-                                unk.len()
+                                unk.len(),
                             );
                         }
                     }

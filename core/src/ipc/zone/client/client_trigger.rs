@@ -572,12 +572,15 @@ pub enum ClientTriggerCommand {
         estate_holder_rights_submenu: bool,
     },
 
-    /// The client sets the interior lighting level.
+    /// The client sets the interior settings.
     #[brw(magic = 1137u32)]
-    SetInteriorLightLevel {
+    SetInteriorSettings {
         /// See HousingInteriorDetails in housing_interior_furniture.rs for further details, but `level` is actually a level of *darkness*, not light, so this CT is a misnomer, but it's more intuitive to just call it a light level...
         level: u32,
-        unk: u32, // Seems to be always 1
+        /// If SSAO should be enabled in this interior for furniture.
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        enable_ssao: bool,
     },
 
     /// The client places furniture from the storeroom.
