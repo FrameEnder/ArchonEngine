@@ -934,20 +934,32 @@ ClientZoneIpcType:
   size: 16
 - name: EventYieldHandler4
   comment: Unknown purpose.
-  opcode: 453
+  opcode: 700
   size: 24
+- name: EventYieldHandler8
+  comment: Unknown purpose.
+  opcode: 120
+  size: 40
 - name: EventYieldHandler16
   comment: Unknown purpose.
-  opcode: 222
+  opcode: 105
   size: 72
 - name: EventYieldHandler32
   comment: Unknown purpose.
-  opcode: 362
+  opcode: 301
   size: 136
+- name: EventYieldHandler64
+  comment: Unknown purpose.
+  opcode: 362
+  size: 264
 - name: EventYieldHandler128
   comment: Unknown purpose.
-  opcode: 1239
+  opcode: 625
   size: 520
+- name: EventYieldHandler255
+  comment: Unknown purpose.
+  opcode: 902
+  size: 1032
 - name: UnkCall2
   comment: Unsure the true purpose of this, but it's needed for the Unending Journey to function.
   opcode: 697
