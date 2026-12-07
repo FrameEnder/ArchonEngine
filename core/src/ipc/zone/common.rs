@@ -5,7 +5,7 @@ use strum_macros::FromRepr;
 #[cfg(feature = "server")]
 use serde_derive::{Deserialize, Serialize};
 
-use crate::common::{HouseId, read_string, write_string};
+use crate::common::{HouseId, read_string, write_string, LONG_COMMENT_MAX_LENGTH};
 
 #[binrw]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -193,11 +193,11 @@ pub enum AvailabilityType {
 pub struct HousingEstateGreeting {
     pub id: HouseId,
 
-    #[brw(pad_size_to = 192)]
-    #[br(count = 192)]
+    #[brw(pad_size_to = LONG_COMMENT_MAX_LENGTH)]
+    #[br(count = LONG_COMMENT_MAX_LENGTH)]
     #[br(map = read_string)]
     #[bw(map = write_string)]
-    #[brw(pad_after = 8)]
+    #[brw(pad_after = 7)]
     pub greeting: String,
 }
 
