@@ -17,8 +17,18 @@ use crate::{
     opcodes::ClientZoneIpcType,
 };
 
+// The MAX_LENGTH constants below all are +1 in size to account for the null terminator.
+/// Maximum length of several things the player can name (e.g., their chocobo, linkshells, housing estates, etc.).
+pub const SHORT_NAME_MAX_LENGTH: usize = 21;
+
 /// Maxmimum length of a character's name.
 pub const CHAR_NAME_MAX_LENGTH: usize = 32;
+
+/// Maximum length of various text fields used for "short" comments (e.g, mail previews, player search comments, etc.).
+pub const SHORT_COMMENT_MAX_LENGTH: usize = 61;
+
+/// Maximum length of various text fields used for "long" comments (e.g, estate greetings, party finder descriptions, etc.).
+pub const LONG_COMMENT_MAX_LENGTH: usize = 193;
 
 /// Maximum length of most (all?) chat messages.
 pub const MESSAGE_MAX_LENGTH: usize = 1024;
