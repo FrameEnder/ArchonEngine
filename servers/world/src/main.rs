@@ -4132,10 +4132,10 @@ async fn process_packet(
                                     .await;
                             }
                         }
-                        ClientZoneIpcData::SetHousingEstateGreeting { .. } => todo!(),
-                        ClientZoneIpcData::RequestEstateRightsholders { .. } => todo!(),
-                        ClientZoneIpcData::UpdateEstateRightsholders { .. } => todo!(),
-                        ClientZoneIpcData::UpdateSharedEstateTenantsPermissions { .. } => todo!(),
+                        ClientZoneIpcData::SetHousingEstateGreeting { .. } => {}
+                        ClientZoneIpcData::RequestEstateRightsholders { .. } => {}
+                        ClientZoneIpcData::UpdateEstateRightsholders { .. } => {}
+                        ClientZoneIpcData::UpdateSharedEstateTenantsPermissions { .. } => {}
                         ClientZoneIpcData::Unknown { unk } => {
                             tracing::warn!(
                                 "Unknown Zone packet {:?} recieved ({} bytes)",
