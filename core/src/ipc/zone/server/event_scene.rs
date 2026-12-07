@@ -81,7 +81,7 @@ pub struct EventScene {
     #[bw(calc = params.len() as u8)]
     params_count: u8,
     // Extra padding seems needed after or the client will seemingly softlock even with 2 params, possibly used for alignment?
-    #[brw(pad_after = 4)]
+    #[brw(pad_after = if max_params == 255 { 0 } else { 4 })]
     #[br(count = params_count)]
     #[brw(pad_size_to = 4 * max_params)]
     pub params: Vec<u32>,

@@ -920,6 +920,7 @@ pub enum ActorControlCategory {
     /// The server sends this after updating "Guest Access Settings" at the client's request.
     #[brw(magic = 1014u32)]
     UpdateEstateGuestAccessSettings {
+        #[bw(map = |x: &HouseId| i64::from(*x).rotate_left(32))]
         #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
         house_id: HouseId,
         /// This updates the house icon on the minimap accordingly
