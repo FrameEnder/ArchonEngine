@@ -154,7 +154,7 @@ pub enum ClientZoneIpcData {
     EventYieldHandler32(EventYieldHandler<32>),
     EventYieldHandler64(EventYieldHandler<64>),
     EventYieldHandler128(EventYieldHandler<128>),
-    EventYieldHandler256(EventYieldHandler<256>),
+    EventYieldHandler255(EventYieldHandler<255>),
     StandardControlsPivot {
         /// Set to 4 when beginning to pivot.
         /// Set to 0 when pivoting ends.
