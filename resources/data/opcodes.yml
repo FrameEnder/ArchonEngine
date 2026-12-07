@@ -956,7 +956,7 @@ ClientZoneIpcType:
   comment: Unknown purpose.
   opcode: 625
   size: 520
-- name: EventYieldHandler255
+- name: EventYieldHandler256
   comment: Unknown purpose.
   opcode: 902
   size: 1032

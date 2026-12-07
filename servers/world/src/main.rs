@@ -2507,7 +2507,7 @@ async fn process_packet(
                                 tracing::warn!("There's no current event to yield from!");
                             }
                         }
-                        ClientZoneIpcData::EventYieldHandler255(handler) => {
+                        ClientZoneIpcData::EventYieldHandler256(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {
