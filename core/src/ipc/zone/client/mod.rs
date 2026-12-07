@@ -46,9 +46,10 @@ pub use super::social_list::{
 
 use super::config::Config;
 use crate::common::{
-    CHAR_NAME_MAX_LENGTH, ClientLanguage, HandlerId, HouseId, JumpState, MoveAnimationState,
-    MoveAnimationType, ObjectId, Position, SharedEstateFlag, read_bool_from, read_string,
-    write_bool_as, write_string,
+    CHAR_NAME_MAX_LENGTH, ClientLanguage, HandlerId, HouseId, JumpState, LONG_COMMENT_MAX_LENGTH,
+    MoveAnimationState, MoveAnimationType, ObjectId, Position, SHORT_COMMENT_MAX_LENGTH,
+    SHORT_NAME_MAX_LENGTH, SharedEstateFlag, read_bool_from, read_string, write_bool_as,
+    write_string,
 };
 use crate::opcodes::ClientZoneIpcType;
 use crate::packet::ServerIpcSegmentHeader;
@@ -267,11 +268,11 @@ pub enum ClientZoneIpcData {
         unk: [u8; 8],
     },
     SetFreeCompanyGreeting {
-        #[brw(pad_size_to = 192)]
-        #[br(count = 192)]
+        #[brw(pad_size_to = LONG_COMMENT_MAX_LENGTH)]
+        #[br(count = LONG_COMMENT_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
-        #[brw(pad_after = 8)]
+        #[brw(pad_after = 7)]
         message: String,
     },
     SetClientLanguage {
@@ -678,11 +679,11 @@ pub enum ClientZoneIpcData {
         unk1: [u8; 24],
     },
     CreateFellowship {
-        #[brw(pad_size_to = 60)]
-        #[br(count = 60)]
+        #[brw(pad_size_to = SHORT_COMMENT_MAX_LENGTH)]
+        #[br(count = SHORT_COMMENT_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
-        #[brw(pad_after = 4)] // Seems to just be padding/garbage
+        #[brw(pad_after = 3)] // Seems to just be padding/garbage
         name: String,
     },
     SearchFellowshipsJoin {
@@ -750,11 +751,11 @@ pub enum ClientZoneIpcData {
         house_id: HouseId,
 
         /// The new name of the estate.
-        #[brw(pad_size_to = 20)]
-        #[br(count = 20)]
+        #[brw(pad_size_to = SHORT_NAME_MAX_LENGTH)]
+        #[br(count = SHORT_NAME_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
-        #[brw(pad_after = 4)]
+        #[brw(pad_after = 3)]
         new_name: String,
     },
 }

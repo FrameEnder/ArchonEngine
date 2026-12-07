@@ -95,8 +95,9 @@ pub use free_company::FcHierarchy;
 
 mod actor_move;
 use crate::common::{
-    DeepDungeonRoomFlag, HandlerId, ObjectTypeId, Position, read_packed_position,
-    read_quantized_rotation, write_packed_position, write_quantized_rotation,
+    DeepDungeonRoomFlag, HandlerId, LONG_COMMENT_MAX_LENGTH, ObjectTypeId, Position,
+    SHORT_COMMENT_MAX_LENGTH, read_packed_position, read_quantized_rotation, write_packed_position,
+    write_quantized_rotation,
 };
 use crate::constants::{
     AVAILABLE_CLASSJOBS, COMPLETED_LEGACY_QUEST_BITMASK_SIZE, COMPLETED_LEVEQUEST_BITMASK_SIZE,
@@ -515,11 +516,11 @@ pub enum ServerZoneIpcData {
     SetOnlineStatus(OnlineStatusMask),
     FreeCompanyGreeting {
         unk: u8, // TODO: What is this? Seems to commonly be 0x01 or 0x02. Could this opcode be used as a general updater? Needs more research.
-        #[brw(pad_size_to = 192)]
-        #[br(count = 192)]
+        #[brw(pad_size_to = LONG_COMMENT_MAX_LENGTH)]
+        #[br(count = LONG_COMMENT_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
-        #[brw(pad_after = 7)]
+        #[brw(pad_after = 6)]
         message: String,
     },
     CharaInfoFromContentIds {
@@ -1000,12 +1001,12 @@ pub enum ServerZoneIpcData {
         /// The requested player's home world. Index into the World Excel sheet.
         world_id: u16,
         /// The requested player's search comment.
-        #[brw(pad_size_to = 60)]
-        #[br(count = 60)]
+        #[brw(pad_size_to = SHORT_COMMENT_MAX_LENGTH)]
+        #[br(count = SHORT_COMMENT_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
         comment: String,
-        unk2: [u8; 157], // also seems empty
+        unk2: [u8; 156], // also seems empty
         /// The requested player's Grand Company rank.
         grand_company_rank: u8,
         unk3: [u8; 2], // probably also empty
@@ -1448,9 +1449,9 @@ pub enum ServerZoneIpcData {
         unk18: u32,
         item_ids: [u32; 12],
         timestamp: u32,
-        #[brw(pad_after = 132)] // empty? maybe?
-        #[brw(pad_size_to = 60)]
-        #[br(count = 60)]
+        #[brw(pad_after = 131)] // empty? maybe?
+        #[brw(pad_size_to = SHORT_COMMENT_MAX_LENGTH)]
+        #[br(count = SHORT_COMMENT_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
         comment: String,

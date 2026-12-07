@@ -1,6 +1,6 @@
 use binrw::binrw;
 
-use crate::common::{HouseId, read_string, write_string, SHORT_NAME_MAX_LENGTH};
+use crate::common::{HouseId, SHORT_NAME_MAX_LENGTH, read_string, write_string};
 
 #[binrw]
 #[derive(Debug, Default, Clone)]

@@ -5,7 +5,7 @@ use strum_macros::FromRepr;
 #[cfg(feature = "server")]
 use serde_derive::{Deserialize, Serialize};
 
-use crate::common::{HouseId, read_string, write_string, LONG_COMMENT_MAX_LENGTH};
+use crate::common::{HouseId, LONG_COMMENT_MAX_LENGTH, read_string, write_string};
 
 #[binrw]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
