@@ -1082,6 +1082,13 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   Rising Stones' 98264 likewise from 3882 at sequence 3 and 98268 from 1363 at 255; 98266 was never sent. What the
   Sands show after Build on the Stone (3878) ends wasn't captured (96536 stays). A visit in one of those gaps would
   say.
+* **Two quests of Bob's capture 9e8505e7 (2026-12-08) wait for their dumps**: 1709 (taken in territory 156; four
+  talks with a bar, EventAction 50, each bringing one enemy out, BNpcBase 9487 to 9490 in territories 180, 138, 146
+  and 155; its end also finishes quest 1199) and 1200 (the story's next after Build on the Stone, from territory 156
+  through 131 and 147; the capture's second half is 94d71514, begun after the client crashed in sequence 3). Both are
+  whole in the captures; `questkit transcribe` needs the client's scripts. The same capture was no nearer the Waking
+  Sands after Build on the Stone ended (the entry above), and its escort never got further than 26 yalms from its
+  owner (the entry below).
 * **A quest's enemies when their player leaves without falling** (walks far off, teleports, logs out): they stay.
   Retail's leave when the player falls (built 2026-12-02, `quest_enemies_leave`); what it does in the other cases
   isn't in a capture.

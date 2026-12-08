@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import fixtures, repo
-from .harness import Harness, HarnessError, Quest
+from .harness import DISMOUNT_YIELD, Harness, HarnessError, Quest
 
 
 @dataclass
@@ -74,6 +74,12 @@ def run(fixture: dict, script: Path | None = None) -> QuestResult:
             harness.territory = step.get("territory")
             layers_before = _layer_entries(harness, quest)
             harness.interrupt_bar = bool(step.get("interrupted"))
+            # Retail took the player off a mount no script had put them on: they had ridden in (Bob's Chronofoil
+            # capture 9e8505e7 of 2026-12-08, quest 1192's EVENTRANGE0 entered riding, scene 4's yield 232.)
+            if (not harness.world.mounted and {"dismount": 1} in step.get("effects", [])
+                    and any(isinstance(scene, dict) and scene.get("yield_id") == DISMOUNT_YIELD
+                            for scene in step.get("scenes", []))):
+                harness.world.mounted = 1
             harness.random = list(step.get("random", []))
             if "talk" in step:
                 outcome = harness.talk(step["talk"], results, trace, step.get("layout"))

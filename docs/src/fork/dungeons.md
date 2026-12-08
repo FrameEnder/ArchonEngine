@@ -2435,7 +2435,7 @@ how the bots do with the spread (each in its own circle only if they stand apart
 players in Bob's run (Connor's party was shielded for the king's: 29217 took 954 there for 2100), but the spread's,
 the middle of both.
 
-**Tests**: duty fixtures `66-a6893e03` and `66-af05916c` (`questkit duty-sim`: 46 and 43 of retail's events: the talks, every ActionTimeline on
+**Tests**: duty fixtures `66-a6893e03`, `66-af05916c` and (2026-12-08, Bob's third run, capture 9e8505e7: nothing to change) `66-9e8505e7` (`questkit duty-sim`: 46, 43 and 43 of retail's events: the talks, every ActionTimeline on
 the seven, the music, the king's coming, the completion; its `wipe_restarts` says a wipe has no boss's stretch to play
 again; it doesn't compare the casts, the helpers', the map effects or whose a line is, which is how the list above got by), `ThornmarchHardTest` (`test_questkit.py`: the first moogle, the waves and whom each goes for, the towers by who stands in them and going with
 their caller, 14622's heal, the king's coming, a wipe; since 2026-12-04 whose each line is, all nineteen in the fight, the spread's time and name, the tanks' hit on his second, the pool hidden, the coffer; since 2026-12-05 the heal on either of its wave, the pool's poison and when, and what follows the third call in its order; then the comets' marker, their second apart and their two's run, the towers' cue for every bot), `an_npc_its_director_has_lie_where_it_falls_can_be_raised`, `a_cue_for_everyone_is_the_duty_finder_bots_too`,
