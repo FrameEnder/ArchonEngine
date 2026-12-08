@@ -3269,6 +3269,46 @@ class Triggers(unittest.TestCase):
         self.assertEqual(triggers.verdict([10.0, 10.5], [90.0, 91.0]), "either (the runs went alike)")
 
 
+class ThornmarchRounds(unittest.TestCase):
+    """Thornmarch (Hard)'s three rounds (the king's 29196 and two of the seven's 29197) came in a different order in
+    Bob's captures 9e8505e7 and fbdfa5cc (2026-12-08) than in the two runs the script was written from, where it had
+    the one order every time: the fourth run's first moogle was hidden 5.4 s before the script's."""
+
+    def fixture(self, name):
+        return json.loads((duty_sim.DUTIES / name).read_text())
+
+    def test_each_run_in_its_own_order(self):
+        orders = {name: self.fixture(name)["picks"]["roundsOrder"][0]
+                  for name in ("66-a6893e03.json", "66-af05916c.json", "66-9e8505e7.json", "66-fbdfa5cc.json")}
+        self.assertEqual(len({tuple(order) for order in orders.values()}), 3)
+        late = self.fixture("66-fbdfa5cc.json")
+        self.assertTrue(duty_sim.simulate(late).ok)
+        # In the order the script used to have, the run doesn't match.
+        self.assertFalse(duty_sim.simulate(dict(late, picks={"roundsOrder": [["king", 9135958, 9135959]]})).ok)
+
+    def test_the_bots_are_out_of_each_round_as_it_lands(self):
+        king, south_west, south_east = (0.0, -12.0), (-10.39, 6.0), (10.39, 6.0)
+        where = {"king": king, 9135958: south_west, 9135959: south_east}
+        base = self.fixture("66-fbdfa5cc.json")
+        for order in (["king", 9135958, 9135959], ["king", 9135959, 9135958], [9135959, "king", 9135958],
+                      [9135958, "king", 9135959], [9135958, 9135959, "king"], [9135959, 9135958, "king"]):
+            result = duty_sim.simulate(dict(base, picks={"roundsOrder": [order]}))
+            casts = sorted((t, args[1]) for t, name, args in result.calls
+                           if name == "actor_use_action" and args[1] in (29196, 29197))
+            self.assertEqual(len(casts), 3, order)
+            self.assertEqual([action for _, action in casts], [29196 if who == "king" else 29197 for who in order])
+            self.assertAlmostEqual(casts[1][0] - casts[0][0], 2.5, delta=0.6)
+            self.assertAlmostEqual(casts[2][0] - casts[1][0], 2.5, delta=0.6)
+            sent = [(t, dict(args[0])["tank"], args[1]) for t, name, args in result.calls
+                    if name == "party_positions" and casts[0][0] - 1 <= t <= casts[2][0] + 10]
+            self.assertEqual(len(sent), 2, order)
+            for (began, _), who in zip(casts, order):
+                lands = began + 8.7
+                # Where the bots have been sent by then, with time to have run there (11 yalms.)
+                spot = [list(place.values()) for t, place, _ in sent if t <= lands - 2.0][-1]
+                self.assertGreaterEqual(math.dist(spot, where[who]), 20.0, (order, who, spot))
+
+
 class LegacyOfAllag(unittest.TestCase):
     """Quest 1709 (Bob's Chronofoil capture 9e8505e7, 2026-12-08): each of sequences 3 and 5 has two objects in two
     zones, each bringing out an enemy; retail's run did the first of each pair first, and the transcription moved the

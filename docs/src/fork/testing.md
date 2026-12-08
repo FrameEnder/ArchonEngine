@@ -122,6 +122,10 @@ Then two checks:
   begins as it came: Sastasha's Chopper, pulled within a second of appearing, was gone in those updates and after
   someone at once in the second go, so never seen home (2026-11-21).
 
+A fixture with `picks` (since 2026-12-08: `{"roundsOrder": [["king", 9135958, 9135959]]}`) says what one of its
+script's own random picks gave in that run: the global function named answers with those, in turn, before its own.
+Thornmarch (Hard)'s three rounds came in three orders in four runs, and each fixture has its own.
+
 A fixture with `wipe_restarts` (since 2026-12-02) is a duty a wipe sends back to its very beginning, whose last boss
 isn't there until everything before it has fallen again: Thornmarch (Hard), `66-a6893e03`. It has no stretch of a
 boss's fight to play again from its pull, so no wipe is rehearsed for it here; its script's own test does it

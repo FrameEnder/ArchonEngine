@@ -35,8 +35,9 @@
 --   * 22.9, from (0, -8): 14626's 29207 from the middle (event object 2002791 there for 18.1 s after: whoever is in
 --     it is poisoned, status 3082) and 14623's 29191 with the helpers' 29192; his own 29203 with a helper's 29204 on
 --     one of the party, and 29210;
---   * 72.1, from (0, -12): his 29196 round himself, 14621's 29197 from the south-west 2.5 s later and 14620's from
---     the south-east 2.5 s after that, 14625's 29213 from the middle; his 29205 with a helper's 29206 on the second
+--   * 72.1, from (0, -12): his 29196 round himself, 14621's 29197 from the south-west and 14620's from the
+--     south-east, 2.5 s apart in an order that differs each time (`theRounds`), 14625's 29213 from the middle; his
+--     29205 with a helper's 29206 on the second
 --     he hates (the other tank), and 29210;
 --   * 126.6, from the middle: 14624 and 14622 put 5 yalms east and west, 8 north. He fell 4.1 s later.
 --
@@ -203,13 +204,24 @@ APPEAR_AFTER = 0.76
 -- 0.84 and 1.34 s after it for (0, -12) from where each party had him.
 KING_RUN = 4.5
 KING_WALK_LEAST = 0.8
--- The three round casts, 2.5 s apart: out of the king's and the south-west one's at the east edge until his lands,
--- then to where he stands, out of the south-east one's (seven of the eight did so: 20.3 to 23.5 yalms from him at
--- his landing, 21 to 24 from the last at its.)
-ROUND_FIRST_SPOT = { 19.6, -5.2 }
-ROUND_FIRST_FOR = 9.2
-ROUND_LAST_SPOT = { -1.0, -14.0 }
-ROUND_LAST_FOR = 5.2
+-- The three round casts (the king's 29196 from (0, -12), 14621's 29197 from the south-west and 14620's from the
+-- south-east: 8.7 s, 20 yalms round each), one every 2.5 s in an order that differs from run to run: the king's,
+-- 14621's, 14620's (Bob's capture a6893e03, Connor's af05916c), the king's, 14620's, 14621's (Bob's 9e8505e7) and
+-- 14620's, the king's, 14621's (Bob's fbdfa5cc, 2026-12-08: until then the first order was the script's every
+-- time.) Each says its line (13781, 13783, 13782) 0.09 s before its cast, and each of the two is hidden 11.1 s after
+-- its cast began (four runs: 11.1 each time.) Three of the six orders were seen; here it's any of the six.
+ROUND_EVERY = 2.5
+ROUND_LINE = { king = 13781, [M_14621] = 13783, [M_14620] = 13782 }
+ROUND_CAST_AFTER_LINE = 0.09
+ROUND_HIDDEN_AFTER = 11.12
+ROUND_CAST = 8.7
+-- Where the party's bots stand: the south edge is out of the king's whenever it lands (20 yalms from (0, -12) ends
+-- at z 8), so only the two's matter. West of the middle there is out of the south-east one's and east of it out of
+-- the south-west one's (20.4 yalms each), 11 yalms apart: at the one out of whichever of the two casts first until
+-- that lands, then the other. Fbdfa5cc's party did the same along that edge (its player at (-3, 20) as 14620's
+-- landed and (16, 10) as 14621's did); the two runs with the king first had seven of eight at the east edge and then
+-- by the king, which only works in that order.
+ROUND_SPOT_OUT_OF = { [M_14620] = { -5.5, 19.5 }, [M_14621] = { 5.5, 19.5 } }
 
 CUTSCENE_END = 402
 CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
@@ -292,17 +304,10 @@ KING_CLOCK = {
     { 72.13, "call", 33801, 0.0, -12.0, {
         { 0.0, "king", 29189 },
         { 5.43, "bring", { { M_14620, 10.39, 6.0 }, { M_14621, -10.39, 6.0 }, { M_14625, 0.0, 0.1 } }, {} },
-        { 10.06, "yell", KING, 13781 },
-        { 10.15, "king", ACTION_ROUND_KING },
-        { 10.15, "fn", "awayFromTheRounds" },
-        { 12.59, "yell", M_14621, 13783 },
-        { 12.68, "cast", M_14621, ACTION_ROUND_MOOGLE },
-        { 15.09, "yell", M_14620, 13782 },
-        { 15.18, "cast", M_14620, ACTION_ROUND_MOOGLE },
+        -- (The king's round and the two's, in an order of that time's: `theRounds`.)
+        { 10.06, "fn", "theRounds" },
         { 23.40, "yell", M_14625, 13787 },
-        { 23.80, "hide", M_14621 },
         { 24.20, "cast", M_14625, ACTION_BREATH, true },
-        { 26.29, "hide", M_14620 },
         { 28.37, "king", ACTION_TANKS_CALL },
         { 31.31, "hide", M_14625 },
         { 38.51, "king", ACTION_RAIDWIDE },
@@ -772,14 +777,70 @@ function stack(director)
         STACK_FOR)
 end
 
-function awayFromTheRounds(director)
-    local first, last = ROUND_FIRST_SPOT, ROUND_LAST_SPOT
-    director:party_positions({ tank = first, healer = first, melee = first, ranged = first, dps = first,
-                               dps2 = first }, ROUND_FIRST_FOR)
-    D:after(ROUND_FIRST_FOR, function(d)
+-- The order of the three rounds this time: "king", and the two's layout IDs.
+function roundsOrder()
+    local left, order = { "king", M_14621, M_14620 }, {}
+    while #left > 0 do
+        order[#order + 1] = table.remove(left, math.random(#left))
+    end
+    return order
+end
+
+function theRounds(director)
+    local order = roundsOrder()
+    for slot, who in ipairs(order) do
+        local function begin(d)
+            if part ~= "king" then
+                return
+            end
+            d:yell(who == "king" and KING or who, ROUND_LINE[who])
+            D:after(ROUND_CAST_AFTER_LINE, function(d2)
+                if part ~= "king" then
+                    return
+                end
+                if who == "king" then
+                    kingCasts(d2, ACTION_ROUND_KING)
+                else
+                    moogleCasts(d2, who, ACTION_ROUND_MOOGLE)
+                    D:after(ROUND_HIDDEN_AFTER, function(d3)
+                        if part == "king" then
+                            d3:play_action_timeline(who, TIMELINE_HIDDEN)
+                        end
+                    end)
+                end
+            end)
+        end
+        if slot == 1 then
+            begin(director)
+        else
+            D:after((slot - 1) * ROUND_EVERY, begin)
+        end
+    end
+    awayFromTheRounds(director, order)
+end
+
+-- The bots out of each of the two's rounds as it lands (`ROUND_SPOT_OUT_OF`.)
+function awayFromTheRounds(director, order)
+    local first_slot, first, second
+    for slot, who in ipairs(order) do
+        if who ~= "king" then
+            if first == nil then
+                first, first_slot = who, slot
+            else
+                second = who
+            end
+        end
+    end
+    local function all(spot)
+        return { tank = spot, healer = spot, melee = spot, ranged = spot, dps = spot, dps2 = spot }
+    end
+    -- Until the first of the two's has landed, then the rest of the time the last one's takes.
+    local until_first = (first_slot - 1) * ROUND_EVERY + ROUND_CAST_AFTER_LINE + ROUND_CAST + 0.4
+    local until_last = 2 * ROUND_EVERY + ROUND_CAST_AFTER_LINE + ROUND_CAST + 0.6
+    director:party_positions(all(ROUND_SPOT_OUT_OF[first]), until_first)
+    D:after(until_first, function(d)
         if part == "king" then
-            d:party_positions({ tank = last, healer = last, melee = last, ranged = last, dps = last, dps2 = last },
-                ROUND_LAST_FOR)
+            d:party_positions(all(ROUND_SPOT_OUT_OF[second]), until_last - until_first)
         end
     end)
 end

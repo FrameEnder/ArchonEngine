@@ -334,6 +334,21 @@ class Stage:
         self.lua.execute(Path(script).read_text(encoding="utf-8"))
         self.g = self.lua.globals()
 
+    def pin(self, name: str, answers: list):
+        """A global function of the script's answers with these, in turn, before its own."""
+        own = self.lua.globals()[name]
+        if own is None:
+            raise ValueError(f"the script has no function {name} to pin")
+        left = list(answers)
+
+        def answer(*args):
+            if not left:
+                return own(*args)
+            value = left.pop(0)
+            return self.lua.table_from(value) if isinstance(value, list) else value
+
+        self.lua.globals()[name] = answer
+
     def _log(self, name, *args):
         if name == "delay":
             self.delay = float(args[0] or 0) if args else 0.0
@@ -563,6 +578,11 @@ class Driver:
     def __init__(self, fixture: dict, script: Path, scripted: set[int] | None = None):
         self.fixture = fixture
         self.stage = Stage(script)
+        # What a script's own pick gave in this run (`"picks": {"roundsOrder": [["king", 9135958, 9135959]]}`: the
+        # global function's name, and what it returns each time it's asked, in order; its own answer after that.)
+        # Thornmarch (Hard)'s three rounds came in three orders in four runs.
+        for name, answers in fixture.get("picks", {}).items():
+            self.stage.pin(name, answers)
         self.world = World(fixture, self.stage, scripted)
         self.wipes = [list(w) for w in fixture.get("wipes", [])]
         self.bars = [list(b) for b in fixture.get("bars", [])]
