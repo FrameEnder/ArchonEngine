@@ -1,10 +1,6 @@
 -- Used for the housing menu available through Ferry Skippers and Aetherytes.
 
 function onReturn(scene, results, player)
-    player:finish_event()
-end
-
-function onYield(scene, id, results, player)
     local choice = results[1]
     local ward = results[2]
     local territory_id = results[3]
@@ -49,4 +45,8 @@ function onYield(scene, id, results, player)
             player:warp(builder)
         end
     end
+end
+
+function onYield(scene, id, results, player)
+    player:finish_event()
 end
