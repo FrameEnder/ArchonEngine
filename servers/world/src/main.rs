@@ -2360,7 +2360,115 @@ async fn process_packet(
                                 tracing::warn!("There's no current event to return from!");
                             }
                         }
+                        ClientZoneIpcData::EventReturnHandler4(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
                         ClientZoneIpcData::EventReturnHandler8(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventReturnHandler16(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventReturnHandler32(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventReturnHandler64(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventReturnHandler128(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventReturnHandler255(handler) => {
                             tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
 
                             if let Some(event) = events.last() {

@@ -920,10 +920,34 @@ ClientZoneIpcType:
   comment: Unknown purpose.
   opcode: 448
   size: 16
+- name: EventReturnHandler4
+  comment: Unknown purpose.
+  opcode: 453
+  size: 24
 - name: EventReturnHandler8
   comment: Unknown purpose.
   opcode: 373
   size: 40
+- name: EventReturnHandler16
+  comment: Unknown purpose.
+  opcode: 846
+  size: 72
+- name: EventReturnHandler32
+  comment: Unknown purpose.
+  opcode: 639
+  size: 136
+- name: EventReturnHandler64
+  comment: Unknown purpose.
+  opcode: 525
+  size: 264
+- name: EventReturnHandler128
+  comment: Unknown purpose.
+  opcode: 842
+  size: 520
+- name: EventReturnHandler255
+  comment: Unknown purpose.
+  opcode: 224
+  size: 1032
 - name: Config
   comment: Unknown purpose.
   opcode: 166

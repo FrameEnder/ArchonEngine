@@ -163,7 +163,13 @@ pub enum ClientZoneIpcData {
         is_pivoting: u32,
     },
     EventReturnHandler2(EventReturnHandler<2>),
+    EventReturnHandler4(EventReturnHandler<4>),
     EventReturnHandler8(EventReturnHandler<8>),
+    EventReturnHandler16(EventReturnHandler<16>),
+    EventReturnHandler32(EventReturnHandler<32>),
+    EventReturnHandler64(EventReturnHandler<64>),
+    EventReturnHandler128(EventReturnHandler<128>),
+    EventReturnHandler255(EventReturnHandler<255>),
     Config(Config),
     UnkCall2 {
         unk1: [u8; 8],
