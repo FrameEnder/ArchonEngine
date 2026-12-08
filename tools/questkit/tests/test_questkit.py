@@ -1,5 +1,6 @@
 """Tests for questkit, on made-up data only (no game files): python3 -m unittest discover tools/questkit/tests"""
 
+import copy
 import gzip
 import json
 import math
@@ -3266,6 +3267,31 @@ class Triggers(unittest.TestCase):
     def test_one_run_says_nothing(self):
         self.assertEqual(triggers.verdict([10.0], [90.0]), "one run")
         self.assertEqual(triggers.verdict([10.0, 10.5], [90.0, 91.0]), "either (the runs went alike)")
+
+
+class LegacyOfAllag(unittest.TestCase):
+    """Quest 1709 (Bob's Chronofoil capture 9e8505e7, 2026-12-08): each of sequences 3 and 5 has two objects in two
+    zones, each bringing out an enemy; retail's run did the first of each pair first, and the transcription moved the
+    quest on at the second's fall whether or not the first had fallen."""
+
+    def test_the_pairs_work_in_either_order(self):
+        fixture = json.loads((repo.FIXTURES / "1709.json").read_text())
+        self.assertTrue(replay.run(fixture).ok)
+        steps = fixture["steps"]
+        first = [i for i, step in enumerate(steps) if step.get("what") == "EOBJECT0" and not step.get("interrupted")]
+        second = [i for i, step in enumerate(steps) if step.get("what") == "EOBJECT1"]
+        a, b = first[0], second[0]
+        self.assertEqual((steps[a + 1]["kill"][1], steps[b + 1]["kill"][1]), (7625695, 7625884))
+        swapped = copy.deepcopy(steps)
+        # The second object and its enemy first: its own flag (BitFlag8 2) and notice, and the quest stays at 3.
+        swapped[a], swapped[a + 1], swapped[b], swapped[b + 1] = (copy.deepcopy(steps[b]), copy.deepcopy(steps[b + 1]),
+                                                                    copy.deepcopy(steps[a]), copy.deepcopy(steps[a + 1]))
+        swapped[a]["expect"] = dict(steps[a]["expect"])
+        swapped[a + 1]["expect"] = {"sequence": 3, "vars": "101100000040", "notices": [[3, [20008]]]}
+        swapped[b]["expect"] = {"sequence": 3, "vars": "101100000040", "notices": []}
+        swapped[b + 1]["expect"] = {"sequence": 4, "vars": "001100000000", "notices": [[2, [20012]]]}
+        result = replay.run(dict(fixture, steps=swapped))
+        self.assertTrue(result.ok, [step.problems for step in result.steps if step.problems])
 
 
 class DutyEntrances(unittest.TestCase):

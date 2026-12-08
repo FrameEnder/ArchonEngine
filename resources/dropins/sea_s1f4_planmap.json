@@ -9890,6 +9890,34 @@
                     "rotation": 1.1408
                 }
             ]
+        },
+        {
+            "name": "QB_GaiUsx201_001",
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 9488,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 4530,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 7579,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 7625884,
+                    "position": {
+                        "x": -502.972,
+                        "y": -32.073,
+                        "z": -369.039
+                    },
+                    "rotation": 1.612
+                }
+            ]
         }
     ]
 }

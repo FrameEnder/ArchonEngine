@@ -1543,6 +1543,8 @@ mod finished_with_tests {
         assert!(finished_with(1004).is_empty());
         // 1553 then 1016, the quest its accept check names (651981e7.)
         assert_eq!(finished_with(1553), vec![1016]);
+        // 1709 then 1199 (9e8505e7, 2026-12-08.)
+        assert_eq!(finished_with(1709), vec![1199]);
         // 4521 (Operation Archon) then the old 1036 (667a68c5.)
         assert_eq!(finished_with(4521), vec![1036]);
         // 4522 (The Ultimate Weapon) then 524 (9ba7d981, 50e72631, 6320ae56.)

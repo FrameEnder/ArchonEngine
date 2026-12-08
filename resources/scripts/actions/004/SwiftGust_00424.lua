@@ -1,11 +1,10 @@
--- Used by Quzal Huatotl in a quest battle. What it does to players and other NPCs there comes from Kawari Recorder's
--- recording of retail (the NPC's timeline, recorded_amounts), not from this potency.
--- TODO: the potency (and any status it gives) isn't verified for players who use it.
-POTENCY = 100
-
+-- An NPC's action on itself: status 31 for 15 s, and no damage. Legacy of Allag (quest 1709)'s fourth enemy (BNpcBase
+-- 9490) used it once, 15.7 s into its fight: the result's one effect is the status (Bob's Chronofoil capture 9e8505e7
+-- of 2026-12-08; `questkit chronofoil --statuses --npcs`.) Until then this did damage of a potency of 100, a guess
+-- from when Quzal Huatotl's timeline was written (it uses it 16 s in; its recording has no amount for it.)
 function doAction(player, in_combo)
-    effects = EffectsBuilder()
-    effects:damage(DAMAGE_TYPE_SLASHING, player.parameters:calc_physical_damage(POTENCY))
+    local effects = EffectsBuilder()
+    effects:gain_effect(31, 0, 15.0)
 
     return effects
 end

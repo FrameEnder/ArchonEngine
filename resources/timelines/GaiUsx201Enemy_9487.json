@@ -1,0 +1,29 @@
+{
+    "autoattack_action_id": 0,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "attack_range": 10.0,
+    "recorded_amounts": {
+        "970": {
+            "players": 126.0
+        },
+        "554": {
+            "players": 126.0
+        }
+    },
+    "rotation": {
+        "pace": 3.1,
+        "actions": [
+            {
+                "action": 554,
+                "every": 11.0,
+                "comment": "3 uses, its first action and 11.0 and 29.5 s on (it skipped one turn of it); 2.2 s cast at no one (a spot); it never landed on him, so its amount is 970's, a guess"
+            },
+            {
+                "action": 970,
+                "comment": "8 uses, a 0.7 s cast every 3.1 s: 124 to 127"
+            }
+        ]
+    },
+    "comment": "Legacy of Allag (quest 1709)'s first enemy: BNpcBase 9487 (BNpcName 7578), level 50, 5825 HP, layout 7625695 in territory 180, out as the quest's EOBJECT0 is searched. From Bob's Chronofoil capture 9e8505e7 (2026-12-08, one fight, 40 s: `questkit chronofoil --battle 0.7`). It cast from 9.5 to 10.8 yalms. Hitbox not recorded."
+}
