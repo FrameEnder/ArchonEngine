@@ -1089,6 +1089,16 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
+* **The thirteen quests of Bob's capture 7b52c5a7** (2026-12-09: 1481, 1482, 1483, 1484, 1531, 1532, 1533, 1571,
+  1573, 33, 36, 3186 and 164's acceptance; none played here). One run each, so where a sequence has several
+  objectives only retail's order is recorded: the other orders' quest variables are the client script's flags with
+  the rest assumed the same (1482's and 36's pairs, the talks of 33, 1531, 1533 and 3186; a flag retail's run never
+  showed is marked in the script). 3186 (level 70) was accepted before the capture: its offer and sequence 1 are
+  the client script's scenes with guessed flags and notice. 164 stops at sequence 1 (Bob only started it). Bob was
+  level 88 against level 50 enemies, so the fights were 7 to 12 s (33's fourth, 60 s): the eight enemies' amounts
+  are what a level 88 took, four of them used one or two actions (3120 and 2865 only a missed auto-attack), how
+  often anything but 3379's 75 comes isn't known, and 33's archers (2863) and 36's 2853 keep the timelines quests
+  1358 and 1346 gave their bases.
 * **A quest's enemies when their player leaves without falling** (walks far off, teleports, logs out): they stay.
   Retail's leave when the player falls (built 2026-12-02, `quest_enemies_leave`); what it does in the other cases
   isn't in a capture.

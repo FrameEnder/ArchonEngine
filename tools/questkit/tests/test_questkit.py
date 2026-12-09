@@ -2,6 +2,7 @@
 
 import copy
 import gzip
+import itertools
 import json
 import math
 import sys
@@ -3332,6 +3333,56 @@ class LegacyOfAllag(unittest.TestCase):
         swapped[b + 1]["expect"] = {"sequence": 4, "vars": "001100000000", "notices": [[2, [20012]]]}
         result = replay.run(dict(fixture, steps=swapped))
         self.assertTrue(result.ok, [step.problems for step in result.steps if step.problems])
+
+
+class PostMoogleQuests(unittest.TestCase):
+    """Bob's Chronofoil capture 7b52c5a7 (2026-12-09). The transcription fixed the order retail's run took through
+    the grouped objectives of quests 1482, 36 and 33, and didn't bring out the enemy retail spawned as the wave before
+    it fell (36's third, 33's fourth): the fixtures' `spawns` on those kills check that."""
+
+    def _swapped(self, number: int, pairs, expects: dict):
+        fixture = json.loads((repo.FIXTURES / f"{number}.json").read_text())
+        self.assertTrue(replay.run(fixture).ok)
+        steps = copy.deepcopy(fixture["steps"])
+        for a, b in pairs:
+            steps[a], steps[b] = steps[b], steps[a]
+            # In between the variables differ from retail's run; after the pair they're retail's again.
+            steps[a]["expect"] = {"sequence": steps[b]["expect"]["sequence"]}
+            steps[b]["expect"] = fixture["steps"][b]["expect"]
+        for index, expect in expects.items():
+            steps[index]["expect"] = expect
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+    def test_1482s_objects_work_in_either_order(self):
+        # EOBJECT0 before EOBJECT1, EOBJECT2 before EOBJECT3: each object's own BitFlag8, the same counts.
+        self._swapped(1482, [(2, 3), (4, 5)], {
+            2: {"sequence": 2, "vars": "001100000080", "notices": [[1, [1, 2, 25008]]]},
+            4: {"sequence": 2, "vars": "1123000000e0", "notices": [[2, [1, 2, 25008]]]},
+        })
+
+    def test_36s_talks_and_first_enemies_work_in_either_order(self):
+        fixture = json.loads((repo.FIXTURES / "36.json").read_text())
+        steps = fixture["steps"]
+        self.assertEqual([steps[i]["kill"][1] for i in (14, 15, 16)], [4999698, 4999699, 4999700])
+        self.assertEqual(steps[15]["spawns"], [4999700])
+        # ACTOR6 before ACTOR7; the second enemy before the first: the third still comes out at the second kill.
+        self._swapped(36, [(2, 3)], {2: {"sequence": 2, "vars": "001210000080", "notices": [[1, [1, 2]]]}})
+        kills = copy.deepcopy(steps)
+        kills[14]["kill"], kills[15]["kill"] = steps[15]["kill"], steps[14]["kill"]
+        result = replay.run(dict(fixture, steps=kills))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+    def test_33s_first_three_fall_in_any_order_before_the_fourth(self):
+        fixture = json.loads((repo.FIXTURES / "33.json").read_text())
+        steps = fixture["steps"]
+        self.assertEqual(steps[13]["spawns"], [5017742])
+        for order in itertools.permutations((5017737, 5017738, 5017739)):
+            kills = copy.deepcopy(steps)
+            for index, layout in zip((11, 12, 13), order):
+                kills[index]["kill"] = [2863, layout]
+            result = replay.run(dict(fixture, steps=kills))
+            self.assertTrue(result.ok, (order, [(step.index, step.problems) for step in result.steps if step.problems]))
 
 
 class DutyEntrances(unittest.TestCase):

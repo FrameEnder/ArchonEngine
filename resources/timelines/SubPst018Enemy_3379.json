@@ -1,0 +1,47 @@
+{
+    "autoattack_action_id": 871,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "871": {
+            "players": 147.0
+        },
+        "75": {
+            "players": 251.0
+        },
+        "82": {
+            "players": 187.0
+        },
+        "76": {
+            "players": 184.0
+        }
+    },
+    "rotation": {
+        "pace": 6.6,
+        "actions": [
+            {
+                "action": 83,
+                "every": 60.0,
+                "not_before": 35.0,
+                "comment": "1 use, 35.1 s in: a status on itself (116). How often isn't known: every 60 s here"
+            },
+            {
+                "action": 82,
+                "every": 60.0,
+                "not_before": 39.0,
+                "comment": "1 use, 39.6 s in, 4.5 s after 83: 187 and status 2 on him. How often isn't known"
+            },
+            {
+                "action": 76,
+                "every": 60.0,
+                "not_before": 45.0,
+                "comment": "1 use, 46.2 s in: 184 and status 9 on him. How often isn't known"
+            },
+            {
+                "action": 75,
+                "comment": "7 uses, the first 6.6 s in, then 6.6 s apart (once 8.6): 245 and 257, 371 a critical hit, 4 misses"
+            }
+        ]
+    },
+    "comment": "Quest 33 (SubPst018)'s fourth enemy: BNpcBase 3379 (BNpcName 3022), level 50, 2071 HP, layout 5017742 in territory 148, out 0.2 s after the third of the first three fell. It auto-attacked with 871 every 3.0 s (141 to 155) from 3.0 yalms, for 60 s. From Bob's Chronofoil capture 7b52c5a7 (2026-12-09, one fight; he was level 88, so the amounts are what a level 88 took: `questkit chronofoil --battle 0.45`). Hitbox not recorded."
+}

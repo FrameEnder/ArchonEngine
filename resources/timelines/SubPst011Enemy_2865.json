@@ -1,0 +1,6 @@
+{
+    "autoattack_action_id": 870,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Quest 1571 (SubPst011)'s second enemy: BNpcBase 2865 (BNpcName 3020), level 50, 1553 HP, layout 4950424 in territory 180. It lived 7.0 s and used one action, an auto-attack (870) that missed, from 1.8 yalms: what else it has isn't known. From Bob's Chronofoil capture 7b52c5a7 (2026-12-09, one fight; he was level 88, so the amounts are what a level 88 took: `questkit chronofoil --battle 0.47`). Hitbox not recorded."
+}

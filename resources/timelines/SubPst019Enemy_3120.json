@@ -1,0 +1,6 @@
+{
+    "autoattack_action_id": 871,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Quest 36 (SubPst019)'s first enemy: BNpcBase 3120 (BNpcName 3021), level 50, 2071 HP, layout 4999698 in territory 141. It lived 6.8 s and used one action, an auto-attack (871) that missed, from 2.4 yalms: what else it has isn't known. From Bob's Chronofoil capture 7b52c5a7 (2026-12-09, one fight; he was level 88, so the amounts are what a level 88 took: `questkit chronofoil --battle 0.54`). Hitbox not recorded."
+}
