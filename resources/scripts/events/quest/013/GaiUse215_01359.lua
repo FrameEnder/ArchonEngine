@@ -122,6 +122,15 @@ AMBUSHES = {
     },
 }
 
+-- An ambush begun again (walking into its range after a wipe) counts from none: in Bob's Chronofoil capture f2d61844
+-- (2026-12-09) sequence 2's went back from 3 and 2 to 0 as EVENTRANGE3's scene played again, and sequence 3's from 1,
+-- as in The Gifted's (1192). Retail changed the counter only when it wasn't 0 already.
+function beginAmbush(player, byte, high)
+    if getVar(player, byte, high) ~= 0 then
+        setVar(player, byte, high, 0)
+    end
+end
+
 -- Whether an enemy is one of an ambush's.
 function inAmbush(ambush, layout_id)
     for _, list in ipairs({ ambush.first, ambush.second }) do
@@ -199,12 +208,14 @@ function sceneFinished(scene, results, player)
     elseif step == 5 then
         for _, ambush in pairs(AMBUSHES[player:get_quest_sequence(EVENT_ID)].ranges) do
             if ambush.scene == scene then
+                beginAmbush(player, ambush.byte, ambush.high)
                 for _, enemy in ipairs(ambush.first) do
                     player:spawn_quest_bnpc(enemy)
                 end
             end
         end
     elseif step == 10 and scene == 32 then
+        beginAmbush(player, 0, false)
         player:spawn_quest_bnpc(ENEMY14)
         player:spawn_quest_bnpc(ENEMY13)
         player:spawn_quest_bnpc(ENEMY12)
