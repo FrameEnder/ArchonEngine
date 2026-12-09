@@ -15734,6 +15734,34 @@
                     "rotation": 0.6735
                 }
             ]
+        },
+        {
+            "name": "QB_ClsThm050_001",
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 12,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 91,
+                        "level": 5,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 1216,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147
+                    },
+                    "layout_id": 4002289,
+                    "position": {
+                        "x": -87.372,
+                        "y": 50.579,
+                        "z": 315.605
+                    },
+                    "rotation": 0.514
+                }
+            ]
         }
     ]
 }

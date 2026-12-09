@@ -1,0 +1,47 @@
+{
+  "quest": 163,
+  "script": "SubWil015_00163",
+  "source": "Bob's Chronofoil capture ec09c9e2 (2026-12-09)",
+  "params": {"ACTOR0": 1003898, "ENEMY0": 205, "ITEM0": 2000138},
+  "steps": [
+    {
+      "talk": 1003898,
+      "layout": 3967338,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [205, 3746775],
+      "expect": {"sequence": 1, "vars": "011000000000", "notices": [[0, [1, 5, 21809]]]}
+    },
+    {
+      "kill": [205, 3746783],
+      "expect": {"sequence": 1, "vars": "022000000000", "notices": [[0, [2, 5, 21809]]]}
+    },
+    {
+      "kill": [205, 3746782],
+      "expect": {"sequence": 1, "vars": "033000000000", "notices": [[0, [3, 5, 21809]]]}
+    },
+    {
+      "kill": [205, 3746792],
+      "expect": {"sequence": 1, "vars": "044000000000", "notices": [[0, [4, 5, 21809]]]}
+    },
+    {
+      "kill": [205, 3746795],
+      "expect": {"sequence": 255, "vars": "005000000000", "notices": [[0, [5, 5, 21809]]]}
+    },
+    {
+      "talk": 1003898,
+      "layout": 3967338,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 3, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

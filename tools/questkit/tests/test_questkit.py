@@ -3385,6 +3385,29 @@ class PostMoogleQuests(unittest.TestCase):
             self.assertTrue(result.ok, (order, [(step.index, step.problems) for step in result.steps if step.problems]))
 
 
+class WayOfTheThaumaturge(unittest.TestCase):
+    """Bob's Chronofoil capture ec09c9e2 (2026-12-09): retail's run of 345 mixed its three kinds of enemy, and the
+    transcription wrote that one order. The script counts each kind as 253 (Way of the Gladiator) does."""
+
+    def test_the_kinds_fall_in_any_order(self):
+        fixture = json.loads((repo.FIXTURES / "345.json").read_text())
+        steps = copy.deepcopy(fixture["steps"])
+        kills = [index for index, step in enumerate(steps) if "kill" in step]
+        self.assertEqual(len(kills), 9)
+        # ENEMY2's three first, then ENEMY1's, then ENEMY0's: UI8BL, UI8BH, UI8AL, and UI8AH the kinds done.
+        order = [(205, 3, "0001", 3), (205, 3, "0002", 3), (205, 3, "1003", 3),
+                 (385, 2, "1013", 2), (385, 2, "1023", 2), (385, 2, "2033", 2),
+                 (351, 1, "2133", 1), (351, 1, "2233", 1), (351, 1, None, 1)]
+        counts = {}
+        for index, (base, notice, variables, _) in zip(kills, order):
+            counts[base] = counts.get(base, 0) + 1
+            expect = {"sequence": 2, "vars": variables + "00000000", "notices": [[notice, [counts[base], 3]]]} \
+                if variables else {"sequence": 255, "vars": "000000000000", "notices": [[notice, [3, 3]]]}
+            steps[index] = {"kill": [base, steps[index]["kill"][1]], "expect": expect}
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+
 class DutyEntrances(unittest.TestCase):
     """Bob, 2026-11-19 ("the starting spawn point isn't even slightly set-up"): Castrum Meridianum's entrance circle
     (EObj 2000562) wasn't in ENTRANCE_CIRCLE_IDS, so he came in at a random pop range, with five runs of it in the

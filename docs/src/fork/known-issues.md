@@ -1089,8 +1089,10 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
-* **Three quests of Bob's capture ec09c9e2 wait for their dumps** (2026-12-09, a new Thaumaturge in Ul'dah): 345,
-  347 and 163 were played start to finish and have no script and no client script here. 303 finished 305 and 324
+* **Three quests of Bob's capture ec09c9e2** (2026-12-09, a new Thaumaturge in Ul'dah: 345, 347 and 163, none
+  played here). 163's five enemies each gave the quest's item in retail's run, so whether one can fall without it
+  isn't known: every kill counts. 347's enemy (BNpcBase 12, level 5) has the timeline its base already had; in its
+  14 s it used action 331 once (on nothing, 10.4 s in), which isn't in it. 303 finished 305 and 324
   with it and 307 finished 327 (`quests_finished_with.json`), which October's captures of the same quests (a
   Gladiator, an older game) didn't show: whether that came with a patch or goes by class isn't known.
 * **The thirteen quests of Bob's capture 7b52c5a7** (2026-12-09: 1481, 1482, 1483, 1484, 1531, 1532, 1533, 1571,
