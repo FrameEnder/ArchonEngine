@@ -1089,6 +1089,10 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
+* **The Archer's class quests wait for their dumps** (Bob's capture 18cc0a29, 2026-12-09, a new Archer): 21, 46,
+  67 and 68 were played through and have no script and no client script here, nor quest battle 6, 68's (territory
+  228, duty 302: lost once and won once in the capture, `--battle 0.27` and `0.29`). Leia's Legacy (161) stops at
+  sequence 5 in it.
 * **Three quests of Bob's capture ec09c9e2** (2026-12-09, a new Thaumaturge in Ul'dah: 345, 347 and 163, none
   played here). 163's five enemies each gave the quest's item in retail's run, so whether one can fall without it
   isn't known: every kill counts. 347's enemy (BNpcBase 12, level 5) has the timeline its base already had; in its
@@ -1171,10 +1175,11 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   sailors' and Yellowjacket's lines meanwhile (scenes 4, 6–20) are matched to them by order, unseen on retail. The
   quest's other unlock parameters (UNLOCK_LFG_PARTY, COLLECT_PARTY_UNLOCK, UNLOCK_ADD_NEW_CONTENT_TO_CF, the screen
   images) sent nothing on retail: the client shows them itself.
-* Gridania's Lancer and Archer **Close to Home** (85, 123) come from their client scripts only, with fixtures adapted
-  from 124's (no retail recording). Limsa Lominsa's Marauder one (108) has its own since 2026-11-17 (Bob's capture
-  0cafbf61) and matched as written. Gridania's three still attune the
-  simple way (no bar or nested aetheryte event, as 124's 2026-10-14 fixture showed).
+* Gridania's Lancer **Close to Home** (85) comes from its client script only, with a fixture adapted from 124's (no
+  retail recording). The Archer's (123) matched retail's run as written (Bob's capture 18cc0a29 of 2026-12-09, from
+  sequence 1: he'd accepted it before the capture), and Limsa Lominsa's Marauder one (108) since 2026-11-17 (his
+  capture 0cafbf61). Gridania's three attune the simple way (no bar or nested aetheryte event), as 124's 2026-10-14
+  fixture and 123's run showed.
 * **Making a Name** (111) is the only way out of the Limsa opening's zone (181) in Kawari, as in Bob's retail run; if
   some other exit exists on retail, it isn't recorded. Its ferry back (scene 15, sequence 2) is from the client script
   only. Retail sent no AcceptQuest for it, only the journal update; Kawari's `accept_quest` always sends one.
@@ -1233,10 +1238,15 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * Quest-spawned enemies take what brought them out from the current event's target (2026-10-27). For 3853's goobbue
   retail named the EVENTRANGE; whether Kawari's range events carry the range's layout ID as their target isn't
   checked. 307's layer doesn't set display flags 0x40003 as retail's spawns had.
-* A search broken off (the bar interrupted) ends the event; retail plays the object's `..._EVENTACTIONNO` scene (one
-  less than `..._EVENTACTIONOK`: Trial by Earth's 99) and no quest script here does (`questkit clientcheck` lists
-  them as client scenes never played). Retail sent it right after the CancelCast and ActorControlSelf 138, with the
-  EventFinish (quest 129's scene 8, capture c0a12d38); scripts would need a call for an interrupted bar to play it.
+* A bar broken off plays the quest's "...NO" scene in the five scripts that have `onEventActionInterrupted`
+  (2026-12-09: 129 and 175 as retail did in Bob's capture 18cc0a29; 48, 93 and 377 from their `..._EVENTACTIONNO`
+  parameters, unseen on retail). The other 140 scripts with a bar don't (`questkit clientcheck` lists those scenes as
+  never played): which client scenes are their "...NO" ones isn't written anywhere but the client's empty scene
+  functions, and retail played none for Steel Reason (981, capture da424662), so each waits for a recording.
+* A hit on the player mid-scene ended a talk on retail (Spirithold Broken's ACTOR2, Bob's capture 18cc0a29: the
+  EventFinish came with the hit, the client's late answer got ActorControlSelf 140 [handler, scene, 1]). Kawari's
+  hits only break off a bar. One case, a scene without INVINCIBLE; whether every hit ends any talk isn't known, so it
+  isn't built.
 * Trial by Earth's tainted earth sprite cast Stone once in its only recorded fight: how often it casts is a guess
   (every 3 s), and its hitbox isn't recorded. Way of the Conjurer's fixture has some of the layout IDs Bob fought,
   not necessarily the ones that died.
@@ -1998,14 +2008,13 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * **Into a Copper Hell (44)**: untested in game (2026-10-25). Territory 274's drop-in (`wil_w1t1`) appends a guessed LGB
   for Ul'dah - Steps of Nald; if 274 loads other LGBs, the three adventurers won't spawn. Statuses 71, 99 are only applied.
 
-* **Battle talk**: every quest battle uses the window (DirectorPopupMessage) with retail's text IDs, except Papalymo's
-  line when he heals you in Chasing Shadows, still said in `/say`: retail's text ID for it hasn't been seen (he didn't
-  heal in the capture). Its neighbours suggest 129, unconfirmed.
+* **Battle talk**: every quest battle uses the window (DirectorPopupMessage) with retail's text IDs. Papalymo's heal in
+  Chasing Shadows says nothing since 2026-12-09 (retail's one heal, Bob's capture c0a12d38, had no line); where his
+  heal starts (below 80 %) is from that one heal at 77 % and 18cc0a29's archer not healed above 85 %.
 * After winning a quest battle, Kawari moves the quest on as "Duty Complete" plays; retail sends the UpdateQuest after
   the closing scene (seen in all four battles of Bob's Chronofoil captures). The client doesn't seem to mind.
 * Open-world monsters' speech bubbles aren't sent (retail: an idle level 6 monster in the Central Shroud, and one
   fighting other NPCs, each with a value in NpcYell's `param1`, 88 and 37, whose meaning isn't known).
-* Chasing Shadows' enemies only auto-attack (no skills yet).
 * NPCs fighting each other without `recorded_amounts` use their stat-based damage (unscaled); only Leia's Legacy and
   To Guard a Guardian have recorded amounts so far.
 * An NPC's area attack aimed at another NPC only hits that NPC (the player standing in it isn't caught); on retail the

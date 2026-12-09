@@ -70,6 +70,9 @@ pub enum QueuedTaskData {
         players: u32,
         /// Who cast it (the callback's fifth argument: several helpers share layout 0.)
         caster: ObjectId,
+        /// The NPCs with a layout ID it landed on (`onActionLandedOnNpcs`: Chasing Shadows' Yda and Papalymo shout
+        /// when the boss's 863 first lands on them.)
+        npcs: Vec<u32>,
     },
     /// A battle NPC's action was evaded by `from_actor_id` with a status (`EffectsBuilder::evaded_with`): the
     /// director hears of it as the hit would have landed (`onActionEvaded`.)

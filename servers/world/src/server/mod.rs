@@ -2189,15 +2189,23 @@ pub async fn server_main_loop(
                                 action_id,
                                 players,
                                 caster,
+                                npcs,
                             } => {
                                 let mut data = data.lock();
                                 if let Some(instance) =
                                     data.find_actor_instance_mut(task.from_actor_id)
                                     && let Some(director) = &mut instance.directors.first_mut()
                                 {
-                                    director.on_action_landed(
-                                        *layout_id, *action_id, *players, *caster,
-                                    );
+                                    if *players > 0 {
+                                        director.on_action_landed(
+                                            *layout_id, *action_id, *players, *caster,
+                                        );
+                                    }
+                                    if !npcs.is_empty() {
+                                        director.on_action_landed_on_npcs(
+                                            *layout_id, *action_id, npcs, *caster,
+                                        );
+                                    }
                                 }
                             }
                             QueuedTaskData::PlayerAction { action_id } => {

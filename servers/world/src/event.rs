@@ -42,6 +42,10 @@ pub trait EventHandler: std::fmt::Debug + Send + Sync {
     /// An event action started with `event_action` finished casting.
     async fn on_event_action_cast(&self, event: &Event, player: &mut LuaPlayer) {}
 
+    /// An event action started with `event_action` was interrupted (moving, a hit, paralysis), before the server ends
+    /// the event: what the handler plays (retail's "...NO" scene) goes out before the EventFinish.
+    async fn on_event_action_interrupted(&self, event: &Event, player: &mut LuaPlayer) {}
+
     async fn on_talk(
         &self,
         event: &Event,

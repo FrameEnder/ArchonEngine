@@ -69,6 +69,7 @@ Callbacks:
 | `onUpdate(director, health, player_health, info)` | Every logic tick (500 ms). `health` maps each living NPC's layout ID to its health %, `player_health` the player's; `info` has everyone's real numbers and position (`info[layout] = { hp, max_hp, x, y, z, rotation }`; `rotation`, which way it faces, since 2026-12-06, `info.player` the same, and the party's NPCs, which have no layout ID, as `info.party1`, `info.party2`...), for highest-HP and nearest choices. Waves, thresholds and timed steps live here. Since 2026-10-30 every player is in `info` too, as `player1`, `player2`... (`player` is one of them), and an NPC targeting a party NPC (no layout ID) has `target` `"party"` (it had none, so a boss pulled by a Duty Support tank looked unpulled.) Since 2026-11-06 each entry has its actor ID (`id`) and its target's (`target_id`, when it has one): whom the Navel's Weight of the Land isn't under, and where a gaoled player stands. Since 2026-12-04 an NPC's has `second_id` too, the second on its enmity list among the living (`director::second_hated`; none with fewer than two): whom Thornmarch (Hard)'s king's 29206 falls on. |
 | `onActorCast(director, layout_id, action_id, actor_id, x, y, z, target_id)` | An NPC began an action from its timeline or rotation (its cast bar, or an instant one). Optional. For scripts that answer what a boss does: the Copperbell Mines' Kottos' 28543 sets off its markers and leaps. Since 2026-10-30 also where its target stood as it began (`x, y, z`, nil without one): the Thousand Maws of Toto-Rak's last boss's eggs land where its 698 was aimed. Since 2026-11-06 the target's actor ID after them (`target_id`, nil without one): the Navel's Rock Throw gaols that one. |
 | `onActionLanded(director, layout_id, action_id, players, caster)` | (`caster`, the actor ID of who used it, since 2026-12-06; a helper with no layout ID is heard only if its action's script says `effects:heard()`.) A battle NPC's action landed on players (it wasn't dodged or missed), half a second after it went off, as its result does (`QueuedTaskData::ActionLanded`, from `execute_action`); `players` is how many. Optional. The clay golems' breath (quest battles 15, 18, 29): sequence and second line only when it hit (2026-11-17). |
+| `onActionLandedOnNpcs(director, layout_id, action_id, npcs, caster)` | (2026-12-09) The same for NPCs with a layout ID that an action landed on: `npcs` is a list of their layout IDs (`QueuedTaskData::ActionLanded`'s `npcs`). Optional. Chasing Shadows' Yda and Papalymo shout as the elm's 863 first lands on them. battle-sim's `landed_npcs`. |
 | `onActionEvaded(director, layout_id, action_id, caster, evader)` | (2026-12-06) A battle NPC's action did nothing to `evader` (an actor ID), who had the status its script names (`effects:evaded_with(status)`): half a second after it, as `onActionLanded`. The Path Infernal's duty's dodge. Optional. |
 | `onPlayerAction(director, actor_id, action_id)` | (2026-12-06) A player used an action whose script asks for it (`effects:heard()`): the Path Infernal's duty's 34515, whose first use ends its hints. Optional. |
 | `onWalkInFinished(director, actor_id, argument)` | (2026-12-06) The client's ClientTrigger 606 as a walk the director sent the player on (`walk_in_event`) ends, with the walk's own argument. Optional. |
@@ -1686,8 +1687,14 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   start, 3 three seconds later with the golem's NpcYell 122; at 70% the masked mage's battle talk 95 (BNpcName 750, no
   portrait) and sequence 4, Sand Breath (445) 2.4 s later, sequence 5, then talk 96 and sequence 6; below 45% (it went
   45.5% -> 41.4%) sequence 7, NpcYell 123 and Plaincracker (482); at 30% sequence 8, Sand Breath, then Plaincracker
-  every 16.3 s; at 15% talk 97 and sequence 9; dead: sequence 10, "Duty Complete", scene 10 (0xF8402EFB) and out; the
-  quest moves to sequence 5. `questkit battle-sim 18`: every step within two seconds of retail.
+  every 16.3 s; at 15% talk 97 and sequence 9; dead: 2 s later (since 2026-12-09, below) sequence 10, "Duty
+  Complete", scene 10 (0xF8402EFB) and out; the quest moves to sequence 5. `questkit battle-sim 18`: every step within
+  two seconds of retail.
+* **"Duty Complete" 2 s after the last enemy falls** (2026-12-09): retail's win came 2.0 to 2.1 s after the deciding
+  death in every capture of quest battles 11, 14, 15 and 37 (Bob's c0a12d38 of 2026-10-14 and 18cc0a29 of
+  2026-12-09, among others), and battle-sim had 11, 14, 15, 18 and 37 1.7 to 2.1 s early in each of their runs: their
+  scripts now wait 4 updates (`WON_DELAY_UPDATES`, or a delay on `WON_STEPS`' first step). The other battles' scripts
+  already did, or win on something else.
 
 ### Quest battle 37 — Underneath the Sultantree (`content/questbattle/37.lua`)
 
@@ -1701,8 +1708,8 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   battle talk (BNpcName 1377, portrait 0x11DCD): 114 five seconds in; at the blanga's 70 % sequence 3 and two lesser
   blangas, 115 seven seconds later, 116 five after and 117 thirteen after that (25 s after sequence 3); at 40 %
   sequence 4 and two more, 118 ten seconds later; 15 s after sequence 4, sequence 5 and the last two; 119 at 10 %. Everything
-  down: sequence 6, scene 6 (0x2001), the quest moves to sequence 2. `questkit battle-sim 37`: every step within two
-  seconds of retail.
+  down: 2 s later (since 2026-12-09) sequence 6, scene 6 (0x2001), the quest moves to sequence 2. `questkit
+  battle-sim 37`: every step within two seconds of retail.
 * As on retail: the stranger stays on the blanga the whole time and it on him; the lesser blangas go after you; once
   the blanga is down he kills the lesser blangas one after another, and he casts Cure (120) on you when you're low
   (retail: once, at 42 %; Kawari below 50 %, at most every 15 s).
@@ -1729,22 +1736,34 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
 
 * On the battle framework. Yda (DPS by class) plays the tank: the boss, then what's left, highest HP first; she goes in
   first and Papalymo follows 2 s later. Papalymo (DPS, with some support): the adds (oldest first) from 10 yalms,
-  staying within 15 yalms of Yda and you (a guess until a recording shows it), Cure on you below 50 %.
+  staying within 15 yalms of Yda and you (a guess until a recording shows it), Cure on you below 80 %.
 * Yda (3802271) and Papalymo (3802272) fight beside you. Yda goes for the boss and stays on it; Papalymo takes the adds
   (oldest first) and casts at 10 yalms. Adds start with some enmity on their ally (`STARTING_ENMITY = 300`) that the
   player can pull away; each new ally order outweighs the last (`ALLY_ENMITY = 10000`).
 * Waves arrive as the boss drops to 75 %, 45 % and 25 % (Sapphire's layout IDs; Sapphire has 50 % for the second,
   but the capture shows it at 45 %: the boss went from 45.8 % to 43.7 % as it came).
 * Yda: Pugilist rotation (Bootshine, True Strike, Snap Punch, 3 s apart). Papalymo: Thunder (refreshed as it runs out),
-  Fire and Blizzard, and **Cure on the player below 50 %** at most every 4 s, with a line at most every 20 s.
+  Fire and Blizzard, and **Cure on the player below 80 %** at most every 4 s, saying nothing: retail's one heal (Bob's
+  capture c0a12d38, read again 2026-12-09) was on a conjurer at 77 % with no line, and 18cc0a29's archer, never below
+  85 %, wasn't healed. It was below 50 % with a line in `/say` until 2026-12-09.
 * Director sequence as on retail: 1 before the opening cutscene, 2 the moment the fight starts (scene 60000; the
   Recorder's "8.5 s" was from entering the zone), 3–5 with each wave, 6 on winning.
 * Battle talk with retail's text IDs (Bob's Chronofoil capture, 2026-10-14): Papalymo 126 and Yda 130 5 s after the
-  fight starts, Yda 131 and Papalymo 127 10 s after the first wave, each pair 5 s apart, Papalymo 128 3 s after the
-  last wave's health reaches 0; Papalymo's BNpcName here is 1376 (portrait 0x11DCC), Yda's 1375 (0x11DC4). Speech bubbles about
-  7 s after the last wave: Papalymo's NpcYell 118, then Yda's 117 1.5 s later. Closing scene 6 (0x2001).
-* Losing: sequence `0xFE`, out after 6 s. Winning moves the quest to sequence 2.
-* Not yet: the enemies' own skills (auto-attacks only).
+  fight starts, Yda 131 and Papalymo 127 10 s after the first wave, each pair 5 s apart, Papalymo 128 as the boss
+  drops to 10 % (both captures: 8.9 % on the sample after 11 %, and 9.9 %; it went by the last wave's falling until
+  2026-12-09, which came 4.7 and 6 s before it in the two); Papalymo's BNpcName here is 1376 (portrait 0x11DCC), Yda's
+  1375 (0x11DC4). Closing scene 6 (0x2001).
+* **The elm's Acorn Armageddon** (863: Heavy, status 14, on up to two, no damage) is the only skill any of them uses
+  on retail (everyone else auto-attacks: both captures, every action read): 6 s after the last wave arrives (5.7 and
+  6.7 s) and every 17.5 s after (17.4, 17.5), on Yda, catching whoever stands by her (Yda and Papalymo each time). The
+  script does it (`bind_in`); the elm's timeline (`FrenziedElm_548`) had it every 30 s from the start until
+  2026-12-09. **Yda and Papalymo shout** as it first lands on them (`onActionLandedOnNpcs`): Papalymo's NpcYell 118
+  and Yda's 117, 1.5 and 3 s after (retail 1.2 and 2.8 s in c0a12d38; 3.1 and 2.0 in 18cc0a29, where the first 863
+  had landed on no one and they shouted at the second). They came 7 s after the last wave before, where the first
+  capture's first 863 happened to land.
+* Losing: sequence `0xFE`, out after 6 s. Winning moves the quest to sequence 2, 2 s after the boss falls.
+* Checked against both captures (`battles/11-c0a12d38.json`, `11-18cc0a29.json`, with the shouts) and the first
+  (`11.json`): every step within 2 s.
 
 ### Quest battle 15 — Spirithold Broken (`content/questbattle/15.lua`)
 
@@ -1756,7 +1775,12 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   fight, "Duty Complete" the moment the golem falls (sequence 9), then the battle's scene 9, a cutscene (0xF8402EFB)
   with two more lines the client plays itself, and out when it ends (`complete_quest_battle(4, false, 9,
   0xF8402EFB)`). The phases come at the golem's 70 %, 45 % and 15 %, as the capture shows (`questkit battle-sim 15`);
-  Sapphire's 65 % and 30 % came 7 and 16 s late against it.
+  Sapphire's 65 % and 30 % came 7 and 16 s late against it. "Duty Complete" comes 2 s after it falls (2.05 and 2.09 s).
+* **When its first breath never lands** (Bob's capture 18cc0a29 of 2026-12-09, an archer out of its reach; `battles/
+  15-18cc0a29.json`): no sequences 4 and 5 and no second line, as Just Deserts (29) showed, and at 45 % (43 %) retail
+  went straight to sequence 7: no sequence 6, no rumble; True Grit 0.5 s and Plaincracker 7.7 s after it. The script
+  queues the phase's `unlanded` steps then. Also checked against the first capture read again
+  (`15-c0a12d38.json`, with the rumble).
 * Winning moves the quest to sequence 4; re-entering the Central Shroud plays the aftermath (scene 23).
 
 ### Quest battle 14 — Leia's Legacy (`content/questbattle/14.lua`)
@@ -1764,9 +1788,11 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
 * Layer `QB_SubFst055_001`: Janremi (2319770, level 15, 1212 HP), two hedge knights with swords (2319771, 2319773,
   level 14, 190 HP) and one who casts (2319772, level 15, 127 HP); Kuplu Kopo (4097283, level 15, 1116 HP) fights
   beside you. All from the recording (positions, levels, HP, the start position).
-* Sequence 1 before the opening cutscene, 2 when the fight starts; Janremi's lines and sequences 3, 4, 5 at 70 %, 40 %
-  and 25 % (Kuplu answers 10 s and 3 s later); below 25 % Janremi uses Heartstopper every 6 s. All down: sequence 6,
-  finish scene 6, the quest moves to sequence 4.
+* Sequence 1 before the opening cutscene, 2 when the fight starts; Janremi's lines and sequences 3 and 4 at 70 % and
+  40 %, and sequence 5 10 s after sequence 4 (Kuplu answers 10 s and 3 s later); from then on Janremi uses Heartstopper
+  every 6 s. All down: 2 s later sequence 6, finish scene 6, the quest moves to sequence 4. Sequence 5 is a timer
+  (2026-12-09): Bob's capture 18cc0a29 (an archer, `battles/14-18cc0a29.json`) had Janremi at 37.8 % then, 10.2 s
+  after sequence 4, as the first capture's (10.2 s); it went by 25 % until then.
 * As on retail: Janremi goes after the player, the three hedge knights after Kuplu, Kuplu after the casting knight
   first, then the others. Kuplu Cures the player below 50 % and himself below 50 %; the casting knight Cures the
   others below 75 %.

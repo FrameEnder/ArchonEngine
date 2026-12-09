@@ -2868,18 +2868,29 @@ pub fn execute_action(
                                 )
                         })
                         .collect();
-                    if (layout_id != 0 || heard)
-                        && let Some(first) = players.first()
-                    {
+                    // And the NPCs with a layout ID it landed on (`onActionLandedOnNpcs`.)
+                    let npcs: Vec<u32> = landed_on
+                        .iter()
+                        .filter(|target| !evaded_by.contains(target))
+                        .filter_map(|target| match instance.find_actor(*target) {
+                            Some(actor @ NetworkedActor::Npc { .. }) => {
+                                Some(actor.get_common_spawn().layout_id)
+                            }
+                            _ => None,
+                        })
+                        .filter(|layout| *layout != 0)
+                        .collect();
+                    if (layout_id != 0 || heard) && (!players.is_empty() || !npcs.is_empty()) {
                         instance.insert_task(
                             ClientId::default(),
-                            *first,
+                            players.first().copied().unwrap_or(from_actor_id),
                             EFFECT_RESULT_AFTER,
                             QueuedTaskData::ActionLanded {
                                 layout_id,
                                 action_id: request.action_id,
                                 players: players.len() as u32,
                                 caster: from_actor_id,
+                                npcs,
                             },
                         );
                     }

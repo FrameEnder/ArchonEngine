@@ -5150,12 +5150,15 @@ async fn process_server_msg(
                 }
             }
             FromServer::QuestEventActionInterrupted => {
-                if let Some((_, event)) = events.last() {
+                if let Some((handler, event)) = events.last() {
                     tracing::info!("Event action interrupted during event {}", event.id);
 
                     // Everyone around already saw the bar cancelled (CancelCast, `Instance::interrupt_event_action`.)
                     // Then retail sent ActorControlSelf 138 with the event's handler and finished the event, with no
                     // EventAction ending the bar (Bob's Chronofoil captures: every one of 41, quests' and others'.)
+                    // Some quests' scripts play a scene in between, the client's "...NO" one, which the client never
+                    // answers (capture 18cc0a29 of 2026-12-09: 129's 8 and 14, 175's 99 and 93, each right after the
+                    // 138 and with the EventFinish): the script's `onEventActionInterrupted`.
                     // The player can try again once they're clear.
                     let handler_id = event.id;
                     connection
@@ -5163,6 +5166,11 @@ async fn process_server_msg(
                             handler_id,
                         })
                         .await;
+                    handler.on_event_action_interrupted(event, lua_player).await;
+                    if !lua_player.queued_tasks.is_empty() {
+                        connection.process_lua_player(lua_player, events).await;
+                        connection.sync_lua_player(lua_player);
+                    }
                     // A nested event started for the action (the aetheryte's, attuning in a quest) ends too.
                     if let Some(handler_id) = connection.nested_event.take() {
                         connection

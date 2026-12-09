@@ -3,7 +3,7 @@
 -- Their layout IDs, health, when each wave arrives and who goes after whom come from Sapphire's script for this battle;
 -- the start position and facing from retail (below).
 --
--- TODO: The enemies don't use their skills yet, only auto-attacks.
+-- The enemies only auto-attack, as on retail, but for the elm's Acorn Armageddon (ACTION_BIND, below).
 
 -- Where retail puts the player and which way they face: their SpawnPlayer in Bob's Chronofoil capture (2026-10-14).
 START_POSITION = { x = 322.29, y = -1.29, z = -320.7 }
@@ -45,13 +45,20 @@ SEQUENCE_START = 1
 SEQUENCE_FIGHTING = 2
 SEQUENCE_FIRST_WAVE = 3
 SEQUENCE_WON = 6
+-- "Duty Complete" (sequence 6 and the win) comes 2 s after the last of them falls, as on retail: 2.0 to 2.1 s in
+-- every capture of this battle and of Spirithold Broken's, Leia's Legacy's, Way Down in the Hole's and Underneath the
+-- Sultantree's (Bob's Chronofoil captures, the last 18cc0a29 of 2026-12-09.)
+WON_DELAY_UPDATES = 4
 SEQUENCE_FAILED = 0xFE
 -- How many updates (half a second each) to wait after the player falls before sending them out.
 FAIL_DELAY_UPDATES = 12
 
--- Papalymo heals the player with Cure when they drop below this much health (in percent), at most every few seconds.
+-- Papalymo heals the player with Cure when they drop below this much health (in percent), at most every few seconds,
+-- and says nothing as he does. Retail's one heal (Bob's capture c0a12d38 of 2026-10-14, a conjurer at 77 % of his
+-- health; read again 2026-12-09) came with no line; 18cc0a29's archer never went below 85 % and wasn't healed. It was
+-- below 50 % with a line in /say (PAPALYMO_BATTLETALK_04) until then.
 ACTION_CURE = 120
-HEAL_BELOW_HEALTH = 50
+HEAL_BELOW_HEALTH = 80
 HEAL_COOLDOWN_UPDATES = 8
 
 -- Ida and Papalymo's battle chatter, in the battle talk window (DirectorPopupMessage): who says it (their BNpcName and
@@ -66,20 +73,22 @@ LINES_WAVE = {
     [1] = { { SPEAKER_IDA, 131 }, { SPEAKER_PAPALYMO, 127 } },
 }
 LINES_WAVE_DELAY = 19
--- About 7 seconds after the last wave arrives, Papalymo yells "Curses! Not now!" (NpcYell 118, a speech bubble), and
--- Yda yells NpcYell 117 1.5 seconds later (the capture.)
-YELLS_LAST_WAVE = { { BNPC_PAPALYMO, 118 }, { BNPC_IDA, 117 } }
-YELL_LAST_WAVE_DELAY = 13
+-- The first time the boss's 863 lands on them (it binds Yda and Papalymo), Papalymo yells "Curses! Not now!" (NpcYell
+-- 118, a speech bubble) and Yda NpcYell 117: 1.2 and 2.8 s after it in Bob's capture of 2026-10-14 (c0a12d38), 3.1 and
+-- 2.0 s in 18cc0a29 (2026-12-09), where the first 863 had landed on no one and they shouted at the second. Until
+-- 2026-12-09 they came 7 s after the last wave, where the first capture's first 863 happened to fall.
+ACTION_BIND = 863
+-- The elm uses it 6 s after the last wave arrives (5.7 and 6.7 s in the two captures) and every 17.5 s after (17.4 and
+-- 17.5), on Yda, its target; it catches whoever stands by her (both times Yda and Papalymo.)
+BIND_AFTER_LAST_WAVE = 12
+BIND_EVERY = 35
+YELLS_BOUND = { { BNPC_PAPALYMO, 118 }, { BNPC_IDA, 117 } }
+YELL_BOUND_DELAY = 3
 YELL_GAP_UPDATES = 3
--- Once the last wave's enemies are defeated, Papalymo says this, 3 s after the last one's health reached 0 (the
--- capture, questkit battle-sim.)
-LINE_LAST_WAVE_CLEARED = { { SPEAKER_PAPALYMO, 128 } }
-LINE_LAST_WAVE_CLEARED_DELAY = 6
--- Said in /say when Papalymo heals the player, at most this often (in updates): the quest's text by key, as retail's
--- text ID for it hasn't been seen (no heal in the capture.)
-TEXT_PREFIX = "TEXT_MANFST005_00445_"
-LINE_HEAL = "PAPALYMO_BATTLETALK_04"
-HEAL_LINE_COOLDOWN_UPDATES = 40
+-- Papalymo says this as the boss drops to 10 % (8.9 % in the first capture's sample after it was 11 %, 9.9 % in
+-- 18cc0a29's); it went by the last wave's falling until 2026-12-09, which came 4.7 and 6 s before it.
+LINE_BOSS_LOW = { { SPEAKER_PAPALYMO, 128 } }
+BOSS_LOW_HEALTH = 10
 -- How many updates apart lines said together are.
 LINE_GAP_UPDATES = 10
 
@@ -87,12 +96,11 @@ LINE_GAP_UPDATES = 10
 local over = false
 -- Counts down after the player falls, see onUpdate.
 local fail_in = nil
+local won_in = nil
+local bind_in = nil
 local next_wave = 1
--- The last wave's enemies, until they're all defeated.
-local last_wave = nil
-local heal_line_cooldown = 0
 
--- Papalymo's role, with his heal (and its line, at most every so often.) He's described after Yda's so the tank is
+-- Papalymo's role, with his heal. He's described after Yda's so the tank is
 -- known when he's placed.
 BATTLE:ally(BNPC_PAPALYMO, {
     role = "dps",
@@ -107,12 +115,6 @@ BATTLE:ally(BNPC_PAPALYMO, {
         targets = { Battle.PLAYER },
         below = HEAL_BELOW_HEALTH,
         every = HEAL_COOLDOWN_UPDATES / 2,
-        say = function(director)
-            if heal_line_cooldown <= 0 then
-                BATTLE:steps({ { 0, "say", BNPC_PAPALYMO, TEXT_PREFIX .. LINE_HEAL } })
-                heal_line_cooldown = HEAL_LINE_COOLDOWN_UPDATES
-            end
-        end,
     } },
 })
 BATTLE:enemy(BNPC_BOSS, { group = "boss", attacks = BNPC_IDA })
@@ -162,13 +164,23 @@ for n, wave in ipairs(WAVES) do
             BATTLE:steps(lines(LINES_WAVE[n], LINES_WAVE_DELAY))
         end
         if WAVES[n + 1] == nil then
-            BATTLE:steps(yells(YELLS_LAST_WAVE, YELL_LAST_WAVE_DELAY))
-            last_wave = enemies(wave)
-            BATTLE:onCleared(last_wave, function()
-                BATTLE:steps(lines(LINE_LAST_WAVE_CLEARED, LINE_LAST_WAVE_CLEARED_DELAY))
-            end)
+            bind_in = BIND_AFTER_LAST_WAVE
         end
     end)
+end
+BATTLE:onHealth(BNPC_BOSS, BOSS_LOW_HEALTH, function()
+    if not over then
+        BATTLE:steps(lines(LINE_BOSS_LOW))
+    end
+end)
+
+local shouted = false
+function onActionLandedOnNpcs(director, layout_id, action_id, npcs, caster)
+    if over or shouted or layout_id ~= BNPC_BOSS or action_id ~= ACTION_BIND then
+        return
+    end
+    shouted = true
+    BATTLE:steps(yells(YELLS_BOUND, YELL_BOUND_DELAY))
 end
 
 function onSetup(director)
@@ -195,11 +207,24 @@ function onUpdate(director, health, player_health, info)
         end
         return
     end
+    if won_in ~= nil then
+        won_in = won_in - 1
+        if won_in <= 0 then
+            won_in = nil
+            director:set_sequence(SEQUENCE_WON)
+            director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN)
+        end
+        return
+    end
     if over then
         return
     end
-    if heal_line_cooldown > 0 then
-        heal_line_cooldown = heal_line_cooldown - 1
+    if bind_in ~= nil then
+        bind_in = bind_in - 1
+        if bind_in <= 0 and BATTLE.alive[BNPC_BOSS] ~= nil then
+            director:use_action(BNPC_BOSS, ACTION_BIND, BNPC_IDA)
+            bind_in = BIND_EVERY
+        end
     end
     BATTLE:update(director, health, player_health, info)
 end
@@ -212,8 +237,7 @@ function onActorDeath(director, layout_id, position)
     if BATTLE:enemiesLeft() == 0 and BATTLE.alive[BNPC_BOSS] == nil then
         over = true
         BATTLE:clearSteps()
-        director:set_sequence(SEQUENCE_WON)
-        director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN)
+        won_in = WON_DELAY_UPDATES
     end
 end
 

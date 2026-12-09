@@ -92,7 +92,9 @@ Then two checks:
   Ultimate Weapon's two sets of 29756 in either order, `5061-6320ae56`); a quest fixture's step has the same
   ([questkit](questkit.md)). battle-sim fixtures can hold what landed on the player (`landed`: `[[t, layout, action,
   players], ...]`, written by `--make` from retail's ActionEffects with the player among the targets and not missed,
-  auto-attacks left out), which the script hears as `onActionLanded` half a second later, as the server's does.
+  auto-attacks left out), which the script hears as `onActionLanded` half a second later, as the server's does;
+  and since 2026-12-09 what landed on NPCs with a layout ID (`landed_npcs`: `[[t, layout, action, [layouts]], ...]`),
+  heard as `onActionLandedOnNpcs`.
   Since 2026-12-06 (the Path Infernal's duty, whose five fixtures use them all) a fixture can also hold the player's
   dodges (`evaded`: retail's ActorControl 1543 `[0]`, heard as `onActionEvaded`), the player's own actions whose
   scripts say `effects:heard()` (`player_actions`, heard as `onPlayerAction`), what the client asked of the director

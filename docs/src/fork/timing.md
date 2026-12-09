@@ -70,6 +70,11 @@ stops is no longer silent.
    (`DisableEventPosRollback`, the event's handler) and finishes the event; retail sent no EventAction ending the bar
    (Kawari did before 2026-11-01, and moving didn't interrupt anything). The player tries again. The bar's row goes
    with the task (`QueuedTaskData::QuestEventAction { id }`, from `ToServer::QuestEventAction`'s last value).
+   Between the 138 and the EventFinish some quests play a scene, the client's empty "...NO" one, which the client
+   never answers: Spirithold Broken's 8 and 14 and Surveying the Damage's 99 and 93, each a hit breaking the bar off
+   (Bob's Chronofoil capture 18cc0a29 of 2026-12-09, and 129's 8 in c0a12d38 too); not Steel Reason's (981, capture
+   da424662). The server calls the script's `onEventActionInterrupted(player)` there (since 2026-12-09) and sends what
+   it played before the EventFinish ([Quests](quests.md#searching-objects-event-actions)).
 
 Generic aetheryte/shard attunement (EventAction 19, 5 s) uses the same bar.
 

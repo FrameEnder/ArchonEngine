@@ -67,6 +67,15 @@ PHASES = {
             { 2, "action", ACTION_TRUE_GRIT },
             { 13, "action", ACTION_PLAINCRACKER },
         },
+        -- If no breath has landed (so no sequences 4 and 5), retail goes straight to sequence 7: no sequence 6, no
+        -- rumble, its breath 0.5 s and Plaincracker 7.7 s later (Bob's Chronofoil capture 18cc0a29 of 2026-12-09, an
+        -- archer who was never in the breath: the golem at 43 %; `battles/15-18cc0a29.json`), as Just Deserts (29)
+        -- went from 4 to 7.
+        unlanded = {
+            { 0, "sequence", 7 },
+            { 1, "action", ACTION_TRUE_GRIT },
+            { 14, "action", ACTION_PLAINCRACKER },
+        },
     },
     {
         health = 15,
@@ -88,9 +97,10 @@ BREATH_LANDED_STEPS = {
 }
 local breath_landed = false
 
--- Once it falls: "Duty Complete" straight away, then the closing cutscene, then they're sent back.
+-- Once it falls: "Duty Complete" 2 s later (both of Bob's captures: 2.05 s after its health reached 0 in the first,
+-- 2.09 s in 18cc0a29), then the closing cutscene, then they're sent back.
 WON_STEPS = {
-    { 0, "sequence", 9 },
+    { 4, "sequence", 9 },
     { 0, "complete" },
 }
 
@@ -178,7 +188,8 @@ function onUpdate(director, health, player_health)
         return
     end
     while PHASES[next_phase] ~= nil and golem_health <= PHASES[next_phase].health do
-        queue(PHASES[next_phase].steps)
+        local phase = PHASES[next_phase]
+        queue((not breath_landed and phase.unlanded) or phase.steps)
         next_phase = next_phase + 1
     end
 end

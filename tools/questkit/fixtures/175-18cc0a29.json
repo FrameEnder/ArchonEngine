@@ -1,0 +1,100 @@
+{
+  "quest": 175,
+  "script": "SubFst038_00175",
+  "source": "Bob's Chronofoil capture 18cc0a29 (2026-12-09)",
+  "params": {
+    "ACTOR0": 1000449,
+    "EOBJECT0": 2000141,
+    "EVENT_ACTION_SEARCH": 1,
+    "ITEM0": 2000141,
+    "EOBJECT1": 2000147,
+    "EOBJECT2": 2000148,
+    "ITEM1": 2000146,
+    "EOBJECT3": 2000149,
+    "ITEM2": 2000147,
+    "ACTOR1": 1000685
+  },
+  "steps": [
+    {
+      "talk": 1000449,
+      "layout": 1145816,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 2000141,
+      "layout": 2538891,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 1, "flags": "0x2001", "results": [0, 0], "bar": 1},
+        {"scene": 99, "flags": "0x2001"}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []},
+      "interrupted": true
+    },
+    {
+      "talk": 2000141,
+      "layout": 2538891,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 1, "flags": "0x2001", "results": [0, 0], "bar": 1},
+        {"scene": 100, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "110010000080", "notices": [[0, [26151]]]}
+    },
+    {
+      "talk": 2000147,
+      "layout": 2648853,
+      "what": "EOBJECT1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2001", "results": [0, 0], "bar": 1},
+        {"scene": 98, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "1110110000c0", "notices": [[1, [1, 2, 21002]]]}
+    },
+    {
+      "talk": 2000149,
+      "layout": 2648855,
+      "what": "EOBJECT3",
+      "scenes": [
+        {"scene": 4, "flags": "0x2001", "results": [0, 0], "bar": 1},
+        {"scene": 93, "flags": "0x2001"}
+      ],
+      "expect": {"sequence": 1, "vars": "1110110000c0", "notices": []},
+      "interrupted": true
+    },
+    {
+      "talk": 2000149,
+      "layout": 2648855,
+      "what": "EOBJECT3",
+      "scenes": [
+        {"scene": 4, "flags": "0x2001", "results": [0, 0], "bar": 1},
+        {"scene": 94, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "2111111000d0", "notices": [[2, [26103]]]}
+    },
+    {
+      "talk": 2000148,
+      "layout": 2648854,
+      "what": "EOBJECT2",
+      "scenes": [
+        {"scene": 3, "flags": "0x2001", "results": [0, 0], "bar": 1},
+        {"scene": 96, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "001210000000", "notices": [[1, [2, 2, 21002]]]}
+    },
+    {
+      "talk": 1000685,
+      "layout": 1161162,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 5, "flags": "0x2000", "results": [1, 2000141, 1, 0, 2000146, 2, 0, 2000147, 1, 0, 0, 0]},
+        {"scene": 92, "flags": "0x2000", "results": [1, 5824, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "quest": 384,
+  "script": "SubFst068_00384",
+  "source": "Bob's Chronofoil capture 18cc0a29 (2026-12-09)",
+  "params": {
+    "ACTOR0": 1000491,
+    "SEQ_0_ACTOR0": 0,
+    "ACTOR1": 1002932,
+    "SEQ_1_ACTOR1": 1,
+    "ACTOR2": 1000503,
+    "SEQ_2_ACTOR2": 2,
+    "SEQ_2_ACTOR1": 3,
+    "QST_ACCEPT_CHECK": 65918
+  },
+  "steps": [
+    {
+      "talk": 1000491,
+      "layout": 1146409,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1002932,
+      "layout": 3746516,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1000503,
+      "layout": 1146423,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 5824, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

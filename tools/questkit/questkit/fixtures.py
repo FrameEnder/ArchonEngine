@@ -305,12 +305,20 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
         if step is None:
             return
         if pending is not None:
-            # The client never answered: the player broke off (moved during a progress bar). Nothing happened, so
-            # there's nothing to replay.
-            pending = None
-            if not step["notices"] and not step.get("_changed"):
-                step = None
-                return
+            if step["scenes"] and "bar" in step["scenes"][-1] and not step["notices"] and not step.get("_changed"):
+                # A scene after a progress bar that the client never answered: the bar was broken off (a hit) and
+                # the server played the quest's "...NO" scene as it ended the event (Bob's Chronofoil capture
+                # 18cc0a29: 129's scenes 8 and 14, 175's 99 and 93). The script's onEventActionInterrupted plays it.
+                step["scenes"].append(_scene_entry(pending, None))
+                step["interrupted"] = True
+                pending = None
+            else:
+                # The client never answered: the player broke off (moved during a progress bar). Nothing happened,
+                # so there's nothing to replay.
+                pending = None
+                if not step["notices"] and not step.get("_changed"):
+                    step = None
+                    return
         if "talk" in step and not step.get("_started") and not step["scenes"] and not step["notices"] \
                 and not step.get("_changed"):
             # The server never started the event (the player was still in combat, say): nothing to replay.
@@ -407,6 +415,7 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
             if pending is not None and pending["scene"] == data["scene"]:
                 entry = _scene_entry(pending, data)
                 step["scenes"].append(entry)
+                step["_answered"] = event.t
                 pending = None
                 yielded = entry if data["yielded"] else None
             elif resumed is not None and resumed["scene"] == data["scene"]:
@@ -481,13 +490,19 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
                     new = {"todo": f"changed in territory {event.zone} outside an event (a kill?)", **new}
                 steps.append(new)
         elif kind == "finish" and step is not None:
+            if step["scenes"] and step.get("_answered", -1e9) > event.t and "bar" not in step["scenes"][-1]:
+                # The server ended the event before the client answered its last scene (the answer is later in
+                # the capture's order only): a hit on the player mid-scene (Bob's Chronofoil capture 18cc0a29,
+                # 129's first try at ACTOR2). The answer came to nothing.
+                step["scenes"][-1].pop("results", None)
+                step["ended"] = True
             step["_open"] = False
             step["_finished"] = event.t
             # Zone changes right after the event belong to it; the step closes at the next event.
     close()
     _fill_from(steps, previous_steps)
     for s in steps:
-        for key in ("_open", "_changed", "_actor", "_kind", "_finished", "_zone", "_started"):
+        for key in ("_open", "_changed", "_actor", "_kind", "_finished", "_zone", "_started", "_answered"):
             s.pop(key, None)
         what = None
         for name, value in params.items():

@@ -14,10 +14,30 @@ SCENE_FINISH = 5
 
 -- Each trumpet: its scene before the progress bar, the one after it, and its BitFlag8 index.
 TRUMPETS = {
-    [EOBJECT0] = { scene = SEQ_1_EOBJECT0, found = SEQ_1_EOBJECT0_EVENTACTIONOK, flag = 1 },
-    [EOBJECT1] = { scene = SEQ_1_EOBJECT1, found = SEQ_1_EOBJECT1_EVENTACTIONOK, flag = 2 },
-    [EOBJECT2] = { scene = SEQ_1_EOBJECT2, found = SEQ_1_EOBJECT2_EVENTACTIONOK, flag = 3 },
-    [EOBJECT3] = { scene = SEQ_1_EOBJECT3, found = SEQ_1_EOBJECT3_EVENTACTIONOK, flag = 4 },
+    [EOBJECT0] = {
+        scene = SEQ_1_EOBJECT0,
+        found = SEQ_1_EOBJECT0_EVENTACTIONOK,
+        not_found = SEQ_1_EOBJECT0_EVENTACTIONNO,
+        flag = 1,
+    },
+    [EOBJECT1] = {
+        scene = SEQ_1_EOBJECT1,
+        found = SEQ_1_EOBJECT1_EVENTACTIONOK,
+        not_found = SEQ_1_EOBJECT1_EVENTACTIONNO,
+        flag = 2,
+    },
+    [EOBJECT2] = {
+        scene = SEQ_1_EOBJECT2,
+        found = SEQ_1_EOBJECT2_EVENTACTIONOK,
+        not_found = SEQ_1_EOBJECT2_EVENTACTIONNO,
+        flag = 3,
+    },
+    [EOBJECT3] = {
+        scene = SEQ_1_EOBJECT3,
+        found = SEQ_1_EOBJECT3_EVENTACTIONOK,
+        not_found = SEQ_1_EOBJECT3_EVENTACTIONNO,
+        flag = 4,
+    },
 }
 TRUMPETS_NEEDED = 4
 
@@ -77,6 +97,16 @@ function onTalk(target, player)
         play(player, SCENE_FINISH, HIDE_HOTBAR)
     else
         player:finish_event()
+    end
+end
+
+-- A search broken off (a hit): retail plays the object's EVENTACTIONNO scene as it ends the event (the server's
+-- onEventActionInterrupted; seen in Bob's Chronofoil capture 18cc0a29 of 2026-12-09 for 129 and 175, not yet for
+-- this quest.)
+function onEventActionInterrupted(player)
+    if searching ~= nil and searching.not_found ~= nil then
+        play(player, searching.not_found, SEARCH_SCENE_FLAGS)
+        searching = nil
     end
 end
 

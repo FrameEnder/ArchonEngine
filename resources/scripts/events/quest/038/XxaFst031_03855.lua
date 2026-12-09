@@ -5,7 +5,8 @@
 -- Sequence 1:   two todos, in any order:
 --                 todo 0: take the anole egg, EOBJECT0 (scene 2, EVENTACTION0, then scene 3, both HIDE_HOTBAR |
 --                         NO_DEFAULT_CAMERA as Bob's Chronofoil capture of 2026-10-14 shows): UI8AL = 1, ITEM0 count in
---                         UI8BL
+--                         UI8BL, and BitFlag8 flag 1 (UI8F's 0x80: his capture 18cc0a29 of 2026-12-09 took the egg
+--                         first, and the flag stayed through the kills until sequence 2 cleared everything)
 --                 todo 1: defeat three ENEMY0 (anoles): UI8BH counts them
 --               UI8AH counts the todos done. With both done, retail moves to sequence 2 and keeps only the egg, in
 --               UI8BH (where the client looks for ITEM0 from then on.)
@@ -134,6 +135,7 @@ function sceneFinished(scene, results, player)
     elseif scene == SCENE_TAKE_EGG then
         setVar(player, 0, false, 1) -- UI8AL: the egg
         setVar(player, 1, false, 1) -- UI8BL: ITEM0
+        player:set_quest_var(EVENT_ID, 5, player:get_quest_var(EVENT_ID, 5) | 0x80) -- BitFlag8 flag 1
         player:event_notice(EVENT_ID, NOTICE_EGG, { ITEM0_ICON })
         todoDone(player)
     elseif scene == SCENE_REPORT then

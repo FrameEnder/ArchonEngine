@@ -33,6 +33,9 @@ EVACUEES = {
     [ACTOR5] = { before = 12, scene = 13, flag = 4 },
     [ACTOR6] = { before = 15, scene = 16, flag = 5 },
 }
+-- When aiding is broken off (a hit), retail plays the client's empty scene after the aided one (5, 8, 11, 14, 17) as
+-- it ends the event (Bob's Chronofoil capture 18cc0a29 of 2026-12-09: 8 and 14, flags 0x2001.)
+AID_BROKEN_OFF = 1
 EVACUEES_NEEDED = 5
 
 -- The notices retail sends (Bob's Chronofoil capture of 2026-10-14.)
@@ -108,6 +111,13 @@ function onTalk(target, player)
         play(player, SCENE_FINISH, REWARD_FLAGS)
     else
         player:finish_event()
+    end
+end
+
+function onEventActionInterrupted(player)
+    if aiding ~= nil then
+        play(player, aiding.scene + AID_BROKEN_OFF, AID_FLAGS)
+        aiding = nil
     end
 end
 

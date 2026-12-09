@@ -74,6 +74,7 @@ def run(fixture: dict, script: Path | None = None) -> QuestResult:
             harness.territory = step.get("territory")
             layers_before = _layer_entries(harness, quest)
             harness.interrupt_bar = bool(step.get("interrupted"))
+            harness.event_ended = bool(step.get("ended"))
             # Retail took the player off a mount no script had put them on: they had ridden in (Bob's Chronofoil
             # capture 9e8505e7 of 2026-12-08, quest 1192's EVENTRANGE0 entered riding, scene 4's yield 232.)
             if (not harness.world.mounted and {"dismount": 1} in step.get("effects", [])

@@ -50,7 +50,10 @@ Westwind's rows, nearest first) chooses as retail's did.
 Landed: a fixture can hold the NPCs' actions that landed on the player (`landed`: `[[t, layout, action, players], ...]`,
 from retail's ActionEffects with the player among the targets and not missed; auto-attacks left out), which the script
 hears as `onActionLanded(director, layout, action, players)` half a second later, as the server's does when the result
-lands (the clay golems' breath, quest battles 15, 18 and 29: dodged, their director stays where it is.)
+lands (the clay golems' breath, quest battles 15, 18 and 29: dodged, their director stays where it is.) And those
+that landed on NPCs with a layout ID (`landed_npcs`: `[[t, layout, action, [layouts]], ...]`, misses and auto-attacks
+left out), heard as `onActionLandedOnNpcs(director, layout, action, layouts, 0)` (Chasing Shadows' 863 on Yda and
+Papalymo.)
 
 Object talks: a fixture can hold when the player talked to an event object the director brought out (`object_talks`:
 `[[t, base, bar], ...]`, from retail's StartTalkEvent on it, and how long the event action that followed took), which
@@ -332,6 +335,7 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
     # other than a miss on them), by layout ID.
     you = {k for k, a in run.get("Actors", {}).items() if a.get("Kind") == "you"}
     landed = []
+    landed_npcs = []
     for action in run.get("Actions", []):
         actor = actors.get(str(action.get("Source")))
         if actor is None or rel(action["S"]) < 0:
@@ -340,6 +344,12 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
                   if str(target.get("Id")) in you and any(e and e[0] not in (0, 1) for e in target.get("Effects") or []))
         if hit and action.get("Action") not in AUTO_ATTACKS:
             landed.append([rel(action["S"]), actor["LayoutId"], action["Action"], hit])
+        on_npcs = [actors[str(target.get("Id"))]["LayoutId"] for target in action.get("Targets") or []
+                   if str(target.get("Id")) in actors and actors[str(target.get("Id"))].get("LayoutId")
+                   and str(target.get("Id")) not in you
+                   and any(e and e[0] not in (0, 1) for e in target.get("Effects") or [])]
+        if on_npcs and action.get("Action") not in AUTO_ATTACKS:
+            landed_npcs.append([rel(action["S"]), actor["LayoutId"], action["Action"], on_npcs])
 
     # Where the NPCs without a layout ID (a director's helpers) cast from, and with them where the player and the
     # NPCs stood (a script that places its helpers by where the player is: Cape Westwind's rows.)
@@ -395,6 +405,8 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
         fixture["casts"] = casts
     if landed:
         fixture["landed"] = landed
+    if landed_npcs:
+        fixture["landed_npcs"] = landed_npcs
     if placed:
         fixture["placed"] = placed
         fixture["positions"] = positions
@@ -455,7 +467,7 @@ def save(fixture: dict, path: Path | None = None) -> Path:
     npcs = ",\n".join(f'    "{k}": {json.dumps(v)}' for k, v in fixture["npcs"].items())
     events = ",\n".join(f"    {json.dumps(e)}" for e in fixture["events"])
     head = {k: v for k, v in fixture.items()
-            if k not in ("npcs", "events", "positions", "casts", "landed", "placed")}
+            if k not in ("npcs", "events", "positions", "casts", "landed", "landed_npcs", "placed")}
     text = json.dumps(head, indent=2)[:-2] + f',\n  "npcs": {{\n{npcs}\n  }},\n  "events": [\n{events}\n  ]'
     if fixture.get("positions"):
         positions = ",\n".join(f'    "{k}": {json.dumps(v)}' for k, v in fixture["positions"].items())
@@ -466,6 +478,9 @@ def save(fixture: dict, path: Path | None = None) -> Path:
     if fixture.get("landed"):
         landed = ",\n".join(f"    {json.dumps(c)}" for c in fixture["landed"])
         text += f',\n  "landed": [\n{landed}\n  ]'
+    if fixture.get("landed_npcs"):
+        landed = ",\n".join(f"    {json.dumps(c)}" for c in fixture["landed_npcs"])
+        text += f',\n  "landed_npcs": [\n{landed}\n  ]'
     if fixture.get("placed"):
         placed = ",\n".join(f"    {json.dumps(c)}" for c in fixture["placed"])
         text += f',\n  "placed": [\n{placed}\n  ]'
@@ -693,6 +708,16 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                     landed_heard.add((at, layout, action))
                     if g.onActionLanded is not None:
                         g.onActionLanded(director, layout, action, players)
+                    follow_calls()
+            for hit in fixture.get("landed_npcs", []):
+                at, layout, action, on = hit
+                if layout not in alive or ("npcs", at, layout, action) in landed_heard:
+                    continue
+                info = npcs.get(layout) or {}
+                if t >= at + LANDS_AFTER + spawned[layout] - (info.get("spawn") or 0.0):
+                    landed_heard.add(("npcs", at, layout, action))
+                    if g.onActionLandedOnNpcs is not None:
+                        g.onActionLandedOnNpcs(director, layout, action, lua.table(*on), 0)
                     follow_calls()
             # The player's own actions the director hears of.
             for due in [d for d in used_due if d[0] <= t]:

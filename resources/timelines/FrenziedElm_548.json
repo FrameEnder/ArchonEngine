@@ -2,21 +2,6 @@
     "hitbox_radius": 3,
     "autoattack_action_id": 872,
     "timeline_always_plays": false,
-    "timepoints": [
-        {
-            "time": 30,
-            "data": {
-                "type": "action",
-                "action_id": 863
-            }
-        },
-        {
-            "time": 60,
-            "data": {
-                "type": "invulnerability",
-                "invulnerable": false
-            },
-            "comment": "Marks the end of the loop"
-        }
-    ]
+    "timepoints": [],
+    "comment": "Chasing Shadows' Frenzied Elm (quest battle 11, layout 3802315). Auto-attacks only: its Acorn Armageddon (863) is the battle script's (two uses in each of Bob's Chronofoil captures c0a12d38 and 18cc0a29, 5.7 and 6.7 s after the last wave came and 17.4 and 17.5 s after that; this timeline had it every 30 s from the start until 2026-12-09)."
 }

@@ -1,0 +1,70 @@
+{
+  "quest": 379,
+  "script": "SubFst058_00379",
+  "source": "Bob's Chronofoil capture 18cc0a29 (2026-12-09)",
+  "params": {
+    "ACTOR0": 1000436,
+    "SEQ_0_ACTOR0": 0,
+    "ACTOR1": 1000748,
+    "SEQ_1_ACTOR1": 1,
+    "EOBJECT0": 2000688,
+    "SEQ_1_EOBJECT0": 2,
+    "SEQ_1_EOBJECT0_EVENTACTIONOK": 100,
+    "SEQ_1_EOBJECT0_EVENTACTIONNO": 99,
+    "EVENT_ACTION_SEARCH": 1,
+    "EOBJECT1": 2000689,
+    "SEQ_2_EOBJECT1": 3,
+    "SEQ_2_EOBJECT1_EVENTACTIONOK": 98,
+    "SEQ_2_EOBJECT1_EVENTACTIONNO": 97,
+    "ITEM0": 2000191,
+    "SEQ_2_EOBJECT0": 4,
+    "SEQ_2_EOBJECT0_EVENTACTIONOK": 96,
+    "SEQ_2_EOBJECT0_EVENTACTIONNO": 95,
+    "SEQ_3_ACTOR1": 5,
+    "SEQ_3_ACTOR1_NPCTRADEOK": 94,
+    "SEQ_3_ACTOR1_NPCTRADENO": 93,
+    "SEQ_3_EOBJECT0": 6,
+    "SEQ_3_EOBJECT0_EVENTACTIONOK": 92,
+    "SEQ_3_EOBJECT0_EVENTACTIONNO": 91
+  },
+  "steps": [
+    {
+      "talk": 1000436,
+      "layout": 3637589,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000748,
+      "layout": 1317430,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 2000689,
+      "layout": 3687684,
+      "what": "EOBJECT1",
+      "scenes": [
+        {"scene": 3, "flags": "0x2001", "results": [0, 0], "bar": 1},
+        {"scene": 98, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "001000000000", "notices": [[1, [25919]]]}
+    },
+    {
+      "talk": 1000748,
+      "layout": 1317430,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 5, "flags": "0x2000", "results": [1, 2000191, 1, 0, 0, 0]},
+        {"scene": 94, "flags": "0x2000", "results": [1, 5824, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

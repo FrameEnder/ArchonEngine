@@ -30,10 +30,13 @@ CUTSCENE_FLAGS = 0xF8402EFB
 -- scenes there (meanwhile and after the kill, in the next sequence), and the notices for the kill and for her.
 SPOTS = {
     [1] = { object = EOBJECT0, search = SCENE_SEARCH_EARTH, found = SEQ_1_EOBJECT0_EVENTACTIONOK or 100, enemy = ENEMY0,
+            not_found = SEQ_1_EOBJECT0_EVENTACTIONNO or 99,
             sylphie = ACTOR1, waiting = SEQ_1_ACTOR1 or 2, after = SEQ_2_ACTOR1 or 3, killed = 0, told = 1 },
     [3] = { object = EOBJECT1, search = SCENE_SEARCH_AIR, found = SEQ_3_EOBJECT1_EVENTACTIONOK or 98, enemy = ENEMY1,
+            not_found = SEQ_3_EOBJECT1_EVENTACTIONNO or 97,
             sylphie = ACTOR2, waiting = SEQ_3_ACTOR2 or 5, after = SEQ_4_ACTOR2 or 6, killed = 2, told = 3 },
     [5] = { object = EOBJECT2, search = SCENE_SEARCH_WATER, found = SEQ_5_EOBJECT2_EVENTACTIONOK or 96, enemy = ENEMY2,
+            not_found = SEQ_5_EOBJECT2_EVENTACTIONNO or 95,
             sylphie = ACTOR3, waiting = SEQ_5_ACTOR3 or 8, after = SEQ_6_ACTOR3 or 9, killed = 4, told = 5 },
 }
 
@@ -63,6 +66,16 @@ function onTalk(target, player)
         play(player, SCENE_REWARD, CUTSCENE_FLAGS)
     else
         player:finish_event()
+    end
+end
+
+-- A search broken off (a hit): retail plays the object's EVENTACTIONNO scene as it ends the event (the server's
+-- onEventActionInterrupted; seen in Bob's Chronofoil capture 18cc0a29 of 2026-12-09 for 129 and 175, not yet for
+-- this quest.)
+function onEventActionInterrupted(player)
+    local spot = SPOTS[player:get_quest_sequence(EVENT_ID) or -1]
+    if spot ~= nil then
+        play(player, spot.not_found, SEARCH_FLAGS)
     end
 end
 

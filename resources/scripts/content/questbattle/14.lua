@@ -5,7 +5,9 @@
 --   0     director sequence 2; Janremi: battle talk 101, Kuplu Kopo 104 five seconds later
 --   Janremi at 70%: sequence 3, Janremi 102; Kuplu 105 ten seconds later
 --   Janremi at 40%: sequence 4, Janremi 103
---   Janremi at 25%: sequence 5, Kuplu 106 three seconds later; Janremi uses Heartstopper from then on
+--   10 s after sequence 4: sequence 5, Kuplu 106 three seconds later; Janremi uses Heartstopper from then on. A timer,
+--          not his health: it went by 25 % until 2026-12-09, when Bob's capture 18cc0a29 (an archer;
+--          `battles/14-18cc0a29.json`) had it at 37.8 %, 10.2 s after sequence 4 as in the first capture.
 --   everyone down: sequence 6, "Duty Complete", the quest's scene 6 and back out (the quest moves to sequence 4)
 -- Sequence 1 is set before the opening cutscene, as retail does. The layout IDs, health, levels, where everyone stands
 -- and the start position are the recording's too.
@@ -41,6 +43,10 @@ FINISH_SCENE = 6
 SEQUENCE_START = 1
 SEQUENCE_FIGHTING = 2
 SEQUENCE_WON = 6
+-- "Duty Complete" (sequence 6 and the win) comes 2 s after the last of them falls, as on retail: 2.0 to 2.1 s in
+-- every capture of this battle and of Spirithold Broken's, Leia's Legacy's, Way Down in the Hole's and Underneath the
+-- Sultantree's (Bob's Chronofoil captures, the last 18cc0a29 of 2026-12-09.)
+WON_DELAY_UPDATES = 4
 SEQUENCE_FAILED = 0xFE
 -- How many updates (half a second each) after the player falls before sending them out.
 FAIL_DELAY_UPDATES = 12
@@ -74,8 +80,16 @@ START_STEPS = {
 -- As Janremi's health drops to each of these (in percent), these steps run.
 PHASES = {
     { health = 70, steps = { { 0, "sequence", 3 }, { 0, "talk", SPEAKER_JANREMI, 102 }, { 20, "talk", SPEAKER_KUPLU, 105 } } },
-    { health = 40, steps = { { 0, "sequence", 4 }, { 0, "talk", SPEAKER_JANREMI, 103 } } },
-    { health = 25, steps = { { 0, "sequence", 5 }, { 0, "heartstopper" }, { 6, "talk", SPEAKER_KUPLU, 106 } } },
+    {
+        health = 40,
+        steps = {
+            { 0, "sequence", 4 },
+            { 0, "talk", SPEAKER_JANREMI, 103 },
+            { 20, "sequence", 5 },
+            { 0, "heartstopper" },
+            { 6, "talk", SPEAKER_KUPLU, 106 },
+        },
+    },
 }
 
 local remaining = {}
@@ -83,6 +97,7 @@ local next_phase = 1
 local pending = {}
 local over = false
 local fail_in = nil
+local won_in = nil
 local heartstopper_in = nil
 local ally_priority = 0
 
@@ -187,6 +202,15 @@ function onUpdate(director, health, player_health)
         end
         return
     end
+    if won_in ~= nil then
+        won_in = won_in - 1
+        if won_in <= 0 then
+            won_in = nil
+            director:set_sequence(SEQUENCE_WON)
+            director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE)
+        end
+        return
+    end
     if over then
         return
     end
@@ -225,8 +249,7 @@ function onActorDeath(director, layout_id, position)
     if next(remaining) == nil then
         over = true
         pending = {}
-        director:set_sequence(SEQUENCE_WON)
-        director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE)
+        won_in = WON_DELAY_UPDATES
         return
     end
     allyAttacks(director)

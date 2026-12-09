@@ -93,9 +93,11 @@ BREATH_LANDED_STEPS = {
 }
 local breath_landed = false
 
--- Once it falls: "Duty Complete" straight away, then the closing cutscene, then they're sent back.
+-- Once it falls: "Duty Complete" 2 s later (1.7 and 1.9 s late at once against both captures; Spirithold Broken's and
+-- Underneath the Sultantree's are 2.0 to 2.1 s, Bob's capture 18cc0a29 of 2026-12-09), then the closing cutscene,
+-- then they're sent back.
 WON_STEPS = {
-    { 0, "sequence", 10 },
+    { 4, "sequence", 10 },
     { 0, "complete" },
 }
 

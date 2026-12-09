@@ -3335,6 +3335,42 @@ class LegacyOfAllag(unittest.TestCase):
         self.assertTrue(result.ok, [step.problems for step in result.steps if step.problems])
 
 
+class BrokenOffBars(unittest.TestCase):
+    """Bob's Chronofoil capture 18cc0a29 (2026-12-09): a bar broken off by a hit brings the quest's "...NO" scene
+    (175's 99 and 93, 129's 8), which the script plays from onEventActionInterrupted, and a hit mid-scene ends the
+    event before the client answers (129's first try at ACTOR2: `"ended"`)."""
+
+    def test_the_no_scene_is_checked(self):
+        fixture = json.loads((repo.FIXTURES / "175-18cc0a29.json").read_text())
+        self.assertTrue(replay.run(fixture).ok)
+        wrong = copy.deepcopy(fixture)
+        self.assertEqual(wrong["steps"][1]["scenes"][1]["scene"], 99)
+        wrong["steps"][1]["scenes"][1]["scene"] = 100
+        self.assertFalse(replay.run(wrong).ok)
+
+    def test_an_ended_event_answers_nothing(self):
+        fixture = json.loads((repo.FIXTURES / "129-18cc0a29.json").read_text())
+        self.assertTrue(fixture["steps"][2]["ended"])
+        self.assertTrue(replay.run(fixture).ok)
+        answered = copy.deepcopy(fixture)
+        del answered["steps"][2]["ended"]
+        answered["steps"][2]["scenes"][0]["results"] = [0, 0]
+        self.assertFalse(replay.run(answered).ok)  # the script would start the bar
+
+
+class ChasingShadowsShouts(unittest.TestCase):
+    """Bob's Chronofoil captures c0a12d38 and 18cc0a29: Yda and Papalymo shout as the elm's 863 first lands on them
+    (`landed_npcs`, `onActionLandedOnNpcs`); in 18cc0a29 the first 863 landed on no one."""
+
+    def test_the_shouts_follow_the_landing(self):
+        fixture = json.loads((battle_sim.BATTLES / "11-18cc0a29.json").read_text())
+        self.assertEqual([hit[0] for hit in fixture["landed_npcs"] if hit[1] == 3802315 and hit[2] == 863], [115.48])
+        self.assertTrue(battle_sim.simulate(fixture).ok)
+        unheard = dict(fixture)
+        del unheard["landed_npcs"]
+        self.assertFalse(battle_sim.simulate(unheard).ok)
+
+
 class PostMoogleQuests(unittest.TestCase):
     """Bob's Chronofoil capture 7b52c5a7 (2026-12-09). The transcription fixed the order retail's run took through
     the grouped objectives of quests 1482, 36 and 33, and didn't bring out the enemy retail spawned as the wave before
@@ -3632,6 +3668,32 @@ function onReturn(scene, results, player) sceneFinished(scene, results, player) 
         self.assertEqual(steps[0]["expect"], {"accepted": False, "notices": []})
         self.assertEqual(steps[2]["expect"]["notices"], [[1, [1, 2]]])
         self.assertNotIn("todo", json.dumps(steps))
+
+    def test_a_hit_mid_event_and_a_broken_off_bar(self):
+        # Bob's Chronofoil capture 18cc0a29 (2026-12-09, Spirithold Broken): a hit ended the event while its scene
+        # showed (the server's EventFinish before the client's answer, later in the capture's order only), and a bar
+        # broken off by a hit, after which retail played the empty scene (8) that the client never answered.
+        Event = chronofoil_quest.Event
+        events = [
+            Event(0, 148, "talk", {"actor": 5}), Event(0, 148, "start", {"type": 1, "actor": 5, "flags": 0, "arg": 0}),
+            Event(0.1, 148, "scene", {"scene": 3, "flags": 0x2001, "params": []}),
+            Event(0.4, 148, "answer", {"scene": 3, "yielded": False, "code": 0, "results": [0, 0]}),
+            Event(0.2, 148, "finish", {}),
+            Event(10, 148, "talk", {"actor": 6}), Event(10, 148, "start", {"type": 1, "actor": 6, "flags": 0, "arg": 0}),
+            Event(10.1, 148, "scene", {"scene": 6, "flags": 0x2001, "params": []}),
+            Event(10.4, 148, "answer", {"scene": 6, "yielded": False, "code": 0, "results": [0, 0]}),
+            Event(10.5, 148, "bar", {"action": 26}),
+            Event(11.5, 148, "scene", {"scene": 8, "flags": 0x2001, "params": []}),
+            Event(11.5, 148, "finish", {}),
+        ]
+        dump = {"script": "X", "params": [{"name": "ACTOR2", "value": 1001}, {"name": "ACTOR3", "value": 1002}]}
+        fixture = fixtures.build_from_chronofoil(QUEST, events, dump, {5: 1001, 6: 1002})
+        first, second = fixture["steps"]
+        self.assertTrue(first["ended"])
+        self.assertEqual(first["scenes"], [{"scene": 3, "flags": "0x2001"}])
+        self.assertTrue(second["interrupted"])
+        self.assertEqual(second["scenes"], [{"scene": 6, "flags": "0x2001", "results": [0, 0], "bar": 26},
+                                            {"scene": 8, "flags": "0x2001"}])
 
     def test_items_and_log_lines_a_step_gives(self):
         # Following in His Footsteps (Bob's Chronofoil captures d1c46dff and 898dd0b9): each prayer gives an armour

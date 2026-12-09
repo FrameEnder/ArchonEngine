@@ -28,6 +28,9 @@ OBJECTS = {
     [EOBJECT3] = { scene = 4, found = 94, flag = 4 },
 }
 SEARCH_FLAGS = HIDE_HOTBAR | NO_DEFAULT_CAMERA
+-- A search broken off (a hit): retail plays the object's "not found" scene, the one before its found scene (99, 97,
+-- 95, 93), as it ends the event (Bob's Chronofoil capture 18cc0a29 of 2026-12-09: 99 and 93, flags 0x2001.)
+NOT_FOUND = -1
 
 INSTRUMENTS_NEEDED = 2
 
@@ -96,6 +99,13 @@ function onTalk(target, player)
         play(player, SCENE_TRADE, HIDE_HOTBAR)
     else
         player:finish_event()
+    end
+end
+
+function onEventActionInterrupted(player)
+    if searching ~= nil then
+        play(player, searching.found + NOT_FOUND, SEARCH_FLAGS)
+        searching = nil
     end
 end
 

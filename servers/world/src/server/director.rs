@@ -3036,6 +3036,43 @@ impl DirectorData {
         }
     }
 
+    /// A battle NPC's action landed on NPCs with a layout ID (`npcs`), as `on_action_landed` hears of players:
+    /// `onActionLandedOnNpcs(director, layout_id, action_id, npcs, caster)`, `npcs` a list of layout IDs. Chasing
+    /// Shadows' Yda and Papalymo shout as the boss's 863 first lands on them (Bob's Chronofoil captures c0a12d38 and
+    /// 18cc0a29: 1.2 to 3.1 s after, and not after one that landed on no one.)
+    pub fn on_action_landed_on_npcs(
+        &mut self,
+        layout_id: u32,
+        action_id: u32,
+        npcs: &[u32],
+        caster: ObjectId,
+    ) {
+        if self
+            .lua
+            .0
+            .globals()
+            .get::<Function>("onActionLandedOnNpcs")
+            .is_err()
+        {
+            return;
+        }
+        let mut run_script = || {
+            let mut lua_director = self.create_lua_director();
+            let err = self.lua.0.scope(|scope| {
+                let data = scope.create_userdata_ref_mut(&mut lua_director)?;
+                let func: Function = self.lua.0.globals().get("onActionLandedOnNpcs")?;
+                let npcs = self.lua.0.create_sequence_from(npcs.iter().copied())?;
+                func.call::<()>((data, layout_id, action_id, npcs, caster.0))?;
+                Ok(())
+            });
+            self.apply_lua_director(lua_director);
+            err
+        };
+        if let Err(err) = run_script() {
+            tracing::warn!("Syntax error during onActionLandedOnNpcs: {err:?}");
+        }
+    }
+
     pub fn on_action_landed(
         &mut self,
         layout_id: u32,

@@ -54,6 +54,15 @@ function onTalk(target, player)
     end
 end
 
+-- A search broken off (a hit): retail plays the object's EVENTACTIONNO scene as it ends the event (the server's
+-- onEventActionInterrupted; seen in Bob's Chronofoil capture 18cc0a29 of 2026-12-09 for 129 and 175, not yet for
+-- this quest.)
+function onEventActionInterrupted(player)
+    if player:get_quest_sequence(EVENT_ID) == 2 then
+        play(player, SEQ_2_EOBJECT0_EVENTACTIONNO or 99, SEARCH_FLAGS)
+    end
+end
+
 function onEventActionCast(player)
     if player:get_quest_sequence(EVENT_ID) ~= 2 then
         player:finish_event()

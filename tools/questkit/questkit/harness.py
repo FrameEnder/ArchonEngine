@@ -309,6 +309,9 @@ class Harness:
         # The step's progress bar is broken off (a fixture's `"interrupted": true`: moving, a hit or paralysis on
         # retail), so the server ends the event instead of calling onEventActionCast.
         self.interrupt_bar = False
+        # The server ended the event while its scene was showing (a fixture's `"ended": true`: a hit on the player
+        # mid-scene on retail), so the scene with no answer in the fixture is the last thing that happens.
+        self.event_ended = False
         self.world = world or World()
         self._flags = repo.scene_flags()
         self._global = (repo.SCRIPTS / "Global.lua").read_text()
@@ -486,6 +489,10 @@ class Harness:
                     entry = next((e for e in unused if e.get("scene") == scene), None)
                     if entry is not None:
                         unused.remove(entry)
+                    if self.event_ended and isinstance(entry, dict) and "results" not in entry:
+                        outcome["finished"] = True
+                        outcome["ended"] = True
+                        return outcome
                     values = entry if entry is not None else DEFAULT_RESULTS
                 else:
                     values = results.get(str(scene), results.get(scene, DEFAULT_RESULTS))
@@ -523,6 +530,21 @@ class Harness:
                 continue
             if action:
                 if self.interrupt_bar:
+                    # The server calls the script's onEventActionInterrupted, if it has one, and sends what it plays
+                    # (retail's "...NO" scene) without waiting for an answer, then ends the event (Bob's Chronofoil
+                    # capture 18cc0a29: ActorControlSelf 138, the scene, EventFinish together, the client never
+                    # answering.)
+                    if self.lua.globals().onEventActionInterrupted is not None:
+                        for task in self._call("onEventActionInterrupted", self.player):
+                            trace.append(repr(task))
+                            if task.kind == "scene":
+                                outcome["scenes"].append(task.args[0])
+                                outcome["played"].append({"scene": task.args[0], "flags": task.args[1],
+                                                          "params": task.args[2]})
+                            elif task.kind == "notice":
+                                outcome["notices"].append([task.args[0], task.args[1]])
+                            elif task.kind in ("sequence", "var", "event_action", "accept", "finish"):
+                                raise HarnessError("onEventActionInterrupted can only play a scene")
                     outcome["finished"] = True
                     outcome["interrupted"] = True
                     return outcome

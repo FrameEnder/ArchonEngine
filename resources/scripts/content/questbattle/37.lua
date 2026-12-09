@@ -48,6 +48,10 @@ QUEST_SEQUENCE_AFTER_WIN = 2
 SEQUENCE_START = 1
 SEQUENCE_FIGHTING = 2
 SEQUENCE_WON = 6
+-- "Duty Complete" (sequence 6 and the win) comes 2 s after the last of them falls, as on retail: 2.0 to 2.1 s in
+-- every capture of this battle and of Spirithold Broken's, Leia's Legacy's, Way Down in the Hole's and Underneath the
+-- Sultantree's (Bob's Chronofoil captures, the last 18cc0a29 of 2026-12-09.)
+WON_DELAY_UPDATES = 4
 SEQUENCE_FAILED = 0xFE
 -- How many updates (half a second each) to wait after the player falls before sending them out.
 FAIL_DELAY_UPDATES = 12
@@ -111,6 +115,7 @@ end)
 
 local over = false
 local fail_in = nil
+local won_in = nil
 
 function onSetup(director)
     director:set_sequence(SEQUENCE_START)
@@ -132,6 +137,15 @@ function onUpdate(director, health, player_health, info)
         end
         return
     end
+    if won_in ~= nil then
+        won_in = won_in - 1
+        if won_in <= 0 then
+            won_in = nil
+            director:set_sequence(SEQUENCE_WON)
+            director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN)
+        end
+        return
+    end
     if over then
         return
     end
@@ -146,8 +160,7 @@ function onActorDeath(director, layout_id, position)
     if BATTLE:enemiesLeft() == 0 and BATTLE.alive[BNPC_BLANGA] == nil then
         over = true
         BATTLE:clearSteps()
-        director:set_sequence(SEQUENCE_WON)
-        director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN)
+        won_in = WON_DELAY_UPDATES
     end
 end
 

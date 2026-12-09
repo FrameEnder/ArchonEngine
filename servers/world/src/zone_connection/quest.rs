@@ -1548,6 +1548,12 @@ mod finished_with_tests {
         // 303 then 305 and 324, 307 then 327 (ec09c9e2, 2026-12-09.)
         assert_eq!(finished_with(303), vec![305, 324]);
         assert_eq!(finished_with(307), vec![327]);
+        // Gridania's side quests (18cc0a29, 2026-12-09; 175's in c0a12d38 too.)
+        assert_eq!(finished_with(175), vec![198]);
+        assert_eq!(finished_with(176), vec![374]);
+        assert_eq!(finished_with(380), vec![156]);
+        assert_eq!(finished_with(381), vec![382]);
+        assert_eq!(finished_with(384), vec![159]);
         // 4521 (Operation Archon) then the old 1036 (667a68c5.)
         assert_eq!(finished_with(4521), vec![1036]);
         // 4522 (The Ultimate Weapon) then 524 (9ba7d981, 50e72631, 6320ae56.)
