@@ -107,6 +107,8 @@ pub enum ApartmentBuildingState {
     IsFull = 1,
     /// The apartment building has the player's apartment.
     IsOwn = 2,
+    /// The apartment building is both full and has the player's apartment.
+    IsOwnAndFull = 3,
 }
 
 #[binrw]

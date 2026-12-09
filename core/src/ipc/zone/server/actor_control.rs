@@ -3,9 +3,10 @@ use strum_macros::IntoStaticStr;
 
 use crate::{
     common::{
-        CharacterMode, DirectorEvent, EquipDisplayFlag, EventState, FateState, HandlerId, HouseId,
-        ObjectId, ObjectTypeId, PlotOwnerType, PlotState, SharedGroupTimelineState, read_bool_from,
-        read_packed_float, write_bool_as, write_packed_float,
+        CharacterMode, DirectorEvent, EquipDisplayFlag, EstateType, EventState, FateState,
+        HandlerId, HouseId, ObjectId, ObjectTypeId, PlotOwnerType, PlotState,
+        SharedGroupTimelineState, read_bool_from, read_packed_float, write_bool_as,
+        write_packed_float,
     },
     ipc::zone::{online_status::OnlineStatus, server::ContainerType},
 };
@@ -896,14 +897,13 @@ pub enum ActorControlCategory {
         unk4: u32,
     },
 
-    /// Unknown, seen at least when purchasing (not relocating to) a plot.
+    /// Unknown, seen at least when purchasing (not relocating to) a plot, and entering an apartment lobby.
     // TODO: What is this for? Sending it seeems to have no visible effect. This definition likely needs much more research.
     #[brw(magic = 1010u32)]
     UnkHousingRelated1 {
-        ward_zone_id: u16,
-        world_id: u16,
-        plot_index: u16,
-        ward_index: u16,
+        #[bw(map = |x: &HouseId| i64::from(*x).rotate_left(32))]
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
         unk1: u32, // TODO: 1 seems to indicate private housing?
         unk2: u32,
     },
@@ -968,6 +968,15 @@ pub enum ActorControlCategory {
         #[br(map = read_bool_from::<u32>)]
         #[bw(map = write_bool_as::<u32>)]
         enable_ssao: bool,
+    },
+
+    /// The server informs the client what type of interior they're in. Seems to only be sent when in an apartment lobby.
+    #[brw(magic = 1048u32)]
+    SetHousingInteriorKind {
+        #[bw(map = |x: &HouseId| i64::from(*x).rotate_left(32))]
+        #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
+        house_id: HouseId,
+        estate_type: EstateType,
     },
 
     #[brw(magic = 1049u32)]

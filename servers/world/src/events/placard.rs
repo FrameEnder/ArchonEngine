@@ -443,14 +443,18 @@ impl EventHandler for PlacardEventHandler {
                                 });
                             connection.send_ipc_self(ipc).await;
 
+                            let house_id = HouseId::from_plot_ids(
+                                player.zone_data.zone_id,
+                                ward_index as u8,
+                                plot_index,
+                                connection.config.world_id,
+                            );
+
                             // Next, send this weird ACS that has unknown behaviour for now
                             // TODO: This might need to be networked too, unknown at this stage
                             connection
                                 .actor_control_self(ActorControlCategory::UnkHousingRelated1 {
-                                    ward_zone_id: player.zone_data.zone_id,
-                                    world_id,
-                                    plot_index: plot_index as u16,
-                                    ward_index,
+                                    house_id,
                                     unk1: 1,
                                     unk2: 0,
                                 })

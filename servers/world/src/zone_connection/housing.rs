@@ -1,13 +1,13 @@
-use crate::{EstateMenuKind, EstateModifyDetails, ZoneConnection};
+use crate::{EstateMenuKind, EstateModifyDetails, InstanceQuery, ZoneConnection};
 
 use kawari::{
     common::{EstateType, HouseId, HouseUnit, HousingFlag, LogMessageType},
     config::get_config,
     ipc::zone::{
-        ActorControlCategory, EstateProfile, EstateProfileIcon, HousingEstateGreeting,
-        HousingEstateName, HousingWardInfo, HousingWardSummaryItem, HousingWardSummaryItemFlags,
-        LogMessageTextParameters, PurchaseType, ServerZoneIpcData, ServerZoneIpcSegment,
-        TenantType,
+        ActorControlCategory, ApartmentList, ApartmentListEntry, EstateProfile, EstateProfileIcon,
+        HousingEstateGreeting, HousingEstateName, HousingWardInfo, HousingWardSummaryItem,
+        HousingWardSummaryItemFlags, LogMessageTextParameters, PurchaseType, ServerZoneIpcData,
+        ServerZoneIpcSegment, TenantType,
     },
 };
 
@@ -335,5 +335,45 @@ impl ZoneConnection {
                 self.send_ipc_self(ipc).await;
             }
         }
+    }
+
+    pub async fn send_apartment_list(&mut self, starting_index: u32) {
+        let ward_id;
+        let zone_id;
+        if let InstanceQuery::Ward { ward } = self.player_data.volatile.query {
+            ward_id = ward;
+            zone_id = self.player_data.volatile.zone_id as u16;
+        } else if let InstanceQuery::House { house_id } = self.player_data.volatile.query
+            && (house_id.is_apartment() || house_id.is_apartment_lobby())
+        {
+            ward_id = house_id.ward_index as u16;
+            zone_id = house_id.territory_type_id;
+        } else {
+            tracing::warn!(
+                "Can't send apartment list in areas that aren't wards or apartments/apartment lobbies"
+            );
+            return;
+        }
+
+        // TODO: Don't hardcode this, we can easily populate it now. But not until we implement buying apartments and work out the other issues of entering and exiting them first.
+        let mut apartments = vec![ApartmentListEntry::default(); ApartmentListEntry::COUNT];
+        apartments[0] = ApartmentListEntry {
+            resident_online_status_mask: self.get_online_status_mask(),
+            resident_zone_id: self.player_data.volatile.zone_id as u16,
+            resident_name: self.player_data.character.name.clone(),
+            apartment_description: "A test apartment provided to you by Kawari!".to_string(),
+            ..Default::default()
+        };
+
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ApartmentList(ApartmentList {
+            content_id: self.player_data.character.content_id as u64,
+            flags: 128,
+            ward_id,
+            zone_id,
+            world_id: self.config.world_id,
+            list_index: starting_index,
+            apartments,
+        }));
+        self.send_ipc_self(ipc).await;
     }
 }

@@ -1240,11 +1240,15 @@ impl HouseId {
     }
 
     pub fn is_apartment(&self) -> bool {
-        self.unit.apartment_flag
+        self.unit.apartment_flag && self.room_number > 0
     }
 
     pub fn is_house(&self) -> bool {
-        !self.is_apartment() && self.room_number == 0
+        !self.unit.apartment_flag && self.room_number == 0
+    }
+
+    pub fn is_apartment_lobby(&self) -> bool {
+        self.unit.apartment_flag && self.room_number == 0
     }
 }
 
@@ -1286,7 +1290,7 @@ impl From<i64> for HouseId {
 #[binrw]
 #[brw(repr = u8)]
 #[repr(u8)]
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum EstateType {
     #[default]
     FreeCompanyEstate = 0,
@@ -1608,6 +1612,18 @@ pub fn internal_apartment_zone_id(ward_zone_id: u16) -> Option<u16> {
         GOBLET_ZONE_ID => Some(610),    // Sultana's Breath Apartment
         SHIROGANE_ZONE_ID => Some(655), // Kobai Goten Apartment
         EMPYREUM_ZONE_ID => Some(999),  // Ingleside Apartment
+        _ => None,
+    }
+}
+
+/// Returns the apartment lobby zone id relevant to a given housing district.
+pub fn internal_apartment_lobby_zone_id(zone_id: u16) -> Option<u16> {
+    match zone_id {
+        MIST_ZONE_ID => Some(573),      // Topmast Lobby
+        LAVBEDS_ZONE_ID => Some(574),   // Lily Hills Lobby
+        GOBLET_ZONE_ID => Some(575),    // Sultana's Breath Lobby
+        SHIROGANE_ZONE_ID => Some(654), // Kobai Goten Lobby
+        EMPYREUM_ZONE_ID => Some(985),  // Ingleside Lobby
         _ => None,
     }
 }

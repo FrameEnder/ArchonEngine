@@ -31,7 +31,8 @@ use kawari::{
         ENTRANCE_CIRCLE_IDS, EOBJ_EXIT, EOBJ_HOUSING_ENTRANCE, EOBJ_SHORTCUT,
         EOBJ_SHORTCUT_EXPLORER_MODE, EventState, GimmickRectTriggerType, HandlerType, ObjectId,
         Position, TerritoryIntendedUse, WARP_DELAY, cylinder_test, euler_to_direction,
-        internal_apartment_zone_id, internal_fc_chamber_zone_id, internal_housing_row,
+        internal_apartment_lobby_zone_id, internal_apartment_zone_id, internal_fc_chamber_zone_id,
+        internal_housing_row,
     },
     config::get_config,
     ipc::zone::{
@@ -1324,7 +1325,12 @@ pub fn handle_zone_messages(
                         let mut database = database.lock();
 
                         // Select the zone id based on the interior type. Apartments & FC chambers ask their respective functions and houses ask the database.
-                        zone_id = if house_id.is_apartment()
+                        zone_id = if house_id.is_apartment_lobby()
+                            && let Some(apt_lobby_zone_id) =
+                                internal_apartment_lobby_zone_id(house_id.territory_type_id)
+                        {
+                            Some(apt_lobby_zone_id)
+                        } else if house_id.is_apartment()
                             && let Some(apt_zone_id) =
                                 internal_apartment_zone_id(house_id.territory_type_id)
                         {

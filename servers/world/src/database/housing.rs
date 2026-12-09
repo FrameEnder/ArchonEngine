@@ -5,9 +5,10 @@ use super::{WorldDatabase, models, schema};
 use crate::GameData;
 use crate::database::House;
 use kawari::common::{
-    HouseId, HousingFlag, LandData, LandFlag, PlotState, internal_interior_style,
+    EstateType, HouseId, HousingFlag, LandData, LandFlag, PlotState, internal_housing_row,
+    internal_interior_style,
 };
-use kawari::ipc::zone::{HousingAppealTag, OwnedHousing};
+use kawari::ipc::zone::{ApartmentBuildingState, HousingAppealTag, OwnedHousing};
 
 impl WorldDatabase {
     pub fn find_house(&mut self, the_house_id: HouseId) -> Option<House> {
@@ -443,6 +444,100 @@ impl WorldDatabase {
             .first::<i32>(&mut self.connection)
         {
             return Some(the_style);
+        }
+
+        None
+    }
+
+    pub fn find_estate_type(&mut self, the_house_id: HouseId) -> EstateType {
+        use schema::house::dsl::*;
+        let the_id = i64::from(the_house_id);
+
+        if let Ok(house_info) = house
+            .filter(house_id.eq(the_id))
+            .first::<House>(&mut self.connection)
+        {
+            if the_house_id.is_house() {
+                if house_info.is_free_company {
+                    EstateType::FreeCompanyEstate
+                } else {
+                    EstateType::PersonalEstate
+                }
+            } else if the_house_id.is_apartment() {
+                EstateType::ApartmentRoom
+            } else {
+                EstateType::PersonalChambers
+            }
+        } else if the_house_id.is_apartment_lobby() {
+            EstateType::ApartmentBuilding
+        } else {
+            EstateType::Unknown
+        }
+    }
+
+    /// Returns `ApartmentBuildingState`s for both of a ward's divisions.
+    pub fn find_apartment_building_states(
+        &mut self,
+        ward_zone_id: u16,
+        ward_index: u8,
+    ) -> Option<(ApartmentBuildingState, ApartmentBuildingState)> {
+        use schema::house::dsl::*;
+
+        // Basic sanity check to ensure this zone is a housing zone and this ward is in range (0-29 since there are 30 wards)
+        if internal_housing_row(ward_zone_id).is_none() || (ward_index > 29) {
+            return None;
+        }
+
+        let mut main_apt_count = 0;
+        let mut sub_apt_count = 0;
+
+        if let Ok(the_estates) = house
+            .select(models::House::as_select())
+            .load(&mut self.connection)
+        {
+            for estate in the_estates {
+                let the_house_id = HouseId::from(estate.house_id);
+
+                // Only interested in relevant apartments here
+                if !the_house_id.is_apartment()
+                    || (the_house_id.ward_index != ward_index)
+                    || (the_house_id.territory_type_id != ward_zone_id)
+                {
+                    continue;
+                }
+
+                let in_subdivision = the_house_id.unit.apartment_division_plot_index == 1;
+
+                if in_subdivision {
+                    main_apt_count += 1;
+                } else {
+                    sub_apt_count += 1;
+                }
+            }
+
+            // Finally, set the states based on what we found.
+            // For now, we intentionally only send Isfull and None and not the full suite of `ApartmentBuildingState`s due to a client quirk:
+            // If the player DOES NOT own an apartment in this division -> the ApartmentBuildingState is treated as the enum as usual and will accept any value sent. However, due to this, it's pointless to send anything but IsFull because the client automatically changes to the IsOwn or IsOwnAndFull icon.
+            // if the player DOES own an apartment in this division -> the ApartmentBuildingState is casted to a bool and is used to determine if the apartment building is full.
+            // In the future, if a client update addresses this, then we can easily update accordingly.
+            let mut states = (ApartmentBuildingState::None, ApartmentBuildingState::None);
+            let max_apartments_per_division = 90; // Retail caps it at 90 currently, but the client understands up to 512.
+            let main_division_full = main_apt_count == max_apartments_per_division;
+            let sub_division_full = sub_apt_count == max_apartments_per_division;
+
+            states.0 = if main_division_full {
+                ApartmentBuildingState::IsFull
+            } else {
+                ApartmentBuildingState::None
+            };
+
+            states.1 = if sub_division_full {
+                ApartmentBuildingState::IsFull
+            } else {
+                ApartmentBuildingState::None
+            };
+
+            return Some(states);
         }
 
         None
