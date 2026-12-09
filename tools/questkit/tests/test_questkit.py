@@ -2023,11 +2023,13 @@ class WhorleaterHardTest(FrameworkScriptTest):
     def power(self):
         return [args[1] for args in self.named("set_data") if args[0] == 0][-1]
 
-    def gyres_fall(self):
+    def gyres_fall(self, then=3.5):
+        """All four fall; the converter can be used 3.08 s after the last (`then` waits for it.)"""
         g = self.lua.globals()
         for gyre in list(g.gyres.values()):
             self.dead.add(gyre)
             g.onActorDeath(self.director, self.GYRE, None)
+        self.tick(then, health=58)
 
     def test_the_gyre_spumes_draw_on_the_converter(self):
         self.to_the_gyres()
@@ -2043,7 +2045,11 @@ class WhorleaterHardTest(FrameworkScriptTest):
         self.to_the_gyres()
         self.tick(6.0, health=58)
         self.calls.clear()
-        self.gyres_fall()
+        self.gyres_fall(then=0)
+        # Each one's Splash (1871) as it falls; the converter not yet.
+        self.assertEqual([args[1] for args in self.named("actor_use_action")].count(1871), 4)
+        self.assertEqual(self.named("log_message"), [])
+        self.tick(3.5, health=58)
         ready = [args for args in self.named("eobj_control") if args[0] == 2003498]
         self.assertEqual([list(args[2].values()) for args in ready], [[1]])
         self.assertEqual([args[0] for args in self.named("log_message")], [2247])
@@ -2085,6 +2091,74 @@ class WhorleaterHardTest(FrameworkScriptTest):
         self.assertFalse(g.isGimmickFunctional(2003498))
         self.tick(12.0, health=50)
         self.assertEqual(self.named("event_action"), [[15, 1, 2003498]])
+
+    def test_a_hydro_shot_leaves_a_puddle_that_gives_dropsy(self):
+        self.to_the_gyres()
+        g = self.lua.globals()
+        self.calls.clear()
+        g.onActorCast(self.director, 4600387, 1864, 1050, 3.0, 0.0, 10.0)
+        self.assertEqual(self.named("hazard")[0][:6], [30000, 3.0, 0.03, 10.0, 5.0, 4.2 + 32.9])
+        self.tick(4.5, health=58)
+        puddle = [args for args in self.named("spawn_eobj")]
+        self.assertEqual([(args[0], args[2], args[3], args[4]) for args in puddle], [(2003504, 0x00500003, 0, 5)])
+        # Stepping in: Dropsy (272) on whoever does, again every 3 s they stay.
+        self.calls.clear()
+        self.tick(4.0, health=58, extra={"player1": {"x": 3.0, "y": 0.0, "z": 10.0, "id": 1, "hp": 5000}})
+        dropsy = [args for args in self.named("gain_effect") if args[1] == 272]
+        # (The player and the bot both in it: each at once and 3 s on.)
+        self.assertEqual(sorted(args[0] for args in dropsy), [1, 1, 2, 2])
+        # A second puddle counts up.
+        g.onActorCast(self.director, 4600387, 1864, 1050, -3.0, 0.0, 10.0)
+        self.tick(4.5, health=58)
+        self.assertEqual([args[2] for args in self.named("spawn_eobj")], [0x00510003])
+
+    def test_waterspout_comes_down_on_the_healers(self):
+        g = self.lua.globals()
+        self.tick(1.0)
+        info = {self.HEAD: {"x": 0.0, "z": -19.6, "id": 1001, "target_id": 1},
+                "player1": {"x": 0.0, "y": 0.0, "z": 10.0, "id": 1, "hp": 5000, "class_job": 19},
+                "party1": {"x": 3.0, "y": 0.0, "z": 10.0, "id": 2, "hp": 5000, "class_job": 24},
+                "party2": {"x": -3.0, "y": 0.0, "z": 10.0, "id": 3, "hp": 5000, "class_job": 25},
+                "party3": {"x": 6.0, "y": 0.0, "z": 10.0, "id": 4, "hp": 5000, "class_job": 28}}
+        self.update(info, {self.HEAD: 95})
+        self.calls.clear()
+        g.special(self.director, 1858)
+        targets = [args[2] for args in self.named("actor_use_action") if args[1] == 1859]
+        self.assertEqual(sorted(targets), [2, 4])
+
+    def test_the_converter_used_too_soon_brings_his_dive_across_the_barge(self):
+        self.to_the_gyres()
+        self.tick(6.0, health=58)
+        g = self.lua.globals()
+        g.committed = True  # (he's held off till the barrier is down, as in pull 2.1c: ready while he was under)
+        self.gyres_fall()
+        g.onGimmickAccessor(self.director, 1, 2003498, None)
+        g.onEventActionCast(self.director, 1, 2003498)
+        self.tick(16.0, health=50)
+        self.assertFalse(g.barrier)
+        g.committed = False
+        self.calls.clear()
+        g.ultimateWhenItMay(self.director)
+        self.tick(20.0, health=50)
+        self.assertIn([0x40000007], [args[:1] for args in self.named("command")])
+        self.assertIn([4600405], [args[:1] for args in self.named("spawn_bnpc")])
+        uses = [args[1] for args in self.named("actor_use_action")]
+        self.assertLess(uses.index(1869), uses.index(1861))
+        self.assertLess(uses.index(1861), uses.index(1872))
+        # Nothing holds Tidal Wave off.
+        self.assertEqual(self.named("scale_action"), [])
+
+    def test_the_converter_used_just_before_holds_with_no_dive(self):
+        self.to_the_gyres()
+        self.tick(6.0, health=58)
+        self.gyres_fall()
+        g = self.lua.globals()
+        g.onGimmickAccessor(self.director, 1, 2003498, None)
+        g.onEventActionCast(self.director, 1, 2003498)
+        self.tick(20.0, health=50)
+        self.assertNotIn([0x40000007], [args[:1] for args in self.named("command")])
+        self.assertIn(1872, [args[1] for args in self.named("actor_use_action")])
+        self.assertEqual(self.named("scale_action")[0], [1872, 0.1])
 
     def test_a_wipe_brings_him_back_whole(self):
         self.to_the_gyres()

@@ -767,6 +767,7 @@ function Dungeon:update(director, health, player_health, info, between)
                 end
                 table.insert(self.party, { x = actor.x, y = actor.y or 0, z = actor.z, id = actor.id,
                                            hp = actor.hp, base_id = actor.base_id or 0,
+                                           class_job = actor.class_job,
                                            player = key:sub(1, 6) == "player" })
             end
         end

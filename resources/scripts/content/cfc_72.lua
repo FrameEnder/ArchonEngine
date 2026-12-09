@@ -4,24 +4,27 @@
 -- Three retail runs: Bob's Chronofoil captures 1890bb0c (battle 2.1: three wipes, then a clear), 2f153964 (1.1: a
 -- clear in one go) and a992d4c2 (0.1: a wipe, then a clear) of 2026-12-09, seven pulls in all; `questkit chronofoil
 -- --battle` and the visits' packets. Numbers only. Checked against The Scrub's guide (Bob's transcript of 2026-12-09),
--- which names what no run reached: the Wavetooth's Dreadstorm, its dark puddle and Hysteria (`known-issues.md`.)
+-- the Console Games Wiki's and Gamer Escape's pages and thonky.com's guide, and the game's Action, Status, Knockback,
+-- GimmickAccessor, BNpcName and EObj sheets (read through the ControlPanel's harness, 2026-12-09): they name what no
+-- run reached, the wavetooth Sahagin's Dreadstorm and its Hysteria (`known-issues.md`.)
 --
 -- Who's there (drop-in `territory_281.json`, all the director's): Leviathan's head (base 2663, 258511 HP) at the
 -- north end from the start, his tail (2694) from his first dive, one health between them (`director:share_health`:
 -- the captures' samples of the two agreed whenever both were seen); fourteen helpers (2696) and four that knock the
 -- party about (2765) where nobody sees them; the converter's actor (2948), what the Gyre Spumes draw on; the adds
--- (Wave Spumes 2692, Gyre Spumes 2693, the Wavetooth Sahagin 2691.)
+-- (wavespine Sahagin 2692, gyre spumes 2693, the wavetooth Sahagin 2691); the dive across the barge (2695), once.
 --
 -- The fight, from the pull (talk 5200 as the head first has someone, in all seven):
 --   * Below 90 % his first dive: the head under (54 `[0]`, ActionTimeline 2703), up at the barge's west side 7.05 s
 --     later (414 `[1]`, the barge's 410 `[3]`, 1860; a knocker's 1938 on all 2.18 s after), 2165 (5.2 s after 1860:
 --     he turns shots back, status 478) and his tail out on the east side 0.84 s after that (Appear 142), 2164 2.5 s
 --     on (it turns spells back, 477: `server/reflect.rs`.)
---   * At 80 % and 72 % two Wave Spumes each, at 60 % talk 5201 and the four Gyre Spumes, which draw on the converter's
---     power (the director's variable 0, 100 at the start) till they fall; the converter can be used once all four
---     have (54 `[1]` on it, log message 2247), and the ultimate comes 3.0 s after (Tidal Wave, 1872: lethal unless
---     the converter was used with 30 or more power and its barrier is up.) A regular dive comes instead 41 s after the
---     Gyre Spumes if they're still up (one pull of seven.)
+--   * At 80 % and 72 % two wavespine Sahagin each, at 60 % talk 5201 and the four Gyre Spumes, which draw on the
+--     converter's power (the director's variable 0, 100 at the start) till they fall; the converter can be used once
+--     all four have (54 `[1]` on it, log message 2247), and the ultimate comes in place of his next special (Tidal
+--     Wave, 1872: lethal unless the converter was used with 30 or more power and its barrier is up; used before the
+--     ultimate began and its barrier gone, he dives across the barge first, 2695's 1869 and a helper's 1861.) A
+--     regular dive comes instead 36 s after the Gyre Spumes if they're still up (one pull of seven.)
 --   * After the ultimate he comes up elsewhere, talk 5203 and music 204, and the Wavetooth with his first 1855 (all
 --     four pulls that had one: within a second of it, at 23 to 41 % health.)
 --   * Both parts fall together: talk 5204, the closing scene 525 (flags 0x8502403), the duty complete.
@@ -37,9 +40,10 @@ HELPER_COUNT = 14
 KNOCKER = 4619402
 KNOCKER_COUNT = 4
 CONVERTER_ACTOR = 4634284
-WAVE_SPUME = 4600387
+WAVESPINE = 4600387
 GYRE_SPUME = 4600453
 WAVETOOTH = 4600398
+DIVE = 4600405 -- base 2695 (`spinningDive`)
 
 NAME_HEAD = 2550
 
@@ -82,26 +86,31 @@ ACTION_EMERGE = 1860
 ACTION_SHOTS_BACK = 2165 -- the head's: status 478
 ACTION_SPELLS_BACK = 2164 -- the tail's: status 477
 ACTION_TIDAL_WAVE = 1872
--- The head's specials: 1876 with a helper's 1877 on his target, 1855 round him, 1858 with two helpers' 1859 on two of
--- the party, 1867 with a helper's 1868 on everyone (and the barge's 410 `[5]`); all with no cast bar, the helpers' at
--- the same moment as his (every one of 41.)
+-- The head's specials: 1876 with a helper's 1877 on his target, 1855 round him, 1858 with two helpers' 1859 on the
+-- party's two healers (all sixteen times; the guides' Waterspout "on a random healer"), 1867 with a helper's 1868 on
+-- everyone (and the barge's 410 `[5]`); all with no cast bar, the helpers' at the same moment as his (every one of 41.)
 ACTION_TARGET_CALL, ACTION_TARGET = 1876, 1877
 ACTION_ROUND = 1855
 ACTION_TWO_CALL, ACTION_TWO = 1858, 1859
 ACTION_SLAM_CALL, ACTION_SLAM = 1867, 1868
--- A helper's 1873 at a spot on the barge with the ultimate (2.7 s cast; Heavy), facing -3.142: (0.66, 12.5),
--- (12.04, -7.71), (4.5, 7.16), (-0.32, 13.9), (2.64, 9.6), (5.42, 16.34) in six pulls. Its area isn't known here: 8
--- yalms, as nobody it hit stood further than that from it.
+-- A helper's 1873 with the ultimate (Grand Fall: 3.0 s cast by the sheet, 2.7 shown; Heavy), facing -3.142, where one
+-- of the party stands (the guides': "an AoE on a player that stays where they stood"; retail's at (0.66, 12.5),
+-- (12.04, -7.71), (4.5, 7.16), (-0.32, 13.9), (2.64, 9.6), (5.42, 16.34) in six pulls). The sheet's circle: 8 yalms.
 ACTION_HEAVY = 1873
-HEAVY_CAST = 2.7
+HEAVY_CAST = 3.0
 HEAVY_RADIUS = 8.0
 HEAVY_HAZARD = 1873
 -- The knockers': 1938 as he comes up on the north side, 1937 on the south (`EMERGE`.)
 ACTION_KNOCK_NORTH, ACTION_KNOCK_SOUTH = 1938, 1937
 KNOCK_AFTER = 2.18
--- The Gyre Spumes': 1870 on the converter's actor (7 off its power), 1871 on everyone as one falls (their action
--- script and timeline.)
+-- The Gyre Spumes': 1870 on the converter's actor (7 off its power), and 1871 (Splash) on everyone the moment one
+-- falls (retail's from the spume itself, its health at the hit before; 28 of 28): here a helper's where it fell, under
+-- its name (2554). The converter can be used 3.08 s after the last falls (3.06 to 3.09, seven times: its 54 `[1]` and
+-- log message 2247 2.0 s before that one's Defeated.)
 ACTION_DRAW = 1870
+ACTION_SPLASH = 1871
+NAME_GYRE = 2554
+READY_AFTER_FALL = 3.08
 
 -- Where he comes up, in turn: his first dive to the first, each after to the next (seen: first; second after the
 -- ultimate and after a regular dive; third after the ultimate that followed a regular dive.) { head, tail, knock }.
@@ -128,11 +137,27 @@ DIVE_HEAD_UP = 7.32
 DIVE_TAIL_UP = 12.45
 -- The ultimate, from the tail's going (five pulls): the head's 2727 and the helper's 1873 at 0.93, the tail hidden
 -- at 3.97, the head at 5.69 (both put where `ULTIMATE_*` says), up with 5202 and 1872 at 8.31 (8.21 to 8.32 in four;
--- 12.28 in the fifth, with a 2695 seen.)
+-- 12.28 in the fifth, with his dive across the barge: `spinningDive`.)
 ULTIMATE_HEAD_GOES = 0.93
 ULTIMATE_TAIL_UNDER = 3.97
 ULTIMATE_HEAD_UNDER = 5.69
 ULTIMATE_WAVE = 8.31
+-- Pull 2.1c, the one ultimate whose converter had been used and its barrier gone again as he went under (used 15 s
+-- before it began; 2.1e's, used 1.1 s before, held, and had no dive; Gamer Escape's "being able to activate the
+-- converter doesn't mean you should ... wait until Leviathan jumps away"): from the head's going under,
+-- the director's 0x40000007 `[0, 1]` 0.18 s before, base 2695 (Leviathan's body, untargetable) at (-7, -19.7) facing
+-- south 0.18 s after, its 1869 (Spinning Dive: the sheet's line of 46 by 16) 0.76 s after that, a helper's 1861 there
+-- 0.76 s after that (1669 and 877 and a knockback of 10 yalms), 2695 let go and gone 3.04 s after it came; and 1872
+-- 3.97 s later than without it.
+DIVE_AT = { -7.0, -19.7, 0.0 }
+DIVE_COMMAND = 0x40000007
+DIVE_COMMAND_BEFORE = 0.18
+DIVE_COMES = 0.18
+DIVE_ACTION = 1869
+DIVE_HIT = 1861
+DIVE_HIT_AFTER = 0.76
+DIVE_GONE = 3.04
+DIVE_DELAYS_WAVE = 3.97
 -- From 1872: talk 5203 at 10.1, the head up at its next spot at 12.8 (put there 2.5 s before), the tail 5.1 s after.
 AFTER_WAVE_TALK = 10.1
 AFTER_WAVE_UP = 12.8
@@ -178,14 +203,14 @@ end
 SLAM_WEST = { 0.0, -19.0, 0.0 }
 SLAM_EAST = { 0.0, 19.0, 3.141 }
 
--- The adds, by the head's health. Wave Spumes (name 2553, NpcYell 2104 to 2106, Appear 142 0.8 s after): two at
--- 80 % and two at 72 % (73.x % in 0.1a, a known problem); the Gyre Spumes at 60 %, 0.3 s after 5201. The
--- Wavetooth (2552, the same lines) as he first uses 1855 after the ultimate (`WAVETOOTH_AT`.)
+-- The adds, by the head's health. The wavespine Sahagin (name 2553, NpcYell 2104 to 2106, Appear 142 0.8 s after):
+-- two at 80 % and two at 72 % (73.x % in 0.1a, a known problem); the Gyre Spumes at 60 %, 0.3 s after 5201. The
+-- wavetooth Sahagin (2552, the same lines) as he first uses 1855 after the ultimate (`WAVETOOTH_AT`.)
 LINES = { 2104, 2105, 2106 }
 APPEAR_AFTER = 0.8
 WAVES = {
-    { under = 80, layout = WAVE_SPUME, at = { { -7.0, -18.0, 0.0 }, { 7.0, -18.0, 0.0 } } },
-    { under = 72, layout = WAVE_SPUME, at = { { 14.0, 0.0, -1.571 }, { 7.0, 18.0, 3.141 } } },
+    { under = 80, layout = WAVESPINE, at = { { -7.0, -18.0, 0.0 }, { 7.0, -18.0, 0.0 } } },
+    { under = 72, layout = WAVESPINE, at = { { 14.0, 0.0, -1.571 }, { 7.0, 18.0, 3.141 } } },
 }
 WAVETOOTH_AT = { layout = WAVETOOTH, at = { { -7.0, 18.0, 3.141 } } }
 GYRE_UNDER = 60
@@ -196,13 +221,13 @@ GYRE_AT = { { -8.0, -13.0, 0.551 }, { -8.0, 13.0, 2.591 }, { 8.0, 13.0, -2.616 }
 GYRE_AGAIN_AFTER = 60.0
 
 -- The converter's power: 100 at the start and after a wipe; each 1870 takes 7, first 5.0 to 6.5 s after a spume
--- came and every 5.8 s after (`DRAW_*`); 3 back every 3 s from 2.9 s after the first draw, up to 100, not while the
+-- came and every 5.1 to 7.0 s after (median 6.0; 28 spumes, 88 draws: `DRAW_*`; the Console Games Wiki's "8 points
+-- every 4 seconds" isn't what retail did); 3 back every 3 s from 2.9 s after the first draw, up to 100, not while the
 -- barrier is up; all of it at once when the converter is used.
 POWER_FULL = 100
 POWER_DRAW = 7
-DRAW_FIRST = 5.0
-DRAW_STAGGER = 0.5
-DRAW_EVERY = 5.8
+DRAW_FIRST = { 4.9, 6.8 }
+DRAW_EVERY = { 5.1, 7.0 }
 POWER_BACK = 3
 POWER_BACK_EVERY = 3.0
 POWER_BACK_FIRST = 2.9
@@ -226,6 +251,28 @@ CONVERTER = { x = -0.07, z = 18.83 }
 CONVERTER_SPOT = { 0.0, 16.6 }
 BOT_USES_AFTER = 1.0
 BOT_LAST_CHANCE = 5.5
+
+-- Puddles. A wavespine Sahagin's Hydro Shot (1864) leaves one where it lands: event object 2003504 (the director's,
+-- SpawnObject flags 5, its args 0x00500003 counting up by 0x10000 with each puddle of a pull), 4.06 to 4.24 s after
+-- the cast began, there 32.9 s (twelve in 2.1); whoever steps in it gets Dropsy (the Console Games Wiki's "anyone who
+-- touches the puddle gets Dropsy"; nobody did in the three runs, so which of the Status sheet's three Dropsies (272,
+-- 283, 289), for how long and how much it takes are guesses: 272, the one Esuna takes, 15 s, 150 every 3 s.) A
+-- wavetooth Sahagin's Dreadstorm (1865, never seen) leaves one that gives Hysteria (296) for 10 s, again each time
+-- someone steps back in (Gamer Escape's); its own object isn't known, so 2003504's stands in for it. The bots keep out
+-- of both (`hazard`); the sheet's circles, 5 and 6 yalms.
+ACTION_HYDRO_SHOT = 1864
+ACTION_DREADSTORM = 1865
+EOBJ_PUDDLE = 2003504
+PUDDLE_ARGS = 0x00500003
+PUDDLE_ARGS_NEXT = 0x10000
+PUDDLE_FLAGS = 5
+PUDDLE_AFTER = 4.2
+PUDDLE_FOR = 32.9
+PUDDLES = {
+    [ACTION_HYDRO_SHOT] = { radius = 5.0, status = 272, param = 0, seconds = 15.0, tick = 150 },
+    [ACTION_DREADSTORM] = { radius = 6.0, status = 296, param = 0, seconds = 10.0 },
+}
+HAZARD_PUDDLE = 30000
 
 -- The closing scene.
 CUTSCENE_END = 525
@@ -272,6 +319,8 @@ function reset()
     using = nil
     bot = nil
     adds = {}
+    puddles = {}
+    puddle_count = 0
 end
 
 function bringAll(director)
@@ -340,10 +389,15 @@ function rotate(director, which)
             if mine ~= turn or part ~= "fight" or not up then
                 return
             end
-            special(d2, row[2])
+            -- (Nobody standing: nothing to use it on.)
+            if someone() ~= nil then
+                special(d2, row[2])
+            end
             if ready and ultimate_at == nil then
                 ultimateWhenItMay(d2)
-                return
+                if ultimate_at ~= nil then
+                    return
+                end
             end
             step(d2, n + 1)
         end)
@@ -367,6 +421,27 @@ function someone(but)
         return nil
     end
     return standing[math.random(#standing)]
+end
+
+-- The party's two healers (Conjurer, White Mage, Scholar, Astrologian, Sage), any two of the party where there aren't
+-- (or the details don't say: duty-sim's.)
+HEALERS = { [6] = true, [24] = true, [28] = true, [33] = true, [40] = true }
+function theHealers()
+    local found = {}
+    for _, member in ipairs(D.party) do
+        if (member.hp == nil or member.hp > 0) and HEALERS[member.class_job or 0] then
+            found[#found + 1] = member
+        end
+    end
+    while #found < 2 do
+        local but = found[1] and found[1].id
+        local other = someone(but)
+        if other == nil or (found[1] and other.id == found[1].id) then
+            break
+        end
+        found[#found + 1] = other
+    end
+    return found[1], found[2]
 end
 
 function memberById(id)
@@ -408,9 +483,9 @@ function special(director, action)
         local target = him and him.target_id
         helperOn(director, ACTION_TARGET, target and memberById(target) or someone())
     elseif action == ACTION_TWO_CALL then
-        local first = someone()
+        local first, second = theHealers()
         helperOn(director, ACTION_TWO, first)
-        helperOn(director, ACTION_TWO, someone(first and first.id))
+        helperOn(director, ACTION_TWO, second)
     elseif action == ACTION_SLAM_CALL then
         local at = headX() < 0 and SLAM_WEST or SLAM_EAST
         local helper = D:helperAt(director, at[1], FLOOR, at[2], at[3])
@@ -634,15 +709,20 @@ function bringGyres(director)
             gyres[i] = id
             d:appear_bnpc(id, APPEAR, APPEAR_AFTER)
             d:focus_bnpc(id)
-            drawLater(d, id, round, DRAW_FIRST + (i - 1) * DRAW_STAGGER)
+            drawLater(d, id, round, between(DRAW_FIRST))
         end
-        gyre = { left = #GYRE_AT, at = D.now or 0 }
+        gyre = { left = #GYRE_AT, at = D.now or 0, fallen = {} }
         D:after(REGULAR_DIVE_AFTER_GYRE, function(d2)
             if part == "fight" and gyre_round == round and gyre ~= nil and gyre.left > 0 then
                 slamThenDive(d2)
             end
         end)
     end)
+end
+
+-- A time from `range` ({ least, most }), at random.
+function between(range)
+    return range[1] + math.random() * (range[2] - range[1])
 end
 
 -- (The server's details have every living NPC by its actor ID.)
@@ -663,7 +743,7 @@ function drawLater(director, id, round, seconds)
             powerBackLater(d, POWER_BACK_FIRST)
         end
         setPower(d, power - POWER_DRAW)
-        drawLater(d, id, round, DRAW_EVERY)
+        drawLater(d, id, round, between(DRAW_EVERY))
     end)
 end
 
@@ -679,15 +759,44 @@ function powerBackLater(director, seconds)
     end)
 end
 
-function gyreFell(director)
+function gyreFell(director, position)
     if gyre == nil then
         return
+    end
+    -- Its Splash where it fell.
+    local at = position or {}
+    local fallen, least
+    for _, id in ipairs(gyres) do
+        local it = D.info and D.info["actor" .. id]
+        if not gyre.fallen[id] then
+            local away = (it == nil or at.x == nil) and 1e9 or (it.x - at.x) ^ 2 + (it.z - at.z) ^ 2
+            if least == nil or away < least then
+                fallen, least = id, away
+            end
+        end
+    end
+    if fallen ~= nil then
+        gyre.fallen[fallen] = true
+    end
+    local helper = D:helperAt(director, at.x or 0.0, FLOOR, at.z or 0.0)
+    if helper ~= nil then
+        D:castsFor(director, helper, { id = fallen or head, name = NAME_GYRE })
+        director:actor_use_action(helper, ACTION_SPLASH)
     end
     gyre.left = gyre.left - 1
     if gyre.left > 0 then
         return
     end
     gyre = nil
+    local round = gyre_round
+    D:after(READY_AFTER_FALL, function(d)
+        if part == "fight" and gyre_round == round and not ready and not used then
+            converterReady(d)
+        end
+    end)
+end
+
+function converterReady(director)
     ready = true
     used = false
     director:eobj_control(EOBJ_CONVERTER, CONTROL_TARGETABLE, { 1 })
@@ -828,12 +937,59 @@ function ultimate(director)
             d:warp_bnpc(tail, ULTIMATE_TAIL[1], FLOOR, ULTIMATE_TAIL[2], ULTIMATE_TAIL[3])
         end
     end)
-    D:after(ULTIMATE_WAVE, tidalWave)
+    -- (The converter used and its barrier already down as he goes under: his dive across the barge first.)
+    D:after(ULTIMATE_HEAD_UNDER - DIVE_COMMAND_BEFORE, function(d)
+        if part ~= "fight" then
+            return
+        end
+        if used and not barrier then
+            d:command(DIVE_COMMAND, { 0, 1 })
+            D:after(DIVE_COMMAND_BEFORE + DIVE_COMES, spinningDive)
+            D:after(ULTIMATE_WAVE + DIVE_DELAYS_WAVE - ULTIMATE_HEAD_UNDER + DIVE_COMMAND_BEFORE, tidalWave)
+        else
+            D:after(ULTIMATE_WAVE - ULTIMATE_HEAD_UNDER + DIVE_COMMAND_BEFORE, tidalWave)
+        end
+    end)
 end
 
--- A helper's 1873 at a spot on the barge; the bots keep out of it.
+-- Leviathan's dive across the barge (`DIVE_*`): his body out of the water, its line, a helper's hit along it.
+function spinningDive(director)
+    if part ~= "fight" then
+        return
+    end
+    local dive = director:spawn_bnpc(DIVE, DIVE_AT[1], FLOOR, DIVE_AT[2], DIVE_AT[3]) or DIVE
+    director:hold_bnpc(dive)
+    director:set_targetable(dive, false, true)
+    -- (The bots out of its line: the west half of the barge, 46 yalms south from it and 8 either side.)
+    director:hazard(DIVE_ACTION, DIVE_AT[1], FLOOR, 0.0, 12.0, DIVE_HIT_AFTER * 2 + 0.3)
+    D:after(DIVE_HIT_AFTER, function(d)
+        if part == "fight" then
+            d:actor_use_action(dive, DIVE_ACTION)
+        end
+    end)
+    D:after(DIVE_HIT_AFTER * 2, function(d)
+        if part ~= "fight" then
+            return
+        end
+        local helper = D:helperAt(d, DIVE_AT[1], FLOOR, DIVE_AT[2], DIVE_AT[3])
+        if helper ~= nil then
+            D:castsFor(d, helper, whose())
+            d:actor_use_action(helper, DIVE_HIT)
+        end
+    end)
+    D:after(DIVE_GONE, function(d)
+        d:bnpc_control(dive, CONTROL_OWNER, { Dungeon.NO_ONE })
+        d:despawn_bnpc(dive)
+    end)
+end
+
+-- A helper's 1873 where one of the party stands; the bots keep out of it.
 function heavy(director)
-    local x, z = math.random() * 16.0 - 4.0, math.random() * 26.0 - 10.0
+    local whom = someone()
+    if whom == nil then
+        return
+    end
+    local x, z = whom.x, whom.z
     local helper = D:helperAt(director, x, FLOOR, z, -3.142)
     if helper ~= nil then
         D:castsFor(director, helper, whose())
@@ -884,6 +1040,53 @@ function tidalWave(director)
             end
         end)
     end)
+end
+
+-- ---- Puddles ----
+
+-- A Hydro Shot or Dreadstorm begins at (x, z): its puddle there `PUDDLE_AFTER` on, and the bots out of it from now.
+function puddleLater(director, action, x, z)
+    local kind = PUDDLES[action]
+    local n = puddle_count
+    puddle_count = puddle_count + 1
+    director:hazard(HAZARD_PUDDLE + n, x, FLOOR, z, kind.radius, PUDDLE_AFTER + PUDDLE_FOR)
+    D:after(PUDDLE_AFTER, function(d)
+        if part ~= "fight" then
+            return
+        end
+        local at = { x = x, y = FLOOR, z = z }
+        d:spawn_eobj(EOBJ_PUDDLE, at, PUDDLE_ARGS + n * PUDDLE_ARGS_NEXT, 0, PUDDLE_FLAGS)
+        local puddle = { x = x, z = z, kind = kind, inside = {}, given = {} }
+        puddles[#puddles + 1] = puddle
+        D:after(PUDDLE_FOR, function(d2)
+            for i, other in ipairs(puddles) do
+                if other == puddle then
+                    table.remove(puddles, i)
+                    break
+                end
+            end
+            d2:delete_eobj(EOBJ_PUDDLE, at)
+        end)
+    end)
+end
+
+-- Whoever steps into a puddle: its status (Dropsy again every 3 s they stay, Hysteria again as they step back in.)
+function puddlesHarm(director)
+    local now = D.now or 0
+    for _, puddle in ipairs(puddles) do
+        for _, member in ipairs(D.party) do
+            local alive_ = member.hp == nil or member.hp > 0
+            local inside = alive_ and Dungeon.within(member, puddle, puddle.kind.radius)
+            local last = puddle.given[member.id]
+            local again = puddle.kind.tick ~= nil and last ~= nil and now - last >= 3.0
+            if inside and (not puddle.inside[member.id] or again) then
+                puddle.given[member.id] = now
+                director:gain_effect(member.id, puddle.kind.status, puddle.kind.param, puddle.kind.seconds,
+                    puddle.kind.tick)
+            end
+            puddle.inside[member.id] = inside
+        end
+    end
 end
 
 -- ---- Adds ----
@@ -939,8 +1142,15 @@ function onUpdate(director, health, player_health, info)
         end
         if part == "fight" then
             byHealth(d, health)
+            puddlesHarm(d)
         end
     end)
+end
+
+function onActorCast(director, layout_id, action_id, actor_id, x, y, z)
+    if part == "fight" and PUDDLES[action_id] ~= nil and x ~= nil then
+        puddleLater(director, action_id, x, z)
+    end
 end
 
 function onGimmickAccessor(director, actor_id, id, params)
@@ -976,7 +1186,7 @@ function onActorDeath(director, layout_id, position)
         return
     end
     if layout_id == GYRE_SPUME then
-        gyreFell(director)
+        gyreFell(director, position)
     elseif layout_id == HEAD or layout_id == TAIL then
         theEnd(director)
     end
@@ -1003,13 +1213,18 @@ end
 function clear(director)
     director:despawn_bnpc(HEAD)
     director:despawn_bnpc(TAIL)
-    director:despawn_bnpc(WAVE_SPUME)
+    director:despawn_bnpc(WAVESPINE)
     director:despawn_bnpc(GYRE_SPUME)
     director:despawn_bnpc(WAVETOOTH)
+    director:despawn_bnpc(DIVE)
     director:despawn_bnpc(HELPER)
     director:despawn_bnpc(KNOCKER)
     director:despawn_bnpc(CONVERTER_ACTOR)
     director:clear_hazard(HEAVY_HAZARD)
+    for n = 0, (puddle_count or 0) - 1 do
+        director:clear_hazard(HAZARD_PUDDLE + n)
+    end
+    director:delete_eobj(EOBJ_PUDDLE, true)
     director:scale_action(ACTION_TIDAL_WAVE)
     director:party_positions(nil)
     if bot ~= nil then

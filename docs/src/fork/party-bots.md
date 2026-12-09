@@ -701,9 +701,15 @@ Feet: <item name> | <dye>
   another of the enemies it may fight instead, the part that takes it, if there is one (`away_from_reflection`; its
   focus and its tank's target too.) Its statuses come with each enemy it may fight (`Engaged::statuses`.) The guide:
   "magic DPS can only attack the head; ranged DPS only the tail. Hitting the wrong one ricochets damage back".
-* **The adds first.** Each Wave Spume, Gyre Spume and the Wavetooth is the party's focus as it comes
-  (`focus_bnpc`): the Gyre Spumes must fall for the converter, the Wavetooth before its Dreadstorm.
-* **Out of 1873.** Its spot is a hazard for its cast (8 yalms.)
+* **The adds first.** Each wavespine Sahagin, gyre spume and the wavetooth Sahagin is the party's focus as it comes
+  (`focus_bnpc`): the gyre spumes must fall for the converter, the wavetooth before its Dreadstorm.
+* **Out of what lands.** Grand Fall's spot (1873, 8 yalms), each Hydro Shot's and Dreadstorm's spot and the puddle it
+  leaves (5 and 6 yalms, from the cast for as long as the puddle lies), and the dive's path when the converter was
+  wasted are hazards. The barge's knock throws them along it as it does players (Knockback direction 1.)
+* **Esuna** (from 2026-12-09, every duty): a healer bot with nobody below its line uses Esuna (7568, level 10) on the
+  first of the party with a status the Status sheet's CanDispel says it takes off (Heavy, Paralysis, Dropsy here; one
+  healer to each), as a healer player would (The Scrub's guide: Heavy "is esunable".)
+* **Waterspout** comes down on the healers (all sixteen times); nothing to dodge (no cast).
 * **The converter.** When it can be used, the bot nearest it that isn't what either part is after is sent there
   (`member_position`, to (0, 16.6)); as the ultimate begins it uses it (the director's `event_action` for it: 1.0 s in,
   once there's 30 power, and 5.5 s in whatever there is, so its 2 s bar is done before Tidal Wave at 8.31 s), and the

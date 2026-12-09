@@ -15,14 +15,8 @@
   "appear 7231122 at 112.0 s: retail didn't"
  ],
  "72-1890bb0c": [
-  "appear 4600405 at 300.5 s on retail: the script never did it",
-  "appear 4600398: 337.2 s, retail 340.2 s",
-  "timeline [4600253, 2727]: 466.1 s, retail 469.2 s",
-  "appear 4600398: 514.4 s, retail 686.2 s",
+  "appear 4600398: 518.5 s, retail 686.2 s",
   "appear 4600398 at 687.9 s: retail didn't"
- ],
- "72-2f153964": [
-  "boss 4600281: member_position (1 times to the middle of the fight) never comes again after a wipe"
  ],
  "72-a992d4c2": [
   "appear 4600387: 57.5 s, retail 50.4 s",

@@ -342,7 +342,8 @@ Applied after an action's script returns, by the server, so scripts only give th
 ## Attacks turned back (`server/reflect.rs`)
 
 (2026-12-09, The Whorleater (Hard).) A status can turn an attack back on whoever made it. Leviathan's head under 478
-(his 2165) turns shots back, his tail under 477 (its 2164) spells (Bob's Chronofoil captures 1890bb0c, 2f153964 and
+(his 2165; Veil of the Whorl: "reflecting damage dealt by ranged attacks") turns shots back, his tail under 477 (its
+2164; Mantle of the Whorl: "by magic attacks") spells (Bob's Chronofoil captures 1890bb0c, 2f153964 and
 a992d4c2: every hit of that kind on that part, none of the other.) Retail's target's effect list is the hit, then
 `[28, 6]` (the head's; `[28, 7]` the tail's), `[27, 2163]` (`[27, 2162]`), then the damage on the attacker: type byte
 0x65 (water magic) 562 from the head (334 to a tank), 0x72 (unaspected piercing) 472 from the tail, flags 0xA0 (on the
@@ -793,8 +794,11 @@ after the bystanders are hit): straight away from the source (Direction 0; one o
 `knocked_back_to`), Distance yalms across the collision (`Collision::walk`, sliding along walls, never off a ledge;
 without collision, nowhere if the navmesh has no ground there), `KNOCKBACK_DELAY` (0.9 s) after the hit; it's busy
 (`Instance::busy_npcs`, which party bots now heed too) until it lands, Distance over Speed seconds on (Speed taken as
-yalms a second). `update_knockbacks` (each world tick) sets its position and sends the two ActorMoves. Other
-directions aren't built (logged at debug), nor a player's knockback on an enemy. Test `a_knockback_throws_an_npc`.
+yalms a second). `update_knockbacks` (each world tick) sets its position and sends the two ActorMoves. Since
+2026-12-09 Direction 1 too: the way the source faces, turned by the row's DirectionArg degrees (`knocked_along`): The
+Whorleater (Hard)'s barge knocks everyone 25 yalms along it as Leviathan comes up, rows 32 (180: north, from knockers
+facing south) and 31 (0: south). Other directions aren't built (logged at debug), nor a player's knockback on an
+enemy. Tests `a_knockback_throws_an_npc`, `the_barge_knocks_everyone_the_way_its_knocker_faces`.
 
 ## Fall damage (`server/fall.rs`)
 

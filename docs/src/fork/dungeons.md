@@ -25,7 +25,7 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | The Praetorium | 16 | 1044 | `content/w1d5_re.lua` | five runs with Duty Support (Connor's af05916c, Bob's 9ba7d981 twice, 50e72631 and 6320ae56): the two lifts and three more objects, six cutscenes, the ride on the armour (Mount 17, action 1128), three bosses with their helpers, the last one's second part with its four and the gauge. No layout dump. **Unplayed** ([below](#the-praetorium)) |
 | The Jade Stoa (Byakko) | 290 | 746 | `content/cfc_290.lua` | one run unsynced (Bob's 84700114, a level 88 White Mage and a friend's level 86 Gunbreaker, 2026-11-24): Byakko's two parts, Hakutei, the intermission, the seizings and throws, the orbs, the eight circles. **Unplayed** ([below](#the-jade-stoa)) |
 | Thornmarch (Hard) | 66 | 1067 | `content/cfc_66.lua` | two runs of eight players (Bob's a6893e03, a level 50 Summoner, and Connor's af05916c, a level 50 White Mage): the seven moogles in four waves, their king and the three times he brings some of them back, the towers, the spread, the stack and the three rounds. **Unplayed** ([below](#thornmarch-hard)) |
-| The Whorleater (Hard) | 72 | 281 | `content/cfc_72.lua` | three runs of eight players (Bob's 1890bb0c: three wipes and a clear; 2f153964: a clear; a992d4c2: a wipe and a clear; seven pulls), 2026-12-09: Leviathan's head and tail with one health, what each turns back, the dives and where he comes up, the adds, the converter's power and barrier, Tidal Wave, a bot at the converter. **Unplayed** ([below](#the-whorleater-hard)) |
+| The Whorleater (Hard) | 72 | 281 | `content/cfc_72.lua` | three runs of eight players (Bob's 1890bb0c: three wipes and a clear; 2f153964: a clear; a992d4c2: a wipe and a clear; seven pulls), 2026-12-09: Leviathan's head and tail with one health, what each turns back, the dives and where he comes up, the adds and their puddles, the converter's power and barrier, Tidal Wave and the dive when it's wasted, a bot at the converter; gone over three more times against the wikis' pages and the game's sheets. **Unplayed** ([below](#the-whorleater-hard)) |
 
 Every duty script in this table is checked against AutoDuty's route for its territory (`questkit autoduty`, see
 [questkit](questkit.md)): on 2026-11-13 each names every object AutoDuty uses, and Sastasha's keys are the one
@@ -2448,62 +2448,103 @@ ContentFinderCondition 72, territory 281, InstanceContent 20017 (director 0x8003
 eight**. Lord of the Whorl (1361) sends the player there; its clear lets out in Limsa Lominsa (`set_duty_exit`.)
 Built on 2026-12-09 from Bob's Chronofoil captures 1890bb0c (battle 2.1: three wipes, then a clear, 12.8 minutes),
 2f153964 (1.1: a clear in 3.4 minutes) and a992d4c2 (0.1: a wipe, then a clear), seven pulls; `questkit chronofoil
---battle`, the visits' packets, and The Scrub's guide (Bob's transcript). **Untested in game.** The script is
+--battle` and the visits' packets. Gone over three more times the same day (Bob: "go through 3 more times with the
+data from the internet") against [the Console Games Wiki's page](https://ffxiv.consolegameswiki.com/wiki/The_Whorleater_(Hard)),
+[Gamer Escape's](https://ffxiv.gamerescape.com/wiki/The_Whorleater_(Hard)),
+[thonky.com's guide](https://thonky.com/final-fantasy-xiv/duties/the-whorleater-hard), The Scrub's guide (Bob's
+transcript), and the game's Action, Status, Knockback, GimmickAccessor, BNpcName and EObj rows, read through the
+ControlPanel's harness ([below](#what-the-second-look-changed-2026-12-09)). **Untested in game.** The script is
 `content/cfc_72.lua`, the drop-in `territory_281.json`, the timelines `WhorleaterHard*_<base>.json`.
 
-Who's there, all brought out by the director: Leviathan's head (base 2663, layout 4600253, 258511 HP) at the north end
-(0, -19.6) from the start; his tail (2694, 4600281) from his first dive; fourteen helpers (2696, 4600362), four that
-knock the party about (2765, 4619402, at (-1.21, -3.32)) and the converter's actor (2948, 4634284), none of them seen;
-the adds: Wave Spumes (2692, 4600387, 6317 HP), Gyre Spumes (2693, 4600453, 8129 HP), the Wavetooth Sahagin (2691,
-4600398, 6317 HP). The barge's event objects: the converter (2003498, layout 4600284, at (-0.07, 18.83)), its gauge
-(2003496), its barrier (2003497), the barge (2003503.)
+Who's there, all brought out by the director: Leviathan's head (base 2663, layout 4600253, BNpcName 2550, 258511 HP)
+at the north end (0, -19.6) from the start; his tail (2694, 4600281, 2551) from his first dive; fourteen helpers (2696,
+4600362), four that knock the party along the barge (2765, 4619402, at (-1.21, -3.32) facing south) and the elemental
+converter's actor (2948, 4634284, 2608), none of them seen; the adds: wavespine Sahagin (2692, 4600387, 2553, 6317 HP),
+gyre spumes (2693, 4600453, 2554, 8129 HP), the wavetooth Sahagin (2691, 4600398, 2552, 6317 HP); and once, his dive
+across the barge (2695, 4600405, 2550, 252867 HP.) The barge's event objects: the converter (2003498, layout 4600284,
+at (-0.07, 18.83); GimmickAccessor 303, the Interactable kind: no prompt), its gauge (2003496), its barrier (2003497),
+the barge (2003503), the puddles (2003504, none in the layout.)
 
 **One health.** The head and tail are one health (`director:share_health`, [Combat](combat.md#one-health-for-two)):
 whenever the captures saw both, their HP agreed (a tail sample at 66.4 s 184794 and the head's at 67.4 s 184317, and so
 on), and they fell in the same instant. **What each turns back** ([Combat](combat.md#attacks-turned-back)): the head's
-2165 (status 478) turns shots back, the tail's 2164 (477) spells: The Scrub's guide's "magic DPS can only attack the
-head; ranged DPS only the tail".
+2165 (Veil of the Whorl, status 478: "reflecting damage dealt by ranged attacks") turns shots back, the tail's 2164
+(Mantle of the Whorl, 477: "by magic attacks") spells; melee hits on either aren't.
 
 **The pull** is talk 5200, 2.1 s before his first auto-attack, as someone of the party comes within 15 yalms of him
 (11 to 17 in six pulls of seven) or he has someone. Then, on the director's clock:
 
-| When | What (retail's, from the captures) |
+| When | What (retail's, from the captures; the sheet's names and areas) |
 |---|---|
-| Below 90 % | His first dive: 54 `[0]` on the head, ActionTimeline 2703 0.09 s later; 4.55 s in 414 `[0]` and put at (-14.59, -13) facing east; 7.05 s up (414 `[1]`, targetable, the barge's 410 `[3]`), 1860 0.09 s after; a knocker's 1938 on all 2.18 s after that; 2165 5.2 s after 1860; the tail out at (14.6, -13) 0.84 s after that (Appear 142), 2164 2.5 s on (2.0 to 4.1) |
-| His specials, from coming up | 1876 at 16.0 s (25.9 in 1.1), then 1855 4.1 s on, 1858 7.2 after that, 1876 13.4 after that (8.2 once the Gyre Spumes are out, five times of eight), sometimes 1876 13.3 after 1855 with no 1858. Each with the helpers' part at the same moment: 1877 from a helper put on his target (it hit the head's tank every time), two helpers' 1859 on two of the party, and with 1867 a helper's 1868 on everyone from (0, -19) when he's on the west side or (0, 19) on the east, and the barge's 410 `[5]` 0.09 s before. None has a cast bar |
-| Below 80 % and 72 % | Two Wave Spumes each: at (±7, -18), then (14, 0) and (7, 18) (a NpcYell 2104 to 2106, Appear 142 0.8 s after). The second pair came at 72.x % in six pulls and 73.x % in one (a known problem in duty-sim) |
-| Below 60 % | Talk 5201, the four Gyre Spumes 0.3 s later at (±8, ±13). Each draws 7 off the converter's power with 1870 on the converter's actor, first 5.0 to 6.5 s after it came and every 5.8 s after; 1871 on everyone as each falls. The power is the director's variable 0 (100 at the start and after a wipe); 3 back every 3 s from 2.9 s after the first draw, up to 100, not while the barrier is up. The gauge (413 on 2003496): `[4, 2]` with the first draw, `[16, 8]` below 30, `[4, 512]` back at 30 |
-| All four fallen | The converter can be used: 54 `[1]` on 2003498, log message 2247 (at the fourth's death, 2.0 s before its ActorControl 6) |
-| The ultimate | In place of what would come after his last special, once the converter can be used: 4.2 to 4.3 s after 1876 (three times), 4.2 and 6.0 after 1867, 8.31 after 1858 (twice): 1.1 to 5.2 s after it could be used. The tail untargetable, 2704; 0.93 s on the head untargetable, 2727, and a helper's 1873 (2.7 s cast, Heavy) at a spot on the barge facing south; the tail hidden at 3.97 s, the head at 5.69 (both put at (14, 0) and (14.61, 13)); at 8.31 s the head up, talk 5202 and **Tidal Wave** (1872: 10320, lethal; 600 to 1390 under the barrier). 10.1 s after it talk 5203, music 204 and weather 24; 12.8 s after it up at the next spot (knocked toward him again), the tail 5.1 s after (2735) |
-| The Gyre Spumes outlasting 35.7 s | (Pull 2.1c) 1867, and a regular dive 5.22 s after it: both untargetable (2703, 2704), the tail hidden at 3.97 s and the head at 4.64, the head up at 7.32 s at the next spot and the tail at 12.45. The converter ready while he was under, the ultimate came 14.2 s after he was up |
-| After the ultimate | 1867 at 16.1 s and 1855 12.0 s after it (2.1a, d, e) or 1855 at 18.3 to 20.4 s (0.1b, 1.1, 2.1c), then one every 8.2 s. With his first 1855 the **Wavetooth** at (-7, 18) (all four pulls that had one: within a second of it, at 23 to 41 % health; "at 25 %" until duty-sim said otherwise) |
+| Below 90 % | His first dive: 54 `[0]` on the head, ActionTimeline 2703 0.09 s later; 4.55 s in 414 `[0]` and put at (-14.59, -13) facing east; 7.05 s up (414 `[1]`, targetable, the barge's 410 `[3]`), Body Slam (1860, a line of 30 by 10) 0.09 s after; a knocker's 1938 on all 2.18 s after that (Knockback row 32: 25 yalms the way the knocker faces turned 180 degrees, north); 2165 5.2 s after 1860; the tail out at (14.6, -13) 0.84 s after that (Appear 142), 2164 2.5 s on (2.0 to 4.1) |
+| His specials, from coming up | Dread Tide (1876) at 16.0 s (25.9 in 1.1), then Aqua Breath (1855, 10 yalms round him) 4.1 s on, Waterspout (1858) 7.2 after that, Dread Tide 13.4 after that (8.2 once the gyre spumes are out, five times of eight), sometimes Dread Tide 13.3 after Aqua Breath with no Waterspout. Each with the helpers' part at the same moment: Dread Tide's 1877 (2 yalms) on his target, the tank every time; Waterspout's two 1859 (4 yalms) **on the party's two healers** (all sixteen times; the guides' "on a random healer"); with Tidal Roar (1867) a helper's 1868 on everyone from (0, -19) when he's on the west side or (0, 19) on the east, and the barge's 410 `[5]` 0.09 s before. None has a cast bar |
+| Below 80 % and 72 % | Two wavespine Sahagin each: at (±7, -18), then (14, 0) and (7, 18) (a NpcYell 2104 to 2106, Appear 142 0.8 s after). The second pair came at 72.x % in six pulls and 73.x % in one (a known problem in duty-sim). Their Hydro Shot (1864, 2.5 s, 5 yalms) on a spot one of the party stands on leaves a puddle there ([below](#puddles)) |
+| Below 60 % | Talk 5201, the four gyre spumes 0.3 s later at (±8, ±13). Each draws 7 off the converter's power with Aether Draw (1870) on the converter's actor, first 4.9 to 6.8 s after it came and every 5.1 to 7.0 s after (median 6.0; 88 draws by 28 spumes: the Console Games Wiki's "8 points every 4 seconds" isn't what retail did); Splash (1871, everyone) the moment each falls. The power is the director's variable 0 (100 at the start and after a wipe); 3 back every 3 s from 2.9 s after the first draw, up to 100, not while the barrier is up. The gauge (413 on 2003496): `[4, 2]` with the first draw, `[16, 8]` below 30, `[4, 512]` back at 30 |
+| 3.08 s after the last spume falls | The converter can be used: 54 `[1]` on 2003498, log message 2247 (3.06 to 3.09 s after the last Splash, seven times) |
+| The ultimate | In place of what would come after his last special, once the converter can be used: 4.2 to 4.3 s after Dread Tide (three times), 4.2 and 6.0 after Tidal Roar, 8.31 after Waterspout (twice): 1.1 to 5.2 s after it could be used. The tail untargetable, 2704; 0.93 s on the head untargetable, 2727, and a helper's Grand Fall (1873: 3.0 s, 8 yalms, Heavy) where one of the party stands; the tail hidden at 3.97 s, the head at 5.69 (both put at (14, 0) and (14.61, 13)); at 8.31 s the head up, talk 5202 and **Tidal Wave** (1872: 10320, lethal; 600 to 1390 under the barrier). 10.1 s after it talk 5203, music 204 and weather 24; 12.8 s after it up at the next spot, the tail 5.1 s after (2735) |
+| The ultimate, the converter wasted | (Pull 2.1c: used 15 s before the ultimate, the barrier down 0.5 s after it began) As the head goes under: the director's 0x40000007 `[0, 1]`, 0.18 s after it base 2695 out of the water at (-7, -19.7) facing south, its Spinning Dive (1869, a line of 46 by 16) 0.76 s later, a helper's 1861 there 0.76 s after that (1669 and 877, and Knockback row 58: 10 yalms straight away), 2695 gone 3.04 s after it came, and Tidal Wave 3.97 s later than without it. 2.1e's, used 1.1 s before the ultimate began, held and had none. (The Console Games Wiki's "Spinning Dive ... heavy damage and knockback"; Gamer Escape's "being able to activate the converter doesn't mean you should") |
+| The gyre spumes outlasting 35.7 s | (Pull 2.1c) Tidal Roar (4.1 s after Dread Tide), and a regular dive 5.22 s after it: both untargetable (2703, 2704), the tail hidden at 3.97 s and the head at 4.64, the head up at 7.32 s at the next spot and the tail at 12.45. The converter ready while he was under, the ultimate came 14.2 s after he was up |
+| After the ultimate | Tidal Roar at 16.1 s and Aqua Breath 12.0 s after it (2.1a, d, e) or Aqua Breath at 18.3 to 20.4 s (0.1b, 1.1, 2.1c), then one every 8.2 s. With his first Aqua Breath the **wavetooth Sahagin** at (-7, 18) (all four pulls that had one: within a second of it, at 23 to 41 % health; "at 25 %" until duty-sim said otherwise). Its Ruin (2214) every 3.1 s and Darkness (1875, a cone of 6); its Dreadstorm (1865, 3.0 s, 6 yalms on a spot one of the party stands on) was never seen: here from 26 s, every 30 ([below](#puddles)) |
 | The end | Both parts fall together: talk 5204, the helpers let go (417 with no one), closing scene 525 (`[1, 18, 0, 0]`, flags 0x8502403), the duty complete |
 
 Where he comes up, in turn: (-14.59, -13) with the tail at (14.6, -13); (14.60, -13) with the tail at (-14.42, -13);
-(-14.57, 13) with the tail at (14.61, 13), knocked with 1937 instead of 1938 (each seen; the fourth, if there is one,
-not.)
+(-14.57, 13) with the tail at (14.61, 13), knocked south with 1937 (row 31) instead of 1938 (each seen; the fourth, if
+there is one, not.)
 
-**The converter.** Its GimmickAccessor (303, handler 0x000F012F) starts no scene: the event action 15 (1.96 s) at once,
-then 54 `[0]` on it, the gauge `[16, 8]`, the barrier (413 `[4, 8]` on 2003497), EventFinish, and the power to 0. The
-barrier is down (`[1, 2]`) 15.0 s later (five times.) Used with 30 or more power, Tidal Wave while it's up is a tenth
-(`director:scale_action`); used too soon (2.1c: 15 s before Tidal Wave) it did nothing. Another player's bar is shown
-to the party as it goes (the server sends an event action's start and end to everyone near since 2026-12-09; it sent
-them to the one using it alone.)
+### Puddles
 
-**The bots** ([Party bots](party-bots.md#the-whorleater-hard)): they keep off the part that turns their attacks back,
-go for each add as it comes (`focus_bnpc`), keep out of 1873's spot (`hazard`), and one of them goes to the converter
-when it can be used and uses it as the ultimate begins (1.0 s in, once there's 30 power; at 5.5 s whatever there is)
-unless a player has; a player at it lets the bot go.
+A wavespine Sahagin's Hydro Shot leaves a puddle where it lands: event object 2003504 (SpawnObject flags 5, its args
+0x00500003 counting up by 0x10000 with each puddle of a pull, owned by the director), 4.06 to 4.24 s after the cast
+began, there 32.9 s (twelve in 2.1). Whoever steps in gets Dropsy (the Console Games Wiki's "anyone who touches the
+puddle gets Dropsy"); nobody did in the three runs, so which of the Status sheet's three Dropsies, how long and how much
+are guesses (272, the one Esuna takes; 15 s; 150 every 3 s.) A wavetooth's Dreadstorm leaves one that gives Hysteria
+(296: "unable to act on your own free will") for 10 s, again each time someone steps back in (Gamer Escape); its own
+object isn't known, so 2003504's stands in. The bots keep out of both from the cast on (`hazard`, the sheet's 5 and 6
+yalms.)
+
+**The converter.** Its GimmickAccessor (303: the sheet's kind 1, Interactable) starts no scene: the event action 15
+(1.96 s) at once, then 54 `[0]` on it, the gauge `[16, 8]`, the barrier (413 `[4, 8]` on 2003497), EventFinish, and the
+power to 0. The barrier is down (`[1, 2]`) 15.0 s later (five times.) Used with 30 or more power, Tidal Wave while it's
+up is a tenth (`director:scale_action`); used too soon it does nothing but bring the dive above. Another player's bar is
+shown to the party as it goes (the server sends an event action's start and end to everyone near since 2026-12-09; it
+sent them to the one using it alone.)
+
+**The bots** ([Party bots](party-bots.md#the-whorleater-hard-2026-12-09)): they keep off the part that turns their
+attacks back, go for each add as it comes (`focus_bnpc`), keep out of Grand Fall, the puddles and the dive's path
+(`hazard`), are knocked along the barge as players are (Knockback direction 1, [Combat](combat.md#knockbacks-on-npcs-serveractionrs)),
+Esuna Heavy, Paralysis and Dropsy off the party, and one of them goes to the converter when it can be used and uses it
+as the ultimate begins (1.0 s in, once there's 30 power; at 5.5 s whatever there is) unless a player has; a player at it
+lets the bot go.
 
 **A wipe** (2.1's three, 0.1's one): everything as at the start; Leviathan back 3.5 s after the wipe (3.3 to 3.7 s),
 music 203 and weather 23 again if the ultimate had changed them (3.2 s after the wipe), talk 5200 at the next pull.
 
-**Tests**: duty fixtures `72-1890bb0c`, `72-2f153964` and `72-a992d4c2` (`questkit duty-sim`: 82, 21 and 36 of
-retail's events, each with how he began after the ultimate (`picks`: `firstAfterUltimate`); eight known problems,
-in [Known issues](known-issues.md#the-whorleater-hard)), `WhorleaterHardTest` (`test_questkit.py`: the Gyre Spumes'
-draws and the gauge, a bot at the converter as the ultimate begins and the barrier holding Tidal Wave off, a player's
-use letting the bot go, a wipe), `leviathans_parts_turn_the_wrong_attacks_back` and
-`leviathans_head_and_tail_share_their_health` (`bundle_tests.rs`), `bots_keep_off_a_part_that_turns_their_attacks_back`
+### What the second look changed (2026-12-09)
+
+| What | It was | Now |
+|---|---|---|
+| Base 2692 | "Wave Spume" | the **wavespine Sahagin** (BNpcName 2553); the gyre spume is 2554 |
+| Waterspout's two (1859) | on two of the party at random | on the party's **two healers**, as all sixteen were (`info[…].class_job`, new) |
+| Grand Fall (1873) | a random spot, 8 yalms a guess, 2.7 s | where one of the party stands (the guides), 8 yalms and 3.0 s by the sheet |
+| A gyre spume's fall | nothing | its Splash (1871) on everyone, as retail's 28 |
+| The converter ready | at the last spume's fall | 3.08 s after it (3.06 to 3.09, seven times) |
+| The draws | 5.0 s, then every 5.8 | 4.9 to 6.8, then 5.1 to 7.0 at random (88 draws) |
+| Hydro Shot (1864) | a hit on a target | on a spot, with its puddle and Dropsy ([above](#puddles)) |
+| Dreadstorm (1865) | not there | the wavetooth's from 26 s, its puddle and Hysteria |
+| Spinning Dive (1869, 1861, base 2695) | a known problem | built, when the converter was wasted |
+| The knock along the barge | thrown straight away from the knocker (the bots), wrongly | the way it faces, turned by the row's DirectionArg (`knocked_along`) |
+| The converter's GimmickAccessor | its kind not known (a prompt feared) | Interactable: no prompt, as retail |
+| The rotation, ready too late for the slot | stopped till the next ultimate | goes on to the next special |
+| Healer bots | no Esuna | Esuna on whoever has something it takes off |
+
+**Tests**: duty fixtures `72-1890bb0c`, `72-2f153964` and `72-a992d4c2` (`questkit duty-sim`: 83, 21 and 36 of
+retail's events, each with how he began after the ultimate (`picks`: `firstAfterUltimate`); four known problems, in
+[Known issues](known-issues.md#the-whorleater-hard-2026-12-09-unplayed)), `WhorleaterHardTest` (`test_questkit.py`:
+the gyre spumes' draws and the gauge, their Splash and the converter 3.08 s after, a bot at the converter as the
+ultimate begins and the barrier holding Tidal Wave off, a player's use letting the bot go, the converter wasted and the
+dive, used just before and holding, Hydro Shot's puddle and its Dropsy, Waterspout on the healers, a wipe),
+`leviathans_parts_turn_the_wrong_attacks_back`, `leviathans_head_and_tail_share_their_health` and
+`the_barge_knocks_everyone_the_way_its_knocker_faces` (`bundle_tests.rs`), `bots_keep_off_a_part_that_turns_their_attacks_back`
 (`party_bot.rs`.)
 
 ## At a wipe, duty by duty (2026-11-10)

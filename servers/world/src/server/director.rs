@@ -1115,6 +1115,9 @@ pub struct ActorInfo {
     /// An NPC's BNpcBase (0 for a player): which of retail's Duty Support members one of the party is (the Porta
     /// Decumana's event NPCs after the fight are theirs, one for each who fought it.)
     pub base_id: u32,
+    /// Its class or job (`info[…].class_job`): The Whorleater (Hard)'s Waterspout came down on the party's two healers,
+    /// every time (Bob's Chronofoil captures of 2026-12-09, sixteen times.)
+    pub class_job: u8,
 }
 
 /// A director cutscene's scene parameters after its ID, unless the script gives its own: upstream's, as retail sent
@@ -2692,6 +2695,7 @@ impl DirectorData {
                 }
                 entry.set("id", actor.actor_id)?;
                 entry.set("base_id", actor.base_id)?;
+                entry.set("class_job", actor.class_job)?;
                 if actor.has_target {
                     entry.set("target_id", actor.target_id)?;
                 }
@@ -3500,6 +3504,7 @@ fn update_director(instance: &mut Instance) {
                 NetworkedActor::Npc { spawn, .. } => spawn.common.base_id,
                 _ => 0,
             },
+            class_job: common.class_job,
         };
         // Every living NPC by its actor ID too ("actor<id>"): several brought out from one layout are one entry
         // by layout (whichever comes first), and a script that spawned them has their IDs (the Praetorium's last
@@ -3533,6 +3538,7 @@ fn update_director(instance: &mut Instance) {
                 target_id: target.0,
                 second_id: 0,
                 base_id: 0,
+                class_job: common.class_job,
             },
         );
     }
@@ -3563,6 +3569,7 @@ fn update_director(instance: &mut Instance) {
                 target_id: target.0,
                 second_id: 0,
                 base_id: common.base_id,
+                class_job: common.class_job,
             },
         );
     }

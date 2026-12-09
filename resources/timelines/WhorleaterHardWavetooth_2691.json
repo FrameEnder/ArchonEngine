@@ -10,7 +10,7 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "The Wavetooth Sahagin (BNpcBase 2691, BNpcName 2552, 6317 HP), at 25 %: 2214 (a 0.7 s cast) every 3.1 s on its target, 1875 now and then. The Scrub's guide's Dreadstorm, its dark puddle and Hysteria were never seen: it fell first each time. Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "comment": "The wavetooth Sahagin (BNpcBase 2691, BNpcName 2552, 6317 HP), with Leviathan's first 1855 after the ultimate: 2214 (a 0.7 s cast) every 3.1 s on its target, 1875 now and then. Its Dreadstorm (1865) was never seen: it fell 18 to 25 s after it came each time; the guides have it \"if left alive\" (Console Games Wiki, Gamer Escape), so here from 26 s, every 30 (a guess). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
     "rotation": {
         "pace": 3.1,
         "actions": [
@@ -33,6 +33,13 @@
                     20.6
                 ],
                 "comment": "2 uses. Retail (questkit rates, 2026-12-09: 3 casts by 3 of the duty fixtures' NPCs): first 18.6 to 20.6 s after the pull (median 19.6; `first_uses`: each NPC draws one of retail's each fight), `every` 395 s (never twice by one: the longest any of them fought). Before, the rotation would have cast it 17 times at most over lives retail's cast it 3."
+            },
+            {
+                "action": 1865,
+                "at_random_foe": true,
+                "not_before": 26.0,
+                "every": 30.0,
+                "comment": "Dreadstorm: a 3.0 s cast on a spot one of those it fights stands on, a puddle there that gives Hysteria (296) for 10 s to whoever steps in (the director's, content/cfc_72.lua). Never seen in the three runs; when it comes is a guess from the guides' \"if left alive\" (the Wavetooths lived 18 to 25 s)."
             }
         ]
     }

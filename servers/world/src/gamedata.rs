@@ -1743,7 +1743,8 @@ impl GameData {
     }
 
     /// A Knockback sheet row (an action's knockback effect, `TargetEffectKind::Knockback`): how far it throws its
-    /// target (yalms), how fast (yalms a second) and which way (0: straight away from the one who hit them.)
+    /// target (yalms), how fast (yalms a second) and which way (0: straight away from the one who hit them; 1: the way
+    /// they face, turned by `direction_arg` degrees.)
     pub fn get_knockback(&mut self, row: u16) -> Option<Knockback> {
         let sheet = self.kept_sheet(|resource| {
             icarus::Knockback::KnockbackSheet::read_from(resource, Language::None)
@@ -1753,6 +1754,7 @@ impl GameData {
             distance: row.Distance as f32,
             speed: row.Speed as f32,
             direction: row.Direction,
+            direction_arg: row.DirectionArg,
         })
     }
 
@@ -5312,6 +5314,9 @@ pub struct Knockback {
     pub distance: f32,
     pub speed: f32,
     pub direction: u8,
+    /// With direction 1, degrees from the way the one who hit them faces (The Whorleater (Hard)'s barge: rows 31
+    /// and 32, 0 and 180.)
+    pub direction_arg: u8,
 }
 
 /// The PlaceNames `quest` (its full ID) raises the riding speed at, from `(MountSpeed row, territory, PlaceName, the

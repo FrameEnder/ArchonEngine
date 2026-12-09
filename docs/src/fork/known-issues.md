@@ -30,35 +30,36 @@ dumps of the three quests ([Events](events.md#the-path-infernal)).
 
 ## The Whorleater (Hard) (2026-12-09, unplayed)
 
-Built from Bob's three runs (seven pulls) and The Scrub's guide ([Dungeons](dungeons.md#the-whorleater-hard));
-**untested in game**. What the runs couldn't say, guessed or left out:
+Built from Bob's three runs (seven pulls), gone over against the wikis' pages, thonky.com's guide, The Scrub's guide
+and the game's sheets ([Dungeons](dungeons.md#the-whorleater-hard)); **untested in game**. What none of them could
+say, guessed or left out:
 
-* **The Wavetooth's Dreadstorm**, its dark puddle and Hysteria (the guide's): it fell or the party did first in all
-  four pulls that had one. Its 1875 (two uses) is in its timeline as a plain hit.
-* **The Wave Spumes' paralysis puddles** (the guide's "leave water puddles"): no puddle object in any capture; their
-  1862 gives Paralysis and nothing more.
-* **What comes after the ultimate, past 45 s**: no pull lasted longer. The Gyre Spumes again a minute after he came
-  up is a guess at the guide's "this continues as they repeat until he dies"; a fourth place to come up isn't known
-  (the three he used come round in turn.)
-* **How he begins after the ultimate**: 1867 at 16.1 s or 1855 at 18.3 to 20.4 s, three pulls each; nothing seen says
-  which (`firstAfterUltimate` picks at random.)
-* **Base 2695** (layout 4600405, named Leviathan, 252867 HP): seen once (pull 2.1c) at (-7, -19.7) as he went under for
-  an ultimate whose converter had been used 15 s too soon; it used 1869 on two of the party (no damage), a helper's 1861 knocked the same two back 0.76 s
-  later (1669 and 877; its script is there, unused), it was let go 3 s later, and Tidal Wave came 4 s late; the director's
-  0x40000007 `[0, 1]` 0.3 s before it. Not in the drop-in; duty-sim's known problem `appear 4600405`.
-* **The converter used with under 30 power**: never seen; here the barrier comes up and holds nothing off.
-* **GimmickAccessor 303's kind**: retail's starts no scene. The server asks nothing only of the Interactable kind
-  (`main.rs`); if 303 is another, the player gets a prompt first. Not read from the sheet here.
-* **1873's area**: 8 yalms, from where those it hit stood. Its Heavy is `gain_effect(14, 25, 30.0)`.
-* **When the second pair of Wave Spumes comes**: at 72.x % in six pulls and 73.x % in one (a992d4c2's first, 7 s late
-  in duty-sim.)
-* **The head's specials before the ultimate** keep the captures' gaps, but their order varied from pull to pull
-  (1876 twice running sometimes); the ultimate's slot after 1855 (7.2 s) was never seen. Duty-sim's `timeline
-  [4600253, 2727]` 3.1 s early in 1890bb0c's fourth pull is that.
-* **Hitboxes** aren't recorded; the knockers' 1938 and 1937 knock back by the Knockback sheet's rows 32 and 31 from
-  where they stand ((-1.21, -3.32), all four), which wasn't checked against where retail's party landed.
-* Duty-sim's `member_position ... never comes again after a wipe` (2f153964): the rehearsed stretch has no bar at the
-  converter the second time.
+* **Dropsy from a Hydro Shot puddle**: nobody stepped in one in the three runs. Which of the Status sheet's three
+  Dropsies (272, 283, 289) it is, for how long and how much it takes are guesses (272, 15 s, 150 every 3 s.)
+* **The wavetooth Sahagin's Dreadstorm**: never seen (each fell 18 to 25 s after it came). When it comes (26 s, then
+  every 30), its amount, how long its puddle lies (32.9 s, Hydro Shot's) and its puddle's object (Hydro Shot's 2003504
+  stands in) are guesses; Hysteria (296) for 10 s is Gamer Escape's. Whether the server makes a player with Hysteria
+  run about isn't checked (the client may need the server to move them.) Its Dreadwash (1866, 40 yalms round it) is in
+  the sheet but in no guide or run: left out.
+* **What comes after the ultimate, past 45 s**: no pull lasted longer. The gyre spumes again a minute after he came up
+  is a guess at the guide's "this continues as they repeat until he dies"; a fourth place to come up isn't known (the
+  three he used come round in turn.)
+* **How he begins after the ultimate**: Tidal Roar at 16.1 s or Aqua Breath at 18.3 to 20.4 s, three pulls each;
+  nothing seen says which (`firstAfterUltimate` picks at random.)
+* **Spinning Dive**: seen once, when the converter had been used 15 s before the ultimate; that it comes whenever the
+  converter's barrier is gone as he goes under is a reading of one pull (2.1e's, used 1.1 s before, had none.) The
+  director's 0x40000007 `[0, 1]` before it isn't understood (it came at the clear too, `[0, 0]` and `[1, 0]`.) The
+  bots' way out of its line is a circle of 12 round the west half's middle (a hazard is a circle.)
+* **The converter used with under 30 power** (and not wasted): never seen; here the barrier comes up and holds nothing
+  off.
+* **When the second pair of wavespine Sahagin comes**: at 72.x % in six pulls and 73.x % in one (a992d4c2's first, 7 s
+  late in duty-sim.)
+* **The head's specials before the ultimate** keep the captures' gaps, but their order varied from pull to pull (Dread
+  Tide twice running sometimes); the ultimate's slot after Aqua Breath (7.2 s) was never seen.
+* **Hitboxes** aren't recorded. Where the knock along the barge left retail's party wasn't checked against
+  `knocked_along`.
+* Duty-sim's `appear 4600398` in 1890bb0c's fourth pull: the script brings the wavetooth with Aqua Breath 3 s after
+  retail's party had all fallen (the simulator's party is up until the wipe's reset.)
 
 ## Thornmarch (Hard) (2026-12-02, gone over 2026-12-04 and 12-05, unplayed)
 

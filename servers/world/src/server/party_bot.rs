@@ -1379,6 +1379,11 @@ const GATED_HEALS: [u32; 2] = [16531, 37015];
 /// of Thornmarch (Hard) the Sage bot cast it 28 times and Diagnosis never: 3884 HP healed in 7.5 minutes, all
 /// Druochole, to his own 100,000), a Conjurer's or an Arcanist's from 12 to 29 their raise, and a White Mage's from 35
 /// Regen alone.
+/// Esuna, the healers' role action from level 10: a healer bot uses it on whoever of the party has something it takes
+/// off, when nobody needs healing (`update_party`.) A role action, so not among what it `known`s.
+pub const ESUNA: u32 = 7568;
+pub const ESUNA_LEVEL: u8 = 10;
+
 fn heal_action(actions: &[ClassAction]) -> Option<u32> {
     actions
         .iter()
@@ -4188,6 +4193,24 @@ fn update_party(
         .map(|(id, actor)| (id, health_percent(actor)))
         .min_by(|a, b| a.1.total_cmp(&b.1));
 
+    // Who of the party has something Esuna takes off (the Status sheet's CanDispel), the first found: The Whorleater
+    // (Hard)'s Heavy from Grand Fall ("esunable", The Scrub's guide), Paralysis from a wavespine Sahagin, Dropsy.
+    let afflicted: Vec<ObjectId> = {
+        let mut game_data = game_data.lock();
+        members
+            .iter()
+            .filter_map(|id| instance.find_actor(*id).map(|actor| (*id, actor)))
+            .filter(|(_, actor)| actor.get_common_spawn().health_points > 0)
+            .filter(|(_, actor)| {
+                actor.status_effects().is_some_and(|effects| {
+                    effects.ids().any(|status| game_data.is_dispellable(status))
+                })
+            })
+            .map(|(id, _)| id)
+            .collect()
+    };
+    let mut cleansing: Vec<ObjectId> = Vec::new();
+
     // How many of the party each healer's line finds hurt (for `PartyBot::area_heals`.)
     let healths: Vec<f32> = members
         .iter()
@@ -4934,6 +4957,20 @@ fn update_party(
             && sees_actor(patient)
         {
             heals.push((*bot_id, heal, patient));
+            continue;
+        }
+        // Nobody below its line: Esuna on the first of the party with something it takes off, one healer each.
+        if bot.role == BotRole::Healer
+            && now >= bot.next_heal
+            && !busy
+            && spawn.common.level >= ESUNA_LEVEL
+            && let Some(patient) = afflicted
+                .iter()
+                .copied()
+                .find(|id| !cleansing.contains(id) && sees_actor(*id))
+        {
+            cleansing.push(patient);
+            heals.push((*bot_id, ESUNA, patient));
             continue;
         }
 

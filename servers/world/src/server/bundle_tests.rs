@@ -3922,3 +3922,23 @@ fn leviathans_head_and_tail_share_their_health() {
     share_health(world.network.clone(), &mut world.instance, other);
     assert_eq!(health(&world, other), 6317);
 }
+
+/// The Whorleater (Hard)'s barge knocks everyone along it as Leviathan comes up (the Knockback sheet's rows 31 and 32,
+/// direction 1: the way the knocker faces, turned 0 or 180 degrees; Bob's Chronofoil captures of 2026-12-09): a bot is
+/// thrown north by 1938's row 32 from a knocker facing south, south by 1937's row 31.
+#[test]
+fn the_barge_knocks_everyone_the_way_its_knocker_faces() {
+    use crate::server::action::knocked_along;
+
+    let here = Vec3A::new(3.0, 0.0, 2.0);
+    let north = knocked_along(0.0, 180, here, 25.0);
+    assert!(
+        (north.x - 3.0).abs() < 0.01 && (north.z - (2.0 - 25.0)).abs() < 0.01,
+        "{north:?}"
+    );
+    let south = knocked_along(0.0, 0, here, 25.0);
+    assert!(
+        (south.x - 3.0).abs() < 0.01 && (south.z - 27.0).abs() < 0.01,
+        "{south:?}"
+    );
+}

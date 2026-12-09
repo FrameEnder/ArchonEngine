@@ -5602,6 +5602,15 @@ pub fn knocked_back_to(source: Vec3A, here: Vec3A, facing: f32, distance: f32) -
     here + away * distance
 }
 
+/// Where a knockback the way its source faces (the Knockback sheet's direction 1), turned by `arg` degrees, throws
+/// someone at `here`: The Whorleater (Hard)'s barge knocks everyone along it as Leviathan comes up, its four knockers
+/// (BNpcBase 2765, all at (-1.21, -3.32) facing south) with 1938 (row 32, 180: north) as he comes up at the north end
+/// and 1937 (row 31, 0: south) at the south (Bob's Chronofoil captures of 2026-12-09.)
+pub fn knocked_along(facing: f32, arg: u8, here: Vec3A, distance: f32) -> Vec3A {
+    let angle = facing + (arg as f32).to_radians();
+    here + Vec3A::new(angle.sin(), 0.0, angle.cos()) * distance
+}
+
 /// How long after an action's effect its knockback throws someone: retail's party were thrown 0.84-1.02 s after
 /// Augmented Suffering's AoeEffect8 (Bob's Chronofoil capture 35e30205, 1109.2 s into the Praetorium: the player's own
 /// UpdatePositionHandlerInstance with the KNOCKBACK flag 1.01 s after it, two others' ActorMoves with it 0.84 and
@@ -5626,8 +5635,8 @@ pub struct Knockback {
 /// lands (`Instance::busy_npcs`; the row's Speed taken as yalms a second: retail's thrown players went their 12
 /// yalms of row 156 in 0.4-0.7 s.) The Praetorium's second boss's 28476 (row 156, 12 yalms) and his Death Claw's 28480
 /// (row 70, 20) threw retail's party apart; Kawari's bots stood where they were (Bob's mark of 2026-11-26: "nor are
-/// they effected by the knockback of augmented suffering".) Other directions (towards a point, the way the source
-/// faces) aren't built yet.
+/// they effected by the knockback of augmented suffering".) The way the source faces (direction 1) since 2026-12-09
+/// (`knocked_along`); towards a point isn't built yet.
 pub fn knock_back_npc(
     instance: &mut Instance,
     game_data: &mut GameData,
@@ -5644,16 +5653,16 @@ pub fn knock_back_npc(
     let Some(knockback) = game_data.get_knockback(row) else {
         return;
     };
-    if knockback.direction != 0 || knockback.distance <= 0.0 {
+    if !matches!(knockback.direction, 0 | 1) || knockback.distance <= 0.0 {
         tracing::debug!(
             "Knockback row {row} (direction {}) isn't moved on the server",
             knockback.direction
         );
         return;
     }
-    let Some(source) = instance
+    let Some((source, source_facing)) = instance
         .find_actor(from_actor_id)
-        .map(|actor| actor.position().0)
+        .map(|actor| (actor.position().0, actor.get_common_spawn().rotation))
     else {
         return;
     };
@@ -5662,7 +5671,16 @@ pub fn knock_back_npc(
     };
     let here = spawn.common.position.0;
     let rotation = spawn.common.rotation;
-    let to = knocked_back_to(source, here, rotation, knockback.distance);
+    let to = if knockback.direction == 1 {
+        knocked_along(
+            source_facing,
+            knockback.direction_arg,
+            here,
+            knockback.distance,
+        )
+    } else {
+        knocked_back_to(source, here, rotation, knockback.distance)
+    };
     let landed = match instance.collision.as_deref() {
         Some(collision) => {
             collision
