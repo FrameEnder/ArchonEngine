@@ -3335,6 +3335,51 @@ class LegacyOfAllag(unittest.TestCase):
         self.assertTrue(result.ok, [step.problems for step in result.steps if step.problems])
 
 
+class ArcherQuests(unittest.TestCase):
+    """The Archer's class quests (Bob's dumps of 2026-12-09 and his capture 18cc0a29): the transcription fixed the
+    order retail's run shot the archery butts and took the kills in; any six butts, and the kills in any order, work."""
+
+    def test_any_six_butts_in_any_order(self):
+        fixture = json.loads((repo.FIXTURES / "68.json").read_text())
+        params = fixture["params"]
+        steps = copy.deepcopy(fixture["steps"])
+        shots = [i for i, step in enumerate(steps) if "action" in step]
+        self.assertEqual(len(shots), 6)
+        # EOBJECT0, 7, 6, 5, 4, 3: two butts retail never shot, in another order.
+        names = ["EOBJECT0", "EOBJECT7", "EOBJECT6", "EOBJECT5", "EOBJECT4", "EOBJECT3"]
+        flags = 0
+        for count, (index, name) in enumerate(zip(shots, names), 1):
+            n = int(name[-1])
+            step = dict(steps[index], action=[97, params[name]], what=name)
+            step["scenes"] = [dict(step["scenes"][0], scene=3 + 3 * n)]
+            step.pop("layout", None)
+            flags |= 0x80 >> n
+            if count < 6:
+                step["expect"] = {"sequence": 2, "vars": "%02x00000000%02x" % (count, flags),
+                                  "notices": [[1, [count, 6]]]}
+            else:
+                step["expect"] = {"sequence": 3, "vars": "000000000000", "notices": [[1, [6, 6]]]}
+            steps[index] = step
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+    def test_the_kills_in_any_order(self):
+        fixture = json.loads((repo.FIXTURES / "21.json").read_text())
+        steps = copy.deepcopy(fixture["steps"])
+        kills = [i for i, step in enumerate(steps) if "kill" in step]
+        # ENEMY2's three, then ENEMY0's, then ENEMY1's.
+        order = [(47, 3, "0001"), (47, 3, "0002"), (47, 3, "1003"), (37, 1, "1103"), (37, 1, "1203"),
+                 (37, 1, "2303"), (49, 2, "2313"), (49, 2, "2323"), (49, 2, None)]
+        counts = {}
+        for index, (base, notice, variables) in zip(kills, order):
+            counts[base] = counts.get(base, 0) + 1
+            expect = {"sequence": 2, "vars": variables + "00000000", "notices": [[notice, [counts[base], 3]]]} \
+                if variables else {"sequence": 255, "vars": "000000000000", "notices": [[notice, [3, 3]]]}
+            steps[index] = {"kill": [base, steps[index]["kill"][1]], "expect": expect}
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+
 class BrokenOffBars(unittest.TestCase):
     """Bob's Chronofoil capture 18cc0a29 (2026-12-09): a bar broken off by a hit brings the quest's "...NO" scene
     (175's 99 and 93, 129's 8), which the script plays from onEventActionInterrupted, and a hit mid-scene ends the

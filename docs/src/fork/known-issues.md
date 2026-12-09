@@ -1089,10 +1089,14 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
-* **The Archer's class quests wait for their dumps** (Bob's capture 18cc0a29, 2026-12-09, a new Archer): 21, 46,
-  67 and 68 were played through and have no script and no client script here, nor quest battle 6, 68's (territory
-  228, duty 302: lost once and won once in the capture, `--battle 0.27` and `0.29`). Leia's Legacy (161) stops at
-  sequence 5 in it.
+* **The Archer's class quests and quest battle 6** (Bob's dumps and capture 18cc0a29 of 2026-12-09; none played
+  here): each archery butt has three client scenes and retail played the middle one, so the other two (a miss? a
+  butt already shot?) are never played. What brings quest battle 6's boss and his five out isn't known: both runs had
+  them as the player came by the same spot going east (not on a trip 8 yalms further north, nor 3 yalms away going
+  west, nor standing 75 yalms from them), so the script takes 2 yalms of it. Its enemies' NpcYells 942 and 943 (one as
+  most take the fight up, not all) aren't said; the boss's 1016 landed on no one in either run, so what it does is
+  its script's guess (Trial by Water's water sprites' area hit); how often anyone's actions come is from two short
+  fights. Leia's Legacy (161) stops at sequence 5 in the capture.
 * **Three quests of Bob's capture ec09c9e2** (2026-12-09, a new Thaumaturge in Ul'dah: 345, 347 and 163, none
   played here). 163's five enemies each gave the quest's item in retail's run, so whether one can fall without it
   isn't known: every kill counts. 347's enemy (BNpcBase 12, level 5) has the timeline its base already had; in its

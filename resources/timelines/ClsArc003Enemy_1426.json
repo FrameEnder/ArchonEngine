@@ -1,0 +1,32 @@
+{
+    "autoattack_action_id": 870,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "870": {
+            "players": 11.0,
+            "npcs": 15.0
+        },
+        "720": {
+            "players": 37.0,
+            "npcs": 48.0
+        }
+    },
+    "rotation": {
+        "pace": 3.9,
+        "actions": [
+            {
+                "action": 720,
+                "every": 11.7,
+                "comment": "18 uses in 2 runs, 11.7 s apart (median), a 1.45-2.7 s cast from 3.5 yalms: 37 on the player, 48 on the ally"
+            },
+            {
+                "action": 423,
+                "every": 50.0,
+                "not_before": 10.0,
+                "comment": "once a run each at most: status 8 for 30 s on one of its own kind (2.2 s cast); how often isn't known"
+            }
+        ]
+    },
+    "comment": "Quest battle 6's (Violators Will Be Shot, ClsArc003_00068) BNpcBase 1426 (BNpcName 193), level 12, 218 HP: five of them (layouts 3818961-3818963, 4246639 in the first group, 4246567, 4246568, 4246638 with the boss). Auto-attacks (870) every 3.9 s from 3.6 yalms, 11 on the player and 15 on the ally. Bob's Chronofoil capture 18cc0a29 (2026-12-09, `questkit chronofoil --battle 0.27` lost and `0.29` won; an archer at 15). Hitbox not recorded."
+}

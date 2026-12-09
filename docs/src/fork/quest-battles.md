@@ -1678,6 +1678,27 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   30.1 % for 55 s; interpolating its health between hits put sequence 8 53 s early, so this fixture holds the health
   between hits (`"npc_health": "held"`, see [questkit](questkit.md#battle-sim)).
 
+### Quest battle 6 — Violators Will Be Shot (`content/questbattle/6.lua`)
+
+* The Archers' level 15 quest's (68), built from Bob's Chronofoil capture 18cc0a29 of 2026-12-09 (`--battle 0.27`,
+  lost, and `0.29`, won; an archer at 15) and the client's own layer in its LGB. Territory 228 is a copy of the North
+  Shroud (its level is `fst_f1/f1f4`), so the fifteen NPCs are layer `QB_ClsArc003_001` of the `fst_f1f4` drop-in (the
+  client's layer of that name holds the walls, lines and the event range): layout IDs, levels, HP, links, flags,
+  positions and facing retail's; the ally (4246724, BNpcBase 1454, level 18) rides in on Mount 12 and keeps his gear
+  (`appearance`). The player starts at (288.02, -11.62, 53.59) facing -2.963; the opening scene is 1 with 0x2001.
+* Eight enemies (BNpcBases 1426 and 1427, level 12, 218 HP) are out from the start and take the player on as they
+  come close or are shot (`passive`). The boss (3818956, BNpcBase 1451, level 16, 1204 HP) and five more come out as
+  the player comes within 2 yalms of (302.45, 45.85), where both runs had them (see the known issues); the player in
+  the client's event range by the camp (layout 4246562, a turned box): sequence 3 and the ally 0.5 s later; 5.5 s
+  after sequence 3, sequence 5 (retail never sent 4) and the boss's group pulled at once, two of them (4246638,
+  4246568) on the ally; the ally's battle talk 94 (BNpcName 517, no portrait) 6.5 s after that and 95 5 s later. The
+  boss's health at 0: sequence 8, "Duty Complete" and scene 8 (0x2001) at once; the quest moves to 5. Nothing else
+  needs to fall (every one of the first eight was up in the won run).
+* Timelines `ClsArc003Enemy_1426`, `_1427`, `ClsArc003Boss_1451` (no auto-attack: Stone, Aero and 1016 from up to 20
+  yalms), `ClsArc003Ally_1454` (the Lancer's actions), with retail's amounts; action 423 (status 8 for 30 s on one
+  of their own) is `actions/004/QB6Enemy_00423.lua`. `battles/6.json` (won) and `6-lost.json`: every step within
+  1.3 s. The enemies' NpcYells 942 and 943, one each as most of them take the fight up, aren't said (`unscripted`).
+
 ### Quest battle 18 — Way Down in the Hole (`content/questbattle/18.lua`)
 
 * Territory 248, a copy of Central Thanalan (layer `QB_SubWil066_001` of the `wil_w1` drop-in): the clay golem

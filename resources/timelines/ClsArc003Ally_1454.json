@@ -1,0 +1,52 @@
+{
+    "autoattack_action_id": 871,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "871": {
+            "npcs": 26.0
+        },
+        "75": {
+            "npcs": 54.0
+        },
+        "78": {
+            "npcs": 64.5
+        },
+        "82": {
+            "npcs": 32.5
+        },
+        "76": {
+            "npcs": 33.0
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 83,
+                "every": 30.0,
+                "comment": "once a run: status 116 on itself"
+            },
+            {
+                "action": 82,
+                "every": 30.0,
+                "comment": "once or twice a run: 32.5 and status 2 (a stun)"
+            },
+            {
+                "action": 76,
+                "every": 30.0,
+                "not_before": 15.0,
+                "comment": "once: 33 and status 9"
+            },
+            {
+                "action": 75,
+                "comment": "2 uses: 54 (43 and 65)"
+            },
+            {
+                "action": 78,
+                "comment": "2 uses: 64.5"
+            }
+        ]
+    },
+    "comment": "Quest battle 6's ally, BNpcBase 1454 (BNpcName 517, layout 4246724), level 18, 2718 HP, riding in (Mount 12) at sequence 3 and going for the lesser enemies (BNpcBase 1426 every time). Auto-attacks (871) every 3.0 s, 26. Bob's Chronofoil capture 18cc0a29 (2026-12-09, `questkit chronofoil --battle 0.27` lost and `0.29` won; an archer at 15). Hitbox not recorded."
+}

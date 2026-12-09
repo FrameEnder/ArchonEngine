@@ -1,0 +1,31 @@
+{
+    "autoattack_action_id": 871,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "871": {
+            "players": 15.0,
+            "npcs": 17.0
+        },
+        "866": {
+            "npcs": 56.0
+        }
+    },
+    "rotation": {
+        "pace": 3.9,
+        "actions": [
+            {
+                "action": 866,
+                "every": 8.1,
+                "comment": "30 uses in 2 runs, 8.1 s apart (median), a 1.45-2.2 s cast: 56 on the ally; none landed on the player"
+            },
+            {
+                "action": 423,
+                "every": 48.8,
+                "not_before": 10.0,
+                "comment": "status 8 for 30 s on one of its own kind (2.2 s cast), 48.8 s apart"
+            }
+        ]
+    },
+    "comment": "Quest battle 6's BNpcBase 1427 (BNpcName 194), level 12, 218 HP: layouts 3818964, 3818966-3818968 in the first group, 4246569 and 4246640 with the boss. Auto-attacks (871) every 3.9 s, 15 on the player and 17 on the ally. Bob's Chronofoil capture 18cc0a29 (2026-12-09, `questkit chronofoil --battle 0.27` lost and `0.29` won; an archer at 15). Hitbox not recorded."
+}

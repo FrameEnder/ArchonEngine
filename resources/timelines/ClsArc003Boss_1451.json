@@ -1,0 +1,34 @@
+{
+    "autoattack_action_id": 0,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "attack_range": 20.0,
+    "recorded_amounts": {
+        "119": {
+            "players": 93.5
+        },
+        "121": {
+            "players": 27.0
+        }
+    },
+    "rotation": {
+        "pace": 5.0,
+        "actions": [
+            {
+                "action": 1016,
+                "every": 10.5,
+                "comment": "3 uses in 2 runs (10.5 s apart in the won one), a 2.2 s cast that landed on no one"
+            },
+            {
+                "action": 121,
+                "every": 20.0,
+                "comment": "1 use: 27 and status 143 (30 s); how often isn't known"
+            },
+            {
+                "action": 119,
+                "comment": "2 uses, 18 s apart, a 1.2 s cast from 16-21 yalms: 74 and 113 on the player"
+            }
+        ]
+    },
+    "comment": "Quest battle 6's boss, BNpcBase 1451 (BNpcName 597, layout 3818956), level 16, 1204 HP, out with the second group. It never auto-attacked: a caster (Stone 119, Aero 121 and 1016) from up to 20 yalms. Bob's Chronofoil capture 18cc0a29 (2026-12-09, `questkit chronofoil --battle 0.27` lost and `0.29` won; an archer at 15). Hitbox not recorded."
+}
