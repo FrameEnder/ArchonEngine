@@ -403,6 +403,12 @@ pub struct Instance {
     /// NPCs that damage leaves at this much health at the least (`director:set_health_floor`): Cape Westwind's boss
     /// stopped at 1 HP twice, to go on with the next part of the fight (Bob's Chronofoil capture 667a68c5.)
     pub health_floors: HashMap<ObjectId, u32>,
+    /// Pairs of NPCs with one health between them (`director:share_health`, `action::share_health`): The Whorleater
+    /// (Hard)'s Leviathan's head and tail.
+    pub shared_health: Vec<(ObjectId, ObjectId)>,
+    /// Actions whose damage the director makes so many times what it'd be for now (`director:scale_action`): The
+    /// Whorleater (Hard)'s Tidal Wave under the converter's barrier.
+    pub action_scales: HashMap<u32, f32>,
     /// The quest battle begins with the Echo (Very Easy after a loss: `director::give_quest_battle_echo`.)
     pub quest_battle_echo: bool,
     /// A quest's solo duty that is an InstanceContent (Cape Westwind, 5060; The Ultimate Weapon's last battle, 5061):

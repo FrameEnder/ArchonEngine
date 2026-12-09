@@ -1,0 +1,48 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 214
+        },
+        "1862": {
+            "players": 618
+        },
+        "1863": {
+            "players": 928
+        },
+        "1864": {
+            "players": 1553
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The Wave Spume (BNpcBase 2692, BNpcName 2553, 6317 HP), two at a time at 80 and 72 %: auto-attacks (870) every 3 s, 1863 every 7.3, Paralysis (1862). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "rotation": {
+        "pace": 6.5,
+        "actions": [
+            {
+                "action": 1863,
+                "every": 7.3,
+                "comment": "48 uses, every 7.3 s (median)"
+            },
+            {
+                "action": 1862,
+                "every": 30.0,
+                "comment": "9 uses: Paralysis for 30 s, about once a spume"
+            },
+            {
+                "action": 1864,
+                "every": 3.1,
+                "first_uses": [
+                    20.2,
+                    22.0,
+                    22.0,
+                    32.0,
+                    32.6,
+                    33.1
+                ],
+                "comment": "13 uses, only where spumes were left standing (the longest run): a 2.2 s cast. Retail (questkit rates, 2026-12-09: 34 casts by 6 of the duty fixtures' NPCs): first 20.2 to 33.1 s after the pull (median 27; `first_uses`: each NPC draws one of retail's each fight), `every` 3.1 s (the median of 28 times between one's uses). Before, the rotation would have cast it 105 times at most over lives retail's cast it 34."
+            }
+        ]
+    }
+}

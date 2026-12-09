@@ -1,0 +1,23 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "1859": {
+            "players": 727
+        },
+        "1861": {
+            "players": 1669
+        },
+        "1868": {
+            "players": 705
+        },
+        "1873": {
+            "players": 1335
+        },
+        "1877": {
+            "players": 3267
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Leviathan's helpers (BNpcBase 2696, layout 4600362, fourteen of them, never seen): the director puts them where his attacks land and has them use 1877, 1859, 1868 and 1873 (content/cfc_72.lua). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded."
+}

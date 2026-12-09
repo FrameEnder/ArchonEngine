@@ -694,6 +694,22 @@ Feet: <item name> | <dye>
   long coat over the legs). Only the looks change; the bot's stats are its gear's.
 * Without the file, bots wear their gear's looks, as before.
 
+## The Whorleater (Hard) (2026-12-09)
+
+* **Off what turns their attacks back.** A damage dealer or healer bot whose attack a part would turn back
+  (`reflect::turns_back`: a caster's or healer's spells on Leviathan's tail, a shooter's shots on his head) goes for
+  another of the enemies it may fight instead, the part that takes it, if there is one (`away_from_reflection`; its
+  focus and its tank's target too.) Its statuses come with each enemy it may fight (`Engaged::statuses`.) The guide:
+  "magic DPS can only attack the head; ranged DPS only the tail. Hitting the wrong one ricochets damage back".
+* **The adds first.** Each Wave Spume, Gyre Spume and the Wavetooth is the party's focus as it comes
+  (`focus_bnpc`): the Gyre Spumes must fall for the converter, the Wavetooth before its Dreadstorm.
+* **Out of 1873.** Its spot is a hazard for its cast (8 yalms.)
+* **The converter.** When it can be used, the bot nearest it that isn't what either part is after is sent there
+  (`member_position`, to (0, 16.6)); as the ultimate begins it uses it (the director's `event_action` for it: 1.0 s in,
+  once there's 30 power, and 5.5 s in whatever there is, so its 2 s bar is done before Tidal Wave at 8.31 s), and the
+  director hears it as a player's (`onEventActionCast`.) A player at the converter first lets the bot go. The party
+  sees the bot's bar (an event action's start and end go to everyone near.)
+
 ## Not done yet
 
 * In combat melee bots still crowd the same spot by their target (only following is in formation).

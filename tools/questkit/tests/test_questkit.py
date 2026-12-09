@@ -1989,6 +1989,118 @@ class ThornmarchHardTest(FrameworkScriptTest):
         self.assertEqual(len(self.named("complete_duty")), 1)
 
 
+class WhorleaterHardTest(FrameworkScriptTest):
+    """The Whorleater (Hard) (`cfc_72.lua`), what `duty-sim` can't play: the converter's power drawn and won back,
+    used by a player or, when none does, by a party bot sent to it, the barrier holding off Tidal Wave; and a wipe."""
+
+    SCRIPT = "cfc_72.lua"
+    HEAD, GYRE = 4600253, 4600453
+
+    def tick(self, seconds, health=100, bot_at=(3.0, 10.0), extra=None):
+        g = self.lua.globals()
+        for _ in range(int(seconds * 2)):
+            info = {self.HEAD: {"x": 0.0, "z": -19.6, "id": 1001, "target_id": 1},
+                    "player1": {"x": 0.0, "y": 0.0, "z": 10.0, "id": 1, "hp": 5000},
+                    "party1": {"x": bot_at[0], "y": 0.0, "z": bot_at[1], "id": 2, "hp": 5000}}
+            for gyre in (g.gyres or {}).values() if g.gyres else []:
+                if gyre not in self.dead:
+                    info["actor%d" % gyre] = {"x": 8.0, "z": 13.0, "id": gyre, "hp": 8129}
+            info.update(extra or {})
+            self.update(info, {self.HEAD: health})
+
+    def setUp(self):
+        super().setUp()
+        self.dead = set()
+
+    def to_the_gyres(self):
+        self.tick(1.0)  # the pull: the head has someone
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [5200])
+        self.tick(12.0, health=89)  # the first dive, and up again
+        self.tick(30.0, health=70)
+        self.tick(1.0, health=59)
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [5200, 5201])
+
+    def power(self):
+        return [args[1] for args in self.named("set_data") if args[0] == 0][-1]
+
+    def gyres_fall(self):
+        g = self.lua.globals()
+        for gyre in list(g.gyres.values()):
+            self.dead.add(gyre)
+            g.onActorDeath(self.director, self.GYRE, None)
+
+    def test_the_gyre_spumes_draw_on_the_converter(self):
+        self.to_the_gyres()
+        self.tick(20.0, health=58)
+        # Drawn on (7 a time), the gauge shown with the first draw, power winning 3 back every 3 s.
+        draws = [args for args in self.named("actor_use_action") if args[1] == 1870]
+        self.assertGreaterEqual(len(draws), 8)
+        gauge = [args[2] for args in self.named("eobj_control") if args[0] == 2003496]
+        self.assertEqual(list(gauge[0].values()), [4, 2])
+        self.assertLess(self.power(), 100)
+
+    def test_a_bot_uses_the_converter_when_no_player_does(self):
+        self.to_the_gyres()
+        self.tick(6.0, health=58)
+        self.calls.clear()
+        self.gyres_fall()
+        ready = [args for args in self.named("eobj_control") if args[0] == 2003498]
+        self.assertEqual([list(args[2].values()) for args in ready], [[1]])
+        self.assertEqual([args[0] for args in self.named("log_message")], [2247])
+        # The bot (no player, nobody's target) sent to it at once.
+        self.assertEqual(self.named("member_position")[0][:3], [2, 0.0, 16.6])
+        for _ in range(32):
+            if self.named("event_action"):
+                break
+            self.tick(0.5, health=50)
+        used = self.named("event_action")
+        self.assertEqual([args[:3] for args in used], [[15, 2, 2003498]])
+        # As the ultimate begins (the tail's 2704) and not before.
+        self.assertIn([4600281, 2704], self.named("play_action_timeline"))
+        self.tick(2.0, health=50)  # its bar
+        g = self.lua.globals()
+        g.onEventActionCast(self.director, 2, 2003498)
+        barrier = [list(args[2].values()) for args in self.named("eobj_control") if args[0] == 2003497]
+        self.assertEqual(barrier, [[4, 8]])
+        self.assertEqual(self.power(), 0)
+        # With 30 or more power when it was used, Tidal Wave is a tenth of itself while the barrier is up.
+        self.assertEqual(self.named("scale_action")[0], [1872, 0.1])
+        self.tick(10.0, health=50)
+        self.assertIn([1872], [args[1:2] for args in self.named("actor_use_action")])
+        self.assertIn(5202, [args[2] for args in self.named("battle_talk")])
+
+    def test_a_player_at_the_converter_lets_the_bot_go(self):
+        self.to_the_gyres()
+        self.tick(6.0, health=58)
+        self.gyres_fall()
+        g = self.lua.globals()
+        self.assertTrue(g.isGimmickFunctional(2003498))
+        self.calls.clear()
+        g.onGimmickAccessor(self.director, 1, 2003498, None)
+        self.assertEqual([args[:3] for args in self.named("event_action")], [[15, 1, 2003498]])
+        self.assertEqual(self.named("member_position"), [[2]])
+        # Nobody else while it's in use.
+        self.assertFalse(g.isGimmickFunctional(2003498))
+        g.onEventActionCast(self.director, 1, 2003498)
+        self.assertFalse(g.isGimmickFunctional(2003498))
+        self.tick(12.0, health=50)
+        self.assertEqual(self.named("event_action"), [[15, 1, 2003498]])
+
+    def test_a_wipe_brings_him_back_whole(self):
+        self.to_the_gyres()
+        g = self.lua.globals()
+        self.calls.clear()
+        g.onPartyWipe(self.director)
+        self.assertIn([4600253], self.named("despawn_bnpc"))
+        self.tick(1.0, health=100)
+        self.assertIn([4600253], [args[:1] for args in self.named("spawn_bnpc")])
+        self.assertEqual([args[0] for args in self.named("set_data")], [0])
+        self.assertEqual(self.power(), 100)
+        # The next pull: 5200 again.
+        self.tick(1.0)
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [5200])
+
+
 class BossWallsOpenAtTheStartTest(unittest.TestCase):
     """Every duty on the dungeon framework opens its bosses' walls as it begins: retail spawned them open (event state
     7) and closed each 15 s into its fight. The Praetorium's stood closed from the start in Kawari, the first boss's

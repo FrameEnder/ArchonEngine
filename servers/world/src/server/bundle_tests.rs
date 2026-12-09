@@ -3749,3 +3749,176 @@ fn a_dodged_attack_leaves_only_itself() {
     ));
     assert_eq!(dodge.consumed_effects, [3711]);
 }
+
+/// The Whorleater (Hard) (Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09): Leviathan's head
+/// under status 478 turns shots back (an Archer's auto-attack: `[28, 6]`, `[27, 2163]` and 562 water damage on the
+/// Archer, between the hit and the combo marker), his tail under 477 turns spells back; a spell on the head isn't.
+#[test]
+fn leviathans_parts_turn_the_wrong_attacks_back() {
+    use crate::server::action::reflect_attack;
+    use kawari::ipc::zone::{DamageElement, DamageKind, DamageType};
+
+    let mut world = TestWorld::new();
+    let archer = world.player(PLAYER, [0.0, 0.0, 10.0]);
+    let head = world.enemy(0x4000_0002, [0.0, 0.0, -19.6], 258511);
+    let tail = world.enemy(0x4000_0003, [14.6, 0.0, -13.0], 258511);
+    for (part, status) in [(head, 478), (tail, 477)] {
+        world
+            .instance
+            .find_actor_mut(part)
+            .unwrap()
+            .status_effects_mut()
+            .unwrap()
+            .add(status, 100, 0.0, part);
+    }
+    let class_job = |world: &mut TestWorld, job: u8| {
+        world
+            .instance
+            .find_actor_mut(archer)
+            .unwrap()
+            .get_common_spawn_mut()
+            .class_job = job;
+    };
+    {
+        let common = world
+            .instance
+            .find_actor_mut(archer)
+            .unwrap()
+            .get_common_spawn_mut();
+        common.max_health_points = 5000;
+        common.health_points = 5000;
+    }
+    let hit = |damage_type: DamageType| {
+        vec![
+            TargetEffect(TargetEffectKind::Damage {
+                damage_kind: DamageKind::default(),
+                damage_type,
+                damage_element: DamageElement::Unaspected,
+                bonus_percent: 0,
+                unk3: 0,
+                unk4: 0,
+                amount: 120,
+            }),
+            TargetEffect(TargetEffectKind::ExecuteCombo {
+                sequence: 0,
+                unk2: 0,
+                unk3: 0,
+                unk4: 0,
+                unk5: 0,
+                action_id: 8,
+            }),
+        ]
+    };
+    let health = |world: &TestWorld| {
+        world
+            .instance
+            .find_actor(archer)
+            .unwrap()
+            .get_common_spawn()
+            .health_points
+    };
+
+    // An Archer's shot (auto-attack 8) on the head.
+    class_job(&mut world, 5);
+    let mut effects = hit(DamageType::Piercing);
+    reflect_attack(&mut world.instance, archer, head, 8, None, &mut effects);
+    assert_eq!(effects.len(), 5);
+    assert!(matches!(
+        effects[1].0,
+        TargetEffectKind::Unknown {
+            magic: 28,
+            value: 6,
+            ..
+        }
+    ));
+    assert!(matches!(
+        effects[2].0,
+        TargetEffectKind::ExecuteCombo {
+            action_id: 2163,
+            ..
+        }
+    ));
+    assert!(matches!(
+        effects[3].0,
+        TargetEffectKind::Damage {
+            amount: 562,
+            unk4: 0xA0,
+            ..
+        }
+    ));
+    assert!(matches!(
+        effects[4].0,
+        TargetEffectKind::ExecuteCombo { action_id: 8, .. }
+    ));
+    assert_eq!(health(&world), 5000 - 562);
+
+    // The same shot on the tail, and a Thaumaturge's spell (reach 25) on the head: nothing turned back.
+    let mut effects = hit(DamageType::Piercing);
+    reflect_attack(&mut world.instance, archer, tail, 8, None, &mut effects);
+    assert_eq!(effects.len(), 2);
+    class_job(&mut world, 7);
+    let mut effects = hit(DamageType::Magic);
+    reflect_attack(
+        &mut world.instance,
+        archer,
+        head,
+        142,
+        Some(25),
+        &mut effects,
+    );
+    assert_eq!(effects.len(), 2);
+    // That spell on the tail is (472.)
+    let mut effects = hit(DamageType::Magic);
+    reflect_attack(
+        &mut world.instance,
+        archer,
+        tail,
+        142,
+        Some(25),
+        &mut effects,
+    );
+    assert!(matches!(
+        effects[3].0,
+        TargetEffectKind::Damage { amount: 472, .. }
+    ));
+    assert_eq!(health(&world), 5000 - 562 - 472);
+}
+
+/// The Whorleater (Hard): Leviathan's head and tail have one health (`director:share_health`), whichever is hit; the
+/// captures' samples of the two agreed whenever both were seen.
+#[test]
+fn leviathans_head_and_tail_share_their_health() {
+    use crate::server::action::share_health;
+
+    let mut world = TestWorld::new();
+    world.player(PLAYER, [0.0, 0.0, 10.0]);
+    let head = world.enemy(0x4000_0002, [0.0, 0.0, -19.6], 258511);
+    let tail = world.enemy(0x4000_0003, [14.6, 0.0, -13.0], 258511);
+    world.instance.shared_health.push((head, tail));
+    let set = |world: &mut TestWorld, who: ObjectId, hp: u32| {
+        world
+            .instance
+            .find_actor_mut(who)
+            .unwrap()
+            .get_common_spawn_mut()
+            .health_points = hp;
+    };
+    let health = |world: &TestWorld, who: ObjectId| {
+        world
+            .instance
+            .find_actor(who)
+            .unwrap()
+            .get_common_spawn()
+            .health_points
+    };
+    set(&mut world, tail, 200_000);
+    share_health(world.network.clone(), &mut world.instance, tail);
+    assert_eq!(health(&world, head), 200_000);
+    set(&mut world, head, 150_000);
+    share_health(world.network.clone(), &mut world.instance, head);
+    assert_eq!(health(&world, tail), 150_000);
+    // An NPC with no partner is left alone.
+    let other = world.enemy(0x4000_0004, [0.0, 0.0, 0.0], 6317);
+    share_health(world.network.clone(), &mut world.instance, other);
+    assert_eq!(health(&world, other), 6317);
+}

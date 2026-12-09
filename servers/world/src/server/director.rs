@@ -162,6 +162,17 @@ pub enum LuaDirectorTask {
     FocusBattleNpc {
         who: u32,
     },
+    /// Two NPCs (actor or layout IDs) with one health between them from now (`Instance::shared_health`): what either
+    /// loses, both have. `None` for the second: the first shares with nobody any more.
+    ShareHealth {
+        one: u32,
+        other: Option<u32>,
+    },
+    /// An action's damage so many times what it would be, from now; 1 or `None`: as ever (`Instance::action_scales`.)
+    ScaleAction {
+        action_id: u32,
+        factor: Option<f32>,
+    },
     /// Let an NPC (actor or layout ID, an event NPC too) go without telling the clients (`NetworkState::let_go_unseen`):
     /// the next spawn takes its place, as retail's took the Praetorium's Gaius.
     LetGoUnseen {
@@ -1251,6 +1262,21 @@ impl UserData for LuaDirector {
                     at,
                 });
                 Ok(actor_id.0)
+            },
+        );
+        methods.add_method_mut(
+            "share_health",
+            |_, this, (one, other): (u32, Option<u32>)| {
+                this.tasks.push(LuaDirectorTask::ShareHealth { one, other });
+                Ok(())
+            },
+        );
+        methods.add_method_mut(
+            "scale_action",
+            |_, this, (action_id, factor): (u32, Option<f32>)| {
+                this.tasks
+                    .push(LuaDirectorTask::ScaleAction { action_id, factor });
+                Ok(())
             },
         );
         methods.add_method_mut("focus_bnpc", |_, this, who: u32| {
@@ -3832,14 +3858,25 @@ fn run_director_tasks(
                 target,
                 action_id,
             } => {
+                // The bar is on the object (retail's ActorControlTarget EventAction names its actor: The Whorleater
+                // (Hard)'s converter, Bob's Chronofoil capture 1890bb0c); a script that gives its event object's base
+                // ID (`onGimmickAccessor` has only that) gets the object's.
+                let target = &if instance.actors.contains_key(target) {
+                    *target
+                } else {
+                    instance.find_object_by_eobj_id(target.0).unwrap_or(*target)
+                };
                 let act = ActorControlCategory::EventAction {
                     unk1: 1,
                     id: *action_id,
                 };
 
+                // Everyone near sees the bar on whoever uses it, a party bot too (retail's went to the others in
+                // range: another player's at the converter in capture 2f153964, its start and its end.)
                 let mut network = network.lock();
-                network.send_to_by_actor_id(
+                network.send_in_range_inclusive_instance(
                     *actor_id,
+                    instance,
                     FromServer::ActorControlTarget(
                         *actor_id,
                         ObjectTypeId {
@@ -3956,6 +3993,25 @@ fn run_director_tasks(
                     instance.party_focus.insert(actor_id);
                 }
             }
+            LuaDirectorTask::ShareHealth { one, other } => {
+                if let Some(one) = resolve_bnpc(instance, *one) {
+                    instance
+                        .shared_health
+                        .retain(|(a, b)| *a != one && *b != one);
+                    if let Some(other) = other.and_then(|other| resolve_bnpc(instance, other)) {
+                        instance.shared_health.push((one, other));
+                        crate::server::action::share_health(network.clone(), instance, one);
+                    }
+                }
+            }
+            LuaDirectorTask::ScaleAction { action_id, factor } => match factor {
+                Some(factor) if (*factor - 1.0).abs() > f32::EPSILON => {
+                    instance.action_scales.insert(*action_id, *factor);
+                }
+                _ => {
+                    instance.action_scales.remove(action_id);
+                }
+            },
             LuaDirectorTask::LetGoUnseen { who } => {
                 if let Some(actor_id) = resolve_bnpc(instance, *who) {
                     network.lock().let_go_unseen(instance, actor_id);

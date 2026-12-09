@@ -146,6 +146,7 @@ mod wipe;
 // Stage 2 of the world bots, being wired into `world_bots` (docs/src/fork/world-bots.md.)
 #[allow(dead_code)]
 mod questing;
+mod reflect;
 mod resistance;
 mod world_bot_life;
 pub(crate) use world_bot_life::{
@@ -2105,11 +2106,16 @@ pub async fn server_main_loop(
                             QueuedTaskData::CastEventAction { target, id } => {
                                 // The bar ends as a quest's does (`FromServer::QuestEventActionCast`): retail's
                                 // ActorControlTarget EventAction [0, id] on the object, In the Eyes of Gods and Men's
-                                // rosary (Bob's Chronofoil captures 130088ec, 3c56e09f and 21f967d2.)
+                                // rosary (Bob's Chronofoil captures 130088ec, 3c56e09f and 21f967d2), to everyone near
+                                // as its beginning (`LuaDirectorTask::BeginEventAction`.)
+                                let mut data = data.lock();
+                                if let Some(instance) = data.find_actor_instance(task.from_actor_id)
                                 {
+                                    // (The network's lock after the data's, as the rest of this loop takes them.)
                                     let mut network = network.lock();
-                                    network.send_to_by_actor_id(
+                                    network.send_in_range_inclusive_instance(
                                         task.from_actor_id,
+                                        instance,
                                         FromServer::ActorControlTarget(
                                             task.from_actor_id,
                                             ObjectTypeId {
@@ -2121,7 +2127,6 @@ pub async fn server_main_loop(
                                         DestinationNetwork::ZoneClients,
                                     );
                                 }
-                                let mut data = data.lock();
                                 if let Some(instance) =
                                     data.find_actor_instance_mut(task.from_actor_id)
                                     && let Some(director) = &mut instance.directors.first_mut()

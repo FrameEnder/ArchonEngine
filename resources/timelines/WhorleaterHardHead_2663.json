@@ -1,0 +1,20 @@
+{
+    "autoattack_action_id": 1853,
+    "recorded_amounts": {
+        "1853": {
+            "players": 1952
+        },
+        "1855": {
+            "players": 346
+        },
+        "1860": {
+            "players": 1420
+        },
+        "1872": {
+            "players": 10320
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Leviathan's head (BNpcBase 2663, BNpcName 2550, 258511 HP, one health with his tail: `director:share_health`). Auto-attacks with 1853 (water magic) every 4.1 s or so; everything else is the director's clock (content/cfc_72.lua): 1876 with a helper's 1877 on his target, 1855 round him, 1858 with two helpers' 1859, 1867 with a helper's 1868, 1860 as he comes up, Tidal Wave (1872). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded."
+}

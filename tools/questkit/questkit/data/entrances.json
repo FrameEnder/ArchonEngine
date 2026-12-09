@@ -182,6 +182,57 @@
    "circle": null
   },
   {
+   "capture": "1890bb0c",
+   "territory": 281,
+   "content_finder_condition": 72,
+   "position": [
+    1.485,
+    -0.0,
+    14.6
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4600249,
+    "bound": 4600244,
+    "hidden_after": 31.2
+   }
+  },
+  {
+   "capture": "2f153964",
+   "territory": 281,
+   "content_finder_condition": 72,
+   "position": [
+    1.485,
+    -0.0,
+    14.6
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4600249,
+    "bound": 4600244,
+    "hidden_after": 17.3
+   }
+  },
+  {
+   "capture": "a992d4c2",
+   "territory": 281,
+   "content_finder_condition": 72,
+   "position": [
+    1.485,
+    -0.0,
+    14.6
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4600249,
+    "bound": 4600244,
+    "hidden_after": 107.4
+   }
+  },
+  {
    "capture": "af05916c",
    "territory": 281,
    "content_finder_condition": 72,

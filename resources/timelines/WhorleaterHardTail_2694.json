@@ -1,0 +1,24 @@
+{
+    "autoattack_action_id": 1857,
+    "recorded_amounts": {
+        "1856": {
+            "players": 282
+        },
+        "1857": {
+            "players": 1198
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Leviathan's tail (BNpcBase 2694, BNpcName 2551; his health). Auto-attacks with 1857 (slashing; 647 to a tank) every 5.1 s, its cleave 1856 every 23 s. Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "rotation": {
+        "pace": 23.0,
+        "actions": [
+            {
+                "action": 1856,
+                "every": 23.0,
+                "comment": "17 uses, 20.8 to 25.8 s apart in the pulls that had two (the median of all 29.6)"
+            }
+        ]
+    }
+}

@@ -1647,6 +1647,18 @@ pub fn execute_action(
             }
         }
 
+        // What the director makes of an action for now (`director:scale_action`): The Whorleater (Hard)'s Tidal Wave
+        // under the converter's barrier did 425 to 1632 for 9824 to 10622 without it (Bob's Chronofoil captures of
+        // 2026-12-09.)
+        if let Some(factor) = instance.action_scales.get(&request.action_id).copied() {
+            if let Some(effects_builder) = &mut effects_builder {
+                scale_damage(&mut effects_builder.effects, factor);
+            }
+            for (_, effects) in &mut area_bystanders {
+                scale_damage(effects, factor);
+            }
+        }
+
         // A player's auto-attack shows their weapon's damage type.
         if let Some(effects_builder) = &mut effects_builder
             && matches!(actor, NetworkedActor::Player { .. })
@@ -2300,6 +2312,20 @@ pub fn execute_action(
                         _ => {}
                     }
                 }
+
+                // An attack the target turns back on whoever made it, by a status it has (`reflect.rs`: Leviathan's
+                // head turns back shots, his tail spells.)
+                reflect_attack(
+                    instance,
+                    from_actor_id,
+                    request.target.object_id,
+                    request.action_id,
+                    action_info.as_ref().map(|info| info.range),
+                    &mut effects_builder.effects,
+                );
+
+                // Two NPCs with one health between them (`director:share_health`): what one lost, both have.
+                share_health(network.clone(), instance, request.target.object_id);
 
                 update_actor_hp_mp_after_hit(network.clone(), instance, request.target.object_id);
                 if from_actor_id != request.target.object_id {
@@ -3928,6 +3954,106 @@ pub fn ends_protection(
         .is_some_and(|actor| status_ids(actor).contains(&STATUS_RAISED))
     {
         effect::lose_effect_instance(network.clone(), instance, actor_id, STATUS_RAISED);
+    }
+}
+
+/// Turns an attack back on whoever made it when its target has a status that does (`reflect.rs`): the reflection's
+/// three effects go into the target's list after the hit (before the combo marker, as retail's), and the attacker
+/// loses that much (its health is sent with the caster's below.)
+pub(crate) fn reflect_attack(
+    instance: &mut Instance,
+    from_actor_id: ObjectId,
+    target: ObjectId,
+    action_id: u32,
+    range: Option<i8>,
+    effects: &mut Vec<TargetEffect>,
+) {
+    if from_actor_id == target || !plays_as_player(instance, from_actor_id) {
+        return;
+    }
+    let Some(damage_type) = effects.iter().find_map(|effect| match effect.0 {
+        TargetEffectKind::Damage {
+            damage_type,
+            amount,
+            unk3,
+            unk4,
+            ..
+        } if kawari::ipc::zone::damage_amount(amount, unk3, unk4) > 0 => Some(damage_type),
+        _ => None,
+    }) else {
+        return;
+    };
+    let Some(caster) = instance.find_actor(from_actor_id) else {
+        return;
+    };
+    let class_job = caster.get_common_spawn().class_job;
+    // An auto-attack is from out of melee when it's a shot; anything else by its reach.
+    let ranged = if AUTO_ATTACK_ACTIONS.contains(&action_id) {
+        crate::server::reflect::shoots(class_job)
+    } else {
+        range.is_some_and(|range| range > crate::server::reflect::MELEE_RANGE)
+    };
+    let statuses = instance
+        .find_actor(target)
+        .map(status_ids)
+        .unwrap_or_default();
+    let Some((reflection, amount)) = crate::server::reflect::reflected(
+        &statuses,
+        crate::server::reflect::attack_kind(damage_type, ranged),
+        crate::server::reflect::is_tank(class_job),
+    ) else {
+        return;
+    };
+    let at = effects
+        .iter()
+        .position(|effect| matches!(effect.0, TargetEffectKind::ExecuteCombo { .. }))
+        .unwrap_or(effects.len());
+    for (index, effect) in crate::server::reflect::effects(&reflection, amount)
+        .into_iter()
+        .enumerate()
+    {
+        effects.insert(at + index, effect);
+    }
+    if let Some(caster) = instance.find_actor_mut(from_actor_id) {
+        let common_spawn = caster.get_common_spawn_mut();
+        common_spawn.health_points = common_spawn.health_points.saturating_sub(amount);
+    }
+}
+
+/// Two NPCs with one health between them (`Instance::shared_health`, `director:share_health`): Leviathan's head and
+/// tail, whose health went down together whichever was hit (Bob's Chronofoil captures of 2026-12-09: in 15 s the head
+/// lost 21,707 to 14,312 dealt to it and 6,174 to the tail, and the tail's showed the head's each time it was sent);
+/// they fell in the same instant. What `actor` has now, its partner has too (sent to everyone, and its fall.)
+pub fn share_health(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, actor: ObjectId) {
+    let partners: Vec<ObjectId> = instance
+        .shared_health
+        .iter()
+        .filter_map(|(a, b)| {
+            if *a == actor {
+                Some(*b)
+            } else if *b == actor {
+                Some(*a)
+            } else {
+                None
+            }
+        })
+        .collect();
+    let Some(health) = instance
+        .find_actor(actor)
+        .map(|actor| actor.get_common_spawn().health_points)
+    else {
+        return;
+    };
+    for partner in partners {
+        let changed = instance.find_actor_mut(partner).is_some_and(|other| {
+            let common_spawn = other.get_common_spawn_mut();
+            let changed = common_spawn.health_points != health;
+            common_spawn.health_points = health.min(common_spawn.max_health_points);
+            changed
+        });
+        if changed {
+            crate::server::actor::update_actor_hp_mp(network.clone(), instance, partner);
+        }
     }
 }
 

@@ -281,6 +281,8 @@ pub fn periodic_tick(network: Arc<Mutex<NetworkState>>, instance: &mut Instance)
     }
 
     for actor_id in actors_to_update {
+        // (One with its health shared, `director:share_health`: its partner has what it has now.)
+        crate::server::action::share_health(network.clone(), instance, actor_id);
         update_actor_hp_mp(network.clone(), instance, actor_id);
     }
     for (healer, effective) in heal_enmity {

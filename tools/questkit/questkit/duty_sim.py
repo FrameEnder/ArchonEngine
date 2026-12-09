@@ -265,7 +265,7 @@ def save(fixture: dict, path: Path) -> Path:
     """One life, one position path a line: readable diffs, small files."""
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = ["{"]
-    for key in ("duty", "script", "source", "wipe_restarts", "tolerance", "tolerances", "once", "ranges"):
+    for key in ("duty", "script", "source", "wipe_restarts", "picks", "tolerance", "tolerances", "once", "ranges"):
         if key in fixture:
             lines.append(f' {json.dumps(key)}: {json.dumps(fixture[key])},')
     lines.append(' "npcs": {')
@@ -432,6 +432,14 @@ class World:
                     # beginning where the first did.
                     self.life[layout], self.offset[layout] = self.rehearsing[1], self.shift
                     continue
+                from_start = [life for life in self.lives[layout] if life["spawn"] is None]
+                if from_start and t <= 0.0 and self.rehearsing is None:
+                    # Brought out as the duty begins (`onSetup`) and there from the start on retail too, back after
+                    # each wipe (The Whorleater (Hard)'s Leviathan, 2026-12-09): its first life, on retail's clock.
+                    # Until then it was matched to the life nearest the start of those retail brought out later,
+                    # the fourth pull's, and fought it from the first.
+                    self.life[layout], self.offset[layout] = from_start[0], 0.0
+                    continue
                 # The life nearest in time to when the script brings it out.
                 life = min(later, key=lambda l: abs(l["spawn"] + self.shift - t))
                 self.life[layout] = life
@@ -454,7 +462,7 @@ class World:
             if layout in self.life:
                 then = t - self.offset[layout]
                 life = self._life_now(layout, then)
-                if then < life["spawn"]:
+                if life["spawn"] is not None and then < life["spawn"]:
                     continue
             elif layout in self.scripted:
                 continue  # the script hasn't brought it out

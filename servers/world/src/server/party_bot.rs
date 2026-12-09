@@ -3423,6 +3423,8 @@ struct Engaged {
     hitbox: f32,
     /// Which way it faces (a boss fight's spots are round from there.)
     rotation: f32,
+    /// Its statuses (whether it turns an attack back: `reflect.rs`.)
+    statuses: Vec<u16>,
 }
 
 /// Whether the party is in a boss fight: a boss its duty's director is fighting (`DirectorData::bosses_fought`, from
@@ -4150,6 +4152,7 @@ fn update_party(
                 enmity,
                 spawn,
                 timeline,
+                status_effects,
                 ..
             } if spawn.common.health_points > 0
                 // Not one that can't be hit, or that the director holds at its floor and is at it (the
@@ -4168,6 +4171,7 @@ fn update_party(
                     after,
                     hitbox: timeline.hitbox_radius,
                     rotation: spawn.common.rotation,
+                    statuses: status_effects.ids().collect(),
                 })
             }
             _ => None,
@@ -5032,11 +5036,15 @@ fn update_party(
                     .flatten();
                 let tank_target =
                     tank.and_then(|tank| tank_target(&engaged, tank, &bots, leader_target));
-                focus
+                let chosen = focus
                     .or(tank_target)
                     .or(leader_target.filter(|id| is_engaged(*id)))
                     .or(current.filter(|id| is_engaged(*id)))
-                    .or_else(|| engaged.first().map(|enemy| enemy.id))
+                    .or_else(|| engaged.first().map(|enemy| enemy.id));
+                // Not one that turns its attacks back on it while another doesn't (`reflect.rs`: Leviathan's head
+                // turns back shots, his tail spells; The Scrub's guide: "the magic DPS can only attack the head. The
+                // ranged DPS can only attack the tail").
+                chosen.map(|chosen| away_from_reflection(&engaged, chosen, spawn.common.class_job))
             }
         };
         let Some(target) = target else {
@@ -5424,6 +5432,54 @@ fn braced_spot(
     Some((Some(source), danger.until))
 }
 
+/// What kind of attack a bot of this class or job makes, as a reflection tells them apart: a caster's or healer's
+/// spells, an archer's or machinist's or dancer's shots; a melee or a tank, neither.
+fn attack_kind_of(class_job: u8) -> Option<crate::server::reflect::AttackKind> {
+    match class_job {
+        // Conjurer, Thaumaturge, Arcanist, White Mage, Black Mage, Summoner, Scholar, Astrologian, Red Mage, Sage,
+        // Pictomancer.
+        6 | 7 | 26 | 24 | 25 | 27 | 28 | 33 | 35 | 40 | 42 => {
+            Some(crate::server::reflect::AttackKind::Magic)
+        }
+        _ if crate::server::reflect::shoots(class_job) => {
+            Some(crate::server::reflect::AttackKind::PhysicalRanged)
+        }
+        _ => None,
+    }
+}
+
+/// `chosen`, unless it would turn the bot's attacks back on it and another of those fighting the party wouldn't: then
+/// the nearest such other (Leviathan's tail for a caster, his head for an archer.)
+fn away_from_reflection(engaged: &[Engaged], chosen: ObjectId, class_job: u8) -> ObjectId {
+    let Some(kind) = attack_kind_of(class_job) else {
+        return chosen;
+    };
+    let turns_back = |id: ObjectId| {
+        engaged
+            .iter()
+            .find(|enemy| enemy.id == id)
+            .is_some_and(|enemy| crate::server::reflect::turns_back(&enemy.statuses, kind))
+    };
+    if !turns_back(chosen) {
+        return chosen;
+    }
+    let from = engaged
+        .iter()
+        .find(|enemy| enemy.id == chosen)
+        .map(|enemy| enemy.position)
+        .unwrap_or_default();
+    engaged
+        .iter()
+        .filter(|enemy| enemy.id != chosen && !turns_back(enemy.id))
+        .min_by(|a, b| {
+            a.position
+                .distance(from)
+                .total_cmp(&b.position.distance(from))
+        })
+        .map(|enemy| enemy.id)
+        .unwrap_or(chosen)
+}
+
 /// The first of the enemies fighting the party (or that the director has them fight) that the director has the
 /// damage dealers go for first (`Instance::party_focus`.)
 fn focused(engaged: &[Engaged], focus: &HashSet<ObjectId>) -> Option<ObjectId> {
@@ -5517,6 +5573,31 @@ mod tests {
     use super::*;
 
     /// Bob, 2026-11-26, on the Praetorium's Death Claw: "dps should turn focus to it, and attack it when it appears".
+    /// The Whorleater (Hard) (Bob's Chronofoil captures of 2026-12-09; The Scrub's guide: "the magic DPS can only
+    /// attack the head. The ranged DPS can only attack the tail"): a Black Mage bot on the tail (477, which turns
+    /// spells back) goes for the head; a Machinist's on the head (478, shots) for the tail; a Warrior's keeps to either.
+    #[test]
+    fn bots_keep_off_a_part_that_turns_their_attacks_back() {
+        let part = |id: u32, statuses: Vec<u16>| Engaged {
+            id: ObjectId(id),
+            position: Vec3A::ZERO,
+            after: None,
+            hitbox: 0.5,
+            rotation: 0.0,
+            statuses,
+        };
+        let engaged = [part(1, vec![478]), part(2, vec![477])];
+        assert_eq!(away_from_reflection(&engaged, ObjectId(2), 25), ObjectId(1));
+        assert_eq!(away_from_reflection(&engaged, ObjectId(1), 25), ObjectId(1));
+        assert_eq!(away_from_reflection(&engaged, ObjectId(1), 31), ObjectId(2));
+        assert_eq!(away_from_reflection(&engaged, ObjectId(2), 21), ObjectId(2));
+        // With nothing else to fight, it fights on.
+        assert_eq!(
+            away_from_reflection(&engaged[1..], ObjectId(2), 25),
+            ObjectId(2)
+        );
+    }
+
     /// Retail's damage dealer hit each 2.3 and 4.8 s after it came (capture 35e30205).
     #[test]
     fn damage_dealers_go_for_the_focus() {
@@ -5526,6 +5607,7 @@ mod tests {
             after: None,
             hitbox: 0.5,
             rotation: 0.0,
+            statuses: Vec::new(),
         };
         let engaged = [enemy(1), enemy(2)];
         assert_eq!(focused(&engaged, &HashSet::new()), None);

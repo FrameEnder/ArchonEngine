@@ -126,7 +126,13 @@ Then two checks:
 
 A fixture with `picks` (since 2026-12-08: `{"roundsOrder": [["king", 9135958, 9135959]]}`) says what one of its
 script's own random picks gave in that run: the global function named answers with those, in turn, before its own.
-Thornmarch (Hard)'s three rounds came in three orders in four runs, and each fixture has its own.
+Thornmarch (Hard)'s three rounds came in three orders in four runs, and each fixture has its own. (Since 2026-12-09 `duty_sim.save` keeps `picks` too; it dropped them, and the Thornmarch ones were put in by
+hand. The Whorleater (Hard)'s fixtures have `firstAfterUltimate`: how Leviathan began after each ultimate.)
+
+An NPC the script brings out as the duty begins (`onSetup`) that retail had there from the start too, and brought
+back after each wipe, is retail's first life on retail's clock (since 2026-12-09): before, it was matched to the
+nearest of the lives retail brought out later, so the Whorleater's Leviathan fought his fourth pull's health from
+the first second.
 
 A fixture with `wipe_restarts` (since 2026-12-02) is a duty a wipe sends back to its very beginning, whose last boss
 isn't there until everything before it has fallen again: Thornmarch (Hard), `66-a6893e03`. It has no stretch of a
@@ -140,7 +146,7 @@ Bundle tests so far (`bundle_tests.rs`): `a_player_who_dies_mid_cast_stops_casti
 `a_player_npc_goes_back_at_a_wipe_without_leaving`, `a_cast_is_aimed_where_its_target_stands`,
 `a_whirlwind_tosses_whoever_it_hits`, `someone_just_raised_takes_no_damage_until_they_act` (Bob's request of
 2026-11-10, not a bundle), `an_npc_cast_is_aimed_as_retails_was`, `nothing_but_a_raise_lands_on_the_dead`,
-`an_npc_engages_and_disengages_as_retails_did` (bundles 20261111-072219 and -072620). The world bots' marks of
+`an_npc_engages_and_disengages_as_retails_did` (bundles 20261111-072219 and -072620); `leviathans_parts_turn_the_wrong_attacks_back` and `leviathans_head_and_tail_share_their_health` (Bob's Whorleater captures of 2026-12-09). The world bots' marks of
 bundle 20261111-082127 are in `world_bots::tests`: `a_spot_stands_on_the_floor_near_its_height`, `bots_stand_apart`,
 `a_free_seat`, `a_bot_sits_in_a_seat_and_gets_up`, `a_hug_is_for_another_bot`, and of bundles 20261111-084241 and
 -084610 `a_world_bot_is_examined_befriended_and_joins_a_party`, and of bundle 20261111-091633

@@ -339,6 +339,32 @@ Applied after an action's script returns, by the server, so scripts only give th
   duration every time, so timers jumped back whenever the list was re-sent. Refreshing a status takes its new param and
   source, and the source (the caster) is filled in.
 
+## Attacks turned back (`server/reflect.rs`)
+
+(2026-12-09, The Whorleater (Hard).) A status can turn an attack back on whoever made it. Leviathan's head under 478
+(his 2165) turns shots back, his tail under 477 (its 2164) spells (Bob's Chronofoil captures 1890bb0c, 2f153964 and
+a992d4c2: every hit of that kind on that part, none of the other.) Retail's target's effect list is the hit, then
+`[28, 6]` (the head's; `[28, 7]` the tail's), `[27, 2163]` (`[27, 2162]`), then the damage on the attacker: type byte
+0x65 (water magic) 562 from the head (334 to a tank), 0x72 (unaspected piercing) 472 from the tail, flags 0xA0 (on the
+source, 0x20.) Here `action::reflect_attack` puts the three in after the hit, before the combo marker, for a player's
+or a bot's single-target damage, and takes the amount off them: a shot is an Archer's, Bard's, Machinist's or
+Dancer's auto-attack or anything with a reach over 5 yalms (`reflect::MELEE_RANGE`), a spell is magic damage at any
+reach. The amounts are retail's medians, the same whatever was dealt (the damage dealt didn't change them.)
+
+## One health for two (`director:share_health`)
+
+(2026-12-09.) Two NPCs of a director's can have one health (`Instance::shared_health`): whatever one has after a hit,
+a tick or a heal, the other has too (`action::share_health`, from the hit's own health update and `periodic.rs`), and
+it's sent. Leviathan's head and tail: the captures' samples of the two agreed whenever both were seen, and they fell
+in the same instant. `director:share_health(one, other)`; `director:share_health(one)` alone parts them.
+
+## An action made weaker for a while (`director:scale_action`)
+
+(2026-12-09.) `director:scale_action(action, factor)` scales the damage of an action of the director's NPCs by
+`factor` (on its target and on whoever its area takes in) until it's called again with 1 or nothing
+(`Instance::action_scales`): Tidal Wave (1872) under the Whorleater's barrier, 600 to 1390 to everyone in three
+pulls where it was 10320 without it.
+
 ## Enemy damage to players
 
 Enemies still compute damage like players do (stat × potency), which is far too high, so it is scaled

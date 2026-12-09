@@ -1,0 +1,39 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "2214": {
+            "players": 376
+        },
+        "1875": {
+            "players": 932
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The Wavetooth Sahagin (BNpcBase 2691, BNpcName 2552, 6317 HP), at 25 %: 2214 (a 0.7 s cast) every 3.1 s on its target, 1875 now and then. The Scrub's guide's Dreadstorm, its dark puddle and Hysteria were never seen: it fell first each time. Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "rotation": {
+        "pace": 3.1,
+        "actions": [
+            {
+                "action": 2214,
+                "every": 3.1,
+                "first_uses": [
+                    4.9,
+                    5.2,
+                    5.2,
+                    5.4
+                ],
+                "comment": "15 uses, a 0.7 s cast every 3.1 s (median). Retail (questkit rates, 2026-12-09: 21 casts by 4 of the duty fixtures' NPCs): first 4.9 to 5.4 s after the pull (median 5.2; `first_uses`: each NPC draws one of retail's each fight), `every` 3.1 s (the median of 17 times between one's uses). Before, the rotation would have cast it 151 times at most over lives retail's cast it 21."
+            },
+            {
+                "action": 1875,
+                "every": 395.0,
+                "first_uses": [
+                    18.6,
+                    20.6
+                ],
+                "comment": "2 uses. Retail (questkit rates, 2026-12-09: 3 casts by 3 of the duty fixtures' NPCs): first 18.6 to 20.6 s after the pull (median 19.6; `first_uses`: each NPC draws one of retail's each fight), `every` 395 s (never twice by one: the longest any of them fought). Before, the rotation would have cast it 17 times at most over lives retail's cast it 3."
+            }
+        ]
+    }
+}
