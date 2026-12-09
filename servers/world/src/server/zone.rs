@@ -1219,7 +1219,7 @@ pub fn handle_zone_messages(
 
             true
         }
-        ToServer::Warp(from_actor_id, warp_info) => {
+        ToServer::Warp(from_actor_id, warp_info, query) => {
             let mut data = data.lock();
             let mut network = network.lock();
             let mut game_data = game_data.lock();
@@ -1274,7 +1274,7 @@ pub fn handle_zone_messages(
                             &lua,
                             *territory_type_id,
                             *from_actor_id,
-                            None,
+                            *query,
                             warp_info,
                         );
                         do_change_zone(

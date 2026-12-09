@@ -321,7 +321,7 @@ pub enum ToServer {
     /// The player loses an effect.
     LoseEffect(ClientId, ObjectId, u16, u16, ObjectId),
     /// Warp with the specified id.
-    Warp(ObjectId, WarpInfo),
+    Warp(ObjectId, WarpInfo, Option<InstanceQuery>),
     /// Ready to spawn the player (this happens during initrequest)
     ReadySpawnPlayer(
         ClientId,

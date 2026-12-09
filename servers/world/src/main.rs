@@ -1726,6 +1726,7 @@ async fn process_packet(
                                                     ..Default::default()
                                                 },
                                                 &lua_player.zone_data,
+                                                None,
                                             )
                                             .await;
                                     } else {
@@ -2172,6 +2173,7 @@ async fn process_packet(
                                         ..Default::default()
                                     },
                                     &lua_player.zone_data,
+                                    None,
                                 )
                                 .await;
                         }
@@ -3743,6 +3745,7 @@ async fn process_packet(
                                         ..Default::default()
                                     },
                                     &lua_player.zone_data,
+                                    None,
                                 )
                                 .await;
                         }
@@ -3767,6 +3770,7 @@ async fn process_packet(
                                                 ..Default::default()
                                             },
                                             &lua_player.zone_data,
+                                            None,
                                         )
                                         .await;
                                 }
@@ -3800,6 +3804,7 @@ async fn process_packet(
                                                 ..Default::default()
                                             },
                                             &lua_player.zone_data,
+                                            None,
                                         )
                                         .await;
                                 }

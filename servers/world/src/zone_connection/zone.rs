@@ -432,7 +432,7 @@ impl ZoneConnection {
     }
 
     /// Handles anything that needs to happen before warping like teleport offers.
-    pub async fn warp(&mut self, warp: WarpInfo, zone: &LuaZone) {
+    pub async fn warp(&mut self, warp: WarpInfo, zone: &LuaZone, query: Option<InstanceQuery>) {
         if let WarpTarget::Aetheryte(id) = &warp.target {
             if self.can_offer_teleport(*id) {
                 let teleport_info = TeleportQuery {
@@ -463,7 +463,11 @@ impl ZoneConnection {
         }
 
         self.handle
-            .send(ToServer::Warp(self.player_data.character.actor_id, warp))
+            .send(ToServer::Warp(
+                self.player_data.character.actor_id,
+                warp,
+                query,
+            ))
             .await;
     }
 
@@ -509,6 +513,7 @@ impl ZoneConnection {
                     ..Default::default()
                 },
                 lua_zone,
+                Some(old_location.query),
             )
             .await;
         }

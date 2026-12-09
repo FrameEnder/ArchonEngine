@@ -50,7 +50,7 @@ impl ZoneConnection {
         player.queued_tasks.clear();
         for task in &tasks {
             match task {
-                LuaTask::Warp(info) => self.warp(info.clone(), &player.zone_data).await,
+                LuaTask::Warp(info) => self.warp(info.clone(), &player.zone_data, None).await,
                 LuaTask::SetRemakeMode(remake_mode) => {
                     let mut database = self.database.lock();
                     database.set_remake_mode(
