@@ -890,8 +890,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 
 * **The 50 quests of Connor's Chronofoil captures** (2026-11-09: 521, 522, 978-986, 1001-1005, 1037, 1175, 1189-1192,
   1346-1363, 1442-1448, 3871-3884, 4521, 4522; Bob's dumps of 2026-11-09): untested in game, and each from one run
-  (978-983 also from Bob's capture 689b15da). Written by `questkit transcribe`, so a line retail didn't play isn't
-  there: talking to someone in a sequence where retail didn't does nothing, and the client's gating (IsAcceptEvent)
+  (978-983 also from Bob's capture 689b15da; 1346-1347, 1352, 1356, 1358-1360 and 3879-3882 also from his b38956c9,
+  which found 1346's and 1359's second waves never brought out). Written by `questkit transcribe`, so a line retail
+  didn't play isn't there: talking to someone in a sequence where retail didn't does nothing, and the client's gating (IsAcceptEvent)
   wasn't checked step by step. Things done in any order are only where retail's variables showed a count with a flag
   each (talks, emotes, key items, kills); 1001 and 3871 were written by hand from their listings. Moves with no pop
   range of the quest's go to retail's spot (`change_territory` with a position). Quest battles 62 (983, three
@@ -1089,6 +1090,12 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
+* **The Gift of Eternity's other ambushes** (1359; Bob's capture b38956c9 of 2026-12-09 took EVENTRANGE2's in
+  sequence 2, Connor's af05916c EVENTRANGE3's): sequence 1 likely has a second range too (EVENTRANGE0 with ENEMY0 and
+  1, its scene not known), and the client's script, which would say, wasn't among the dumps here. The two ranges of
+  sequence 2 are both built from retail.
+* **Quest 1201** (Bob's capture b38956c9 of 2026-12-09, the whole quest in Mor Dhona and the Shroud: two
+  progress bars, three enemies by a range, a reward): there is no script; it needs the client's script (a dump).
 * **The Lancer's and Pugilist's class quests** (Bob's dumps and captures 06fceab1 and 01779132 of 2026-12-09; none
   played here): Spear of the Fearless' retail run used the key item on two of the four yarzon nests (EOBJECT2 and 3),
   so the other two's scenes (100, 98) and yarzons (ENEMY0-3) are the client script's, not seen; each nest's and

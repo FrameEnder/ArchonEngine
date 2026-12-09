@@ -70,6 +70,9 @@ end
 
 -- The enemies of sequence 1, in any order: UI8AL counts them.
 KILLS_1 = { [ENEMY1] = true, [ENEMY0] = true, [ENEMY2] = true, [ENEMY4] = true, [ENEMY3] = true }
+-- The waves retail brought out as the count reached each number (Bob's Chronofoil capture da424662).
+-- None came before 2026-12-09, so the quest stopped at the first wave.
+WAVES_1 = { [2] = { ENEMY2 }, [3] = { ENEMY3, ENEMY4 } }
 
 function onBNpcKill(base_id, layout_id, player)
     local sequence = player:get_quest_sequence(EVENT_ID)
@@ -82,6 +85,9 @@ function onBNpcKill(base_id, layout_id, player)
             player:quest_sequence(EVENT_ID, 255)
         else
             setVar(player, 0, false, count)
+            for _, enemy in ipairs(WAVES_1[count] or {}) do
+                player:spawn_quest_bnpc(enemy)
+            end
         end
     end
 end

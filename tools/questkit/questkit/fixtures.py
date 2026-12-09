@@ -462,6 +462,11 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
             # The progress bar after a scene (ActorControl EventAction): the scene it followed says so.
             if step["scenes"]:
                 step["scenes"][-1]["bar"] = data["action"]
+        elif kind == "spawn" and data.get("after_kill") and steps and "kill" in steps[-1] \
+                and data["layout"] in enemies:
+            # The next wave, brought out by the kill before it (chronofoil_quest.KILL_SPAWN_WINDOW).
+            if data["layout"] not in steps[-1].setdefault("spawns", []):
+                steps[-1]["spawns"].append(data["layout"])
         elif kind == "spawn" and step is not None and data["layout"] in enemies:
             # One of the quest's ENEMY layouts brought out during its event (a search that makes them appear.)
             if data["layout"] not in step.setdefault("spawns", []):

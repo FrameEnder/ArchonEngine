@@ -3845,6 +3845,25 @@ function onReturn(scene, results, player) sceneFinished(scene, results, player) 
         self.assertTrue(step["ended"])
         self.assertEqual(step["scenes"][-1], {"scene": 96, "flags": "0x2001"})
 
+    def test_a_wave_after_a_kill(self):
+        # Bob's Chronofoil capture b38956c9 (2026-12-09, A Final Temptation): the second of four kills counted, then
+        # 0.26 s later, with no event open, ENEMY2 and 3 come out. They belong to that kill's step, so a script that
+        # never brings them out fails its replay (none did: the quest stopped at the first wave.)
+        Event = chronofoil_quest.Event
+        events = [
+            Event(0, 140, "update", {"sequence": 2, "vars": "010000000000", "killed": [2853, 11]}),
+            Event(5, 140, "update", {"sequence": 2, "vars": "020000000000", "killed": [2853, 12]}),
+            Event(5.26, 140, "spawn", {"base": 2877, "layout": 14, "after_kill": True}),
+            Event(5.26, 140, "spawn", {"base": 2877, "layout": 13, "after_kill": True}),
+            Event(5.3, 140, "spawn", {"base": 9, "layout": 99, "after_kill": True}),  # not one of the quest's
+        ]
+        dump = {"script": "X", "params": [{"name": f"ENEMY{n}", "value": 11 + n} for n in range(4)]}
+        fixture = fixtures.build_from_chronofoil(QUEST, events, dump, {})
+        first, second = fixture["steps"]
+        self.assertNotIn("spawns", first)
+        self.assertEqual(second["kill"], [2853, 12])
+        self.assertEqual(second["spawns"], [14, 13])
+
     def test_items_and_log_lines_a_step_gives(self):
         # Following in His Footsteps (Bob's Chronofoil captures d1c46dff and 898dd0b9): each prayer gives an armour
         # piece (EventLogMessage 750 [item] with handler 0 while the quest's event is open) and the quest's

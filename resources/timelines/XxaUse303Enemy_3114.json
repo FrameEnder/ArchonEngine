@@ -1,0 +1,32 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "718": {
+            "players": 59
+        },
+        "870": {
+            "players": 110
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "XxaUse303's quest enemy, BNpcBase 3114 (BNpcName 2868), level 50, 1553 HP, 1 seen: 10 1 uses, 718 1 uses, 870 3 uses. Connor's Chronofoil capture af05916c (2026-11-07/09), `questkit`'s SpawnNpc and ActionEffect readings (capture_facts by territory 141). Hitbox not recorded.",
+    "rotation": {
+        "pace": 120.0,
+        "actions": [
+            {
+                "action": 10,
+                "every": 120.0,
+                "comment": "1 uses; no damage"
+            },
+            {
+                "action": 718,
+                "every": 120.0,
+                "first_uses": [
+                    6.7
+                ],
+                "comment": "1 uses"
+            }
+        ]
+    }
+}

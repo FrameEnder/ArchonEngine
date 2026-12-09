@@ -52,6 +52,9 @@ AFTER_FINISH = 1.0
 # A quest change this soon after a battle NPC's death is that kill's (retail sends the update with the death's
 # ActorControl Defeated, the same moment: Bob's Chronofoil captures of 2026-11-05, That Weight's five sprites.)
 KILL_WINDOW = 0.5
+# Battle NPCs brought out this soon after a kill's quest change, with no event open, are the quest's next wave (The
+# Gift of Eternity's ENEMY6 and 7, 0.26 s after the second kill of sequence 2: Bob's Chronofoil capture b38956c9.)
+KILL_SPAWN_WINDOW = 1.0
 DEFEATED = 6  # ActorControl category
 EVENT_ACTION = 3  # ActorControl category: a progress bar starts (1, the EventAction row)
 SCENE_REJECTED = 140  # ActorControlSelf: the answer to a scene of an event already ended
@@ -83,6 +86,7 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
         finished: dict[int, float] = {}  # handler -> when its event last finished
         battle_npcs: dict[int, tuple[int, int]] = {}  # actor -> (BNpcBase, layout ID), from its SpawnNpc
         last_death: tuple[float, int, int] | None = None  # (when, base, layout) of the latest battle NPC's death
+        last_kill: tuple[float, int] | None = None  # (when, handler) of the latest quest change by a kill
         moving: Event | None = None  # the quest's zone change waiting for its ZoneInit (or ActorSetPos)
         arriving: Event | None = None  # one that arrived, waiting for the client's rotation
 
@@ -171,6 +175,7 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                     # BNpcBase, or one the quest spawned.)
                     if last_death is not None and 0 <= t - last_death[0] <= KILL_WINDOW:
                         extra["killed"] = [last_death[1], last_death[2]]
+                        last_kill = (t, QUEST_HANDLER_BASE + struct.unpack_from("<H", d, 4)[0])
                     add(QUEST_HANDLER_BASE + struct.unpack_from("<H", d, 4)[0], t, "update", sequence=d[6],
                         vars=d[14:20].hex(), **extra)
                 elif name == "SpawnNpc" and segment.dir == "out" and len(d) >= SPAWN_NPC_COMMON + 60:
@@ -180,6 +185,9 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                     handler = current(t)
                     if handler is not None:
                         add(handler, t, "spawn", base=base, layout=layout)
+                    elif last_kill is not None and 0 <= t - last_kill[0] <= KILL_SPAWN_WINDOW:
+                        # Or just after a kill counted: the next wave.
+                        add(last_kill[1], t, "spawn", base=base, layout=layout, after_kill=True)
                 elif name in ("ActorControl", "ActorControlSelf") and segment.dir == "out" and len(d) >= 2 \
                         and struct.unpack_from("<H", d, 0)[0] == DEFEATED and segment.src in battle_npcs:
                     last_death = (t, *battle_npcs[segment.src])

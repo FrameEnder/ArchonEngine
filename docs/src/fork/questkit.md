@@ -85,7 +85,7 @@ state after it:
 | `"expect": {"sequence", "vars", "notices"}`, `{"completed": true}` or `{"accepted": false}` | The state after the step (`accepted: false`: the offer was turned down); `notices` is left out where the recording had no packets; `items` ([[item, quantity], …], the `obtain_item`s in order) and `logs` ([[LogMessage, params], …], the quest's `event_log_message`s), each checked when given; `fixture --chronofoil` writes them from retail's EventLogMessages (an item: LogMessage 750 [item] with handler 0 while the quest's event is open; a line from outside an event goes with the next kill or win), left out where retail had none and items left out of the step that completes the quest (the reward is the server's) |
 | `"scenes": [{"scene", "flags", "params", "results", "yield", "error"}, …]` | Every scene retail played in the step, in order, with its flags (hex), parameters (when it had any) and the client's answer. The script must play the same scenes with the same flags and parameters, and each gets retail's answer (a fixture from Chronofoil) |
 | `"effects": [{"zone": id}, {"aetheryte": id}, {"unlock": id}, {"content": id}, {"mount": id}, {"dismount": 1}]` | What retail did outside the quest while the event was open: zone changes (`change_territory`, a pop range, joining a quest battle), attunements, unlocks (ActorControlSelf 41, `unlock`), duties unlocked (ActorControlSelf 131 with the InstanceContent ID, `unlock_content`), the player put on a mount (the Mount packet to and from them, `player:mount`) or taken off (PlayDismountAnimation from them: the server's answer to a yield 232, which the harness gives as the server does). A scene entry's `"yield_id"` is the yield's ID when it isn't 0 (`fixture --chronofoil` writes it). With `scenes`, a step without `effects` must do none |
-| `"spawns": [layout, …]` | The step must bring these out (`spawn_quest_bnpc`); `fixture --chronofoil` writes the quest's `ENEMY*` layouts SpawnNpc brought out while the event was open (or just after it) |
+| `"spawns": [layout, …]` | The step must bring these out (`spawn_quest_bnpc`); `fixture --chronofoil` writes the quest's `ENEMY*` layouts SpawnNpc brought out while the event was open (or just after it), and on a kill step the ones within 1 s of its quest change (the next wave) |
 | `"results": {"scene": [..]}` | What the client answers a scene with, if not `[1, 0]`; `{"results": [..], "error": n}` also sets the scene's error code (`player.scene_error_code`), for yes/nos that answer through it; `"yield": true` sends it back through `onYield` as retail's client did (EventYieldHandler), even when the script has `onReturn`; a yield the server answered with EventResume has `"resume"` (its parameters, which the script's `resume_event` must match; `name_companion` counts as a resume with 1, as the server answers a usable name) and `"after"` (the client's next answer, which replay gives the script after the resume); `"yield_id"` is the yield's ID (0 if not given: a text answer's is 231) |
 | `"what"` | Which parameter the target is (for reading) |
 | `"from": {"sequence", "vars"}` | A run recorded from the middle of the quest (the capture began after it was accepted): the quest is active in that state before the first step (701's run in capture 9df4ff01) |
@@ -144,7 +144,9 @@ Before, kills came only from an existing fixture, matched by state, so a second 
 client never answered) isn't, since nothing happened, nor a talk the server never started (no EventStart: the player
 was still in combat, 1358's first talk to ACTOR2). Since 2026-11-09 it also reads each scene's progress bar
 (ActorControlTarget 3 with 1 and the EventAction row: the scene's `bar`; a step whose bar was the last thing, with
-nothing coming of it, is `interrupted`), the quest's `ENEMY*` layouts SpawnNpc brings out during the event (`spawns`),
+nothing coming of it, is `interrupted`), the quest's `ENEMY*` layouts SpawnNpc brings out during the event (`spawns`)
+or, with no event open, within 1 s of a kill's quest change (that kill step's `spawns`: the next wave, 0.26 s after
+in Bob's capture b38956c9; `KILL_SPAWN_WINDOW`, since 2026-12-09),
 and where a zone change put the player (`pop_ranges` from ZoneInit; `arrivals`, the spot and facing, from ZoneInit and
 the client's first position, or from ActorSetPos for a move within the territory, which has no ZoneInit: before, the
 next ZoneInit's pop range was taken, often a later teleport's, whose pop range field held small numbers: apparently the aetheryte's row, 9 in Ul'dah, 24 in Mor Dhona). The talked-to actor is the layout ID of an event NPC or object;
@@ -248,6 +250,10 @@ retail changed when the last one ends. Header: one line per step, by sequence. I
   right only in that order (found in five quests of Bob's capture 1277d60a; thirteen older scripts transcribed
   again, test `test_a_nibble_that_moves_with_the_count`). A nibble one member alone sets is that member's mark. Kills of one sequence that count
   one nibble likewise (`KILLS_<sequence>`), by layout for the quest's enemies and by BNpcBase for open-world ones.
+  A counted kill that brought enemies out (its step's `spawns`: the next wave) becomes `WAVES_<sequence>`, the
+  enemies by the count reached, brought out as the count gets there (2026-12-09: A Final Temptation, The Gift of
+  Eternity, Shock and Awe, Honor Lost and Power Struggles stopped at their first wave, because retail's later waves
+  came after a kill, which no fixture recorded).
 * **Left to do by hand**: what retail didn't show (lines in sequences nobody talked in, the client's gating in
   IsAcceptEvent) and steps whose counting doesn't fit (two counters at once, Dressed for Conquest's two hauls; a key
   item that brings enemies out and counts when they fall, Drowning Out the Voices). **Such a step comes out as

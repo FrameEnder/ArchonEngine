@@ -48,11 +48,13 @@
     },
     {
       "kill": [6, 4302894],
-      "expect": {"sequence": 1, "vars": "020000000000", "notices": []}
+      "expect": {"sequence": 1, "vars": "020000000000", "notices": []},
+      "spawns": [4302901]
     },
     {
       "kill": [6, 4302901],
-      "expect": {"sequence": 1, "vars": "030000000000", "notices": []}
+      "expect": {"sequence": 1, "vars": "030000000000", "notices": []},
+      "spawns": [4302902, 4302903]
     },
     {
       "kill": [6, 4302903],

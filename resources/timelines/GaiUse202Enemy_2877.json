@@ -1,0 +1,56 @@
+{
+    "autoattack_action_id": 873,
+    "recorded_amounts": {
+        "97": {
+            "players": 166
+        },
+        "100": {
+            "players": 155
+        },
+        "873": {
+            "players": 89
+        },
+        "18190": {
+            "players": 159
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "GaiUse202's quest enemy, BNpcBase 2877 (BNpcName 2670), level 50, 906 HP, 2 seen: 97 2 uses, 100 2 uses, 101 2 uses, 873 14 uses, 18190 1 uses. Bob's Chronofoil capture b38956c9 (2026-12-09), `questkit`'s SpawnNpc and ActionEffect readings (capture_facts by territory 140). Hitbox not recorded.",
+    "rotation": {
+        "pace": 120.0,
+        "actions": [
+            {
+                "action": 97,
+                "every": 120.0,
+                "comment": "2 uses"
+            },
+            {
+                "action": 100,
+                "every": 120.0,
+                "first_uses": [
+                    9.0,
+                    20.1
+                ],
+                "comment": "2 uses"
+            },
+            {
+                "action": 101,
+                "every": 120.0,
+                "first_uses": [
+                    15.6,
+                    17.5
+                ],
+                "comment": "2 uses; no damage"
+            },
+            {
+                "action": 18190,
+                "every": 120.0,
+                "first_uses": [
+                    8.9
+                ],
+                "comment": "1 uses"
+            }
+        ]
+    }
+}

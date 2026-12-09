@@ -590,6 +590,18 @@ class Transcript:
                     break
         return groups
 
+    def _waves(self, group: dict) -> list:
+        """[(count, [ENEMY names])]: the enemies a counted kill brought out, by the count it reached (the next wave:
+        A Final Temptation's ENEMY2 and 3 after the second of four, Bob's Chronofoil capture b38956c9.)"""
+        byte, high = group["counter"]
+        waves = []
+        for h in group["handlers"]:
+            if h is group["final"] or not h.spawns:
+                continue
+            count = (h.before[byte] >> 4 if high else h.before[byte] & 0x0F) + 1
+            waves.append((count, [self.name(layout, ("ENEMY",)) for layout in h.spawns]))
+        return sorted(waves)
+
     @staticmethod
     def _count_template(group: dict) -> list | None:
         """The notices of the kills on the way, as Lua: each argument the count so far, how many are needed, or a
@@ -616,6 +628,11 @@ class Transcript:
             lines.append(f"-- The enemies of sequence {g['sequence']}, in any order: "
                          f"UI8{'ABCDEF'[g['counter'][0]]}{'H' if g['counter'][1] else 'L'} counts them.")
             lines.append(f"KILLS_{g['sequence']} = {{ {', '.join(f'[{k}] = true' for k in g['keys'])} }}")
+            waves = self._waves(g)
+            if waves:
+                lines.append("-- The waves retail brought out as the count reached each number (the kill's spawns.)")
+                lines.append(f"WAVES_{g['sequence']} = {{ " + ", ".join(
+                    f"[{count}] = {{ {', '.join(enemies)} }}" for count, enemies in waves) + " }")
             lines.append("")
         for kind, signature in (("kill", "onBNpcKill(base_id, layout_id, player)"),
                                 ("duty", "onDutyCleared(content_id, player)")):
@@ -640,6 +657,10 @@ class Transcript:
                     lines.extend(self._outcome(g["final"], "            "))
                     lines.append("        else")
                 lines.append(f"            setVar(player, {byte}, {str(high).lower()}, count)")
+                if self._waves(g):
+                    lines.append(f"            for _, enemy in ipairs(WAVES_{g['sequence']}[count] or {{}}) do")
+                    lines.append("                player:spawn_quest_bnpc(enemy)")
+                    lines.append("            end")
                 for other, other_high in g.get("along", []):
                     lines.append(f"            setVar(player, {other}, {str(other_high).lower()}, "
                                  f"getVar(player, {other}, {str(other_high).lower()}) + 1)")
