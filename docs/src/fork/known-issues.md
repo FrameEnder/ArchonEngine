@@ -1090,12 +1090,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
-* **The Gift of Eternity's other ambushes** (1359; Bob's capture b38956c9 of 2026-12-09 took EVENTRANGE2's in
-  sequence 2, Connor's af05916c EVENTRANGE3's): sequence 1 likely has a second range too (EVENTRANGE0 with ENEMY0 and
-  1, its scene not known), and the client's script, which would say, wasn't among the dumps here. The two ranges of
-  sequence 2 are both built from retail.
-* **Quest 1201** (Bob's capture b38956c9 of 2026-12-09, the whole quest in Mor Dhona and the Shroud: two
-  progress bars, three enemies by a range, a reward): there is no script; it needs the client's script (a dump).
+* **The Gift of Eternity's EVENTRANGE0 ambush** (1359, sequence 1; Bob's dump of 2026-12-09): neither run took it, so
+  ENEMY0 and 1 stand where ENEMY2 and 3 stood relative to their range, moved to EVENTRANGE0's, with their stats (the
+  same BNpcBases, 2890 and 2891), and scene 2 is played with scene 5's flags: a guess.
 * **The Lancer's and Pugilist's class quests** (Bob's dumps and captures 06fceab1 and 01779132 of 2026-12-09; none
   played here): Spear of the Fearless' retail run used the key item on two of the four yarzon nests (EOBJECT2 and 3),
   so the other two's scenes (100, 98) and yarzons (ENEMY0-3) are the client script's, not seen; each nest's and

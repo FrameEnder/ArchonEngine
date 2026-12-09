@@ -3394,6 +3394,26 @@ class ArcherQuests(unittest.TestCase):
         self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
 
 
+class GiftOfEternityAmbushes(unittest.TestCase):
+    """The Gift of Eternity (1359): sequence 1's other range, EVENTRANGE0, which neither run took (the client's script,
+    Bob's dump of 2026-12-09): scene 2 brings out ENEMY0 and 1, counted in UI8BH."""
+
+    def test_sequence_1s_other_range(self):
+        fixture = json.loads((repo.FIXTURES / "1359-b38956c9.json").read_text())
+        params = fixture["params"]
+        steps = copy.deepcopy(fixture["steps"])
+        scene = dict(steps[1]["scenes"][0], scene=2)
+        steps[1:4] = [
+            {"range": params["EVENTRANGE0"], "scenes": [scene], "spawns": [params["ENEMY1"], params["ENEMY0"]],
+             "expect": {"sequence": 1, "vars": "000000000000", "notices": []}},
+            {"kill": [2890, params["ENEMY0"]], "expect": {"sequence": 1, "vars": "001000000000", "notices": []}},
+            {"kill": [2891, params["ENEMY1"]],
+             "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, [1, 1]]]}},
+        ]
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+
 class LancerAndPugilistQuests(unittest.TestCase):
     """The Lancer's and Pugilist's class quests (Bob's dumps of 2026-12-09, captures 06fceab1 and 01779132): retail's
     runs took two of Spear of the Fearless' four nests and Harder than Rock's coins and stones in one order, which the

@@ -4,11 +4,11 @@
 -- Sequence 0:
 --   ACTOR0 (Falkbryda): scene 0 (HIDE_HOTBAR, a yield), 1 (SET_BASE | HIDE_HOTBAR) -> accepted, sequence 1
 -- Sequence 1:
---   walking into EVENTRANGE1: scene 5 (NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+--   walking into EVENTRANGE1: scene 5 (NO_DEFAULT_CAMERA | HIDE_HOTBAR); or EVENTRANGE0: scene 2 (AMBUSHES)
 --   defeating 2890, vars 01 00 00 00 00 00
 --   defeating 2891 -> sequence 2, vars 00 00 00 00 00 00, notices [[0, [1, 1]]]
 -- Sequence 2:
---   walking into EVENTRANGE3: scene 20 (NO_DEFAULT_CAMERA | HIDE_HOTBAR); or EVENTRANGE2: scene 15 (SEQUENCE_2)
+--   walking into EVENTRANGE3: scene 20 (NO_DEFAULT_CAMERA | HIDE_HOTBAR); or EVENTRANGE2: scene 15 (AMBUSHES)
 --   defeating 2892, vars 01 00 00 00 00 00
 --   defeating 2893, vars 02 00 00 00 00 00
 --   defeating 2894, vars 03 00 00 00 00 00
@@ -22,7 +22,7 @@
 --   ACTOR6 (Y'shtola): scene 42 (NO_DEFAULT_CAMERA | HIDE_HOTBAR), the bar (EVENT_ACTION_RESCUE_UPPER_MIDDLE), 43 (NO_DEFAULT_CAMERA | HIDE_HOTBAR | INVINCIBLE), 44 (SET_BASE | HIDE_HOTBAR | INVINCIBLE) -> sequence 255, zone 138
 -- Sequence 255:
 --   ACTOR7 (Merlwyb): scene 50 (HIDE_HOTBAR, a yield) -> completed
--- The 2 enemies of sequence 1 count in any order (UI8AL).
+-- The 2 enemies of sequence 1 count in any order (UI8AL, or UI8BH for EVENTRANGE0's).
 -- The 4 enemies of sequence 2 count in any order (UI8AL, or UI8BH for EVENTRANGE2's).
 -- The 3 enemies of sequence 3 count in any order (UI8AL).
 
@@ -83,13 +83,9 @@ end
 function onEnterTrigger(player, arg)
     local sequence = player:get_quest_sequence(EVENT_ID)
     step = nil
-    if sequence == 1 and arg == EVENTRANGE1 then
-        step = 2
-        play(player, 5, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
-        return
-    elseif sequence == 2 and SEQUENCE_2[arg] ~= nil then
+    if AMBUSHES[sequence] ~= nil and AMBUSHES[sequence].ranges[arg] ~= nil then
         step = 5
-        play(player, SEQUENCE_2[arg].scene, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
+        play(player, AMBUSHES[sequence].ranges[arg].scene, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
     elseif sequence == 3 and arg == EVENTRANGE4 then
         step = 10
@@ -99,47 +95,58 @@ function onEnterTrigger(player, arg)
     player:finish_event()
 end
 
--- The enemies of sequence 1, in any order: UI8AL counts them.
-KILLS_1 = { [ENEMY2] = true, [ENEMY3] = true }
-
--- Sequence 2 is either of two ambushes, by the range the player walks into: EVENTRANGE2's (scene 15, ENEMY4 to 7,
--- counted in UI8BH: Bob's Chronofoil capture b38956c9) or EVENTRANGE3's (scene 20, ENEMY8 to 11, counted in UI8AL:
--- Connor's af05916c). Two come with the scene and the other two when those are down (retail's; neither second pair
--- came before 2026-12-09, so the quest stopped there.)
-SEQUENCE_2 = {
-    [EVENTRANGE2] = { scene = 15, first = { ENEMY5, ENEMY4 }, second = { ENEMY7, ENEMY6 }, byte = 1, high = true },
-    [EVENTRANGE3] = { scene = 20, first = { ENEMY9, ENEMY8 }, second = { ENEMY11, ENEMY10 }, byte = 0, high = false },
+-- Sequences 1 and 2 are each one of two ambushes, by the range the player walks into (the client's IsAcceptEvent:
+-- either range while its BitFlag8, which retail never set, is clear): the first range's enemies count in UI8BH, the
+-- second's in UI8AL. Sequence 1: EVENTRANGE0 (scene 2, ENEMY0 and 1; the client's script only) or EVENTRANGE1 (5,
+-- ENEMY2 and 3; both runs). Sequence 2: EVENTRANGE2 (15, ENEMY4 to 7: Bob's Chronofoil capture b38956c9) or
+-- EVENTRANGE3 (20, ENEMY8 to 11: Connor's af05916c), two with the scene and the other two when those are down
+-- (retail's; neither second pair came before 2026-12-09, so the quest stopped there.)
+AMBUSHES = {
+    [1] = {
+        notice = 0,
+        ranges = {
+            [EVENTRANGE0] = { scene = 2, first = { ENEMY1, ENEMY0 }, second = {}, byte = 1, high = true },
+            [EVENTRANGE1] = { scene = 5, first = { ENEMY3, ENEMY2 }, second = {}, byte = 0, high = false },
+        },
+    },
+    [2] = {
+        notice = 1,
+        ranges = {
+            [EVENTRANGE2] = {
+                scene = 15, first = { ENEMY5, ENEMY4 }, second = { ENEMY7, ENEMY6 }, byte = 1, high = true,
+            },
+            [EVENTRANGE3] = {
+                scene = 20, first = { ENEMY9, ENEMY8 }, second = { ENEMY11, ENEMY10 }, byte = 0, high = false,
+            },
+        },
+    },
 }
+
+-- Whether an enemy is one of an ambush's.
+function inAmbush(ambush, layout_id)
+    for _, list in ipairs({ ambush.first, ambush.second }) do
+        for _, enemy in ipairs(list) do
+            if enemy == layout_id then
+                return true
+            end
+        end
+    end
+    return false
+end
 
 -- The enemies of sequence 3, in any order: UI8AL counts them.
 KILLS_3 = { [ENEMY14] = true, [ENEMY12] = true, [ENEMY13] = true }
 
 function onBNpcKill(base_id, layout_id, player)
     local sequence = player:get_quest_sequence(EVENT_ID)
-    if sequence == 1 and KILLS_1[layout_id] then
-        local count = getVar(player, 0, false) + 1
-        if count >= 2 then
-            player:event_notice(EVENT_ID, 0, { 1, 1 })
-            player:set_quest_var(EVENT_ID, 0, 0x00) -- UI8A
-            player:quest_sequence(EVENT_ID, 2)
-        else
-            setVar(player, 0, false, count)
-        end
-    elseif sequence == 2 then
-        for _, ambush in pairs(SEQUENCE_2) do
-            local mine = false
-            for _, enemy in ipairs(ambush.first) do
-                mine = mine or enemy == layout_id
-            end
-            for _, enemy in ipairs(ambush.second) do
-                mine = mine or enemy == layout_id
-            end
-            if mine then
+    if AMBUSHES[sequence] ~= nil then
+        for _, ambush in pairs(AMBUSHES[sequence].ranges) do
+            if inAmbush(ambush, layout_id) then
                 local count = getVar(player, ambush.byte, ambush.high) + 1
                 if count >= #ambush.first + #ambush.second then
-                    player:event_notice(EVENT_ID, 1, { 1, 1 })
+                    player:event_notice(EVENT_ID, AMBUSHES[sequence].notice, { 1, 1 })
                     player:set_quest_var(EVENT_ID, ambush.byte, 0x00)
-                    player:quest_sequence(EVENT_ID, 3)
+                    player:quest_sequence(EVENT_ID, sequence + 1)
                     return
                 end
                 setVar(player, ambush.byte, ambush.high, count)
@@ -189,11 +196,8 @@ function sceneFinished(scene, results, player)
     elseif step == 1 and scene == 1 then
         player:accept_quest(EVENT_ID)
         player:quest_sequence(EVENT_ID, 1)
-    elseif step == 2 and scene == 5 then
-        player:spawn_quest_bnpc(ENEMY3)
-        player:spawn_quest_bnpc(ENEMY2)
     elseif step == 5 then
-        for _, ambush in pairs(SEQUENCE_2) do
+        for _, ambush in pairs(AMBUSHES[player:get_quest_sequence(EVENT_ID)].ranges) do
             if ambush.scene == scene then
                 for _, enemy in ipairs(ambush.first) do
                     player:spawn_quest_bnpc(enemy)
