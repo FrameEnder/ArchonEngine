@@ -1089,6 +1089,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
+* **The Lancer's and Pugilist's class quests wait for their dumps** (Bob's captures 06fceab1, a new Lancer, and
+  01779132, a new Pugilist, of 2026-12-09): 23, 35 and 47 (the Lancer's) and 533 and 554 (the Pugilist's) were played
+  through and have no script and no client script here.
 * **The Archer's class quests and quest battle 6** (Bob's dumps and capture 18cc0a29 of 2026-12-09; none played
   here): each archery butt has three client scenes and retail played the middle one, so the other two (a miss? a
   butt already shot?) are never played. What brings quest battle 6's boss and his five out isn't known: both runs had
@@ -1247,10 +1250,11 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   parameters, unseen on retail). The other 140 scripts with a bar don't (`questkit clientcheck` lists those scenes as
   never played): which client scenes are their "...NO" ones isn't written anywhere but the client's empty scene
   functions, and retail played none for Steel Reason (981, capture da424662), so each waits for a recording.
-* A hit on the player mid-scene ended a talk on retail (Spirithold Broken's ACTOR2, Bob's capture 18cc0a29: the
-  EventFinish came with the hit, the client's late answer got ActorControlSelf 140 [handler, scene, 1]). Kawari's
-  hits only break off a bar. One case, a scene without INVINCIBLE; whether every hit ends any talk isn't known, so it
-  isn't built.
+* A hit on the player mid-scene ends a quest's talk since 2026-12-09 (`ZoneConnection::hit_in_event`), from two
+  cases, both HIDE_HOTBAR | NO_DEFAULT_CAMERA (Spirithold Broken's scene 3 in Bob's capture 18cc0a29, Surveying the
+  Damage's found scene 96 in 06fceab1). Whether retail does it for every quest event type, or for other scene flags
+  than INVINCIBLE and cutscenes (which Kawari leaves alone), isn't known, nor what KeyboundOver, which came with both,
+  does (it's sent with any hit that starts a fight too).
 * Trial by Earth's tainted earth sprite cast Stone once in its only recorded fight: how often it casts is a guess
   (every 3 s), and its hitbox isn't recorded. Way of the Conjurer's fixture has some of the layout IDs Bob fought,
   not necessarily the ones that died.

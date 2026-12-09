@@ -457,6 +457,16 @@ pub enum ActorControlCategory {
     #[brw(magic = 138u32)]
     DisableEventPosRollback { handler_id: HandlerId },
 
+    /// The answer to a scene of an event the server had already ended (a hit on the player mid-scene ended it):
+    /// `[handler, scene, 1]`, retail's to the client's late EventReturn (Bob's Chronofoil captures 18cc0a29 and
+    /// 06fceab1 of 2026-12-09.)
+    #[brw(magic = 140u32)]
+    SceneAnswerRejected {
+        handler_id: HandlerId,
+        scene: u32,
+        unk1: u32,
+    },
+
     /// If enabled, the client sends UpdatePositionHandlerInstance. When disabled (the default) then regular UpdatePositionHandler packets instead.
     #[brw(magic = 142u32)]
     EnableInstancePositionHandler {

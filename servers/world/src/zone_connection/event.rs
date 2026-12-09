@@ -9,8 +9,8 @@ use kawari::{
     common::{CharacterMode, HandlerId, HandlerType, ObjectTypeId},
     config::get_config,
     ipc::zone::{
-        ActorControlCategory, Condition, EventResume, EventScene, EventStart, EventType,
-        SceneFlags, ServerZoneIpcData, ServerZoneIpcSegment,
+        ActorControlCategory, ClientZoneIpcData, Condition, EventResume, EventScene, EventStart,
+        EventType, SceneFlags, ServerZoneIpcData, ServerZoneIpcSegment,
     },
 };
 
@@ -37,6 +37,7 @@ impl ZoneConnection {
         self.set_watching_cutscene(scene_flags.contains(SceneFlags::CONDITION_CUTSCENE))
             .await;
 
+        self.open_scene = Some((event.id, scene, scene_flags));
         let scene = EventScene {
             actor_id: event.actor_id,
             handler_id: event.id,
@@ -92,7 +93,69 @@ impl ZoneConnection {
     }
 
     /// Finishes the current event, including resetting any conditions set during the start of said event.
+    /// The player took damage: a quest's talk whose scene is showing ends there, as retail's did when a hit landed
+    /// mid-scene (Bob's Chronofoil captures 18cc0a29 and 06fceab1 of 2026-12-09: Spirithold Broken's scene 3 and
+    /// Surveying the Damage's 96, both HIDE_HOTBAR | NO_DEFAULT_CAMERA; the EventFinish with the hit's result, and the
+    /// client's late answer turned away with ActorControlSelf 140.) Not a scene marked INVINCIBLE or a cutscene, and
+    /// not during a progress bar (`interrupt_event_action` has that, with no scene showing.)
+    pub async fn hit_in_event(&mut self, events: &mut Vec<(Box<dyn EventHandler>, Event)>) {
+        let Some((handler_id, scene, flags)) = self.open_scene else {
+            return;
+        };
+        if handler_id.handler_type() != HandlerType::Quest
+            || flags.intersects(SceneFlags::INVINCIBLE | SceneFlags::CONDITION_CUTSCENE)
+            || !events
+                .last()
+                .is_some_and(|(_, event)| event.id == handler_id)
+        {
+            return;
+        }
+        tracing::info!("A hit ended event {handler_id} during its scene {scene}");
+        self.ended_scene = Some((handler_id, scene));
+        self.event_finish(events).await;
+    }
+
+    /// Whether `data` is the client's answer (a return or a yield) to the scene a hit ended (`hit_in_event`). The
+    /// answer to the scene showing closes it.
+    pub fn answers_ended_scene(&mut self, data: &ClientZoneIpcData) -> bool {
+        let answer = match data {
+            ClientZoneIpcData::EventReturnHandler2(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventReturnHandler8(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventReturnHandler16(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventReturnHandler128(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventYieldHandler2(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventYieldHandler4(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventYieldHandler16(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventYieldHandler32(h) => Some((h.handler_id, h.scene)),
+            ClientZoneIpcData::EventYieldHandler128(h) => Some((h.handler_id, h.scene)),
+            _ => None,
+        };
+        let Some(answer) = answer else {
+            return false;
+        };
+        if self
+            .open_scene
+            .is_some_and(|(handler, scene, _)| (handler, scene) == answer)
+        {
+            self.open_scene = None;
+        }
+        self.ended_scene == Some(answer)
+    }
+
+    /// Turns the late answer away: ActorControlSelf 140 `[handler, scene, 1]`, retail's.
+    pub async fn reject_ended_scene_answer(&mut self) {
+        if let Some((handler_id, scene)) = self.ended_scene.take() {
+            self.actor_control_self(ActorControlCategory::SceneAnswerRejected {
+                handler_id,
+                scene: scene as u32,
+                unk1: 1,
+            })
+            .await;
+        }
+    }
+
     pub async fn event_finish(&mut self, events: &mut Vec<(Box<dyn EventHandler>, Event)>) {
+        self.open_scene = None;
         if let Some(event) = events.pop() {
             // A trade window's items not taken by the event stay where they are.
             self.player_data.inventory.handed_in.clear();

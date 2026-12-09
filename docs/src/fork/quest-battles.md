@@ -1761,8 +1761,10 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
 * Yda (3802271) and Papalymo (3802272) fight beside you. Yda goes for the boss and stays on it; Papalymo takes the adds
   (oldest first) and casts at 10 yalms. Adds start with some enmity on their ally (`STARTING_ENMITY = 300`) that the
   player can pull away; each new ally order outweighs the last (`ALLY_ENMITY = 10000`).
-* Waves arrive as the boss drops to 75 %, 45 % and 25 % (Sapphire's layout IDs; Sapphire has 50 % for the second,
-  but the capture shows it at 45 %: the boss went from 45.8 % to 43.7 % as it came).
+* Waves arrive as the boss drops to 75 % and 45 %, and 15 s after that (Sapphire's layout IDs; Sapphire has 50 % for
+  the second, but the capture shows it at 45 %: the boss went from 45.8 % to 43.7 % as it came). The third went by
+  25 % until 2026-12-09: Bob's capture 06fceab1 (a lancer) had the boss at 36.4 % then, and all three captures had it
+  15.0 to 15.1 s after the second.
 * Yda: Pugilist rotation (Bootshine, True Strike, Snap Punch, 3 s apart). Papalymo: Thunder (refreshed as it runs out),
   Fire and Blizzard, and **Cure on the player below 80 %** at most every 4 s, saying nothing: retail's one heal (Bob's
   capture c0a12d38, read again 2026-12-09) was on a conjurer at 77 % with no line, and 18cc0a29's archer, never below
@@ -1778,13 +1780,14 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   on retail (everyone else auto-attacks: both captures, every action read): 6 s after the last wave arrives (5.7 and
   6.7 s) and every 17.5 s after (17.4, 17.5), on Yda, catching whoever stands by her (Yda and Papalymo each time). The
   script does it (`bind_in`); the elm's timeline (`FrenziedElm_548`) had it every 30 s from the start until
-  2026-12-09. **Yda and Papalymo shout** as it first lands on them (`onActionLandedOnNpcs`): Papalymo's NpcYell 118
-  and Yda's 117, 1.5 and 3 s after (retail 1.2 and 2.8 s in c0a12d38; 3.1 and 2.0 in 18cc0a29, where the first 863
-  had landed on no one and they shouted at the second). They came 7 s after the last wave before, where the first
-  capture's first 863 happened to land.
+  2026-12-09. **Yda and Papalymo shout**, each as it first lands on them (`onActionLandedOnNpcs`): Papalymo's NpcYell
+  118 and Yda's 117, 2 s after (retail: Papalymo 1.3 and 3.2 s, Yda 2.8, 2.0 and 1.6 s; in 06fceab1 it only ever
+  caught Yda, and Papalymo never shouted; in 18cc0a29 the first 863 had landed on no one). They came 7 s after the
+  last wave before, where the first capture's first 863 happened to land.
 * Losing: sequence `0xFE`, out after 6 s. Winning moves the quest to sequence 2, 2 s after the boss falls.
-* Checked against both captures (`battles/11-c0a12d38.json`, `11-18cc0a29.json`, with the shouts) and the first
-  (`11.json`): every step within 2 s.
+* Checked against three captures (`battles/11-c0a12d38.json`, `11-18cc0a29.json`, `11-06fceab1.json`, with the
+  shouts) and the first (`11.json`): every step within 2 s. Also 15, 18 and 37 against Bob's captures 06fceab1 and
+  01779132 (`15-06fceab1.json`, `18-01779132.json`, `37-01779132.json`), unchanged.
 
 ### Quest battle 15 — Spirithold Broken (`content/questbattle/15.lua`)
 

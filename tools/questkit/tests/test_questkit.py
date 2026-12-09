@@ -3740,6 +3740,27 @@ function onReturn(scene, results, player) sceneFinished(scene, results, player) 
         self.assertEqual(second["scenes"], [{"scene": 6, "flags": "0x2001", "results": [0, 0], "bar": 26},
                                             {"scene": 8, "flags": "0x2001"}])
 
+    def test_a_late_answer_turned_away(self):
+        # Bob's Chronofoil capture 06fceab1 (2026-12-09, Surveying the Damage): a hit ended the event while the found
+        # scene (96) showed; the client's answer came first in the capture, then the EventFinish, then
+        # ActorControlSelf 140 [handler, 96, 1] turning it away. Nothing came of the search.
+        Event = chronofoil_quest.Event
+        events = [
+            Event(0, 148, "talk", {"actor": 5}), Event(0, 148, "start", {"type": 1, "actor": 5, "flags": 0, "arg": 0}),
+            Event(0.1, 148, "scene", {"scene": 3, "flags": 0x2001, "params": []}),
+            Event(0.4, 148, "answer", {"scene": 3, "yielded": False, "code": 0, "results": [0, 0]}),
+            Event(0.5, 148, "bar", {"action": 1}),
+            Event(2.4, 148, "scene", {"scene": 96, "flags": 0x2001, "params": []}),
+            Event(2.5, 148, "answer", {"scene": 96, "yielded": False, "code": 0, "results": [0, 0]}),
+            Event(2.6, 148, "finish", {}),
+            Event(2.7, 148, "rejected", {"scene": 96}),
+        ]
+        dump = {"script": "X", "params": [{"name": "EOBJECT2", "value": 2000148}]}
+        fixture = fixtures.build_from_chronofoil(QUEST, events, dump, {5: 2000148})
+        step, = fixture["steps"]
+        self.assertTrue(step["ended"])
+        self.assertEqual(step["scenes"][-1], {"scene": 96, "flags": "0x2001"})
+
     def test_items_and_log_lines_a_step_gives(self):
         # Following in His Footsteps (Bob's Chronofoil captures d1c46dff and 898dd0b9): each prayer gives an armour
         # piece (EventLogMessage 750 [item] with handler 0 while the quest's event is open) and the quest's

@@ -1,0 +1,36 @@
+{
+  "quest": 3852,
+  "script": "XxaWil063_03852",
+  "source": "Bob's Chronofoil capture 01779132 (2026-12-09, a Pugilist)",
+  "params": {"ACTOR0": 1001541, "ACTOR1": 1001447},
+  "steps": [
+    {
+      "talk": 1001541,
+      "layout": 2494901,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1001447,
+      "layout": 2464318,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1001447,
+      "layout": 2464318,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 3, "flags": "0x2000", "results": [1, 5824, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

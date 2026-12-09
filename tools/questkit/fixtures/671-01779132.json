@@ -1,0 +1,56 @@
+{
+  "quest": 671,
+  "script": "SubWil025_00671",
+  "source": "Bob's Chronofoil capture 01779132 (2026-12-09, a Pugilist)",
+  "params": {"ACTOR0": 1003995, "ITEM0": 2000463, "ACTOR1": 1004599, "ACTOR2": 1004600, "ACTOR3": 1004601},
+  "steps": [
+    {
+      "talk": 1003995,
+      "layout": 3970164,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000030000000", "notices": []}
+    },
+    {
+      "talk": 1004601,
+      "layout": 4092929,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 7, "flags": "0x2000", "results": [1, 2000463, 1, 0, 0, 0]},
+        {"scene": 8, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "100120000020", "notices": [[0, [1, 3]]]}
+    },
+    {
+      "talk": 1004600,
+      "layout": 4092919,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [1, 2000463, 1, 0, 0, 0]},
+        {"scene": 5, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "201110000060", "notices": [[0, [2, 3]]]}
+    },
+    {
+      "talk": 1004599,
+      "layout": 4092950,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [1, 2000463, 1, 0, 0, 0]},
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, [3, 3]]]}
+    },
+    {
+      "talk": 1003995,
+      "layout": 3970164,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 10, "flags": "0x2000", "results": [1, 5824, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

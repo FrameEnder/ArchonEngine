@@ -75,6 +75,12 @@ stops is no longer silent.
    (Bob's Chronofoil capture 18cc0a29 of 2026-12-09, and 129's 8 in c0a12d38 too); not Steel Reason's (981, capture
    da424662). The server calls the script's `onEventActionInterrupted(player)` there (since 2026-12-09) and sends what
    it played before the EventFinish ([Quests](quests.md#searching-objects-event-actions)).
+5. **A hit mid-scene** (since 2026-12-09) ends a quest's talk too, when its scene is showing (the client hasn't
+   answered it) and isn't marked INVINCIBLE or a cutscene: retail's EventFinish came with the hit's result (Spirithold
+   Broken's scene 3 in Bob's capture 18cc0a29, Surveying the Damage's found scene 96 in 06fceab1), and the client's
+   answer, already on its way, got ActorControlSelf 140 `[handler, scene, 1]` (`SceneAnswerRejected`) and nothing
+   else. The connection keeps the scene showing (`open_scene`); every damaging hit on a player tells it
+   (`FromServer::PlayerHit`, `hit_in_event`), and the late answer is turned away (`answers_ended_scene`).
 
 Generic aetheryte/shard attunement (EventAction 19, 5 s) uses the same bar.
 

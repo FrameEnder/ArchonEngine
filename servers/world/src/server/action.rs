@@ -2172,12 +2172,18 @@ pub fn execute_action(
                                     .max(floor.min(common_spawn.health_points));
                             }
 
-                            // Being hit interrupts searching something for a quest.
+                            // Being hit interrupts searching something for a quest, and a quest's talk mid-scene.
                             if hit_player && *amount > 0 {
+                                let mut network = network.lock();
                                 instance.interrupt_event_action(
-                                    &mut network.lock(),
+                                    &mut network,
                                     request.target.object_id,
                                     EventActionInterruption::Hit,
+                                );
+                                network.send_to_by_actor_id(
+                                    request.target.object_id,
+                                    FromServer::PlayerHit,
+                                    DestinationNetwork::ZoneClients,
                                 );
                             }
 
@@ -5776,8 +5782,13 @@ fn hit_area_bystander(
 
     if damage > 0 {
         let mut network = network.lock();
-        // Being hit interrupts searching something for a quest.
+        // Being hit interrupts searching something for a quest, and a quest's talk mid-scene.
         instance.interrupt_event_action(&mut network, target_id, EventActionInterruption::Hit);
+        network.send_to_by_actor_id(
+            target_id,
+            FromServer::PlayerHit,
+            DestinationNetwork::ZoneClients,
+        );
         // Shown in the area attack's packet otherwise (AoeEffect8.)
         if flying_text {
             network.send_ac_in_range_inclusive_instance(

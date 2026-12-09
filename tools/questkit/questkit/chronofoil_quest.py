@@ -54,6 +54,7 @@ AFTER_FINISH = 1.0
 KILL_WINDOW = 0.5
 DEFEATED = 6  # ActorControl category
 EVENT_ACTION = 3  # ActorControl category: a progress bar starts (1, the EventAction row)
+SCENE_REJECTED = 140  # ActorControlSelf: the answer to a scene of an event already ended
 SPAWN_NPC_COMMON = 16  # SpawnNpc's own fields before CommonSpawn (BNpcBase, BNpcName, layout ID at + 48)
 
 
@@ -204,6 +205,13 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                         and open_events and struct.unpack_from("<II", d, 0) == (EVENT_ACTION, 1):
                     # A progress bar (ActorControlTarget 3 EventAction: 1, the EventAction row) during the event.
                     add(open_events[-1], t, "bar", action=struct.unpack_from("<I", d, 8)[0])
+                elif name == "ActorControlSelf" and segment.dir == "out" and len(d) >= 16 \
+                        and struct.unpack_from("<I", d, 0)[0] == SCENE_REJECTED:
+                    # The client's answer to a scene of an event the server had already ended (a hit on the player
+                    # mid-scene): ActorControlSelf 140 [handler, scene, 1] (Bob's Chronofoil captures 18cc0a29 and
+                    # 06fceab1, 2026-12-09.)
+                    handler, scene = struct.unpack_from("<II", d, 4)
+                    add(handler, t, "rejected", scene=scene)
                 elif name == "ActorControlSelf" and segment.dir == "out" and open_events:
                     category, first = struct.unpack_from("<II", d, 0)
                     if category == LEARN_TELEPORT:

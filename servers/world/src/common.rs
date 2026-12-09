@@ -305,6 +305,9 @@ pub enum FromServer {
     EmotedAt(u32, ObjectTypeId),
     /// An enemy's attack interrupted the event action (the progress bar) during a quest event.
     QuestEventActionInterrupted,
+    /// The player took damage: a quest's talk whose scene is showing (not one marked INVINCIBLE or a cutscene) ends
+    /// there, as retail's did (`ZoneConnection::hit_in_event`.)
+    PlayerHit,
     /// Inform the client that another player has dismounted.
     ActorDismounted(ObjectId),
     /// Inform the client of the whereabouts of their party members.

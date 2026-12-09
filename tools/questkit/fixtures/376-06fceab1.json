@@ -1,0 +1,26 @@
+{
+  "quest": 376,
+  "script": "SubFst049_00376",
+  "source": "Bob's Chronofoil capture 06fceab1 (2026-12-09, a Lancer)",
+  "params": {"ACTOR0": 1000470, "ACTOR1": 1000748, "ENEMY0": 771, "QST_ACCEPT_CHECK": 65910},
+  "steps": [
+    {
+      "talk": 1000470,
+      "layout": 1145876,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000748,
+      "layout": 1317430,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    }
+  ]
+}

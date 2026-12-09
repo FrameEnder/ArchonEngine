@@ -261,6 +261,8 @@ async fn initial_setup(
                     content_handler_id: None,
                     event_action_id: 0,
                     nested_event: None,
+                    open_scene: None,
+                    ended_scene: None,
                     quest_battle_stay: false,
                     quest_battle_asked: None,
                     quest_battle_losses: std::collections::HashMap::new(),
@@ -716,6 +718,10 @@ async fn process_packet(
                 SegmentData::None() => {}
                 SegmentData::Setup { .. } => {
                     // Handled before our connection was spawned!
+                }
+                // The client's late answer to a scene whose event a hit had ended: turned away, as retail did.
+                SegmentData::Ipc(data) if connection.answers_ended_scene(&data.data) => {
+                    connection.reject_ended_scene_answer().await;
                 }
                 SegmentData::Ipc(data) => {
                     match &data.data {
@@ -5148,6 +5154,9 @@ async fn process_server_msg(
                 if gil > 0 {
                     connection.obtain_dropped_gil(gil).await;
                 }
+            }
+            FromServer::PlayerHit => {
+                connection.hit_in_event(events).await;
             }
             FromServer::QuestEventActionInterrupted => {
                 if let Some((handler, event)) = events.last() {

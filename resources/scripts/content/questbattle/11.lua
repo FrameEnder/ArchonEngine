@@ -26,12 +26,15 @@ BATTLE:ally(BNPC_IDA, { role = "tank", class_role = "dps", protect = false, focu
 PAPALYMO_RANGE = 10
 PAPALYMO_STAYS_WITHIN = 15
 INITIAL_ENEMIES = { a = {}, b = { 4094218, 4094220 } }
--- What arrives as the boss's health drops to 75%, 45% and 25%. Sapphire has 50% for the second wave; Bob's
--- Chronofoil capture (2026-10-14, questkit battle-sim) shows it coming as the boss went from 45.8% to 43.7%.
+-- What arrives as the boss's health drops to 75% and 45%, and 15 s after that. Sapphire has 50% for the second wave;
+-- Bob's Chronofoil capture (2026-10-14, questkit battle-sim) shows it coming as the boss went from 45.8% to 43.7%. The
+-- third came at about 25% in the first two captures and went by it until 2026-12-09, when his capture 06fceab1 (a
+-- lancer) had the boss at 36.4% then: in all three it was 15.0 to 15.1 s after the second (as Underneath the
+-- Sultantree's last pair.)
 WAVES = {
     { health = 75, a = { 4094238, 4094239 }, b = { 4094232, 4094233 } },
     { health = 45, a = { 4094240, 4094471 }, b = { 4094474, 4094475 } },
-    { health = 25, a = { 4094472, 4094473 }, b = {} },
+    { after = 30, a = { 4094472, 4094473 }, b = {} },
 }
 
 -- The quest moves to this sequence when the battle is won.
@@ -73,18 +76,18 @@ LINES_WAVE = {
     [1] = { { SPEAKER_IDA, 131 }, { SPEAKER_PAPALYMO, 127 } },
 }
 LINES_WAVE_DELAY = 19
--- The first time the boss's 863 lands on them (it binds Yda and Papalymo), Papalymo yells "Curses! Not now!" (NpcYell
--- 118, a speech bubble) and Yda NpcYell 117: 1.2 and 2.8 s after it in Bob's capture of 2026-10-14 (c0a12d38), 3.1 and
--- 2.0 s in 18cc0a29 (2026-12-09), where the first 863 had landed on no one and they shouted at the second. Until
--- 2026-12-09 they came 7 s after the last wave, where the first capture's first 863 happened to fall.
+-- The first time the boss's 863 lands on each of them (it binds Yda and Papalymo), Papalymo yells "Curses! Not now!"
+-- (NpcYell 118, a speech bubble) and Yda NpcYell 117, 2 s after it: Papalymo 1.3 s after in Bob's capture of
+-- 2026-10-14 (c0a12d38) and 3.2 s in 18cc0a29 (2026-12-09, where the first 863 had landed on no one); Yda 2.8, 2.0 and
+-- 1.6 s (06fceab1, 2026-12-09, where it never caught Papalymo, who never shouted.) Until 2026-12-09 they came 7 s after
+-- the last wave, where the first capture's first 863 happened to fall.
 ACTION_BIND = 863
 -- The elm uses it 6 s after the last wave arrives (5.7 and 6.7 s in the two captures) and every 17.5 s after (17.4 and
 -- 17.5), on Yda, its target; it catches whoever stands by her (both times Yda and Papalymo.)
 BIND_AFTER_LAST_WAVE = 12
 BIND_EVERY = 35
-YELLS_BOUND = { { BNPC_PAPALYMO, 118 }, { BNPC_IDA, 117 } }
-YELL_BOUND_DELAY = 3
-YELL_GAP_UPDATES = 3
+YELL_BOUND = { [BNPC_PAPALYMO] = 118, [BNPC_IDA] = 117 }
+YELL_BOUND_DELAY = 4
 -- Papalymo says this as the boss drops to 10 % (8.9 % in the first capture's sample after it was 11 %, 9.9 % in
 -- 18cc0a29's); it went by the last wave's falling until 2026-12-09, which came 4.7 and 6 s before it.
 LINE_BOSS_LOW = { { SPEAKER_PAPALYMO, 128 } }
@@ -143,30 +146,34 @@ function lines(list, delay)
     return steps
 end
 
--- Speech bubbles ({ layout, NpcYell }) one after another (YELL_GAP_UPDATES apart), the first after `delay` updates.
-function yells(list, delay)
-    local steps = {}
-    for n, yell in ipairs(list) do
-        table.insert(steps, { n == 1 and delay or YELL_GAP_UPDATES, "yell", yell[1], yell[2] })
+-- Each wave as the boss's health drops to it (or so long after the one before): its enemies, the director's
+-- sequence, the lines.
+local wave_in = nil
+local next_timed_wave = nil
+function waveArrives(director, n)
+    if over then
+        return
     end
-    return steps
+    local wave = WAVES[n]
+    BATTLE:spawn(director, enemies(wave))
+    director:set_sequence(SEQUENCE_FIRST_WAVE + n - 1)
+    if LINES_WAVE[n] ~= nil then
+        BATTLE:steps(lines(LINES_WAVE[n], LINES_WAVE_DELAY))
+    end
+    local following = WAVES[n + 1]
+    if following == nil then
+        bind_in = BIND_AFTER_LAST_WAVE
+    elseif following.after ~= nil then
+        wave_in = following.after
+        next_timed_wave = n + 1
+    end
 end
-
--- Each wave as the boss's health drops to it: its enemies, the director's sequence, the lines.
 for n, wave in ipairs(WAVES) do
-    BATTLE:onHealth(BNPC_BOSS, wave.health, function(director)
-        if over then
-            return
-        end
-        BATTLE:spawn(director, enemies(wave))
-        director:set_sequence(SEQUENCE_FIRST_WAVE + n - 1)
-        if LINES_WAVE[n] ~= nil then
-            BATTLE:steps(lines(LINES_WAVE[n], LINES_WAVE_DELAY))
-        end
-        if WAVES[n + 1] == nil then
-            bind_in = BIND_AFTER_LAST_WAVE
-        end
-    end)
+    if wave.health ~= nil then
+        BATTLE:onHealth(BNPC_BOSS, wave.health, function(director)
+            waveArrives(director, n)
+        end)
+    end
 end
 BATTLE:onHealth(BNPC_BOSS, BOSS_LOW_HEALTH, function()
     if not over then
@@ -174,13 +181,18 @@ BATTLE:onHealth(BNPC_BOSS, BOSS_LOW_HEALTH, function()
     end
 end)
 
-local shouted = false
+local shouted = {}
+local yells_due = {}
 function onActionLandedOnNpcs(director, layout_id, action_id, npcs, caster)
-    if over or shouted or layout_id ~= BNPC_BOSS or action_id ~= ACTION_BIND then
+    if over or layout_id ~= BNPC_BOSS or action_id ~= ACTION_BIND then
         return
     end
-    shouted = true
-    BATTLE:steps(yells(YELLS_BOUND, YELL_BOUND_DELAY))
+    for _, npc in ipairs(npcs) do
+        if YELL_BOUND[npc] ~= nil and not shouted[npc] then
+            shouted[npc] = true
+            table.insert(yells_due, { YELL_BOUND_DELAY, npc, YELL_BOUND[npc] })
+        end
+    end
 end
 
 function onSetup(director)
@@ -219,6 +231,23 @@ function onUpdate(director, health, player_health, info)
     if over then
         return
     end
+    if wave_in ~= nil then
+        wave_in = wave_in - 1
+        if wave_in <= 0 then
+            wave_in = nil
+            waveArrives(director, next_timed_wave)
+        end
+    end
+    local still_due = {}
+    for _, due in ipairs(yells_due) do
+        due[1] = due[1] - 1
+        if due[1] <= 0 then
+            director:yell(due[2], due[3])
+        else
+            table.insert(still_due, due)
+        end
+    end
+    yells_due = still_due
     if bind_in ~= nil then
         bind_in = bind_in - 1
         if bind_in <= 0 and BATTLE.alive[BNPC_BOSS] ~= nil then

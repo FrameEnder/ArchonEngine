@@ -305,6 +305,10 @@ pub struct ZoneConnection {
     pub event_action_id: u32,
     /// A nested event whose packets a script started (`start_nested_event`) and hasn't finished yet.
     pub nested_event: Option<HandlerId>,
+    /// The scene showing, which the client hasn't answered yet: its event, scene and flags (`hit_in_event`.)
+    pub open_scene: Option<(HandlerId, u16, kawari::ipc::zone::SceneFlags)>,
+    /// A scene whose event a hit ended before the client answered it: its late answer is turned away.
+    pub ended_scene: Option<(HandlerId, u16)>,
     /// Whether to stay in a won quest battle after "Duty Complete", until its director sends us back.
     pub quest_battle_stay: bool,
     /// The QuestBattle the client last asked to show its prompt for (client trigger 9003, command 10.)

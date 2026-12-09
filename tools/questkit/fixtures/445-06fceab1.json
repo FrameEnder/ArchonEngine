@@ -1,0 +1,77 @@
+{
+  "quest": 445,
+  "script": "ManFst005_00445",
+  "source": "Bob's Chronofoil capture 06fceab1 (2026-12-09, a Lancer)",
+  "params": {
+    "ACTOR0": 1000421,
+    "EOBJECT0": 2000953,
+    "EVENT_ACTION_PROCESS_SHOR": 15,
+    "TERRITORYTYPE1": 148,
+    "EOBJECT1": 2001194,
+    "ITEM0": 2000229,
+    "TERRITORYTYPE0": 233,
+    "QUESTBATTLE0": 11,
+    "SEQ_0_ACTOR0_LQ": 90,
+    "HOW_TO_QIB": 79,
+    "CUT_SCENE_02": 55,
+    "CUT_SCENE_03": 56,
+    "CUT_SCENE_04": 57
+  },
+  "steps": [
+    {
+      "talk": 1000421,
+      "layout": 1145504,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0xf8402efb", "results": [1, 0, 0], "yield": true}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 2000953,
+      "layout": 3802075,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 2, "flags": "0x2001", "results": [0, 0], "bar": 15},
+        {"scene": 3, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 233}
+      ],
+      "arrivals": [[322.29, -1.29, -320.7, 2.235]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "battle_won": 2,
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": []}
+    },
+    {
+      "enter_territory": 148,
+      "scenes": [
+        {"scene": 5, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 2001194,
+      "layout": 4202446,
+      "what": "EOBJECT1",
+      "scenes": [
+        {"scene": 6, "flags": "0x2001", "results": [0, 0], "bar": 15},
+        {"scene": 7, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "001000000000", "notices": [[2, [30426]]]}
+    },
+    {
+      "talk": 1000421,
+      "layout": 1145504,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 9, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 10, "flags": "0xf8402efb", "results": [1, 0, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

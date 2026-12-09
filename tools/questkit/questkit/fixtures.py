@@ -427,6 +427,12 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
                     after["error"] = data["code"]
                 resumed["after"] = after
                 resumed = None
+        elif kind == "rejected" and step is not None:
+            # The server had ended the event before the client's answer to this scene counted (a hit mid-scene:
+            # ActorControlSelf 140): it came to nothing.
+            if step["scenes"] and step["scenes"][-1]["scene"] == data["scene"]:
+                step["scenes"][-1].pop("results", None)
+                step["ended"] = True
         elif kind == "resume" and step is not None:
             if yielded is not None and yielded["scene"] == data["scene"]:
                 yielded["resume"] = data["params"]
