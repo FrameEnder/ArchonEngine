@@ -588,6 +588,26 @@ impl Zone {
         self.find_pop_range(*object_id).map(|x| x.0)
     }
 
+    /// Returns a random pop range from a given layer.
+    pub fn find_pop_range_by_layer(&self, name: &str) -> Option<u32> {
+        for layer_group in &self.layer_groups {
+            for layer in &layer_group.chunks[0].layers {
+                if layer.header.name.value == name
+                    && layer.header.has_layer_set(self.layer_set as u32)
+                {
+                    for object in &layer.objects {
+                        // Return the first one for now
+                        if let LayerEntryData::PopRange(_) = &object.data {
+                            return Some(object.instance_id);
+                        }
+                    }
+                }
+            }
+        }
+
+        None
+    }
+
     /// Returns a list of event objects to spawn by default. If `explorer_mode`, replaces the shortcut object.
     ///
     /// For example, the Gold Saucer arcade machines or shortcuts in dungeons.
@@ -847,9 +867,7 @@ pub fn begin_change_zone<'a>(
     }
 
     // The ward is only populated when ToServer::ChangeZone is sent, and is generally needed for all housing I guess
-    if matches!(query, Some(InstanceQuery::House { .. }))
-        || matches!(query, Some(InstanceQuery::Ward { .. }))
-    {
+    if matches!(query, Some(InstanceQuery::Ward { .. })) {
         needs_init_zone = true;
     }
 
@@ -1056,6 +1074,63 @@ pub fn change_zone_to_player(
         Some(target_actor.rotation()),
         from_actor_id,
         &WarpInfo::default(),
+    );
+}
+
+/// Sends the needed information to ZoneConnection for a zone change.
+pub fn change_zone_warp_to_house_entrance(
+    data: &mut WorldServer,
+    network: &mut NetworkState,
+    game_data: &mut GameData,
+    lua: &KawariLua,
+    destination_zone_id: u16,
+    from_actor_id: ObjectId,
+    query: Option<InstanceQuery>,
+    info: &WarpInfo,
+) {
+    let (target_instance, needs_init_zone) = begin_change_zone(
+        data,
+        network,
+        game_data,
+        lua,
+        destination_zone_id,
+        from_actor_id,
+        query,
+        info,
+    );
+
+    // seems to be in all housing zones
+    let destination_instance_id = target_instance
+        .zone
+        .find_pop_range_by_layer("LVD_entrance_01")
+        .unwrap_or_default();
+
+    let exit_position;
+    let exit_rotation;
+    if let Some((destination_object, _)) =
+        target_instance.zone.find_pop_range(destination_instance_id)
+    {
+        let (_, rotation, _) =
+            Affine3A::from(destination_object.transform).to_scale_rotation_translation();
+        exit_position = Some(pick_point_in_pop_range(destination_object));
+        exit_rotation = Some(euler_to_direction(rotation.to_euler(EulerRot::XYZ)));
+    } else {
+        tracing::warn!(
+            "Failed to find pop range {destination_instance_id} in zone {}",
+            target_instance.zone.id
+        );
+        exit_position = None;
+        exit_rotation = None;
+    }
+
+    do_change_zone(
+        network,
+        target_instance,
+        needs_init_zone,
+        exit_position,
+        exit_rotation,
+        from_actor_id,
+        info,
     );
 }
 
@@ -1269,13 +1344,12 @@ pub fn handle_zone_messages(
                     }
 
                     if let Some(zone_id) = zone_id {
-                        change_zone_warp_to_pop_range(
+                        change_zone_warp_to_house_entrance(
                             &mut data,
                             &mut network,
                             &mut game_data,
                             &lua,
                             zone_id,
-                            0,
                             *from_actor_id,
                             Some(InstanceQuery::House {
                                 house_id: *house_id,
