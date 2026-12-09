@@ -1089,9 +1089,14 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
-* **The Lancer's and Pugilist's class quests wait for their dumps** (Bob's captures 06fceab1, a new Lancer, and
-  01779132, a new Pugilist, of 2026-12-09): 23, 35 and 47 (the Lancer's) and 533 and 554 (the Pugilist's) were played
-  through and have no script and no client script here.
+* **The Lancer's and Pugilist's class quests** (Bob's dumps and captures 06fceab1 and 01779132 of 2026-12-09; none
+  played here): Spear of the Fearless' retail run used the key item on two of the four yarzon nests (EOBJECT2 and 3),
+  so the other two's scenes (100, 98) and yarzons (ENEMY0-3) are the client script's, not seen; each nest's and
+  pillar's other scenes (1-4, 93-99 odd, 87-91 odd: an inventory prompt and empty ones) are never played. What the
+  client does with a nest whose yarzons are already out isn't known, so a second item use there sends two more. The
+  two nests' yarzons retail never brought out (ENEMY0-3) are in the drop-in at nest 2's yarzons' places moved to their
+  own nests, with those yarzons' stats: a guess. Courage of Stone's scenes 5 and 6, 10 and 11 (an empty scene and a
+  pop message each, likely EOBJECT1's and EOBJECT3's) and 14 weren't played by retail and aren't here.
 * **The Archer's class quests and quest battle 6** (Bob's dumps and capture 18cc0a29 of 2026-12-09; none played
   here): each archery butt has three client scenes and retail played the middle one, so the other two (a miss? a
   butt already shot?) are never played. What brings quest battle 6's boss and his five out isn't known: both runs had

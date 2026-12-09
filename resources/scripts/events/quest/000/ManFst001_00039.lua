@@ -1,5 +1,6 @@
 -- Quest: Coming to Gridania
--- NOTE: These openings are so similar, ensure changes are synced between all of them!
+-- NOTE: These openings are so similar, ensure changes are synced between all of them! (Except scene 4's flags,
+-- which differ in retail: see onTalk.)
 
 -- scene 0: show quest prompt
 -- scene 3: decline
@@ -19,7 +20,9 @@ function onTalk(target, player)
     if target.object_id == ENPC_BERTENNANT then
         player:play_scene(00000, HIDE_HOTBAR, {})
     elseif target.object_id == ENPC_MIOUNNE then
-        player:play_scene(00004, SET_BASE | HIDE_HOTBAR, {})
+        -- Retail plays Miounne's scene with these flags, not Ul'dah's and Limsa's SET_BASE | HIDE_HOTBAR (Bob's
+        -- Chronofoil captures c0a12d38 and 06fceab1, both 0x402c02).
+        player:play_scene(00004, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI | HIDE_HOTBAR | DISABLE_STEALTH, {})
     else
         player:finish_event()
     end

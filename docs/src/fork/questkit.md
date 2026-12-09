@@ -151,8 +151,10 @@ next ZoneInit's pop range was taken, often a later teleport's, whose pop range f
 its base ID comes from the server's SpawnObject packets, the Recorder export's NPC list (`--recording`, optional),
 the dumps (`--dumps`: a todo's locations are the layout IDs of who it's done with, and the listeners whose
 `despawn_sequence` is the todo's index are their base IDs, taken when there are as many of each; since 2026-10-30,
-`fixtures.dump_layout_bases`. It can miss: Brotherly Love's todo 2 is at 4309068, but retail's Claxio was talked to at
-3853930) or the existing fixture, whose base IDs win over the dumps' (since 2026-11-07: the dumps' pairing gave
+`fixtures.dump_layout_bases`; since 2026-12-09 without the listeners of condition type 3, which listen to the layout
+object in their condition value, an event range's 5000000 or an enemy, and with a location listed twice counted once:
+Courage of Stone's Stone of Courage had come out as 5000000. It can miss: Brotherly Love's todo 2 is at 4309068, but
+retail's Claxio was talked to at 3853930) or the existing fixture, whose base IDs win over the dumps' (since 2026-11-07: the dumps' pairing gave
 Following the Evidence's EOBJECT3 and 4 the wrong way round in every run, fixed by hand in `911.json` once), which also gives what the capture can't (`spawns`, and kills it can't name) by matching the state each step left
 the quest in. A key item used on an object (EventStart type 8: the actor is the object, the argument the item) is an `event_item`
 step since 2026-11-12, its base from the existing fixture's step with the same layout (before, a todo: Drowning Out the

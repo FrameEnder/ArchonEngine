@@ -432,6 +432,20 @@ class DumpLayoutBasesTest(unittest.TestCase):
             }))
             self.assertEqual(fixtures.dump_layout_bases(Path(tmp)), {2339560: 1000615})
 
+    def test_a_range_listener_is_not_who(self):
+        # Courage of Stone's todo 0 lists 3785247 twice; beside the Stone of Courage (2000966) listens 5000000 for the
+        # event range 3785532 (condition type 3), which was taken as the stone (Bob's capture 06fceab1, 2026-12-09).
+        with tempfile.TemporaryDirectory() as tmp:
+            quest = Path(tmp) / "ClsLnc002_00035"
+            quest.mkdir()
+            (quest / "quest.json").write_text(json.dumps({
+                "todos": [{"index": 0, "locations": [3785247, 3785247]}],
+                "listeners": [{"listener": 5000000, "despawn_sequence": 0, "condition_type": 3,
+                               "condition_value": 3785532},
+                              {"listener": 2000966, "despawn_sequence": 0, "condition_type": 0}],
+            }))
+            self.assertEqual(fixtures.dump_layout_bases(Path(tmp)), {3785247: 2000966})
+
 
 class QuestEnemiesInDropInsTest(unittest.TestCase):
     """Every enemy a quest's fixture saw retail bring out (`spawns`) is in a drop-in, or the server can't spawn it
@@ -3376,6 +3390,76 @@ class ArcherQuests(unittest.TestCase):
             expect = {"sequence": 2, "vars": variables + "00000000", "notices": [[notice, [counts[base], 3]]]} \
                 if variables else {"sequence": 255, "vars": "000000000000", "notices": [[notice, [3, 3]]]}
             steps[index] = {"kill": [base, steps[index]["kill"][1]], "expect": expect}
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+
+class LancerAndPugilistQuests(unittest.TestCase):
+    """The Lancer's and Pugilist's class quests (Bob's dumps of 2026-12-09, captures 06fceab1 and 01779132): retail's
+    runs took two of Spear of the Fearless' four nests and Harder than Rock's coins and stones in one order, which the
+    transcription had fixed; the other nests, and any order, work."""
+
+    def test_the_other_two_nests(self):
+        fixture = json.loads((repo.FIXTURES / "47.json").read_text())
+        params = fixture["params"]
+        steps = copy.deepcopy(fixture["steps"])
+        item = params["ITEM0"]
+        # EOBJECT0's yarzons (UI8AL, flag 1), then EOBJECT1's (UI8BH).
+        steps[1:7] = [
+            {"event_item": [item, params["EOBJECT0"]], "scenes": [dict(steps[1]["scenes"][0], scene=100)],
+             "spawns": [params["ENEMY1"], params["ENEMY0"]],
+             "expect": {"sequence": 1, "vars": "000002000000", "notices": []}},
+            {"kill": [42, params["ENEMY0"]], "expect": {"sequence": 1, "vars": "010002000000", "notices": []}},
+            {"kill": [42, params["ENEMY1"]],
+             "expect": {"sequence": 1, "vars": "120001000080", "notices": [[0, [1, 2]]]}},
+            {"event_item": [item, params["EOBJECT1"]], "scenes": [dict(steps[4]["scenes"][0], scene=98)],
+             "spawns": [params["ENEMY3"], params["ENEMY2"]],
+             "expect": {"sequence": 1, "vars": "120001000080", "notices": []}},
+            {"kill": [42, params["ENEMY3"]], "expect": {"sequence": 1, "vars": "121001000080", "notices": []}},
+            {"kill": [42, params["ENEMY2"]],
+             "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, [2, 2]]]}},
+        ]
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+    def test_the_coins_and_stones_in_another_order(self):
+        fixture = json.loads((repo.FIXTURES / "554.json").read_text())
+        params = fixture["params"]
+        steps = copy.deepcopy(fixture["steps"])
+        coins = [i for i, step in enumerate(steps) if step.get("scenes", [{}])[0].get("bar")]
+        self.assertEqual(len(coins), 5)
+        # The coins' nibbles: EOBJECT0 UI8AL, 1 UI8BH, 2 UI8BL, 3 UI8CH, 4 UI8CL; retail took 4, 2, 3, 0, 1.
+        nibbles = [(0, 0), (1, 4), (1, 0), (2, 4), (2, 0)]
+        variables, flags = [0] * 6, 0
+        for count, (index, n) in enumerate(zip(coins, [1, 0, 3, 2, 4]), 1):
+            first, second = steps[coins[0]]["scenes"]
+            step = {"talk": params[f"EOBJECT{n}"], "scenes": [dict(first, scene=1 + 2 * n),
+                                                                dict(second, scene=2 + 2 * n)]}
+            if count < 5:
+                byte, shift = nibbles[n]
+                variables[byte] |= 1 << shift
+                variables[0] = (variables[0] & 0x0F) | (count << 4)
+                variables[3] = count << 4
+                flags |= 0x80 >> n
+                variables[5] = flags
+                expect_vars = "".join("%02x" % v for v in variables)
+                step["expect"] = {"sequence": 1, "vars": expect_vars, "notices": [[0, [count, 5, 25917]]]}
+            else:
+                step["expect"] = {"sequence": 2, "vars": "005000000000", "notices": [[0, [5, 5, 25917]]]}
+            steps[index] = step
+        # The trial stones: EOBJECT8's, then 7's, 6's and 5's (ENEMY3-0; UI8AL, BH, BL, CH and flags 1-4.)
+        uses = [i for i, step in enumerate(steps) if "action" in step]
+        kills = [i for i, step in enumerate(steps) if "kill" in step]
+        expects = ["100010000010", "200110000030", "301110000070", None]
+        for count, (use, kill, n) in enumerate(zip(uses, kills, [3, 2, 1, 0]), 1):
+            steps[use] = dict(steps[use], action=[53, params[f"EOBJECT{5 + n}"]], spawns=[params[f"ENEMY{n}"]],
+                              scenes=[dict(steps[use]["scenes"][0], scene=14 + 2 * n)])
+            steps[use].pop("layout", None)
+            steps[use]["expect"] = dict(steps[use]["expect"], vars=expects[count - 2] if count > 1 else
+                                        "000000000000")
+            expect = {"sequence": 3, "vars": expects[count - 1], "notices": [[2, [count, 4]]]} if expects[count - 1] \
+                else {"sequence": 255, "vars": "000000000000", "notices": [[2, [4, 4]]]}
+            steps[kill] = {"kill": [131, params[f"ENEMY{n}"]], "expect": expect}
         result = replay.run(dict(fixture, steps=steps))
         self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
 

@@ -91,7 +91,10 @@ def dump_layout_bases(dumps: Path) -> dict[int, int]:
     """Event NPCs' and objects' layout IDs to their base IDs, from the dumps' todos and listeners: a todo's locations are
     the layout IDs of who it's done with, and the listeners whose despawn_sequence is the todo's index are who (Sylphic
     Studies: todo 0 at 2339560, Ysabel Hawthorne 1000615 listening until todo 0; Bob's dumps and capture 5fcc970c of
-    2026-10-30.) Only taken when there are as many listeners as locations, in order."""
+    2026-10-30.) Only taken when there are as many listeners as locations, in order. A listener with condition type 3
+    listens to the layout object in its condition_value (an event range's 5000000, an enemy), so isn't who; a location
+    listed twice counts once (Courage of Stone's todo 0: [3785247, 3785247], the Stone of Courage 2000966 beside the
+    range's 5000000, which this took as the stone before 2026-12-09.)"""
     bases: dict[int, int] = {}
     for path in sorted(Path(dumps).glob("*/quest.json")):
         try:
@@ -100,8 +103,12 @@ def dump_layout_bases(dumps: Path) -> dict[int, int]:
             continue
         listeners = data.get("listeners", [])
         for todo in data.get("todos", []):
-            locations = todo.get("locations", [])
-            who = [x["listener"] for x in listeners if x.get("despawn_sequence") == todo.get("index")]
+            locations = list(dict.fromkeys(todo.get("locations", [])))
+            who = [
+                x["listener"]
+                for x in listeners
+                if x.get("despawn_sequence") == todo.get("index") and x.get("condition_type") != 3
+            ]
             if locations and len(who) == len(locations):
                 for layout, base in zip(locations, who):
                     bases.setdefault(layout, base)
