@@ -2,10 +2,10 @@
 -- NOTE: ManWil002_00568 and ManWil003_00569/ManWil004_00570 are the same quest, one per Ul'dah starting class; keep
 -- changes in sync between all three.
 --
--- Checked against the client's quest script (kawari-questdump) only; this version wasn't captured on retail. Its
--- client script differs from ManWil002_00568's (checked against retail) only in the parameters (ITEM0, ACTOR1) and the
--- cutscenes' staging, so the flow, variables, notices and flags are 568's (questkit replay runs 568's retail steps with
--- this version's parameters):
+-- Checked against the client's quest script (kawari-questdump) and Bob's Chronofoil capture ec09c9e2 (2026-12-09, a
+-- new Thaumaturge: fixture tools/questkit/fixtures/570-ec09c9e2.json; ACTOR2 first, an attunement broken off, the
+-- aetheryte, then ACTOR1). Until then it had 568's flow, variables, notices and flags with this version's parameters
+-- (570.json), which retail's run of it matches:
 -- Sequence 0:   ACTOR0 offers the quest (scene 0, a yield), then explains it (scene 50.) Accepting moves you from the
 --               opening's Ul'dah into the real one (TERRITORYTYPE0), and gives you ITEM0 to deliver (UI8CH = 1.)
 -- Sequence 1:   three objectives, in any order (IsTodoChecked and IsAcceptEvent):

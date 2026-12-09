@@ -1700,7 +1700,7 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
 * Sequence 1 before the opening cutscene, 2 the moment the fight starts (0.1 s after scene 60000). The stranger's
   battle talk (BNpcName 1377, portrait 0x11DCD): 114 five seconds in; at the blanga's 70 % sequence 3 and two lesser
   blangas, 115 seven seconds later, 116 five after and 117 thirteen after that (25 s after sequence 3); at 40 %
-  sequence 4 and two more, 118 ten seconds later; at about 23 % sequence 5 and the last two; 119 at 10 %. Everything
+  sequence 4 and two more, 118 ten seconds later; 15 s after sequence 4, sequence 5 and the last two; 119 at 10 %. Everything
   down: sequence 6, scene 6 (0x2001), the quest moves to sequence 2. `questkit battle-sim 37`: every step within two
   seconds of retail.
 * As on retail: the stranger stays on the blanga the whole time and it on him; the lesser blangas go after you; once
@@ -1710,7 +1710,10 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
   agreed on the layout IDs, levels, HP and timings, and settled two things: 117 is a timer (+25.1 s after sequence 3
   in both runs; the first pair was still alive in the second, so it isn't "the pair went down"), and the pairs come
   at the blanga's health (the hit before sequence 5 took it from 24.8 % to 22.7 %; both runs were also 15 s after the
-  second pair, which follows from the stranger's steady damage).
+  second pair, which follows from the stranger's steady damage). The third run (Bob's capture ec09c9e2, 2026-12-09, a
+  level 7 thaumaturge; `battles/37-ec09c9e2.json`) settled the third pair the other way: sequence 4 at 38.8 %, and
+  sequence 5 15.1 s later with the blanga at 28.7 %, so the last pair is a timer after the second (the script went
+  by 23 % until then, 4.4 s late against that run).
 * Damage from the capture's hits (`recorded_amounts`): the stranger's auto-attack 212.8, Fast Blade 241.8, Savage
   Blade 300.2, Rage of Halone 165, Spirits Within 425; the lesser blangas' 3.9 on the player. The blanga missed the
   stranger 25 times in 46 (its Bloody Claw 3 in 6), against Kawari's fixed 8 %, so its amounts are per swing,

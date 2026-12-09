@@ -13,8 +13,9 @@
 --   the stranger 117 25 s after sequence 3 (13 s after 116); a timer, not the pair going down: the second run
 --          (2026-10-18) had them alive until the end and 117 still came at +25.1 s, as in the first run
 --   the blanga at 40%: sequence 4, two more; the stranger 118 ten seconds later
---   the blanga at about 23%: sequence 5, the last two (it went from 24.2% to 22.1% around then; one run can't tell
---          whether this goes by its health or comes 15 s after the second pair, as it also did)
+--   15 s after sequence 4 (5 s after 118): sequence 5, the last two. A timer, not the blanga's health: the first
+--          two runs had it at about 23% then (24.2% to 22.1%, 24.8% to 22.7%) and the third (2026-12-09, a level 7
+--          thaumaturge) at 28.7%, each 15.0 to 15.1 s after sequence 4. Until 2026-12-09 this went by 23%.
 --   the blanga at 10%: the stranger 119
 --   everyone down: sequence 6, "Duty Complete", the quest battle's scene 6 (0x2001) and back out; the quest moves
 --          to sequence 2
@@ -26,6 +27,8 @@
 -- Checked again against Bob's Chronofoil capture of 2026-10-18 (`questkit chronofoil --battle 0.9`, a level 6
 -- gladiator): the same layout IDs, levels and HP, the pairs at 70% / 40% / about 23% (the blanga went from 24.8% to
 -- 22.7% on the hit before sequence 5), the same talk timings.
+-- And against his capture ec09c9e2 of 2026-12-09 (`--battle 0.9`, battles/37-ec09c9e2.json): the pairs at 69.9% and
+-- 38.8%, the third 15.1 s after the second with the blanga at 28.7%.
 
 -- Where retail puts the player and which way they face: their SpawnPlayer in the capture.
 START_POSITION = { x = 198.3, y = 14.24, z = 538.25 }
@@ -36,8 +39,9 @@ BNPC_STRANGER = 4077150
 PAIRS = {
     { health = 70, sequence = 3, adds = { 4077151, 4077152 } },
     { health = 40, sequence = 4, adds = { 4077427, 4077428 } },
-    { health = 23, sequence = 5, adds = { 4077429, 4077430 } },
 }
+-- The third pair comes 15 s after the second (PAIR_STEPS), whatever the blanga's health.
+LAST_PAIR = { sequence = 5, adds = { 4077429, 4077430 } }
 
 -- The quest moves to this sequence when the battle is won.
 QUEST_SEQUENCE_AFTER_WIN = 2
@@ -61,7 +65,11 @@ PAIR_STEPS = {
         { 10, "talk", SPEAKER_STRANGER, 116 },
         { 26, "talk", SPEAKER_STRANGER, 117 },
     },
-    [2] = { { 20, "talk", SPEAKER_STRANGER, 118 } },
+    [2] = {
+        { 20, "talk", SPEAKER_STRANGER, 118 },
+        { 10, "sequence", LAST_PAIR.sequence },
+        { 0, "spawn", LAST_PAIR.adds },
+    },
 }
 LOW_HEALTH = 10
 LOW_HEALTH_STEPS = { { 0, "talk", SPEAKER_STRANGER, 119 } }
@@ -93,6 +101,9 @@ for n, pair in ipairs(PAIRS) do
             BATTLE:steps(PAIR_STEPS[n])
         end
     end)
+end
+for _, id in ipairs(LAST_PAIR.adds) do
+    BATTLE:enemy(id, { group = "adds" })
 end
 BATTLE:onHealth(BNPC_BLANGA, LOW_HEALTH, function()
     BATTLE:steps(LOW_HEALTH_STEPS)

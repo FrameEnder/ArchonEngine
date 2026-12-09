@@ -1089,6 +1089,10 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   what health two heal (120: 31 and 21 % seen, 35 here) are from one use each, and their hitboxes aren't recorded.
   The same capture was no nearer the Waking Sands after Build on the Stone ended (the entry above), and its escort
   never got further than 26 yalms from its owner (the entry below).
+* **Three quests of Bob's capture ec09c9e2 wait for their dumps** (2026-12-09, a new Thaumaturge in Ul'dah): 345,
+  347 and 163 were played start to finish and have no script and no client script here. 303 finished 305 and 324
+  with it and 307 finished 327 (`quests_finished_with.json`), which October's captures of the same quests (a
+  Gladiator, an older game) didn't show: whether that came with a patch or goes by class isn't known.
 * **The thirteen quests of Bob's capture 7b52c5a7** (2026-12-09: 1481, 1482, 1483, 1484, 1531, 1532, 1533, 1571,
   1573, 33, 36, 3186 and 164's acceptance; none played here). One run each, so where a sequence has several
   objectives only retail's order is recorded: the other orders' quest variables are the client script's flags with
@@ -2044,8 +2048,7 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   cutscene, Kawari's stop, so the second gladiator's last words after the win (retail's first won run) won't come. The Flames' 14 and 718
   and the Amalj'aa's 426 aren't modelled.
 * Underneath the Sultantree: the stranger's Flash, Sentinel and Sword Oath (seen on retail, none of them damage) have
-  no action scripts and aren't in his rotation. The third pair of lesser blangas comes at 23 % of the blanga's health;
-  in the one run it came between 24.2 % and 22.1 %, also 15 s after the second pair, so it might be timed. The blanga
+  no action scripts and aren't in his rotation. The blanga
   never went after the player on retail, so its hits on a player use the generic damage. Kawari ends the battle once
   everything is down (Sapphire's rule); on retail the blanga happened to fall last.
 
