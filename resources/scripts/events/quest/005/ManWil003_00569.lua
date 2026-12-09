@@ -15,11 +15,18 @@ function onTalk(target, player)
 end
 
 function onReturn(scene, results, player)
-    if scene == 50 then
+    if scene == 0 then
+        if results[1] == 1 then
+            -- Play the introductory text if accepted (this has to be played from Momodi)
+            player:play_scene(50, HIDE_HOTBAR, {})
+            return
+        end
+    elseif scene == 50 then
         -- Accept the quest, this also matches up with the client-side UI
         player:accept_quest(EVENT_ID)
 
-        local old_position = player.position
+        local pos = player.position
+        local old_position = { x = pos.x, y = pos.y, z = pos.z }
         local old_rotation = player.rotation
 
         -- Just like in retail, "seamlessly" transition them to the real zone:
@@ -38,11 +45,5 @@ function onReturn(scene, results, player)
 end
 
 function onYield(scene, id, results, player)
-    if scene == 0 and results[1] == 1 then
-        -- Play the introductory text if accepted (this has to be played from Momodi)
-        player:play_scene(50, HIDE_HOTBAR, {})
-        return
-    end
-
     player:finish_event()
 end
