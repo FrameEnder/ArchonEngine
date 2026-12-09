@@ -58,7 +58,8 @@ function onReturn(scene, results, player)
         -- Move the player into the destination position
         local builder = WarpBuilder()
         builder:with_pop_range(POPRANGE0)
-        builder:to_territory_type(player.zone.id)
+        builder:with_visibility(PLAYER_VISIBILITY_HIDE)
+        builder:to_territory_type(TERRITORYTYPE0)
 
         player:warp(builder)
     elseif scene == 11 then

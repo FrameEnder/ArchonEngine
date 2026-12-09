@@ -18,7 +18,7 @@ function onReturn(scene, results, player)
     if scene == 0 then
         if results[1] == 1 then
             -- Play the introductory text if accepted (this has to be played from Momodi)
-            player:play_scene(50, HIDE_HOTBAR, {})
+            player:play_scene(50, SET_BASE | HIDE_HOTBAR, {})
             return
         end
     elseif scene == 50 then
@@ -33,6 +33,8 @@ function onReturn(scene, results, player)
         local builder = WarpBuilder()
         builder:with_position(old_position)
         builder:with_rotation(old_rotation)
+        builder:with_visibility(PLAYER_VISIBILITY_HIDE)
+        builder:with_flags(PREPARE_ZONING_FLAG_PRESERVE_COMPANION)
         builder:to_territory_type(TERRITORYTYPE0)
 
         player:warp(builder)
