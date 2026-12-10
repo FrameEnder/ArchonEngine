@@ -37,7 +37,7 @@
       "scenes": [
         {"scene": 3, "flags": "0x6001", "results": [0, 0]}
       ],
-      "spawns": [4628588, 4628587, 4628586],
+      "spawns": [],
       "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
     },
     {

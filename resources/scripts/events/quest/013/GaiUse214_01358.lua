@@ -152,9 +152,9 @@ function sceneFinished(scene, results, player)
         player:set_quest_var(EVENT_ID, 1, 0x10) -- UI8B
         player:quest_sequence(EVENT_ID, 1)
     elseif step == 2 and scene == 3 then
-        player:spawn_quest_bnpc(ENEMY2)
-        player:spawn_quest_bnpc(ENEMY1)
-        player:spawn_quest_bnpc(ENEMY0)
+        -- No enemies yet: retail brought them out after scene 5, at EVENTRANGE0 (Bob's b38956c9, f2d61844 and
+        -- 61c4da16), and the player rode there. Spawned here they were after the player at once, who couldn't
+        -- mount (Bob's mark of 2026-12-10.)
         player:event_notice(EVENT_ID, 0, {})
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 2)

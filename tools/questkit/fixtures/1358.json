@@ -34,10 +34,10 @@
       "scenes": [
         {"scene": 3, "flags": "0x6001", "results": [0, 0]}
       ],
+      "spawns": [],
       "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]},
       "event_item": [2001214, 1008683],
-      "what": "ACTOR1",
-      "spawns": [4628588, 4628587, 4628586]
+      "what": "ACTOR1"
     },
     {
       "range": 4628585,
