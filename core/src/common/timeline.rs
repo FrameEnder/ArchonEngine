@@ -43,7 +43,8 @@ pub struct Timeline {
     pub hitbox_radius: f32,
     /// The animation lock retail's ActionEffect carried for each of this NPC's actions, by action ID (the same every
     /// use: Bob's Copperbell Mines captures, e.g. 2.1 for its bosses' attacks, 2.3 or 2.4 for some trash abilities, 1.1
-    /// for the helpers' markers). Its auto-attack is always 0.1; an action not here gets a player's lock.
+    /// for the helpers' markers). Its auto-attack is 0.1 unless it's here (Leviathan's 1853: 2.1, all 107 in Bob's
+    /// Chronofoil captures 1890bb0c, 2f153964 and a992d4c2); an action not here gets a player's lock.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub animation_locks: BTreeMap<u32, f32>,
     /// How this NPC fights with its class's actions, instead of (or as well as) fixed timepoints: see `Rotation`.
@@ -66,6 +67,42 @@ pub struct Timeline {
     /// the party (Bob's mark of 2026-11-26, "should stay in place").
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub fixed: bool,
+    /// When this NPC auto-attacks, as retail's did, instead of every 3 s from its pull: see `AutoAttackClock`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_attack: Option<AutoAttackClock>,
+    /// What this NPC does as its health runs out, before it dies: see `DyingAction`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dying_action: Option<DyingAction>,
+}
+
+/// An action an NPC uses itself as its health runs out, its death coming after. Retail's Gyre Spumes (The Whorleater
+/// (Hard), BNpcBase 2693) burst with 1871 the moment each fell, from itself: SetMode `[2, 2]`, the AoeEffect8 and SetMode
+/// `[2, 2]` again in the same instant, then its death animation (ActorControl 14 and SetMode `[2, 0]`) 3.02 s later
+/// (3.02 to 3.03, Defeated 2.08 s after that, as any death); 28 of 28 in Bob's Chronofoil captures 1890bb0c, 2f153964
+/// and a992d4c2. Kawari's died at once and a hidden helper burst for it.
+#[derive(Deserialize, Serialize, PartialEq, Debug, Clone, Default)]
+pub struct DyingAction {
+    pub action: u32,
+    /// Seconds from the action to its death.
+    pub death_after: f32,
+}
+
+/// An NPC's auto-attacks on retail's clock. Retail's Leviathan (The Whorleater (Hard), Bob's Chronofoil captures
+/// 1890bb0c, 2f153964 and a992d4c2) swung at his tank 2.1 s after taking the party on and every 5.08 s after (41 of
+/// 41 between two of them, 5.03 to 5.14 but for three), and his other actions put the next one off by their own time
+/// (2.54 s after 2165, seven of seven; 11.0 after he came up with 1860); Kawari's swung every 3 s from 9 s in.
+#[derive(Deserialize, Serialize, PartialEq, Debug, Clone, Default)]
+pub struct AutoAttackClock {
+    /// Seconds between two auto-attacks.
+    pub every: f32,
+    /// Seconds from taking someone on to the first (`every` when not given.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first: Option<f32>,
+    /// Seconds from this NPC's use of an action (by ID, its effect) to its next auto-attack. Its other actions leave
+    /// the clock as it was; a director that keeps a boss's specials on its own clock sets the next one itself
+    /// (`director:auto_attack_in`.)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub after: BTreeMap<u32, f32>,
 }
 
 /// The lines an NPC shouts as it uses one of its actions, as retail sent them: ActorControl 73 `[line]` from the NPC,
@@ -581,6 +618,8 @@ mod tests {
                 shouts: BTreeMap::default(),
                 fights_from: None,
                 fixed: false,
+                auto_attack: None,
+                dying_action: None,
                 from_pull: false,
                 timepoints: vec![Timepoint {
                     time: 20.0,

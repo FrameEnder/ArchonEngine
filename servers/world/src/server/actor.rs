@@ -24,13 +24,14 @@ use crate::{
 use glam::Vec3A;
 use kawari::{
     common::{
-        CharacterMode, DEAD_FADE_OUT_TIME, DistanceRange, ObjectId, Position,
-        SharedGroupTimelineState, Timeline, TimepointData, should_respawn_mobs,
+        CharacterMode, DEAD_FADE_OUT_TIME, DistanceRange, ObjectId, ObjectTypeId, ObjectTypeKind,
+        Position, SharedGroupTimelineState, Timeline, TimepointData, should_respawn_mobs,
     },
     config::get_config,
     ipc::zone::{
-        ActorControlCategory, BattleNpcSubKind, CommonSpawn, Conditions, ObjectKind,
-        ServerZoneIpcData, ServerZoneIpcSegment, SpawnNpc, SpawnObject, SpawnPlayer, SpawnTreasure,
+        ActionRequest, ActionType, ActorControlCategory, BattleNpcSubKind, CommonSpawn, Conditions,
+        ObjectKind, ServerZoneIpcData, ServerZoneIpcSegment, SpawnNpc, SpawnObject, SpawnPlayer,
+        SpawnTreasure,
     },
 };
 use parking_lot::Mutex;
@@ -433,6 +434,11 @@ pub fn set_shared_group_timeline_state(
 
 // Sends the ActorControls to inform the actor that they're dead.
 pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, actor_id: ObjectId) {
+    // One with a dying action uses it first, and dies after (`Timeline::dying_action`.)
+    if begin_dying(&network, instance, actor_id) {
+        return;
+    }
+    let was_dying = instance.dying.remove(&actor_id);
     // Its statuses go, all but the permanent ones and the raise's (`gamedata::stays_at_a_death`), and their ends with
     // them; the status list shows it, with no LoseEffect for any, as retail's (Bob: "all statuses are stripped when you
     // die save for one ... related to being revived"; his captures' 22 deaths.)
@@ -598,7 +604,9 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         position = Some(spawn.common.position);
     }
 
+    // (One that used a dying action was heard of as it began, `begin_dying`.)
     if let Some(npc_id) = npc_id
+        && !was_dying
         && let Some(director) = &mut instance.directors.first_mut()
     {
         director.on_actor_death(npc_id, position.unwrap());
@@ -693,6 +701,82 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
             },
         );
     }
+}
+
+/// An NPC whose timeline has a dying action (`Timeline::dying_action`) and whose health has run out begins to die: it
+/// stops (its casts cut off), shows it (SetMode `[2, 2]`), uses the action on itself and dies (`FinishDying`) its
+/// `death_after` later. Its director hears of its fall now, as retail's converter counted the Gyre Spumes from their
+/// bursts. Returns whether it began (not one already dying, which dies now.)
+pub fn begin_dying(
+    network: &Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+) -> bool {
+    if instance.dying.contains(&actor_id) {
+        return false;
+    }
+    let Some(NetworkedActor::Npc {
+        timeline, spawn, ..
+    }) = instance.find_actor(actor_id)
+    else {
+        return false;
+    };
+    let Some(dying) = timeline.dying_action.clone() else {
+        return false;
+    };
+    let (layout_id, position) = (spawn.common.layout_id, spawn.common.position);
+    instance.dying.insert(actor_id);
+    instance.cancel_actor_casts(actor_id);
+    if let Some(NetworkedActor::Npc { cast, state, .. }) = instance.find_actor_mut(actor_id) {
+        *cast = None;
+        *state = NpcState::Dead;
+    }
+    set_character_mode(
+        instance,
+        &mut network.lock(),
+        actor_id,
+        CharacterMode::Dead,
+        DYING_MODE_ARG,
+        true,
+    );
+    instance.insert_task(
+        ClientId::default(),
+        actor_id,
+        Duration::ZERO,
+        QueuedTaskData::CastAction {
+            request: ActionRequest {
+                action_id: dying.action,
+                action_type: ActionType::Action,
+                rotation1: spawn_rotation(instance, actor_id),
+                target: ObjectTypeId {
+                    object_id: actor_id,
+                    object_type: ObjectTypeKind::None,
+                },
+                ..Default::default()
+            },
+            interruptible: false,
+        },
+    );
+    instance.insert_task(
+        ClientId::default(),
+        actor_id,
+        Duration::from_secs_f32(dying.death_after.max(0.0)),
+        QueuedTaskData::FinishDying,
+    );
+    if let Some(director) = instance.directors.first_mut() {
+        director.on_actor_death(layout_id, position);
+    }
+    true
+}
+
+/// SetMode's argument while an NPC uses its dying action (`begin_dying`): retail's `[2, 2]`.
+pub const DYING_MODE_ARG: u8 = 2;
+
+fn spawn_rotation(instance: &Instance, actor_id: ObjectId) -> f32 {
+    instance
+        .find_actor(actor_id)
+        .map(|actor| actor.get_common_spawn().rotation)
+        .unwrap_or_default()
 }
 
 /// An NPC that lay where it fell (`Instance::lies_fallen`) gets up, whole: retail's Thornmarch (Hard) moogles, all

@@ -1801,6 +1801,8 @@ fn a_summoned_pet_comes_into_view() {
         layout_id: 0,
         action_timeline: PET_APPEAR_TIMELINE,
         actor: Some(pet),
+        fade_in: true,
+        targetable: true,
     });
     world.sent(player);
     // Not yet.
@@ -4018,4 +4020,300 @@ fn the_barge_knocks_everyone_the_way_its_knocker_faces() {
         (south.x - 3.0).abs() < 0.01 && (south.z - 27.0).abs() < 0.01,
         "{south:?}"
     );
+}
+
+fn whorleater_timeline(base: &str) -> kawari::common::Timeline {
+    serde_json::from_str(
+        &std::fs::read_to_string(format!(
+            "../../resources/timelines/WhorleaterHard{base}.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+}
+
+/// Bob's run of 2026-12-10 (The Whorleater (Hard)): "so many mistakes with the bosses positioning, and how it moves".
+/// Retail's Leviathan, head and tail, sent no ActorMove in seven pulls (Bob's Chronofoil captures 1890bb0c, 2f153964
+/// and a992d4c2), struck whoever he fought anywhere on the barge (26.6 and 29.2 yalms off), carried locks of 2.1 with
+/// his auto-attacks and swung on a clock of his own (5.08 s; 2.1 after the pull, 2.54 after 2165, 11.0 after 1860, the
+/// tail's 2.63 after 2164); Kawari's head walked onto the barge after the bots, turning all the while, and swung every
+/// 3 s from 9 s in with a lock of 0.1. The Gyre Spumes never moved and burst as they fell.
+#[test]
+fn leviathan_stays_put_and_swings_on_retails_clock() {
+    let head = whorleater_timeline("Head_2663");
+    let tail = whorleater_timeline("Tail_2694");
+    for (part, timeline) in [("head", &head), ("tail", &tail)] {
+        assert!(timeline.fixed, "{part}");
+        assert!(timeline.attack_range >= 29.2, "{part}");
+        assert_eq!(
+            timeline.auto_attack.as_ref().map(|clock| clock.every),
+            Some(5.08),
+            "{part}"
+        );
+        assert_eq!(
+            timeline.animation_locks.get(&timeline.autoattack_action_id),
+            Some(&2.1),
+            "{part}"
+        );
+    }
+    let clock = head.auto_attack.as_ref().unwrap();
+    assert_eq!(clock.first, Some(2.1));
+    assert_eq!(clock.after.get(&2165), Some(&2.54));
+    assert_eq!(clock.after.get(&1860), Some(&11.0));
+    assert_eq!(
+        tail.auto_attack.as_ref().unwrap().after.get(&2164),
+        Some(&2.63)
+    );
+    for (action, lock) in [
+        (1855, 3.1),
+        (1858, 3.1),
+        (1860, 5.1),
+        (1867, 3.1),
+        (1872, 10.1),
+        (1876, 3.1),
+        (2165, 0.6),
+    ] {
+        assert_eq!(head.animation_locks.get(&action), Some(&lock), "{action}");
+    }
+    let spume = whorleater_timeline("GyreSpume_2693");
+    assert!(spume.fixed);
+    let dying = spume.dying_action.as_ref().unwrap();
+    assert_eq!((dying.action, dying.death_after), (1871, 3.02));
+}
+
+/// The clock's swing goes off when it's due, to the task tick, not on the half-second tick after: retail's 5.08 s.
+#[test]
+fn an_auto_attack_on_retails_clock_swings_when_due() {
+    use crate::server::npc_behavior::swing_in;
+    use std::time::Instant;
+    let now = Instant::now();
+    let tick = Duration::from_millis(500);
+    assert_eq!(swing_in(None, now, tick), None);
+    assert_eq!(
+        swing_in(Some(now + Duration::from_millis(300)), now, tick),
+        Some(Duration::from_millis(300))
+    );
+    assert_eq!(
+        swing_in(Some(now + Duration::from_millis(700)), now, tick),
+        None
+    );
+    assert_eq!(
+        swing_in(Some(now - Duration::from_millis(200)), now, tick),
+        Some(Duration::ZERO)
+    );
+}
+
+/// His own actions put his next swing off (2.54 s after 2165), and his director's word on it (`auto_attack_in`) calls
+/// off a swing already on its way: retail's 1867 came alone 5.08 s after his last swing, in its place.
+#[test]
+fn leviathans_actions_and_director_set_his_next_swing() {
+    use crate::server::npc_behavior::{auto_attack_after_action, set_auto_attack_due};
+    use crate::server::task::QueuedTaskData;
+    use kawari::{
+        common::ObjectTypeId,
+        ipc::zone::{ActionRequest, ActionType},
+    };
+    use std::time::Instant;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let head = world.enemy(ENEMY, [0.0, 0.0, -19.6], 258511);
+    if let Some(NetworkedActor::Npc { timeline, .. }) = world.instance.find_actor_mut(head) {
+        *timeline = whorleater_timeline("Head_2663");
+    }
+    let now = Instant::now();
+    auto_attack_after_action(&mut world.instance, head, 2165, now);
+    assert_eq!(
+        world.instance.auto_attack_due.get(&head).copied(),
+        Some(now + Duration::from_secs_f32(2.54))
+    );
+    // (One with nothing of its own leaves the clock be.)
+    auto_attack_after_action(
+        &mut world.instance,
+        head,
+        1876,
+        now + Duration::from_secs(1),
+    );
+    assert_eq!(
+        world.instance.auto_attack_due.get(&head).copied(),
+        Some(now + Duration::from_secs_f32(2.54))
+    );
+    world.instance.insert_task(
+        crate::ClientId::default(),
+        head,
+        Duration::from_millis(300),
+        QueuedTaskData::CastAction {
+            request: ActionRequest {
+                action_id: 1853,
+                action_type: ActionType::Action,
+                target: ObjectTypeId {
+                    object_id: player,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            interruptible: false,
+        },
+    );
+    let later = Instant::now() + Duration::from_secs(4);
+    set_auto_attack_due(&mut world.instance, head, later);
+    assert_eq!(
+        world.instance.auto_attack_due.get(&head).copied(),
+        Some(later)
+    );
+    assert!(world.instance.find_tasks(head).is_empty());
+}
+
+/// A Gyre Spume at 0 HP bursts first (SetMode `[2, 2]`, its own 1871) and dies 3.02 s after, as retail's 28 did;
+/// Kawari's died at once and a hidden helper burst for it.
+#[test]
+fn a_gyre_spume_bursts_as_it_falls_and_dies_after() {
+    use crate::server::actor::kill_actor;
+    use crate::server::task::QueuedTaskData;
+    use kawari::common::CharacterMode;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let spume = world.enemy(ENEMY, [-8.0, 0.0, -13.0], 8129);
+    if let Some(NetworkedActor::Npc {
+        timeline,
+        spawn,
+        enmity,
+        ..
+    }) = world.instance.find_actor_mut(spume)
+    {
+        *timeline = whorleater_timeline("GyreSpume_2693");
+        spawn.common.health_points = 0;
+        enmity.insert(player, 1);
+    }
+    world.sent(player);
+    kill_actor(world.network.clone(), &mut world.instance, spume);
+    assert!(world.instance.dying.contains(&spume));
+    let sent = world.sent(player);
+    assert!(sent.iter().any(|message| control_from(message, spume, |c| {
+        matches!(
+            c,
+            ActorControlCategory::SetMode {
+                mode: CharacterMode::Dead,
+                mode_arg: 2
+            }
+        )
+    })));
+    assert!(
+        !sent.iter().any(|message| control_from(message, spume, |c| {
+            matches!(c, ActorControlCategory::Kill { .. })
+        }))
+    );
+    let tasks = world.instance.find_tasks(spume);
+    assert!(tasks.iter().any(|task| matches!(&task.data,
+        QueuedTaskData::CastAction { request, .. } if request.action_id == 1871 && request.target.object_id == spume)));
+    let dies = tasks
+        .iter()
+        .find(|task| matches!(task.data, QueuedTaskData::FinishDying))
+        .expect("its death to come");
+    let after = dies
+        .point
+        .saturating_duration_since(std::time::Instant::now());
+    assert!(
+        after > Duration::from_millis(2900) && after <= Duration::from_millis(3020),
+        "{after:?}"
+    );
+    // Its death, when it comes.
+    kill_actor(world.network.clone(), &mut world.instance, spume);
+    assert!(!world.instance.dying.contains(&spume));
+    assert!(
+        world
+            .sent(player)
+            .iter()
+            .any(|message| control_from(message, spume, |c| {
+                matches!(c, ActorControlCategory::Kill { .. })
+            }))
+    );
+}
+
+/// Retail's wavetooth Sahagin cast 2214 (range 25) at its target 18 to 22 yalms off as it came, standing for each
+/// cast; Kawari's walked all the way to the tank first. What reaches from where it stands is what it may use.
+#[test]
+fn an_enemy_casts_what_reaches_from_where_it_stands() {
+    use crate::server::npc_behavior::reaching_rotation;
+    let rotation = whorleater_timeline("Wavetooth_2691").rotation.unwrap();
+    // The Action sheet's ranges (the harness, 2026-12-10): 2214 25, 1875 0 (round itself), 1865 50.
+    let range = |action| match action {
+        2214 => 25,
+        1865 => 50,
+        _ => 0,
+    };
+    let from = |distance| -> Vec<u32> {
+        reaching_rotation(&rotation, range, distance, 0.5, 0.5)
+            .actions
+            .iter()
+            .map(|entry| entry.action)
+            .collect()
+    };
+    assert_eq!(from(20.0), vec![2214, 1865]);
+    assert_eq!(from(40.0), vec![1865]);
+    assert!(from(60.0).is_empty());
+}
+
+/// Retail's Leviathan's body (The Whorleater (Hard)'s 2695) appeared at once (Appear `[0, 0]`) and untargetable.
+#[test]
+fn an_npc_can_appear_without_a_fade_and_stay_untargetable() {
+    use crate::server::director::{PendingAppearance, update_appearances};
+    use std::time::Instant;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let body = world.enemy(ENEMY, [-7.0, 0.0, -19.7], 252867);
+    world.instance.untargetable_npcs.insert(body);
+    let now = Instant::now();
+    world.instance.pending_appearances.push(PendingAppearance {
+        at: now,
+        layout_id: 0,
+        action_timeline: 0,
+        actor: Some(body),
+        fade_in: false,
+        targetable: false,
+    });
+    world.sent(player);
+    update_appearances(&mut world.network.lock(), &mut world.instance, now);
+    let sent = world.sent(player);
+    assert!(sent.iter().any(|message| control_from(message, body, |c| {
+        matches!(
+            c,
+            ActorControlCategory::Appear {
+                fade_in: false,
+                action_timeline: 0
+            }
+        )
+    })));
+    assert!(!sent.iter().any(|message| control_from(message, body, |c| {
+        matches!(c, ActorControlCategory::SetTargetable { .. })
+    })));
+    assert!(world.instance.untargetable_npcs.contains(&body));
+}
+
+/// Bob's run of 2026-12-10: two tank bots in stance took Leviathan's head from each other every 1.5 s (18 SetTargets
+/// to retail's 2 a pull); retail's off-tank stayed at 4 to 7 % of the top. One tank's stance doesn't count on an enemy
+/// another tank of its party holds, and it leaves that one to them.
+#[test]
+fn a_tank_bot_leaves_another_tanks_enemy_to_them() {
+    use crate::server::action::off_tank_on;
+    use crate::server::party_bot::{BotRole, held_by_another_tank};
+    use std::collections::HashSet;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let main = world.player_npc(PLAYER + 1, player, [0.0, 0.0, -10.0]);
+    let off = world.player_npc(PLAYER + 2, player, [2.0, 0.0, -10.0]);
+    for bot in [main, off] {
+        world.instance.party_bots.get_mut(&bot).unwrap().role = BotRole::Tank;
+    }
+    let head = world.enemy(ENEMY, [0.0, 0.0, -19.6], 258511);
+    if let Some(NetworkedActor::Npc { enmity, .. }) = world.instance.find_actor_mut(head) {
+        enmity.insert(main, 1000);
+        enmity.insert(off, 60);
+    }
+    assert!(off_tank_on(&world.instance, off, head));
+    assert!(!off_tank_on(&world.instance, main, head));
+    let tanks: HashSet<_> = [main, off].into_iter().collect();
+    assert!(held_by_another_tank(Some(main), off, &tanks));
+    assert!(!held_by_another_tank(Some(main), main, &tanks));
+    assert!(!held_by_another_tank(Some(player), off, &tanks));
+    assert!(!held_by_another_tank(None, off, &tanks));
 }

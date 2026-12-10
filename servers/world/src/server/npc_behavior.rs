@@ -8,8 +8,8 @@ use std::{
 use glam::Vec3A;
 use kawari::{
     common::{
-        AUTO_ATTACK_RATE, JumpState, MOB_WANDER_JITTER, MOB_WANDER_TIME, MoveAnimationState,
-        MoveAnimationType, ObjectId, ObjectTypeId, ObjectTypeKind, Position,
+        AUTO_ATTACK_RATE, AutoAttackClock, JumpState, MOB_WANDER_JITTER, MOB_WANDER_TIME,
+        MoveAnimationState, MoveAnimationType, ObjectId, ObjectTypeId, ObjectTypeKind, Position,
         STRIKING_DUMMY_NAME_ID, TimepointData, TimepointFacing, TimepointTarget,
     },
     ipc::zone::{
@@ -190,6 +190,73 @@ pub fn rotation_distance(ground: f32, target_hitbox: f32) -> f32 {
 /// How often NPCs auto-attack, in half-second ticks: every 3 seconds, which is what Kawari Bestiary recorded enemies
 /// doing on retail (their hits landed 3.0-3.1 seconds apart.)
 const NPC_AUTO_ATTACK_TICKS: i64 = AUTO_ATTACK_RATE * 2;
+
+/// When an auto-attack on retail's clock goes off, if this tick is its time: due before the next tick, it goes off then
+/// (after the returned delay, the task tick's to 20 ms), so retail's 5.08 s comes out 5.08 and not 5.0 or 5.5.
+pub(crate) fn swing_in(due: Option<Instant>, now: Instant, tick: Duration) -> Option<Duration> {
+    let due = due?;
+    (due < now + tick).then(|| due.saturating_duration_since(now))
+}
+
+/// Starts an NPC's auto-attack clock as it takes someone on (`AutoAttackClock::first`), unless it's running already.
+pub(crate) fn start_auto_attack_clock(
+    due: &mut HashMap<ObjectId, Instant>,
+    id: ObjectId,
+    clock: &AutoAttackClock,
+    now: Instant,
+) {
+    due.entry(id)
+        .or_insert_with(|| now + Duration::from_secs_f32(clock.first.unwrap_or(clock.every)));
+}
+
+/// An NPC on retail's auto-attack clock used `action_id`: its next auto-attack comes that action's own time after it
+/// (`AutoAttackClock::after`), if it has one.
+pub fn auto_attack_after_action(
+    instance: &mut Instance,
+    id: ObjectId,
+    action_id: u32,
+    now: Instant,
+) {
+    let Some(NetworkedActor::Npc { timeline, .. }) = instance.find_actor(id) else {
+        return;
+    };
+    let Some(after) = timeline
+        .auto_attack
+        .as_ref()
+        .and_then(|clock| clock.after.get(&action_id))
+    else {
+        return;
+    };
+    let due = now + Duration::from_secs_f32(*after);
+    set_auto_attack_due(instance, id, due);
+}
+
+/// Sets when an NPC on retail's auto-attack clock next swings (`director:auto_attack_in`): a swing already on its way
+/// for this tick (`swing_in`) is called off, so a boss's special that takes an auto-attack's place goes alone, as
+/// retail's Leviathan's 1867 did 5.08 s after his last swing (Bob's Chronofoil capture 1890bb0c, three times of three.)
+pub fn set_auto_attack_due(instance: &mut Instance, id: ObjectId, due: Instant) {
+    instance.auto_attack_due.insert(id, due);
+    let Some(NetworkedActor::Npc { timeline, .. }) = instance.find_actor(id) else {
+        return;
+    };
+    let auto = timeline.autoattack_action_id;
+    let now = Instant::now();
+    let on_its_way = |task: &crate::server::task::QueuedTask| {
+        task.from_actor_id == id
+            && task.point > now
+            && matches!(&task.data, QueuedTaskData::CastAction { request, .. }
+                if request.action_id == auto && request.action_type == ActionType::Action)
+    };
+    if !instance.queued_tasks.iter().any(on_its_way) {
+        return;
+    }
+    instance.queued_tasks.retain(|task| !on_its_way(task));
+    if let Some(NetworkedActor::Npc { cast, .. }) = instance.find_actor_mut(id)
+        && cast.as_ref().is_some_and(|cast| cast.action_id == auto)
+    {
+        *cast = None;
+    }
+}
 
 /// How long an NPC that lost its target waits before sheathing its weapon.
 const NPC_SHEATHE_DELAY: Duration = Duration::from_secs(2);
@@ -630,6 +697,27 @@ pub fn out_of_action_range(
         range as f32
     };
     !in_sight || distance > range + own_hitbox + target_hitbox + ACTION_RANGE_SLACK
+}
+
+/// The entries of an enemy's rotation it can use on its target from where it stands, `distance` yalms off (flat,
+/// centre to centre): those whose Action-sheet range reaches, between the hitboxes' edges (`out_of_action_range`).
+/// Retail's wavetooth Sahagin cast 2214 (range 25) at its target from 18 to 21 yalms as it came, standing for each
+/// cast and walking on to its target after (Bob's Chronofoil captures 2f153964 and a992d4c2, The Whorleater (Hard));
+/// Kawari's walked all the way to the tank first.
+pub(crate) fn reaching_rotation(
+    rotation: &kawari::common::Rotation,
+    mut range_of: impl FnMut(u32) -> i8,
+    distance: f32,
+    own_hitbox: f32,
+    target_hitbox: f32,
+) -> kawari::common::Rotation {
+    let mut reaching = rotation.clone();
+    reaching.actions.retain(|entry| {
+        let range = range_of(entry.action);
+        // (0: centred on itself, nothing to reach; -1: a weapon's, its attack range.)
+        range > 0 && !out_of_action_range(range, distance, own_hitbox, target_hitbox, true)
+    });
+    reaching
 }
 
 /// Whether an NPC that would auto-attack now does: not one whose director has stopped them
@@ -1249,6 +1337,8 @@ pub fn npc_behavior(
 
     let mut newly_acquired_targets = Vec::new();
     let mut new_action_requests = Vec::new();
+    // How long after this tick each auto-attack on retail's clock is due (`swing_in`.)
+    let mut swing_delays: HashMap<ObjectId, f32> = HashMap::new();
     // Lock-on markers to put over targets as casts begin: (target, Lockon row.)
     let mut new_lockons: Vec<(ObjectId, u32)> = Vec::new();
     let mut new_timeline_states = Vec::new();
@@ -1595,6 +1685,16 @@ pub fn npc_behavior(
                 current_path.clear();
                 *current_path_lerp = 0.0;
                 *autoattack_timing = 0;
+                // On retail's clock, taking the fight up starts it; turning to someone else leaves it be (Leviathan
+                // turned to his tank a second after taking the party on, his first swing 2.1 s after that.)
+                if let Some(clock) = &timeline.auto_attack {
+                    start_auto_attack_clock(
+                        &mut instance.auto_attack_due,
+                        *id,
+                        clock,
+                        Instant::now(),
+                    );
+                }
             }
 
             // Striking dummies only take hits: they keep whoever attacks them on their enmity list (so you stay in
@@ -1679,6 +1779,14 @@ pub fn npc_behavior(
                     {
                         enmity.entry(*target_id).or_insert(1);
                         *autoattack_timing = 0;
+                        if let Some(clock) = &timeline.auto_attack {
+                            start_auto_attack_clock(
+                                &mut instance.auto_attack_due,
+                                *id,
+                                clock,
+                                Instant::now(),
+                            );
+                        }
                         *state = NpcState::Hate;
                         *current_target = Some(NpcTarget::Actor(*target_id));
                         current_path.clear();
@@ -1773,6 +1881,8 @@ pub fn npc_behavior(
             // uses its ranged attack (Unmend, Harpe) rather than standing idle (Bob, 2026-11-27: "they would also try
             // their best to use distance attacks if they can't get in close".)
             let mut reaches_with_rotation = false;
+            // What of an enemy's rotation reaches its target from out of its reach (`reaching_rotation`.)
+            let mut from_afar: Option<kawari::common::Rotation> = None;
             if let Some(current_target) = current_target {
                 let target_pos;
                 match &current_target {
@@ -1843,6 +1953,33 @@ pub fn npc_behavior(
                             .get(id)
                             .is_some_and(|around| around.distance <= BOT_ROTATION_REACH)
                         && in_sight(sight.as_deref(), spawn.common.position.0, target_pos);
+                    // An enemy out of its reach uses what of its rotation reaches from here (`reaching_rotation`.)
+                    if !in_reach
+                        && pending_action.is_none()
+                        && !bot_surroundings.contains_key(id)
+                        && timeline.rotation.is_some()
+                        && let NpcTarget::Actor(actor) = current_target
+                        && in_sight(sight.as_deref(), spawn.common.position.0, target_pos)
+                    {
+                        let player = crate::server::action::PLAYER_HITBOX_RADIUS;
+                        let rotation = timeline.rotation.as_ref().unwrap();
+                        let mut game_data = game_data.lock();
+                        let reaching = reaching_rotation(
+                            rotation,
+                            |action| {
+                                game_data
+                                    .get_action_info(action)
+                                    .map_or(0, |info| info.range)
+                            },
+                            flat_distance(spawn.common.position.0, target_pos),
+                            timeline.hitbox_radius.max(player),
+                            big_hitboxes.get(actor).copied().unwrap_or(player),
+                        );
+                        if !reaching.actions.is_empty() {
+                            reaches_with_rotation = true;
+                            from_afar = Some(reaching);
+                        }
+                    }
 
                     let current_pos = spawn.common.position.0;
                     // Standing in range of who it's after: forget the path, so it sets off from where it stands when
@@ -2337,7 +2474,7 @@ pub fn npc_behavior(
             let mut used_rotation = used_timeline;
             if rotation_can_act
                 && !used_timeline
-                && let Some(rotation) = &timeline.rotation
+                && let Some(rotation) = from_afar.as_ref().or(timeline.rotation.as_ref())
                 && spawn.common.target_id.object_id.is_valid()
             {
                 let target = spawn.common.target_id.object_id;
@@ -2469,15 +2606,44 @@ pub fn npc_behavior(
             // Not as it begins a cast: the auto-attack's own (instant) cast record took the cast's place, so the NPC
             // swung, walked and turned through its cast bar and its area went off facing wherever it turned (Kottos,
             // Bob's bundle of 2026-10-26.)
+            // On retail's clock (`Timeline::auto_attack`) it swings when due, to the task tick: one due before the
+            // next tick goes off then (`swing_in`), and the one after is counted from when it was due.
+            let now = Instant::now();
+            let clock_swing = timeline.auto_attack.as_ref().map(|clock| {
+                swing_in(
+                    instance.auto_attack_due.get(id).copied(),
+                    now,
+                    Duration::from_millis(crate::server::SERVER_TICK_MILLISECONDS as u64),
+                )
+                .map(|delay| (clock.every, delay))
+            });
+            let due = match clock_swing {
+                Some(swing) => swing.is_some(),
+                None => *autoattack_timing >= NPC_AUTO_ATTACK_TICKS,
+            };
             if can_take_action
                 && !used_rotation
                 && cast.is_none_or(|cast| cast.until <= Instant::now())
                 && spawn.common.target_id.object_id.is_valid()
                 && timeline.autoattack_action_id != 0
-                && *autoattack_timing >= NPC_AUTO_ATTACK_TICKS
+                && due
                 && auto_attacks(instance.attacks_held.contains(id))
             {
                 *autoattack_timing = 0;
+                let mut swing_delay = 0.0;
+                if let Some(Some((every, delay))) = clock_swing {
+                    swing_delay = delay.as_secs_f32();
+                    let due = instance.auto_attack_due.get(id).copied().unwrap_or(now);
+                    // Late (out of reach, or casting, when it was due): the next counts from now.
+                    let from = if due + Duration::from_secs(1) < now {
+                        now
+                    } else {
+                        due
+                    };
+                    instance
+                        .auto_attack_due
+                        .insert(*id, from + Duration::from_secs_f32(every));
+                }
                 // Casters' "auto-attacks" are spells with a cast bar.
                 let cast_time;
                 {
@@ -2498,7 +2664,8 @@ pub fn npc_behavior(
                 };
                 let cast_time_seconds = cast_time as f32 / 1000.0;
                 *cast = Some(NpcCast {
-                    until: Instant::now() + Duration::from_secs_f32(cast_time_seconds),
+                    until: Instant::now()
+                        + Duration::from_secs_f32(swing_delay + cast_time_seconds),
                     length: Duration::from_secs_f32(cast_time_seconds),
                     target_position: target_actor_pos
                         .get(&spawn.common.target_id.object_id)
@@ -2508,6 +2675,9 @@ pub fn npc_behavior(
                     action_id: timeline.autoattack_action_id,
                     target: spawn.common.target_id.object_id,
                 });
+                if swing_delay > 0.0 {
+                    swing_delays.insert(*id, swing_delay);
+                }
                 new_action_requests.push((*id, request, cast_time_seconds));
             }
 
@@ -2515,6 +2685,7 @@ pub fn npc_behavior(
                 if *state == NpcState::Hate {
                     dropped_targets.push(*id);
                 }
+                instance.auto_attack_due.remove(id);
                 *current_target = None;
                 *state = NpcState::natural_state_of(spawn);
                 spawn.common.target_id = ObjectTypeId::default();
@@ -2647,10 +2818,12 @@ pub fn npc_behavior(
         // again 0.5 s after every action, as NPCs had dropped out of their stance after acting (2026-10-13), probably from
         // the lock (0.6) and swing (0) its NPC ActionEffects carried then, now retail's (`action.rs`.)
         if cast_time == 0.0 {
+            // (An auto-attack on retail's clock swings when it's due: `swing_in`.)
+            let delay = swing_delays.get(&id).copied().unwrap_or(0.0);
             instance.insert_task(
                 ClientId::default(),
                 id,
-                Duration::from_secs_f32(0.0),
+                Duration::from_secs_f32(delay),
                 QueuedTaskData::CastAction {
                     request: request.clone(),
                     interruptible: false,
@@ -2933,6 +3106,7 @@ pub fn reset_after_wipe(
     for id in &ids {
         instance.busy_npcs.remove(id);
         instance.rooted_npcs.remove(id);
+        instance.auto_attack_due.remove(id);
         let Some(NetworkedActor::Npc {
             spawn,
             state,

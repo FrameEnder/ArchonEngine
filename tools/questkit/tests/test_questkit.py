@@ -2046,8 +2046,9 @@ class WhorleaterHardTest(FrameworkScriptTest):
         self.tick(6.0, health=58)
         self.calls.clear()
         self.gyres_fall(then=0)
-        # Each one's Splash (1871) as it falls; the converter not yet.
-        self.assertEqual([args[1] for args in self.named("actor_use_action")].count(1871), 4)
+        # Each one's Splash (1871) is its own as it falls (its timeline's `dying_action`, the server's): none from
+        # the script's helpers; the converter not yet.
+        self.assertEqual([args[1] for args in self.named("actor_use_action")].count(1871), 0)
         self.assertEqual(self.named("log_message"), [])
         self.tick(3.5, health=58)
         ready = [args for args in self.named("eobj_control") if args[0] == 2003498]
@@ -2123,8 +2124,29 @@ class WhorleaterHardTest(FrameworkScriptTest):
         self.update(info, {self.HEAD: 95})
         self.calls.clear()
         g.special(self.director, 1858)
+        # The two helpers put on the healers now (the last two spawned, facing 0), their 1859 with his 1858 0.09 s on.
+        puts = [args for args in self.named("warp_bnpc")]
+        self.assertEqual([(args[1], args[3]) for args in puts], [(3.0, 10.0), (6.0, 10.0)])
+        self.assertEqual(self.named("actor_use_action"), [])
+        for _ in range(2):  # (the test's clock is its updates: two, asked for between them)
+            self.update(info, {self.HEAD: 95})
         targets = [args[2] for args in self.named("actor_use_action") if args[1] == 1859]
         self.assertEqual(sorted(targets), [2, 4])
+        self.assertIn(1858, [args[1] for args in self.named("actor_use_action")])
+        # Nobody named with them (retail's helpers sent no 417 or name control.)
+        self.assertEqual(self.named("bnpc_control"), [])
+
+    def test_his_auto_attacks_fall_round_his_specials(self):
+        # Retail's (seven pulls): the last swing 3.1 s before each special, those before it 5.08 apart, none within
+        # 3.2 s after one; no room (1876 to 1855, 4.1 s): none, the special in its place.
+        g = self.lua.globals()
+        self.tick(1.0)
+        for gap, first in ((7.2, 4.1), (13.4, 5.22), (8.2, 5.1), (12.0, 3.82), (4.1, 7.3)):
+            self.calls.clear()
+            g.autosBefore(self.director, gap)
+            [(who, seconds)] = [tuple(args[:2]) for args in self.named("auto_attack_in")]
+            self.assertEqual(who, g.head)
+            self.assertAlmostEqual(seconds, first, places=2)
 
     def test_the_converter_used_too_soon_brings_his_dive_across_the_barge(self):
         self.to_the_gyres()

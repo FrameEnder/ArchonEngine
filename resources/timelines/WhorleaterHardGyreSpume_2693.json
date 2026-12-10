@@ -7,5 +7,14 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "The Gyre Spume (BNpcBase 2693, BNpcName 2554, 8129 HP), four at the barge's corners at 60 %: they don't attack; each draws 7 off the converter's power with 1870 every 6 s, and bursts on all eight with 1871 as it falls (the director, content/cfc_72.lua). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded."
+    "comment": "The Gyre Spume (BNpcBase 2693, BNpcName 2554, 8129 HP), four at the barge's corners at 60 %: they never move or turn (`fixed`) and don't attack; each draws 7 off the converter's power with 1870 every 6 s (the director, content/cfc_72.lua), and bursts on all eight with 1871 itself as it falls, dying 3.02 s after (`dying_action`: 28 of 28, 3.02 to 3.03); locks 3.1 (1870, 88 of 88; 1871, 28 of 28). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "fixed": true,
+    "animation_locks": {
+        "1870": 3.1,
+        "1871": 3.1
+    },
+    "dying_action": {
+        "action": 1871,
+        "death_after": 3.02
+    }
 }

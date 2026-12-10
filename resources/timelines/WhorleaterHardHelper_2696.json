@@ -19,5 +19,13 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Leviathan's helpers (BNpcBase 2696, layout 4600362, fourteen of them, never seen): the director puts them where his attacks land and has them use 1877, 1859, 1868 and 1873 (content/cfc_72.lua). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded."
+    "comment": "Leviathan's helpers (BNpcBase 2696, layout 4600362, fourteen of them, never seen): the director puts them where his attacks land and has them use 1877, 1859, 1868 and 1873 (content/cfc_72.lua). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded. Locks: 0.6 for 1859 and 1877 (60 of 60), 1.1 for 1868, 2.1 for 1861 and 1873.",
+    "fixed": true,
+    "animation_locks": {
+        "1859": 0.6,
+        "1861": 2.1,
+        "1868": 1.1,
+        "1873": 2.1,
+        "1877": 0.6
+    }
 }

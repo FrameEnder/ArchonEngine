@@ -4153,6 +4153,13 @@ fn update_party(
     } else {
         tank_bot
     };
+    // Every tank of the party: an enemy one of them holds is no other's to take (`held_by_another_tank`.)
+    let tanks: HashSet<ObjectId> = bots
+        .iter()
+        .filter(|(_, bot)| bot.role == BotRole::Tank)
+        .map(|(id, _)| *id)
+        .chain(leader_is_tank.then_some(leader))
+        .collect();
     let leader_target = instance
         .find_actor(leader)
         .map(|actor| actor.get_common_spawn().target_id.object_id)
@@ -4993,10 +5000,16 @@ fn update_party(
                 let position = spawn.common.position.0;
                 // One whose auto-attacks the director holds (the Praetorium's four: they only cast, on whom they
                 // choose) is nobody's to take from anyone: no provoking it.
+                // Nor one another tank holds: two tank bots took Leviathan's head from each other every 1.5 s, his
+                // target switching back and forth 18 times in 40 s (Bob's run of 2026-12-10, The Whorleater (Hard));
+                // retail's off-tanks stayed at 4 to 7 % of the top and took the tail and the adds (Bob's captures
+                // 1890bb0c: the Paladin on the head, the Warrior on the tail and the wavespines.)
                 let loose: Vec<&Engaged> = engaged
                     .iter()
                     .filter(|enemy| {
-                        enemy.after != Some(*bot_id) && !instance.attacks_held.contains(&enemy.id)
+                        enemy.after != Some(*bot_id)
+                            && !instance.attacks_held.contains(&enemy.id)
+                            && !held_by_another_tank(enemy.after, *bot_id, &tanks)
                     })
                     .collect();
                 // An enemy that's turned on someone else is one to pull again, from range if it's far.
@@ -5033,11 +5046,25 @@ fn update_party(
                 let holding = engaged.iter().any(|enemy| {
                     enemy.after == Some(*bot_id) && !instance.attacks_held.contains(&enemy.id)
                 });
+                // (Something to hold of its own first: an enemy another tank holds only with nothing else.)
+                let own = |id: &ObjectId| {
+                    engaged.iter().any(|enemy| {
+                        enemy.id == *id && !held_by_another_tank(enemy.after, *bot_id, &tanks)
+                    })
+                };
                 let target = due
                     .or_else(|| {
                         (!holding)
                             .then(|| focused(&engaged, &instance.party_focus))
                             .flatten()
+                            .filter(own)
+                    })
+                    .or(current.filter(|id| is_engaged(*id) && own(id)))
+                    .or_else(|| {
+                        engaged
+                            .iter()
+                            .find(|enemy| !held_by_another_tank(enemy.after, *bot_id, &tanks))
+                            .map(|enemy| enemy.id)
                     })
                     .or(current.filter(|id| is_engaged(*id)))
                     .or_else(|| engaged.first().map(|enemy| enemy.id));
@@ -5052,9 +5079,11 @@ fn update_party(
                         .find(|enemy| enemy.id == target)
                         .map(|enemy| enemy.position.distance(position))
                         .unwrap_or(0.0);
+                    // (Its stance keeps on it only what no other tank holds.)
                     let close: Vec<ObjectId> = engaged
                         .iter()
                         .filter(|enemy| enemy.position.distance(position) <= TANK_AOE_REACH)
+                        .filter(|enemy| !held_by_another_tank(enemy.after, *bot_id, &tanks))
                         .map(|enemy| enemy.id)
                         .collect();
                     if let Some(pull) = bot.pull_action
@@ -5559,6 +5588,16 @@ pub(crate) fn is_followup(
         && learned_at <= level
         && class >= 0
         && (class as u8 == classjob || class as u8 == parent)
+}
+
+/// Whether an enemy after `after` is held by a tank of the party (`tanks`) other than `tank`: then it's not `tank`'s to
+/// pull, provoke or keep with its stance. Two tank bots took Leviathan's head from each other (Bob's run of 2026-12-10).
+pub(crate) fn held_by_another_tank(
+    after: Option<ObjectId>,
+    tank: ObjectId,
+    tanks: &HashSet<ObjectId>,
+) -> bool {
+    after.is_some_and(|holder| holder != tank && tanks.contains(&holder))
 }
 
 /// What the tank is attacking, if it's fighting the party: a tank bot's own target, or the player's.

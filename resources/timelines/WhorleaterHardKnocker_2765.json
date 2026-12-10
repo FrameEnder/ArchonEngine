@@ -3,5 +3,10 @@
     "recorded_amounts": {},
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "The barge's four (BNpcBase 2765, layout 4619402, never seen): one knocks everyone back (1938, 1937) 2.18 s after Leviathan comes up onto it. Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded."
+    "comment": "The barge's four (BNpcBase 2765, layout 4619402, never seen): the last of them knocks everyone back (1938, 1937) 2.27 s after Leviathan comes up onto it; never moves or turns (`fixed`); lock 2.1 (14 of 14). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "fixed": true,
+    "animation_locks": {
+        "1937": 2.1,
+        "1938": 2.1
+    }
 }

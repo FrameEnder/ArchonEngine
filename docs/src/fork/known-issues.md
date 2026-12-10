@@ -31,8 +31,9 @@ dumps of the three quests ([Events](events.md#the-path-infernal)).
 ## The Whorleater (Hard) (2026-12-09, unplayed)
 
 Built from Bob's three runs (seven pulls), gone over against the wikis' pages, thonky.com's guide, The Scrub's guide
-and the game's sheets ([Dungeons](dungeons.md#the-whorleater-hard)); **untested in game**. What none of them could
-say, guessed or left out:
+and the game's sheets ([Dungeons](dungeons.md#the-whorleater-hard)); played by Bob twice on 2026-12-10 (the first
+with no fight at all, the second with Leviathan walking about: both fixed, Dungeons says how), not since. What none
+of them could say, guessed or left out:
 
 * **Dropsy from a Hydro Shot puddle**: nobody stepped in one in the three runs. Which of the Status sheet's three
   Dropsies (272, 283, 289) it is, for how long and how much it takes are guesses (272, 15 s, 150 every 3 s.)
@@ -58,6 +59,15 @@ say, guessed or left out:
   Tide twice running sometimes); the ultimate's slot after Aqua Breath (7.2 s) was never seen.
 * **Hitboxes** aren't recorded. Where the knock along the barge left retail's party wasn't checked against
   `knocked_along`.
+* **(2026-12-10) His auto-attacks between specials**: the last before each comes 3.1 s ahead of it every time, but the
+  one before that 5.03 to 5.65 s earlier, and after 1867 at 3.2 s (three of three) where the rule gives 3.82
+  (`autosBefore`.) What retail's clock really keys on isn't known; within 0.6 s.
+* **(2026-12-10) The tail's swing after its 1856**: 3.48 to 7.28 s (median 5.41, the clock's); nothing seen says why
+  it varies.
+* **(2026-12-10) Which helper**: retail's used the last spawned and the one before it nearly always (1877, 1859, 1868,
+  1861); one 1873 came from another (1890bb0c's fourth pull.) Its helpers are always those two here.
+* **(2026-12-10) A gyre spume's second SetMode `[2, 2]`** goes out right after its 1871's ActionEffect, as retail's;
+  whether the client needs both isn't known.
 * Duty-sim's `appear 4600398` in 1890bb0c's fourth pull: the script brings the wavetooth with Aqua Breath 3 s after
   retail's party had all fallen (the simulator's party is up until the wipe's reset.)
 

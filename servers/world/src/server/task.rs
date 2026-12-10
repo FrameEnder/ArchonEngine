@@ -19,6 +19,8 @@ pub enum QueuedTaskData {
         effect_param: u16,
         effect_source_actor_id: ObjectId,
     },
+    /// An NPC that used its dying action dies now (`Timeline::dying_action`.)
+    FinishDying,
     /// Tell everyone nearby an actor was defeated, and by whom (ActorControl Defeated, 2 s after it died, as retail.)
     SendDefeated {
         actor_id: ObjectId,

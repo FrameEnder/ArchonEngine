@@ -10,7 +10,7 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Leviathan's tail (BNpcBase 2694, BNpcName 2551; his health). Auto-attacks with 1857 (slashing; 647 to a tank) every 5.1 s, its cleave 1856 every 23 s. Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "comment": "Leviathan's tail (BNpcBase 2694, BNpcName 2551; his health). Never moves or turns but as the director puts it (`fixed`), and reaches the whole barge (`attack_range`: 1857's 50 by the Action sheet; retail's hit up to 29.2 yalms off). Auto-attacks with 1857 (slashing; 647 to a tank) on retail's clock (`auto_attack`: every 5.08 s, 2.63 after 2164 (2.62 to 2.64, seven of seven), 5.41 after 1856 (the median of 17, 3.48 to 7.28)), its cleave 1856 every 23 s; locks 2.1 (1857, 126 of 126), 3.1 (1856) and 0.6 (2164). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
     "rotation": {
         "pace": 23.0,
         "actions": [
@@ -20,5 +20,19 @@
                 "comment": "17 uses, 20.8 to 25.8 s apart in the pulls that had two (the median of all 29.6)"
             }
         ]
+    },
+    "attack_range": 50.0,
+    "fixed": true,
+    "animation_locks": {
+        "1856": 3.1,
+        "1857": 2.1,
+        "2164": 0.6
+    },
+    "auto_attack": {
+        "every": 5.08,
+        "after": {
+            "1856": 5.41,
+            "2164": 2.63
+        }
     }
 }

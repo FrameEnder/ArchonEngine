@@ -10,7 +10,7 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "The wavetooth Sahagin (BNpcBase 2691, BNpcName 2552, 6317 HP), with Leviathan's first 1855 after the ultimate: 2214 (a 0.7 s cast) every 3.1 s on its target, 1875 now and then. Its Dreadstorm (1865) was never seen: it fell 18 to 25 s after it came each time; the guides have it \"if left alive\" (Console Games Wiki, Gamer Escape), so here from 26 s, every 30 (a guess). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "comment": "The wavetooth Sahagin (BNpcBase 2691, BNpcName 2552, 6317 HP), with Leviathan's first 1855 after the ultimate: 2214 (a 0.7 s cast) every 3.1 s on its target, 1875 now and then. Its Dreadstorm (1865) was never seen: it fell 18 to 25 s after it came each time; the guides have it \"if left alive\" (Console Games Wiki, Gamer Escape), so here from 26 s, every 30 (a guess). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded. It casts 2214 (range 25) from where it is as it comes, 18 to 22 yalms off, standing for each cast and walking on after (`npc_behavior::reaching_rotation`); locks 0.1 (2214, 15 of 15) and 2.1 (1875).",
     "rotation": {
         "pace": 3.1,
         "actions": [
@@ -42,5 +42,9 @@
                 "comment": "Dreadstorm: a 3.0 s cast on a spot one of those it fights stands on, a puddle there that gives Hysteria (296) for 10 s to whoever steps in (the director's, content/cfc_72.lua). Never seen in the three runs; when it comes is a guess from the guides' \"if left alive\" (the Wavetooths lived 18 to 25 s)."
             }
         ]
+    },
+    "animation_locks": {
+        "1875": 2.1,
+        "2214": 0.1
     }
 }

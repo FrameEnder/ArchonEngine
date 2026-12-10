@@ -15,9 +15,9 @@
 -- (wavespine Sahagin 2692, gyre spumes 2693, the wavetooth Sahagin 2691); the dive across the barge (2695), once.
 --
 -- The fight, from the pull (talk 5200 as the head first has someone, in all seven):
---   * Below 90 % his first dive: the head under (54 `[0]`, ActionTimeline 2703), up at the barge's west side 7.05 s
---     later (414 `[1]`, the barge's 410 `[3]`, 1860; a knocker's 1938 on all 2.18 s after), 2165 (5.2 s after 1860:
---     he turns shots back, status 478) and his tail out on the east side 0.84 s after that (Appear 142), 2164 2.5 s
+--   * Below 90 % his first dive: the head under (54 `[0]`, ActionTimeline 2703), up at the barge's west side 7.17 s
+--     later (414 `[1]`, the barge's 410 `[3]`, 1860; a knocker's 1938 on all 2.27 s after), 2165 (5.2 s after 1860:
+--     he turns shots back, status 478) and his tail out on the east side 0.85 s after that (Appear 142), 2164 2.86 s
 --     on (it turns spells back, 477: `server/reflect.rs`.)
 --   * At 80 % and 72 % two wavespine Sahagin each, at 60 % talk 5201 and the four Gyre Spumes, which draw on the
 --     converter's power (the director's variable 0, 100 at the start) till they fall; the converter can be used once
@@ -28,8 +28,10 @@
 --   * After the ultimate he comes up elsewhere, talk 5203 and music 204, and the Wavetooth with his first 1855 (all
 --     four pulls that had one: within a second of it, at 23 to 41 % health.)
 --   * Both parts fall together: talk 5204, the closing scene 525 (flags 0x8502403), the duty complete.
--- What each NPC does by itself is its timeline's (`WhorleaterHard*_<base>.json`); the head's specials are on the
--- director's clock (`ROTATION`), each with the helpers' part in it.
+-- What each NPC does by itself is its timeline's (`WhorleaterHard*_<base>.json`): the head and the tail never move or
+-- turn but as the director puts them (`fixed`; retail's sent no ActorMove in seven pulls), and swing on retail's clock
+-- (`auto_attack`); the head's specials are on the director's clock (`ROTATION`), each with the helpers' part in it,
+-- and his auto-attacks fall round them as retail's did (`autosBefore`.)
 
 ENTRANCE_ROTATION = -3.1416 -- south, at the head (all eight spawned at z 14.6 facing -3.142 in the three captures)
 
@@ -88,28 +90,34 @@ ACTION_SPELLS_BACK = 2164 -- the tail's: status 477
 ACTION_TIDAL_WAVE = 1872
 -- The head's specials: 1876 with a helper's 1877 on his target, 1855 round him, 1858 with two helpers' 1859 on the
 -- party's two healers (all sixteen times; the guides' Waterspout "on a random healer"), 1867 with a helper's 1868 on
--- everyone (and the barge's 410 `[5]`); all with no cast bar, the helpers' at the same moment as his (every one of 41.)
+-- everyone (and the barge's 410 `[5]`); all with no cast bar, the helpers' at the same moment as his (every one of 41),
+-- each helper put on its spot 0.09 s before (ActorSetPos facing 0, `HELPER_PUT_BEFORE`.) Retail named no one with the
+-- helpers (no 417 or name control from them but 417 with no one as he fell) and used the same two of its fourteen:
+-- the last spawned for 1877 and the first 1859, the one before it for the second 1859, 1868, 1873 and 1861
+-- (`HELPER_FIRST`, `HELPER_SECOND`; 1890bb0c, 2f153964, a992d4c2.)
 ACTION_TARGET_CALL, ACTION_TARGET = 1876, 1877
 ACTION_ROUND = 1855
 ACTION_TWO_CALL, ACTION_TWO = 1858, 1859
 ACTION_SLAM_CALL, ACTION_SLAM = 1867, 1868
+HELPER_PUT_BEFORE = 0.09
+HELPER_FIRST, HELPER_SECOND = HELPER_COUNT, HELPER_COUNT - 1
 -- A helper's 1873 with the ultimate (Grand Fall: 3.0 s cast by the sheet, 2.7 shown; Heavy), facing -3.142, where one
 -- of the party stands (the guides': "an AoE on a player that stays where they stood"; retail's at (0.66, 12.5),
 -- (12.04, -7.71), (4.5, 7.16), (-0.32, 13.9), (2.64, 9.6), (5.42, 16.34) in six pulls). The sheet's circle: 8 yalms.
 ACTION_HEAVY = 1873
 HEAVY_CAST = 3.0
+HEAVY_FACING = -3.142
 HEAVY_RADIUS = 8.0
 HEAVY_HAZARD = 1873
--- The knockers': 1938 as he comes up on the north side, 1937 on the south (`EMERGE`.)
+-- The knockers': 1938 as he comes up on the north side, 1937 on the south (`EMERGE`), 2.27 s after he's up (2.27 to
+-- 2.28, fourteen times), always the last of the four.
 ACTION_KNOCK_NORTH, ACTION_KNOCK_SOUTH = 1938, 1937
-KNOCK_AFTER = 2.18
+KNOCK_AFTER = 2.27
 -- The Gyre Spumes': 1870 on the converter's actor (7 off its power), and 1871 (Splash) on everyone the moment one
--- falls (retail's from the spume itself, its health at the hit before; 28 of 28): here a helper's where it fell, under
--- its name (2554). The converter can be used 3.08 s after the last falls (3.06 to 3.09, seven times: its 54 `[1]` and
--- log message 2247 2.0 s before that one's Defeated.)
+-- falls, from the spume itself (28 of 28: its timeline's `dying_action`, its death 3.02 s after.) The converter can be
+-- used 3.08 s after the last falls (3.06 to 3.09, seven times: its 54 `[1]` and log message 2247 2.0 s before that
+-- one's Defeated.)
 ACTION_DRAW = 1870
-ACTION_SPLASH = 1871
-NAME_GYRE = 2554
 READY_AFTER_FALL = 3.08
 
 -- Where he comes up, in turn: his first dive to the first, each after to the next (seen: first; second after the
@@ -123,46 +131,61 @@ EMERGE = {
 ULTIMATE_HEAD = { 14.00, 0.00, -1.571 }
 ULTIMATE_TAIL = { 14.61, 13.00, 1.571 }
 
--- The first dive, from his going under (seven pulls, to 0.1 s.)
-FIRST_DIVE_UNDER = 4.55
-FIRST_DIVE_UP = 7.05
-SHOTS_BACK_AFTER = 5.2 -- from 1860
-TAIL_COMES_AFTER = 0.84 -- from 2165
-SPELLS_BACK_AFTER = 2.5 -- from the tail's coming (2.0 to 4.1)
--- A regular dive, both parts (pull 2.1c): the tail hidden 3.97 s in, the head 4.64, the head up 7.32 and the tail
--- 12.45.
+-- The first dive, from his going under (54 `[0]`): hidden and put at the west spot 4.65 s on (4.63 to 4.68), up 7.17
+-- (7.14 to 7.22), 1860 0.09 s after (seven pulls.)
+FIRST_DIVE_UNDER = 4.65
+FIRST_DIVE_UP = 7.17
+EMERGE_ACTION_AFTER = 0.09
+SHOTS_BACK_AFTER = 5.2 -- from 1860 (5.19 to 5.22)
+-- His tail, from 2165: spawned unseen 0.22 s on (median of seven), Appear 142 and targetable 0.85 (0.84 to 0.89);
+-- 2164 2.86 s after it appeared (median; 1.74 to 4.11.)
+TAIL_SPAWNS_AFTER = 0.22
+TAIL_APPEARS_AFTER = 0.85
+SPELLS_BACK_AFTER = 2.86
+-- A regular dive, both parts (pull 2.1c): the tail hidden 3.97 s in, the head 4.64 and both put at the next spot
+-- 0.14 s after, the head up 7.32 and the tail 12.45.
 DIVE_TAIL_UNDER = 3.97
 DIVE_HEAD_UNDER = 4.64
 DIVE_HEAD_UP = 7.32
 DIVE_TAIL_UP = 12.45
--- The ultimate, from the tail's going (five pulls): the head's 2727 and the helper's 1873 at 0.93, the tail hidden
--- at 3.97, the head at 5.69 (both put where `ULTIMATE_*` says), up with 5202 and 1872 at 8.31 (8.21 to 8.32 in four;
--- 12.28 in the fifth, with his dive across the barge: `spinningDive`.)
-ULTIMATE_HEAD_GOES = 0.93
+DIVE_PUT_AFTER = 0.14
+-- The ultimate, from the tail's going (its 54 `[0]`, nine pulls): the head untargetable 1.02 s on (a helper put where
+-- one of the party stands then, its 1873 begun 0.09 s after with the head's ActionTimeline 2727), the tail hidden at
+-- 3.97, the head at 5.69 and both put where `ULTIMATE_*` says 0.09 s after that, the head up with 5202 at 8.29 and his
+-- 1872 0.09 s after (12.28 in the one with his dive across the barge: `spinningDive`.)
+ULTIMATE_HEAD_GOES = 1.02
 ULTIMATE_TAIL_UNDER = 3.97
 ULTIMATE_HEAD_UNDER = 5.69
-ULTIMATE_WAVE = 8.31
+ULTIMATE_PUT_AFTER = 0.09
+ULTIMATE_WAVE = 8.29
+WAVE_AFTER_UP = 0.09
 -- Pull 2.1c, the one ultimate whose converter had been used and its barrier gone again as he went under (used 15 s
 -- before it began; 2.1e's, used 1.1 s before, held, and had no dive; Gamer Escape's "being able to activate the
--- converter doesn't mean you should ... wait until Leviathan jumps away"): from the head's going under,
--- the director's 0x40000007 `[0, 1]` 0.18 s before, base 2695 (Leviathan's body, untargetable) at (-7, -19.7) facing
--- south 0.18 s after, its 1869 (Spinning Dive: the sheet's line of 46 by 16) 0.76 s after that, a helper's 1861 there
--- 0.76 s after that (1669 and 877 and a knockback of 10 yalms), 2695 let go and gone 3.04 s after it came; and 1872
--- 3.97 s later than without it.
+-- converter doesn't mean you should ... wait until Leviathan jumps away"), and with no 1873: from the head's going
+-- under (414 `[0]`), the director's 0x40000007 `[0, 1]` 0.31 s before and the helper put there 0.09 s before, base
+-- 2695 (Leviathan's body) spawned unseen at (-7, -19.7) facing south 0.18 s after; Appear `[0, 0]` (no fade, no
+-- timeline) and its 1869 (Spinning Dive: the sheet's line of 46 by 16) 0.76 s after it spawned and SetTargetable `[0]`
+-- 0.04 s after them, the helper's 1861 there 0.76 s after 1869 (1669 and 877 and a knockback of 10 yalms), 2695 let go
+-- (417 with no one) 3.80 s after it spawned and both parts put where `ULTIMATE_*` says 0.13 s after that; his 414 `[1]`
+-- and 1872 3.96 s later than without it.
 DIVE_AT = { -7.0, -19.7, 0.0 }
 DIVE_COMMAND = 0x40000007
-DIVE_COMMAND_BEFORE = 0.18
+DIVE_COMMAND_BEFORE = 0.31
 DIVE_COMES = 0.18
 DIVE_ACTION = 1869
 DIVE_HIT = 1861
 DIVE_HIT_AFTER = 0.76
-DIVE_GONE = 3.04
-DIVE_DELAYS_WAVE = 3.97
--- From 1872: talk 5203 at 10.1, the head up at its next spot at 12.8 (put there 2.5 s before), the tail 5.1 s after.
-AFTER_WAVE_TALK = 10.1
-AFTER_WAVE_UP = 12.8
-WARP_BEFORE_UP = 2.5
-TAIL_UP_AFTER_HEAD = 5.1
+DIVE_UNTARGETABLE_AFTER = 0.04
+DIVE_GONE = 3.80
+DIVE_PUT_AFTER_GONE = 0.13
+DIVE_DELAYS_WAVE = 3.96
+-- From 1872: music 204 and weather 24 at 10.03, talk 5203 0.04 s after, the head up at its next spot at 12.70 (put
+-- there 2.54 s before; 1860 12.79 to 12.80 after 1872 in six pulls), the tail 5.11 s after him.
+AFTER_WAVE_MUSIC = 10.03
+AFTER_WAVE_TALK = 10.07
+AFTER_WAVE_UP = 12.70
+WARP_BEFORE_UP = 2.54
+TAIL_UP_AFTER_HEAD = 5.11
 -- The ultimate takes the place of what would come next after his last special, once the converter can be used: 4.2
 -- to 4.3 s after 1876 (three times), 4.2 and 6.0 after 1867, 8.31 after 1858 (twice); 1.1 to 5.2 s after it could be
 -- used (six pulls.) After 1855 it wasn't seen: when 1858 would have come. Ready while he was under (2.1c), 14.2 s
@@ -188,11 +211,37 @@ ROTATION = {
     after = { first = { { 16.1, ACTION_SLAM_CALL }, { 12.0, ACTION_ROUND } },
               loop = { { 8.2, ACTION_TARGET_CALL }, { 8.2, ACTION_TWO_CALL }, { 8.2, ACTION_SLAM_CALL },
                        { 8.2, ACTION_ROUND } } },
-    -- (Three of six began with 1855 at 18.3 to 20.4 s instead: `firstAfterUltimate`.)
+    -- (Three of six began with 1855 at 18.3 to 20.4 s after his 1860 instead: `firstAfterUltimate`.)
     after_round = { first = { { 19.4, ACTION_ROUND } },
                     loop = { { 8.2, ACTION_TARGET_CALL }, { 8.2, ACTION_TWO_CALL }, { 8.2, ACTION_SLAM_CALL },
                              { 8.2, ACTION_ROUND } } },
 }
+
+-- His auto-attacks (1853 on whom he fights, every 5.08 s on his timeline's clock: `auto_attack`) fall round his
+-- specials as retail's did (107 in seven pulls): the last before each 3.1 s ahead of it (3.07 to 3.15), those before
+-- it 5.08 apart, none sooner than 3.2 s after the special before (3.20 to 3.21 after 1867, 4.1 after 1855, 5.1 after
+-- 1858 and 1876); with no room for one (1876 to 1855, 4.1 s) the special comes in its place, as 1867 did 5.08 s after
+-- his last swing coming up from the ultimate (three of three.) His timeline's clock has the rest: his first 2.1 s
+-- after the pull (2.09 to 2.13), 2.54 after 2165 and 11.0 after 1860 (11.01 to 11.06.) None while he's under. His
+-- tail's first after it comes back up: 6.13 s after (6.09 and 6.17.)
+AUTO_EVERY = 5.08
+AUTO_BEFORE_SPECIAL = 3.1
+AUTO_AFTER_SPECIAL = 3.2
+NO_AUTO = 1000.0
+TAIL_FIRST_AUTO = 6.13
+
+-- When his next auto-attack comes, his next special `gap` seconds from now (`AUTO_*`.)
+function autosBefore(director, gap)
+    local at = gap - AUTO_BEFORE_SPECIAL
+    if at < AUTO_AFTER_SPECIAL then
+        director:auto_attack_in(head, gap + AUTO_AFTER_SPECIAL)
+        return
+    end
+    while at - AUTO_EVERY >= AUTO_AFTER_SPECIAL do
+        at = at - AUTO_EVERY
+    end
+    director:auto_attack_in(head, at)
+end
 
 -- What he begins with after the ultimate: "slam" (2.1a, d, e) or "round" (0.1b, 1.1, 2.1c); nothing seen says why.
 function firstAfterUltimate()
@@ -203,10 +252,13 @@ end
 SLAM_WEST = { 0.0, -19.0, 0.0 }
 SLAM_EAST = { 0.0, 19.0, 3.141 }
 
--- The adds, by the head's health. The wavespine Sahagin (name 2553, NpcYell 2104 to 2106, Appear 142 0.8 s after):
--- two at 80 % and two at 72 % (73.x % in 0.1a, a known problem); the Gyre Spumes at 60 %, 0.3 s after 5201. The
--- wavetooth Sahagin (2552, the same lines) as he first uses 1855 after the ultimate (`WAVETOOTH_AT`.)
+-- The adds, by the head's health. The wavespine Sahagin (name 2553, Appear 142 0.8 s after; each yelled one of
+-- NpcYell 2104 to 2106 as it came half the time, 14 of 28 in fourteen waves, the wavetooth every time, four of four):
+-- two at 80 % and two at 72 % (73.x % in 0.1a, a known problem); the Gyre Spumes at 60 %, 0.35 s after 5201 (median
+-- of seven, 0.09 to 0.44). The wavetooth Sahagin (2552, the same lines) as he first uses 1855 after the ultimate
+-- (`WAVETOOTH_AT`.)
 LINES = { 2104, 2105, 2106 }
+YELLS = { [WAVESPINE] = 0.5, [WAVETOOTH] = 1.0 }
 APPEAR_AFTER = 0.8
 WAVES = {
     { under = 80, layout = WAVESPINE, at = { { -7.0, -18.0, 0.0 }, { 7.0, -18.0, 0.0 } } },
@@ -214,7 +266,7 @@ WAVES = {
 }
 WAVETOOTH_AT = { layout = WAVETOOTH, at = { { -7.0, 18.0, 3.141 } } }
 GYRE_UNDER = 60
-GYRE_AFTER_TALK = 0.3
+GYRE_AFTER_TALK = 0.35
 GYRE_AT = { { -8.0, -13.0, 0.551 }, { -8.0, 13.0, 2.591 }, { 8.0, 13.0, -2.616 }, { 8.0, -13.0, -0.547 } }
 -- Never seen (no pull lasted 45 s after the ultimate): the Gyre Spumes again a minute after he came up, the guide's
 -- "this continues as they repeat until he dies".
@@ -333,8 +385,6 @@ function bringAll(director)
         helpers[i] = director:spawn_bnpc(HELPER) or HELPER
         director:hold_bnpc(helpers[i])
     end
-    D.helpers = helpers
-    D.next_helper = 0
     knockers = {}
     for i = 1, KNOCKER_COUNT do
         knockers[i] = director:spawn_bnpc(KNOCKER) or KNOCKER
@@ -384,6 +434,14 @@ function rotate(director, which)
         local wait = row[1]
         if row[3] ~= nil and gyre_round > 0 then
             wait = row[3]
+        end
+        -- (From the special just used, as it's used; the first's are his timeline's, from his coming up.)
+        if n > 1 then
+            D:after(HELPER_PUT_BEFORE, function(d3)
+                if mine == turn and part == "fight" and up then
+                    autosBefore(d3, wait)
+                end
+            end)
         end
         D:after(wait, function(d2)
             if mine ~= turn or part ~= "fight" or not up then
@@ -453,47 +511,55 @@ function memberById(id)
     return nil
 end
 
-function whose()
-    return { id = head, name = NAME_HEAD }
-end
-
-function helperOn(director, action, member)
-    if member == nil then
-        return
-    end
-    local helper = D:helperAt(director, member.x, FLOOR, member.z)
+-- One of the helpers (`HELPER_FIRST`, `HELPER_SECOND`) put at (x, z), facing `facing` (0 unless given.)
+function helperPut(director, which, x, z, facing)
+    local helper = helpers and helpers[which]
     if helper ~= nil then
-        D:castsFor(director, helper, whose())
-        director:actor_use_action(helper, action, member.id)
+        director:warp_bnpc(helper, x, FLOOR, z, facing or 0.0)
     end
+    return helper
 end
 
+-- His special `action`: the helpers put on their spots now, and it with their parts `HELPER_PUT_BEFORE` later.
 function special(director, action)
-    last_special, last_special_at = action, D.now or 0
+    last_special, last_special_at = action, (D.now or 0) + HELPER_PUT_BEFORE
+    -- (The barge's 410 `[5]` as the helper's put, 0.09 s before his 1867.)
     if action == ACTION_SLAM_CALL then
         director:eobj_control(EOBJ_BARGE, CONTROL_BARGE, { 5 })
     end
-    director:actor_use_action(head, action)
-    if action == ACTION_ROUND and stage == "after" and not wavetooth then
-        wavetooth = true
-        bringAdds(director, WAVETOOTH_AT)
-    end
+    local uses = {}
     if action == ACTION_TARGET_CALL then
         local him = D.info and D.info[HEAD]
         local target = him and him.target_id
-        helperOn(director, ACTION_TARGET, target and memberById(target) or someone())
+        local member = target and memberById(target) or someone()
+        if member ~= nil then
+            uses[#uses + 1] = { helperPut(director, HELPER_FIRST, member.x, member.z), ACTION_TARGET, member.id }
+        end
     elseif action == ACTION_TWO_CALL then
         local first, second = theHealers()
-        helperOn(director, ACTION_TWO, first)
-        helperOn(director, ACTION_TWO, second)
+        for i, member in ipairs({ first, second }) do
+            local which = i == 1 and HELPER_FIRST or HELPER_SECOND
+            uses[#uses + 1] = { helperPut(director, which, member.x, member.z), ACTION_TWO, member.id }
+        end
     elseif action == ACTION_SLAM_CALL then
         local at = headX() < 0 and SLAM_WEST or SLAM_EAST
-        local helper = D:helperAt(director, at[1], FLOOR, at[2], at[3])
-        if helper ~= nil then
-            D:castsFor(director, helper, whose())
-            director:actor_use_action(helper, ACTION_SLAM)
-        end
+        uses[#uses + 1] = { helperPut(director, HELPER_SECOND, at[1], at[2], at[3]), ACTION_SLAM }
     end
+    D:after(HELPER_PUT_BEFORE, function(d)
+        if part ~= "fight" or not up then
+            return
+        end
+        d:actor_use_action(head, action)
+        for _, use in ipairs(uses) do
+            if use[1] ~= nil then
+                d:actor_use_action(use[1], use[2], use[3])
+            end
+        end
+        if action == ACTION_ROUND and stage == "after" and not wavetooth then
+            wavetooth = true
+            bringAdds(d, WAVETOOTH_AT)
+        end
+    end)
 end
 
 function headX()
@@ -514,14 +580,16 @@ function emerge(director, with_tail_after)
     director:bnpc_control(head, CONTROL_SHOWN, { 1 })
     director:set_targetable(head, true)
     director:eobj_control(EOBJ_BARGE, CONTROL_BARGE, { 3 })
-    D:after(0.09, function(d)
+    -- (1860 puts his next auto-attack off: his timeline's `auto_attack`.)
+    D:after(EMERGE_ACTION_AFTER, function(d)
         if part == "fight" then
             d:actor_use_action(head, ACTION_EMERGE)
         end
     end)
+    local knocker = knockers[KNOCKER_COUNT]
     D:after(KNOCK_AFTER, function(d)
-        if part == "fight" and knockers[1] ~= nil then
-            d:actor_use_action(knockers[1], here.knock)
+        if part == "fight" and knocker ~= nil then
+            d:actor_use_action(knocker, here.knock)
         end
     end)
     if with_tail_after ~= nil and tail ~= nil then
@@ -531,6 +599,7 @@ function emerge(director, with_tail_after)
             end
             d:bnpc_control(tail, CONTROL_SHOWN, { 1 })
             d:set_targetable(tail, true)
+            d:auto_attack_in(tail, TAIL_FIRST_AUTO)
             D:after(0.09, function(d2)
                 if part == "fight" then
                     d2:play_action_timeline(TAIL, TIMELINE_TAIL_BACK)
@@ -559,6 +628,7 @@ function firstDive(director)
     up = false
     diving = true
     director:set_targetable(head, false)
+    director:auto_attack_in(head, NO_AUTO)
     D:after(0.09, function(d) d:play_action_timeline(HEAD, TIMELINE_DIVE_HEAD) end)
     D:after(FIRST_DIVE_UNDER, function(d)
         if part ~= "fight" then
@@ -574,15 +644,17 @@ function firstDive(director)
         diving = false
         emerge(d)
         rotate(d, "before")
-        D:after(0.09 + SHOTS_BACK_AFTER, function(d2)
+        D:after(EMERGE_ACTION_AFTER + SHOTS_BACK_AFTER, function(d2)
             if part == "fight" then
                 d2:actor_use_action(head, ACTION_SHOTS_BACK)
             end
         end)
-        D:after(0.09 + SHOTS_BACK_AFTER + TAIL_COMES_AFTER, bringTail)
+        D:after(EMERGE_ACTION_AFTER + SHOTS_BACK_AFTER + TAIL_SPAWNS_AFTER, bringTail)
     end)
 end
 
+-- His tail out of the water on the far side: spawned unseen, it appears (Appear 142 and targetable together) and
+-- turns spells back (2164), which puts its first auto-attack off 2.63 s (its timeline's `auto_attack`.)
 function bringTail(director)
     if part ~= "fight" or tail ~= nil then
         return
@@ -591,13 +663,8 @@ function bringTail(director)
     tail = director:spawn_bnpc(TAIL, at[1], FLOOR, at[2], at[3]) or TAIL
     director:share_health(head, tail)
     director:set_targetable(tail, false, true)
-    director:appear_bnpc(tail, APPEAR, 0.0)
-    D:after(0.04, function(d)
-        if part == "fight" then
-            d:set_targetable(tail, true)
-        end
-    end)
-    D:after(SPELLS_BACK_AFTER, function(d)
+    director:appear_bnpc(tail, APPEAR, TAIL_APPEARS_AFTER - TAIL_SPAWNS_AFTER)
+    D:after(TAIL_APPEARS_AFTER - TAIL_SPAWNS_AFTER + SPELLS_BACK_AFTER, function(d)
         if part == "fight" then
             d:actor_use_action(tail, ACTION_SPELLS_BACK)
         end
@@ -614,8 +681,10 @@ function regularDive(director)
     up = false
     diving = true
     director:set_targetable(head, false)
+    director:auto_attack_in(head, NO_AUTO)
     if tail ~= nil then
         director:set_targetable(tail, false)
+        director:auto_attack_in(tail, NO_AUTO)
     end
     D:after(0.09, function(d)
         d:play_action_timeline(HEAD, TIMELINE_DIVE_HEAD)
@@ -627,11 +696,14 @@ function regularDive(director)
         end
     end)
     D:after(DIVE_HEAD_UNDER, function(d)
-        if part ~= "fight" then
-            return
+        if part == "fight" then
+            d:bnpc_control(head, CONTROL_SHOWN, { 0 })
         end
-        d:bnpc_control(head, CONTROL_SHOWN, { 0 })
-        putAtNextSpot(d)
+    end)
+    D:after(DIVE_HEAD_UNDER + DIVE_PUT_AFTER, function(d)
+        if part == "fight" then
+            putAtNextSpot(d)
+        end
     end)
     D:after(DIVE_HEAD_UP, function(d)
         if part ~= "fight" then
@@ -653,7 +725,9 @@ function slamThenDive(director)
         return
     end
     stopRotating()
-    local wait = math.max(0, last_special_at + SLAM_AFTER_SPECIAL - (D.now or 0))
+    -- (No auto-attack from here to his dive: 1867 4.1 s after his last special, under 5.22 s after it.)
+    director:auto_attack_in(head, NO_AUTO)
+    local wait = math.max(0, last_special_at + SLAM_AFTER_SPECIAL - HELPER_PUT_BEFORE - (D.now or 0))
     D:after(wait, function(d)
         if part ~= "fight" or not up or diving then
             return
@@ -661,7 +735,7 @@ function slamThenDive(director)
         -- (Under he goes, whatever: the converter ready now waits for him to come up again, as in 2.1c.)
         committed = true
         special(d, ACTION_SLAM_CALL)
-        D:after(REGULAR_DIVE_AFTER_SLAM, function(d2)
+        D:after(HELPER_PUT_BEFORE + REGULAR_DIVE_AFTER_SLAM, function(d2)
             if part == "fight" then
                 regularDive(d2)
             end
@@ -705,9 +779,9 @@ function bringGyres(director)
         end
         gyres = {}
         for i, at in ipairs(GYRE_AT) do
+            -- (Seen and targetable as they spawn: retail sent no Appear for them, 28 of 28.)
             local id = d:spawn_bnpc(GYRE_SPUME, at[1], FLOOR, at[2], at[3]) or GYRE_SPUME
             gyres[i] = id
-            d:appear_bnpc(id, APPEAR, APPEAR_AFTER)
             d:focus_bnpc(id)
             drawLater(d, id, round, between(DRAW_FIRST))
         end
@@ -759,29 +833,10 @@ function powerBackLater(director, seconds)
     end)
 end
 
-function gyreFell(director, position)
+-- One fell (its Splash, 1871, is its own: its timeline's `dying_action`.)
+function gyreFell(director)
     if gyre == nil then
         return
-    end
-    -- Its Splash where it fell.
-    local at = position or {}
-    local fallen, least
-    for _, id in ipairs(gyres) do
-        local it = D.info and D.info["actor" .. id]
-        if not gyre.fallen[id] then
-            local away = (it == nil or at.x == nil) and 1e9 or (it.x - at.x) ^ 2 + (it.z - at.z) ^ 2
-            if least == nil or away < least then
-                fallen, least = id, away
-            end
-        end
-    end
-    if fallen ~= nil then
-        gyre.fallen[fallen] = true
-    end
-    local helper = D:helperAt(director, at.x or 0.0, FLOOR, at.z or 0.0)
-    if helper ~= nil then
-        D:castsFor(director, helper, { id = fallen or head, name = NAME_GYRE })
-        director:actor_use_action(helper, ACTION_SPLASH)
     end
     gyre.left = gyre.left - 1
     if gyre.left > 0 then
@@ -909,8 +964,12 @@ function ultimate(director)
     up = false
     diving = true
     stopRotating()
+    -- (His dive across the barge first when the converter was used and its barrier is down again as it begins.)
+    local dives = used and not barrier
+    director:auto_attack_in(head, NO_AUTO)
     if tail ~= nil then
         director:set_targetable(tail, false)
+        director:auto_attack_in(tail, NO_AUTO)
     end
     D:after(0.09, function(d) d:play_action_timeline(TAIL, TIMELINE_DIVE_TAIL) end)
     D:after(BOT_USES_AFTER, function(d) botUses(d, BOT_USES_AFTER) end)
@@ -919,8 +978,14 @@ function ultimate(director)
             return
         end
         d:set_targetable(head, false)
-        d:play_action_timeline(HEAD, TIMELINE_ULTIMATE_HEAD)
-        heavy(d)
+        local heavy_at = (not dives) and heavyPut(d) or nil
+        D:after(0.09, function(d2)
+            if part ~= "fight" then
+                return
+            end
+            d2:play_action_timeline(HEAD, TIMELINE_ULTIMATE_HEAD)
+            heavy(d2, heavy_at)
+        end)
     end)
     D:after(ULTIMATE_TAIL_UNDER, function(d)
         if part == "fight" and tail ~= nil then
@@ -928,28 +993,39 @@ function ultimate(director)
         end
     end)
     D:after(ULTIMATE_HEAD_UNDER, function(d)
-        if part ~= "fight" then
-            return
-        end
-        d:bnpc_control(head, CONTROL_SHOWN, { 0 })
-        d:warp_bnpc(head, ULTIMATE_HEAD[1], FLOOR, ULTIMATE_HEAD[2], ULTIMATE_HEAD[3])
-        if tail ~= nil then
-            d:warp_bnpc(tail, ULTIMATE_TAIL[1], FLOOR, ULTIMATE_TAIL[2], ULTIMATE_TAIL[3])
+        if part == "fight" then
+            d:bnpc_control(head, CONTROL_SHOWN, { 0 })
         end
     end)
-    -- (The converter used and its barrier already down as he goes under: his dive across the barge first.)
-    D:after(ULTIMATE_HEAD_UNDER - DIVE_COMMAND_BEFORE, function(d)
-        if part ~= "fight" then
-            return
-        end
-        if used and not barrier then
-            d:command(DIVE_COMMAND, { 0, 1 })
-            D:after(DIVE_COMMAND_BEFORE + DIVE_COMES, spinningDive)
-            D:after(ULTIMATE_WAVE + DIVE_DELAYS_WAVE - ULTIMATE_HEAD_UNDER + DIVE_COMMAND_BEFORE, tidalWave)
-        else
-            D:after(ULTIMATE_WAVE - ULTIMATE_HEAD_UNDER + DIVE_COMMAND_BEFORE, tidalWave)
-        end
-    end)
+    if dives then
+        D:after(ULTIMATE_HEAD_UNDER - DIVE_COMMAND_BEFORE, function(d)
+            if part == "fight" then
+                d:command(DIVE_COMMAND, { 0, 1 })
+            end
+        end)
+        D:after(ULTIMATE_HEAD_UNDER - HELPER_PUT_BEFORE, function(d)
+            if part == "fight" then
+                helperPut(d, HELPER_SECOND, DIVE_AT[1], DIVE_AT[2], DIVE_AT[3])
+            end
+        end)
+        D:after(ULTIMATE_HEAD_UNDER + DIVE_COMES, spinningDive)
+        D:after(ULTIMATE_HEAD_UNDER + DIVE_COMES + DIVE_GONE + DIVE_PUT_AFTER_GONE, putForTheWave)
+        D:after(ULTIMATE_WAVE + DIVE_DELAYS_WAVE, tidalWave)
+    else
+        D:after(ULTIMATE_HEAD_UNDER + ULTIMATE_PUT_AFTER, putForTheWave)
+        D:after(ULTIMATE_WAVE, tidalWave)
+    end
+end
+
+-- Both parts where they are for 1872 (`ULTIMATE_*`.)
+function putForTheWave(director)
+    if part ~= "fight" then
+        return
+    end
+    director:warp_bnpc(head, ULTIMATE_HEAD[1], FLOOR, ULTIMATE_HEAD[2], ULTIMATE_HEAD[3])
+    if tail ~= nil then
+        director:warp_bnpc(tail, ULTIMATE_TAIL[1], FLOOR, ULTIMATE_TAIL[2], ULTIMATE_TAIL[3])
+    end
 end
 
 -- Leviathan's dive across the barge (`DIVE_*`): his body out of the water, its line, a helper's hit along it.
@@ -962,18 +1038,20 @@ function spinningDive(director)
     director:set_targetable(dive, false, true)
     -- (The bots out of its line: the west half of the barge, 46 yalms south from it and 8 either side.)
     director:hazard(DIVE_ACTION, DIVE_AT[1], FLOOR, 0.0, 12.0, DIVE_HIT_AFTER * 2 + 0.3)
+    director:appear_bnpc(dive, 0, DIVE_HIT_AFTER, false, false)
     D:after(DIVE_HIT_AFTER, function(d)
         if part == "fight" then
             d:actor_use_action(dive, DIVE_ACTION)
         end
     end)
-    D:after(DIVE_HIT_AFTER * 2, function(d)
-        if part ~= "fight" then
-            return
+    D:after(DIVE_HIT_AFTER + DIVE_UNTARGETABLE_AFTER, function(d)
+        if part == "fight" then
+            d:set_targetable(dive, false)
         end
-        local helper = D:helperAt(d, DIVE_AT[1], FLOOR, DIVE_AT[2], DIVE_AT[3])
-        if helper ~= nil then
-            D:castsFor(d, helper, whose())
+    end)
+    D:after(DIVE_HIT_AFTER * 2, function(d)
+        local helper = helpers and helpers[HELPER_SECOND]
+        if part == "fight" and helper ~= nil then
             d:actor_use_action(helper, DIVE_HIT)
         end
     end)
@@ -983,42 +1061,60 @@ function spinningDive(director)
     end)
 end
 
--- A helper's 1873 where one of the party stands; the bots keep out of it.
-function heavy(director)
+-- A helper put where one of the party stands for 1873 (as he goes); where, or nil.
+function heavyPut(director)
     local whom = someone()
     if whom == nil then
-        return
+        return nil
     end
-    local x, z = whom.x, whom.z
-    local helper = D:helperAt(director, x, FLOOR, z, -3.142)
-    if helper ~= nil then
-        D:castsFor(director, helper, whose())
-        director:actor_use_action(helper, ACTION_HEAVY)
-        director:hazard(HEAVY_HAZARD, x, FLOOR, z, HEAVY_RADIUS, HEAVY_CAST + 0.3)
-    end
+    helperPut(director, HELPER_SECOND, whom.x, whom.z, HEAVY_FACING)
+    return { x = whom.x, z = whom.z }
 end
 
+-- Its 1873 (0.09 s after it was put, with his 2727); the bots keep out of it.
+function heavy(director, at)
+    local helper = helpers and helpers[HELPER_SECOND]
+    if at == nil or helper == nil then
+        return
+    end
+    director:actor_use_action(helper, ACTION_HEAVY)
+    director:hazard(HEAVY_HAZARD, at.x, FLOOR, at.z, HEAVY_RADIUS, HEAVY_CAST + 0.3)
+end
+
+-- He's up with 5202, and 1872 0.09 s after.
 function tidalWave(director)
     if part ~= "fight" then
         return
     end
     director:bnpc_control(head, CONTROL_SHOWN, { 1 })
     talk(director, TALK_ULTIMATE)
-    director:actor_use_action(head, ACTION_TIDAL_WAVE)
+    D:after(WAVE_AFTER_UP, function(d)
+        if part == "fight" then
+            d:actor_use_action(head, ACTION_TIDAL_WAVE)
+            afterTheWave(d)
+        end
+    end)
+end
+
+function afterTheWave(director)
     stage = "after"
     ready = false
     if bot ~= nil then
         director:member_position(bot)
         bot = nil
     end
-    D:after(AFTER_WAVE_TALK, function(d)
+    D:after(AFTER_WAVE_MUSIC, function(d)
         if part ~= "fight" then
             return
         end
-        talk(d, TALK_AFTER_ULTIMATE)
         music_changed = true
         d:set_bgm(BGM_AFTER_ULTIMATE)
         d:set_weather(WEATHER_AFTER_ULTIMATE, 0.0, true)
+    end)
+    D:after(AFTER_WAVE_TALK, function(d)
+        if part == "fight" then
+            talk(d, TALK_AFTER_ULTIMATE)
+        end
     end)
     D:after(AFTER_WAVE_UP - WARP_BEFORE_UP, function(d)
         if part == "fight" then
@@ -1092,15 +1188,15 @@ end
 -- ---- Adds ----
 
 function bringAdds(director, wave)
-    local first
     for _, at in ipairs(wave.at) do
         local id = director:spawn_bnpc(wave.layout, at[1], FLOOR, at[2], at[3]) or wave.layout
-        first = first or id
         director:appear_bnpc(id, APPEAR, APPEAR_AFTER)
         director:focus_bnpc(id)
         adds[#adds + 1] = id
+        if math.random() < (YELLS[wave.layout] or 0) then
+            director:yell(id, LINES[math.random(#LINES)])
+        end
     end
-    director:yell(first, LINES[math.random(#LINES)])
 end
 
 function byHealth(director, health)
@@ -1186,7 +1282,7 @@ function onActorDeath(director, layout_id, position)
         return
     end
     if layout_id == GYRE_SPUME then
-        gyreFell(director, position)
+        gyreFell(director)
     elseif layout_id == HEAD or layout_id == TAIL then
         theEnd(director)
     end

@@ -696,6 +696,14 @@ Feet: <item name> | <dye>
 
 ## The Whorleater (Hard) (2026-12-09)
 
+* **One tank holds what it holds.** (2026-12-10, `party_bot::held_by_another_tank`, `action::off_tank_on`.) A tank bot
+  leaves an enemy another tank of its party holds (the top of its enmity list) to them: it doesn't pull or provoke
+  it, picks an enemy of its own first, and its stance doesn't count on that enemy (its hits make enmity as a damage
+  dealer's.) In Bob's run of 2026-12-10 the WAR and GNB bots, both in stance, took Leviathan's head from each other
+  every 1.5 s (18 SetTargets to retail's two a pull); retail's off-tank stayed at 4 to 7 % of the top (Bob's captures
+  of 2026-12-09: the PLD on the head and the WAR on the tail and adds in 1890bb0c, one tank on both in the others.)
+  Test `a_tank_bot_leaves_another_tanks_enemy_to_them`.
+
 * **Off what turns their attacks back.** A damage dealer or healer bot whose attack a part would turn back
   (`reflect::turns_back`: a caster's or healer's spells on Leviathan's tail, a shooter's shots on his head) goes for
   another of the enemies it may fight instead, the part that takes it, if there is one (`away_from_reflection`; its

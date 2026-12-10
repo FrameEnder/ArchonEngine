@@ -612,6 +612,8 @@ pub enum LuaDirectorTask {
         layout_id: u32,
         action_timeline: u32,
         delay: f32,
+        fade_in: bool,
+        targetable: bool,
     },
     /// Put a BNpc (by actor ID, or layout ID) somewhere at once: an ActorSetPos from it to everyone, as retail moves
     /// its invisible helpers before they cast (the Copperbell Mines' first boss's three markers.)
@@ -642,6 +644,13 @@ pub enum LuaDirectorTask {
         position: Position,
         rotation: f32,
         speed: Option<u8>,
+    },
+    /// When a BNpc (by actor ID, or layout ID) on retail's auto-attack clock (`Timeline::auto_attack`) next swings: in
+    /// `seconds` from now. For a boss whose specials are on its director's clock: retail's Leviathan swung 3.1 s before
+    /// each of them (`content/cfc_72.lua`.)
+    AutoAttackIn {
+        who: u32,
+        seconds: f32,
     },
     /// Make a BNpc (by actor ID) use an action on another actor (by actor ID), or on itself if there's none.
     ActorUseAction {
@@ -899,6 +908,12 @@ pub struct PendingAppearance {
     pub action_timeline: u32,
     /// The actor itself, for one with no layout ID (a player's pet as it's summoned, `PET_APPEARS_AFTER`.)
     pub actor: Option<ObjectId>,
+    /// Whether it fades in (Appear's first parameter): retail's Leviathan's body (The Whorleater (Hard)'s 2695)
+    /// appeared at once, Appear `[0, 0]` (Bob's Chronofoil capture 1890bb0c.)
+    pub fade_in: bool,
+    /// Whether it's targetable as it appears (SetTargetable `[1]` with it); that body wasn't: SetTargetable `[0]`
+    /// 0.04 s after its Appear, the director's.
+    pub targetable: bool,
 }
 
 /// A summoned pet comes into view like an ambusher: retail spawned it unseen (display flags 0x40028) and sent Appear
@@ -1073,20 +1088,23 @@ pub fn update_appearances(
                 spawn.common.display_flags = DisplayFlag::empty();
             }
         }
-        instance.untargetable_npcs.remove(&actor_id);
         network.send_ac_in_range_instance(
             instance,
             actor_id,
             ActorControlCategory::Appear {
-                fade_in: true,
+                fade_in: pending.fade_in,
                 action_timeline: pending.action_timeline,
             },
         );
-        network.send_ac_in_range_instance(
-            instance,
-            actor_id,
-            ActorControlCategory::SetTargetable { targetable: true },
-        );
+        // (One that stays untargetable, `PendingAppearance::targetable`: its director says when.)
+        if pending.targetable {
+            instance.untargetable_npcs.remove(&actor_id);
+            network.send_ac_in_range_instance(
+                instance,
+                actor_id,
+                ActorControlCategory::SetTargetable { targetable: true },
+            );
+        }
     }
 }
 
@@ -2142,6 +2160,11 @@ impl UserData for LuaDirector {
             this.tasks.push(LuaDirectorTask::RaiseBattleNpc { who });
             Ok(())
         });
+        methods.add_method_mut("auto_attack_in", |_, this, (who, seconds): (u32, f32)| {
+            this.tasks
+                .push(LuaDirectorTask::AutoAttackIn { who, seconds });
+            Ok(())
+        });
         methods.add_method_mut("hold_bnpc", |_, this, (who, held): (u32, Option<bool>)| {
             this.tasks.push(LuaDirectorTask::HoldBattleNpc {
                 who,
@@ -2317,11 +2340,21 @@ impl UserData for LuaDirector {
         );
         methods.add_method_mut(
             "appear_bnpc",
-            |_, this, (layout_id, action_timeline, delay): (u32, Option<u32>, Option<f32>)| {
+            |_,
+             this,
+             (layout_id, action_timeline, delay, fade_in, targetable): (
+                u32,
+                Option<u32>,
+                Option<f32>,
+                Option<bool>,
+                Option<bool>,
+            )| {
                 this.tasks.push(LuaDirectorTask::AppearBattleNpc {
                     layout_id,
                     action_timeline: action_timeline.unwrap_or(0),
                     delay: delay.unwrap_or(DEFAULT_APPEAR_DELAY),
+                    fade_in: fade_in.unwrap_or(true),
+                    targetable: targetable.unwrap_or(true),
                 });
                 Ok(())
             },
@@ -5704,6 +5737,12 @@ fn run_director_tasks(
                     instance.held_npcs.remove(&actor_id);
                 }
             }
+            LuaDirectorTask::AutoAttackIn { who, seconds } => {
+                if let Some(actor_id) = actor_or_bnpc(instance, *who) {
+                    let due = std::time::Instant::now() + Duration::from_secs_f32(seconds.max(0.0));
+                    crate::server::npc_behavior::set_auto_attack_due(instance, actor_id, due);
+                }
+            }
             LuaDirectorTask::ActorUseAction {
                 actor_id,
                 action_id,
@@ -5725,12 +5764,16 @@ fn run_director_tasks(
                 layout_id,
                 action_timeline,
                 delay,
+                fade_in,
+                targetable,
             } => {
                 instance.pending_appearances.push(PendingAppearance {
                     at: std::time::Instant::now() + Duration::from_secs_f32(delay.max(0.0)),
                     layout_id: *layout_id,
                     action_timeline: *action_timeline,
                     actor: None,
+                    fade_in: *fade_in,
+                    targetable: *targetable,
                 });
             }
             LuaDirectorTask::EObjControl {

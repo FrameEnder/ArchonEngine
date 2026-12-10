@@ -999,6 +999,19 @@ pub fn execute_action(
         }
     }
 
+    // An NPC on retail's auto-attack clock: this action puts its next one off (`AutoAttackClock::after`.)
+    if request.action_type == ActionType::Action {
+        let mut data = data.lock();
+        if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
+            crate::server::npc_behavior::auto_attack_after_action(
+                instance,
+                from_actor_id,
+                request.action_id,
+                Instant::now(),
+            );
+        }
+    }
+
     // We need to set the ornament so new players see it
     if request.action_type == ActionType::Ornament {
         let mut data = data.lock();
@@ -1158,10 +1171,13 @@ pub fn execute_action(
         }
 
         common_spawn = actor.get_common_spawn().clone();
-        facing_target = (request.target.object_id != from_actor_id)
-            .then(|| instance.find_actor(request.target.object_id))
-            .flatten()
-            .and_then(|target| facing_towards(common_spawn.position.0, target.position().0));
+        // (Not one that never turns, `Timeline::fixed`: retail's Leviathan struck his tank 26 yalms off to his side
+        // facing where he was put, 107 times of 107 in Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2.)
+        facing_target = (request.target.object_id != from_actor_id
+            && !crate::server::npc_behavior::stays_put(actor))
+        .then(|| instance.find_actor(request.target.object_id))
+        .flatten()
+        .and_then(|target| facing_towards(common_spawn.position.0, target.position().0));
         // Its own cast record, or the request's facing (an NPC's request carries the way it faced as the cast began)
         // when another action's record took its place as the cast ended: Heavy Swing, due the tick Rive went off,
         // sent Rive towards 1771 though its omen pointed at the player (The Lominsan Way, Bob's bundle 20261104-190047.)
@@ -1178,10 +1194,11 @@ pub fn execute_action(
             NetworkedActor::Npc { timeline, .. } => {
                 let auto = timeline.autoattack_action_id == request.action_id
                     && request.action_type == ActionType::Action;
-                let lock = if auto {
-                    Some(ANIMATION_LOCK_AFTER_CAST)
-                } else {
-                    timeline.animation_locks.get(&request.action_id).copied()
+                // (Leviathan's auto-attack locked for 2.1: `Timeline::animation_locks`.)
+                let lock = match timeline.animation_locks.get(&request.action_id) {
+                    Some(lock) => Some(*lock),
+                    None if auto => Some(ANIMATION_LOCK_AFTER_CAST),
+                    None => None,
                 };
                 (lock, auto)
             }
@@ -1846,7 +1863,8 @@ pub fn execute_action(
 
             // aggro any NPCs, more so the more damage this does
             {
-                let multiplier = enmity_multiplier(instance, from_actor_id);
+                let multiplier =
+                    enmity_multiplier_on(instance, from_actor_id, request.target.object_id);
                 // Not one of its own side: the Akoman draining a yodomi (1127, quest battle 17) didn't turn the yodomi
                 // on it; they kept on the player and Sylphie (Bob's Chronofoil capture df6f5af9.) The character flag's side
                 // alone isn't enough: a passive monster (no HOSTILE flag: the Qiqirn, Sahagin and efts by Ul'dah) is on
@@ -2290,6 +2308,8 @@ pub fn execute_action(
                                     layout_id: 0,
                                     action_timeline: crate::server::director::PET_APPEAR_TIMELINE,
                                     actor: Some(pet_actor_id),
+                                    fade_in: true,
+                                    targetable: true,
                                 },
                             );
 
@@ -2666,6 +2686,17 @@ pub fn execute_action(
                         instance.find_actor_mut(from_actor_id)
                 {
                     spawn.common.rotation = rotation;
+                }
+                // Its dying action (`Timeline::dying_action`): SetMode `[2, 2]` again after it, as retail's.
+                if instance.dying.contains(&from_actor_id) {
+                    network.send_ac_in_range_inclusive_instance(
+                        instance,
+                        from_actor_id,
+                        ActorControlCategory::SetMode {
+                            mode: CharacterMode::Dead,
+                            mode_arg: crate::server::actor::DYING_MODE_ARG as u32,
+                        },
+                    );
                 }
                 // What it shouts with it, in the same instant (`Timeline::shouts`.)
                 if let Some(line) = npc_shout(instance, from_actor_id, request.action_id) {
@@ -3397,6 +3428,11 @@ fn apply_area_of_effect(
             if guarded {
                 guarded_targets.push(*target_id);
             }
+            let multiplier = if multiplier > 1 && off_tank_on(instance, from_actor_id, *target_id) {
+                1
+            } else {
+                multiplier
+            };
             let Some(actor) = instance.find_actor_mut(*target_id) else {
                 continue;
             };
@@ -4085,6 +4121,41 @@ fn next_combo_sequence(in_combo: bool, sequence: u8) -> u8 {
 /// (Bob's Chronofoil captures: fitted ×10.05-10.8 in 9 eight-player duties; no tank bonus without a stance.)
 const TANK_STANCE_STATUSES: [u16; 4] = [79, 91, 743, 1833];
 const TANK_STANCE_ENMITY_MULTIPLIER: u32 = 10;
+
+/// `enmity_multiplier` for a hit on `target`: an off-tank bot's stance doesn't count on what another tank of its party
+/// holds (`off_tank_on`.)
+fn enmity_multiplier_on(instance: &Instance, actor_id: ObjectId, target: ObjectId) -> u32 {
+    let multiplier = enmity_multiplier(instance, actor_id);
+    if multiplier > 1 && off_tank_on(instance, actor_id, target) {
+        1
+    } else {
+        multiplier
+    }
+}
+
+/// Whether `tank` is a tank bot hitting an enemy another tank bot of its party holds (the top of its list): its stance is
+/// as off for that enemy, as retail's off-tanks' were. Two tank bots in stance took Leviathan's head from each other
+/// every 1.5 s (Bob's run of 2026-12-10); retail's off-tank was at 4 to 7 % of the top (Bob's captures of 2026-12-09.)
+pub(crate) fn off_tank_on(instance: &Instance, tank: ObjectId, target: ObjectId) -> bool {
+    use crate::server::party_bot::BotRole;
+    let Some(bot) = instance.party_bots.get(&tank) else {
+        return false;
+    };
+    if bot.role != BotRole::Tank {
+        return false;
+    }
+    let Some(NetworkedActor::Npc { enmity, .. }) = instance.find_actor(target) else {
+        return false;
+    };
+    let Some((holder, _)) = enmity.iter().max_by_key(|(_, amount)| **amount) else {
+        return false;
+    };
+    *holder != tank
+        && instance
+            .party_bots
+            .get(holder)
+            .is_some_and(|other| other.role == BotRole::Tank && other.leader == bot.leader)
+}
 
 /// What an actor's damage is multiplied by for enmity (`TANK_STANCE_STATUSES`.)
 fn enmity_multiplier(instance: &Instance, actor_id: ObjectId) -> u32 {

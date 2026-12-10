@@ -272,10 +272,16 @@ pub struct Instance {
     pub held_npcs: std::collections::HashSet<ObjectId>,
     /// NPCs whose director has stopped their auto-attacks (`director:hold_attacks`): they cast and move as ever.
     pub attacks_held: std::collections::HashSet<ObjectId>,
+    /// When each NPC on retail's auto-attack clock (`Timeline::auto_attack`) is next due to swing: set as it takes
+    /// someone on, after each swing and by its actions (`npc_behavior::auto_attack_after_action`), or by its director
+    /// (`director:auto_attack_in`); gone when it leaves the fight.
+    pub auto_attack_due: HashMap<ObjectId, std::time::Instant>,
     /// NPCs that lie where they fall (`director:lie_fallen`): not faded out or taken away after their death, so the
     /// director can get them up again (`director:raise_bnpc`). Thornmarch (Hard)'s seven, which lay until their king
     /// came (Bob's Chronofoil capture a6893e03.)
     pub lies_fallen: std::collections::HashSet<ObjectId>,
+    /// NPCs using their dying action (`Timeline::dying_action`), their death to come (`actor::finish_dying`.)
+    pub dying: std::collections::HashSet<ObjectId>,
     /// Quest escorts that are out, by their actor (`server/escort.rs`.)
     pub escorts: HashMap<ObjectId, crate::server::escort::Escort>,
     /// BNpcs a director keeps in front of another wherever it goes (`director:attach_bnpc`): each one's parent and how

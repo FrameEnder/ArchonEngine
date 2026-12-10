@@ -3,5 +3,9 @@
     "recorded_amounts": {},
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Leviathan's dive across the barge (BNpcBase 2695, layout 4600405, BNpcName 2550, 252867 HP): seen once (pull 2.1c), brought out where he came out of the water, (-7, -19.7), as he went under for an ultimate whose converter had been used before it began; its 1869 0.76 s later and gone 3 s after. The director's (content/cfc_72.lua). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard)."
+    "comment": "Leviathan's dive across the barge (BNpcBase 2695, layout 4600405, BNpcName 2550, 252867 HP): seen once (pull 2.1c), brought out where he came out of the water, (-7, -19.7), as he went under for an ultimate whose converter had been used before it began; its 1869 0.76 s later (lock 2.1) and let go 3.8 s after it came; it never moves or turns (`fixed`). The director's (content/cfc_72.lua). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard).",
+    "fixed": true,
+    "animation_locks": {
+        "1869": 2.1
+    }
 }

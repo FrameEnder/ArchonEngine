@@ -501,7 +501,7 @@ impl WorldServer {
 /// Moving during the last half second of a cast doesn't interrupt it ("slidecasting"), like retail.
 const SLIDECAST_WINDOW_MS: u64 = 500;
 /// How often the server logic runs, in milliseconds.
-const SERVER_TICK_MILLISECONDS: u32 = 500;
+pub(crate) const SERVER_TICK_MILLISECONDS: u32 = 500;
 
 /// How often players regenerate HP and MP, and how much MP (retail, from Bob's Chronofoil captures.)
 const PLAYER_REGEN_INTERVAL: Duration = Duration::from_secs(3);
@@ -2059,6 +2059,15 @@ pub async fn server_main_loop(
                                         task.from_actor_id,
                                         *target,
                                     );
+                                }
+                            }
+                            QueuedTaskData::FinishDying => {
+                                let mut data = data.lock();
+                                if let Some(instance) =
+                                    data.find_actor_instance_mut(task.from_actor_id)
+                                    && instance.dying.contains(&task.from_actor_id)
+                                {
+                                    kill_actor(network.clone(), instance, task.from_actor_id);
                                 }
                             }
                             QueuedTaskData::SendDefeated { actor_id, killer } => {

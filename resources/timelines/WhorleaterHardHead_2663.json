@@ -16,5 +16,25 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Leviathan's head (BNpcBase 2663, BNpcName 2550, 258511 HP, one health with his tail: `director:share_health`). Auto-attacks with 1853 (water magic) every 4.1 s or so; everything else is the director's clock (content/cfc_72.lua): 1876 with a helper's 1877 on his target, 1855 round him, 1858 with two helpers' 1859, 1867 with a helper's 1868, 1860 as he comes up, Tidal Wave (1872). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded."
+    "comment": "Leviathan's head (BNpcBase 2663, BNpcName 2550, 258511 HP, one health with his tail: `director:share_health`). Never moves or turns but as the director puts him (`fixed`: no ActorMove in seven pulls, his ActionEffects all facing where he was put), and reaches the whole barge (`attack_range`: 1853's 50 by the Action sheet; retail's hit his tank up to 26.6 yalms off). Auto-attacks with 1853 (water magic) on retail's clock (`auto_attack`: 2.1 s after the pull, every 5.08 after, 2.54 after 2165 and 11.0 after 1860; the director sets it round his specials); the animation locks his ActionEffects carried (all 233 of them: 2.1 for 1853, 3.1 for 1855, 1858, 1867 and 1876, 5.1 for 1860, 10.1 for 1872, 0.6 for 2165); everything else is the director's clock (content/cfc_72.lua): 1876 with a helper's 1877 on his target, 1855 round him, 1858 with two helpers' 1859, 1867 with a helper's 1868, 1860 as he comes up, Tidal Wave (1872). Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2 of 2026-12-09: three runs of The Whorleater (Hard), seven pulls, `questkit chronofoil --battle` and the visits' packets. `players` is what a damage dealer or healer took (median); where only tanks were hit, theirs over 0.63 (magic) or 0.54 (physical), as Thornmarch (Hard)'s were worked out. Hitbox not recorded.",
+    "attack_range": 50.0,
+    "fixed": true,
+    "animation_locks": {
+        "1853": 2.1,
+        "1855": 3.1,
+        "1858": 3.1,
+        "1860": 5.1,
+        "1867": 3.1,
+        "1872": 10.1,
+        "1876": 3.1,
+        "2165": 0.6
+    },
+    "auto_attack": {
+        "every": 5.08,
+        "first": 2.1,
+        "after": {
+            "1860": 11.0,
+            "2165": 2.54
+        }
+    }
 }
