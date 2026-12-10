@@ -7,7 +7,7 @@ use crate::{
         HandlerId, HouseId, ObjectId, ObjectTypeId, PlotState, SharedGroupTimelineState,
         read_bool_from, read_packed_float, write_bool_as, write_packed_float,
     },
-    ipc::zone::{online_status::OnlineStatus, server::ContainerType},
+    ipc::zone::{PlotSize, online_status::OnlineStatus, server::ContainerType},
 };
 
 #[binrw]
@@ -1007,6 +1007,28 @@ pub enum ActorControlCategory {
         placed_indoor_maximum: u16,
         stored_indoor: u16,
         stored_indoor_maximum: u16,
+    },
+
+    #[brw(magic = 1059u32)]
+    HousingInteriorDesign {
+        /// If false, the client will send CT OpenInteriorDesignMenu again.
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        client_load_ui: bool,
+
+        /// Index into the HousingRenovation sheet. Sets the current Interior Design in the client UI, and determines the plot size to show.
+        #[brw(pad_after = 2)]
+        current_style_id: u16,
+
+        /// Technically not required, as the size is determined by current_style_id. This is part of a scrapped (future?) feature in the client.
+        #[brw(pad_after = 3)]
+        plot_size: PlotSize,
+
+        #[brw(pad_after = 3)]
+        plot_index: u8,
+
+        /// Unused, always 0 in retail. Linked to the same feature mentioned in plot_size.
+        unk5: u32,
     },
 
     #[brw(magic = 1204u32)]
