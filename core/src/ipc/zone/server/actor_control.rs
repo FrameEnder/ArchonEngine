@@ -1031,6 +1031,15 @@ pub enum ActorControlCategory {
         unk5: u32,
     },
 
+    /// Sent when the interior design of a plot was changed successfully. This closes the client UI window.
+    #[brw(magic = 1060u32)]
+    UpdateEstateInteriorDesign {
+        /// Always true in retail, doesn't behave any different when false. Probably part of the scrapped/future feature of this window.
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        always_true: bool,
+    },
+
     #[brw(magic = 1204u32)]
     ToggleTripleTriadCardUnlock {
         id: u32, // Index to TripleTriadCard sheet

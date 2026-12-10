@@ -613,6 +613,16 @@ pub enum ClientTriggerCommand {
     #[brw(magic = 1168u32)]
     OpenInteriorDesignMenu { plot_index: i8 },
 
+    /// When a player confirms their change in the "Interior Design" menu.
+    #[brw(magic = 1169u32)]
+    UpdateEstateInteriorDesign {
+        #[brw(pad_after = 3)]
+        plot_index: u8,
+
+        /// Index into the HousingRenovation sheet. The new Interior Design to be set.
+        new_style_id: u16,
+    },
+
     /// The client requests to repair and item at a mender.
     #[brw(magic = 1600u32)]
     RepairItem { unk1: u32, unk2: u32, unk3: u32 },
