@@ -486,6 +486,19 @@ def _chronofoil(args) -> int:
         for problem in problems:
             print("MISSING " + problem)
         print(f"{len(seen)} keys named, {len(problems)} the table (resources/data/layer_filters.json) doesn't give")
+        # The quests retail finished together, which the keys' quests often are (chronofoil_layers.finished_together.)
+        together = []
+        for capture in captures:
+            together += chronofoil_layers.finished_together(capture, tables)
+        if args.save:
+            kept = chronofoil_layers.merge_together(chronofoil_layers.load_together(), together)
+            chronofoil_layers.save_together(kept)
+            print(f"{len(kept)} sets of quests finished together in {chronofoil_layers.TOGETHER}")
+        unfinished = chronofoil_layers.check_together(together)
+        for problem in unfinished:
+            print("MISSING " + problem)
+        print(f"{len(together)} sets of quests finished together, {len(unfinished)} the server wouldn't finish so")
+        problems = problems + unfinished
         # And the duties' entrances: the circle the server has to know and the facing (chronofoil_entrances.py.)
         from . import chronofoil_entrances
 
@@ -927,15 +940,16 @@ def main(argv=None) -> int:
                    help="keep only one spawn point of this BNpcBase, e.g. a hunt mark (repeatable)")
     p.add_argument("--layers", action="store_true",
                    help="every layer filter key the server named (ZoneInit, ActorSetPos) with the quests then, "
-                        "checked against resources/data/layer_filters.json, and every duty entry (where, which way, "
+                        "checked against resources/data/layer_filters.json, the quests finished together (against "
+                        "quests_finished_with.json), and every duty entry (where, which way, "
                         "the entrance circle), checked against ENTRANCE_CIRCLE_IDS and entrance_facing.json; fails "
                         "where the server would do otherwise")
     p.add_argument("--spots", action="store_true",
                    help="which duty enemies walked to a spot and fought from it on retail (the Magitek Vanguard F-1 "
                         "its arena's middle), checked against their timelines' fights_from; fails where one is missing")
     p.add_argument("--save", action="store_true",
-                   help="with --layers: keep the observations (numbers only, layer_keys.json and entrances.json) for the "
-                        "test suite's check")
+                   help="with --layers: keep the observations (numbers only, layer_keys.json, finished_together.json and "
+                        "entrances.json) for the test suite's check")
     p.add_argument("--coverage", action="store_true",
                    help="how much of the captures the opcode tables name, by game version")
     p.add_argument("--uses", action="store_true",

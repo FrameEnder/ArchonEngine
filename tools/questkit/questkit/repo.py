@@ -19,6 +19,7 @@ SCENE_FLAGS_RS = ROOT / "core" / "src" / "ipc" / "zone" / "server" / "event_scen
 ACTOR_CONTROL_RS = ROOT / "core" / "src" / "ipc" / "zone" / "server" / "actor_control.rs"
 FIXTURES = ROOT / "tools" / "questkit" / "fixtures"
 LAYER_FILTERS = ROOT / "resources" / "data" / "layer_filters.json"
+QUESTS_FINISHED_WITH = ROOT / "resources" / "data" / "quests_finished_with.json"
 
 # Quest handler IDs are the quest number plus this (the Quest sheet's starting row.)
 QUEST_HANDLER_BASE = 0x10000
@@ -43,6 +44,14 @@ def layer_filters() -> dict[int, list[dict]]:
 
     data = json.loads(LAYER_FILTERS.read_text())
     return {int(territory): entries for territory, entries in data.get("territories", {}).items()}
+
+
+def quests_finished_with() -> dict[int, list[int]]:
+    """resources/data/quests_finished_with.json: the quests the server finishes with each (`quest::finished_with`.)"""
+    import json
+
+    data = json.loads(QUESTS_FINISHED_WITH.read_text())
+    return {int(quest): list(others) for quest, others in data["quests"].items()}
 
 
 def scene_flags() -> dict[str, int]:

@@ -1342,6 +1342,30 @@ wrong layer phase", no quest open): his character had finished 4522 before its s
 retail's is 92224, and the client, which draws the place's people from the quests it knows are done, was a step
 behind too. Test `a_character_from_before_a_quest_pair_was_known_gets_it_at_login`.
 
+**Every capture's pairs are checked** since 2026-12-10. Bob's mark that day (no quest open after All Due Respect,
+3882): "Minfilia is suppose to provide the quest the sea rises but this minfilia is not the right one, and Yugiri,
+Kasasagi, and Kikyo are all still here". Retail finishes 1353, 1354 and 1355 with 3882, and the Rising Stones' next
+[layer filter](travel.md#layer-filters-the-waking-sands) (98267) waits for 1355. The layer check passed because it
+read the completed quests from the capture, retail's own, which had 1355; the server never finished it, so the key
+stayed at 98265. Nine pairs were missing, all in captures already in hand. Each one's other quests have the Quest
+sheet's placeholder issuer (ENpc 1034221):
+
+* 3879 finishes 1345;
+* 3880 finishes 1348;
+* 3881 finishes 1349 to 1351;
+* 3882 finishes 1353 to 1355;
+* 1356 (The Sea Rises) finishes 1357;
+* 3872 finishes 1039, 1042 and 1043;
+* 3873 finishes 1046 and 1136;
+* 245 finishes 675;
+* 334 finishes 335.
+
+`questkit chronofoil <captures> --layers` now also reads every set of FinishQuests retail sent back to back and fails
+where `quests_finished_with.json` doesn't finish the same. `--save` keeps them in
+`tools/questkit/questkit/data/finished_together.json` (141 sets from 345 captures), which questkit's tests check
+(`FinishedTogether`). A character that finished one of these quests before is caught up at its next login. Test
+`the_rising_stones_move_on_once_all_due_respect_is_done`.
+
 ## Quest rewards and EXP
 
 `finish_quest` gives the Quest sheet's gil, EXP, fixed items and crystals (crystals go to the crystal bag), its

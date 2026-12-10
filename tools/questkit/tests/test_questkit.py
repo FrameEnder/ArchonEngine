@@ -3869,6 +3869,26 @@ class LayerKeys(unittest.TestCase):
         self.assertEqual(key({12: 255}, [10, 11]), 3)
         self.assertEqual(key({}, [10, 11, 12]), 4)
 
+
+class FinishedTogether(unittest.TestCase):
+    """Bob's mark of 2026-12-10: the Rising Stones stayed on All Due Respect's (3882) people after it, Minfilia
+    without The Sea Rises. Their next key (98267) waits for 1355, which retail finishes with 3882; the layer check
+    read retail's completed quests, so it passed while the server never finished 1355."""
+
+    def test_the_server_finishes_what_retail_finished_together(self):
+        groups = chronofoil_layers.load_together()
+        self.assertTrue(groups, "tools/questkit/questkit/data/finished_together.json is empty")
+        self.assertEqual(chronofoil_layers.check_together(groups), [])
+        self.assertTrue(any(group["quest"] == 3882 and group["with"] == [1353, 1354, 1355] for group in groups))
+
+    def test_a_set_the_table_lacks_is_reported(self):
+        group = {"capture": "made-up", "quest": 3882, "with": [1353, 1354, 1355]}
+        self.assertEqual(chronofoil_layers.check_together([group], {}), [
+            "capture made-up: retail finished [1353, 1354, 1355] with quest 3882; "
+            "resources/data/quests_finished_with.json gives nothing"])
+        self.assertEqual(chronofoil_layers.check_together([group], {3882: [1355, 1353, 1354]}), [])
+        self.assertEqual(len(chronofoil_layers.check_together([group], {3882: [1355]})), 1)
+
 if __name__ == "__main__":
     unittest.main()
 

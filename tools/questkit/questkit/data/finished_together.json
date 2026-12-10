@@ -1,0 +1,1067 @@
+{
+ "comment": "Every set of quests retail's server finished at one moment in the Chronofoil captures read so far (numbers only; `questkit chronofoil <captures> --layers --save` adds a capture's). The test suite checks resources/data/quests_finished_with.json finishes the same.",
+ "groups": [
+  {
+   "capture": "06fceab1",
+   "quest": 175,
+   "with": [
+    198
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 175,
+   "with": [
+    198
+   ]
+  },
+  {
+   "capture": "06fceab1",
+   "quest": 176,
+   "with": [
+    374
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 176,
+   "with": [
+    374
+   ]
+  },
+  {
+   "capture": "700cc294",
+   "quest": 245,
+   "with": [
+    675
+   ]
+  },
+  {
+   "capture": "c99fe374",
+   "quest": 245,
+   "with": [
+    675
+   ]
+  },
+  {
+   "capture": "cc62ad94",
+   "quest": 245,
+   "with": [
+    675
+   ]
+  },
+  {
+   "capture": "01779132",
+   "quest": 303,
+   "with": [
+    305,
+    324
+   ]
+  },
+  {
+   "capture": "71045ef2",
+   "quest": 303,
+   "with": [
+    305,
+    324
+   ]
+  },
+  {
+   "capture": "ec09c9e2",
+   "quest": 303,
+   "with": [
+    305,
+    324
+   ]
+  },
+  {
+   "capture": "01779132",
+   "quest": 307,
+   "with": [
+    327
+   ]
+  },
+  {
+   "capture": "71045ef2",
+   "quest": 307,
+   "with": [
+    327
+   ]
+  },
+  {
+   "capture": "ec09c9e2",
+   "quest": 307,
+   "with": [
+    327
+   ]
+  },
+  {
+   "capture": "71045ef2",
+   "quest": 334,
+   "with": [
+    335
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 380,
+   "with": [
+    156
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 381,
+   "with": [
+    382
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 384,
+   "with": [
+    159
+   ]
+  },
+  {
+   "capture": "ee0909d9",
+   "quest": 397,
+   "with": [
+    398
+   ]
+  },
+  {
+   "capture": "ee0909d9",
+   "quest": 402,
+   "with": [
+    404
+   ]
+  },
+  {
+   "capture": "06fceab1",
+   "quest": 445,
+   "with": [
+    196
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 445,
+   "with": [
+    196
+   ]
+  },
+  {
+   "capture": "0fd8bce0",
+   "quest": 517,
+   "with": [
+    871
+   ]
+  },
+  {
+   "capture": "48aaf6fe",
+   "quest": 517,
+   "with": [
+    871
+   ]
+  },
+  {
+   "capture": "650dbfd8",
+   "quest": 517,
+   "with": [
+    871
+   ]
+  },
+  {
+   "capture": "ee0909d9",
+   "quest": 543,
+   "with": [
+    464
+   ]
+  },
+  {
+   "capture": "3a705e18",
+   "quest": 748,
+   "with": [
+    752
+   ]
+  },
+  {
+   "capture": "9df4ff01",
+   "quest": 748,
+   "with": [
+    752
+   ]
+  },
+  {
+   "capture": "62c1dfe4",
+   "quest": 846,
+   "with": [
+    847
+   ]
+  },
+  {
+   "capture": "811b6f1b",
+   "quest": 846,
+   "with": [
+    847
+   ]
+  },
+  {
+   "capture": "b766138c",
+   "quest": 846,
+   "with": [
+    847
+   ]
+  },
+  {
+   "capture": "811eb9ff",
+   "quest": 850,
+   "with": [
+    854
+   ]
+  },
+  {
+   "capture": "b4ce5e3f",
+   "quest": 850,
+   "with": [
+    854
+   ]
+  },
+  {
+   "capture": "d65126c9",
+   "quest": 850,
+   "with": [
+    854
+   ]
+  },
+  {
+   "capture": "130088ec",
+   "quest": 876,
+   "with": [
+    877
+   ]
+  },
+  {
+   "capture": "21f967d2",
+   "quest": 876,
+   "with": [
+    877
+   ]
+  },
+  {
+   "capture": "3c56e09f",
+   "quest": 876,
+   "with": [
+    877
+   ]
+  },
+  {
+   "capture": "130088ec",
+   "quest": 890,
+   "with": [
+    896
+   ]
+  },
+  {
+   "capture": "21f967d2",
+   "quest": 890,
+   "with": [
+    896
+   ]
+  },
+  {
+   "capture": "3c56e09f",
+   "quest": 890,
+   "with": [
+    896
+   ]
+  },
+  {
+   "capture": "130088ec",
+   "quest": 924,
+   "with": [
+    925,
+    926
+   ]
+  },
+  {
+   "capture": "21f967d2",
+   "quest": 924,
+   "with": [
+    925,
+    926
+   ]
+  },
+  {
+   "capture": "3c56e09f",
+   "quest": 924,
+   "with": [
+    925,
+    926
+   ]
+  },
+  {
+   "capture": "18a89a32",
+   "quest": 953,
+   "with": [
+    954
+   ]
+  },
+  {
+   "capture": "4bcbd425",
+   "quest": 953,
+   "with": [
+    954
+   ]
+  },
+  {
+   "capture": "de5beba7",
+   "quest": 953,
+   "with": [
+    954
+   ]
+  },
+  {
+   "capture": "61c4da16",
+   "quest": 1356,
+   "with": [
+    1357
+   ]
+  },
+  {
+   "capture": "b38956c9",
+   "quest": 1356,
+   "with": [
+    1357
+   ]
+  },
+  {
+   "capture": "f2d61844",
+   "quest": 1356,
+   "with": [
+    1357
+   ]
+  },
+  {
+   "capture": "651981e7",
+   "quest": 1553,
+   "with": [
+    1016
+   ]
+  },
+  {
+   "capture": "01779132",
+   "quest": 3852,
+   "with": [
+    306
+   ]
+  },
+  {
+   "capture": "71045ef2",
+   "quest": 3852,
+   "with": [
+    306
+   ]
+  },
+  {
+   "capture": "ec09c9e2",
+   "quest": 3852,
+   "with": [
+    306
+   ]
+  },
+  {
+   "capture": "71045ef2",
+   "quest": 3853,
+   "with": [
+    331
+   ]
+  },
+  {
+   "capture": "06fceab1",
+   "quest": 3854,
+   "with": [
+    128
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 3854,
+   "with": [
+    128
+   ]
+  },
+  {
+   "capture": "06fceab1",
+   "quest": 3855,
+   "with": [
+    125
+   ]
+  },
+  {
+   "capture": "18cc0a29",
+   "quest": 3855,
+   "with": [
+    125
+   ]
+  },
+  {
+   "capture": "1fac2416",
+   "quest": 3856,
+   "with": [
+    708
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "quest": 3856,
+   "with": [
+    708
+   ]
+  },
+  {
+   "capture": "5fcc970c",
+   "quest": 3856,
+   "with": [
+    708
+   ]
+  },
+  {
+   "capture": "1fac2416",
+   "quest": 3857,
+   "with": [
+    717
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "quest": 3857,
+   "with": [
+    717
+   ]
+  },
+  {
+   "capture": "5fcc970c",
+   "quest": 3857,
+   "with": [
+    717
+   ]
+  },
+  {
+   "capture": "1fac2416",
+   "quest": 3858,
+   "with": [
+    718
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "quest": 3858,
+   "with": [
+    718
+   ]
+  },
+  {
+   "capture": "5fcc970c",
+   "quest": 3858,
+   "with": [
+    718
+   ]
+  },
+  {
+   "capture": "1fac2416",
+   "quest": 3859,
+   "with": [
+    726
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "quest": 3859,
+   "with": [
+    726
+   ]
+  },
+  {
+   "capture": "caa5e908",
+   "quest": 3859,
+   "with": [
+    726
+   ]
+  },
+  {
+   "capture": "1fac2416",
+   "quest": 3860,
+   "with": [
+    733
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "quest": 3860,
+   "with": [
+    733
+   ]
+  },
+  {
+   "capture": "caa5e908",
+   "quest": 3860,
+   "with": [
+    733
+   ]
+  },
+  {
+   "capture": "1fac2416",
+   "quest": 3861,
+   "with": [
+    734
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "quest": 3861,
+   "with": [
+    734
+   ]
+  },
+  {
+   "capture": "caa5e908",
+   "quest": 3861,
+   "with": [
+    734
+   ]
+  },
+  {
+   "capture": "1fac2416",
+   "quest": 3862,
+   "with": [
+    740
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "quest": 3862,
+   "with": [
+    740
+   ]
+  },
+  {
+   "capture": "caa5e908",
+   "quest": 3862,
+   "with": [
+    740
+   ]
+  },
+  {
+   "capture": "412ba91d",
+   "quest": 3863,
+   "with": [
+    784
+   ]
+  },
+  {
+   "capture": "7d85c539",
+   "quest": 3863,
+   "with": [
+    784
+   ]
+  },
+  {
+   "capture": "b166797f",
+   "quest": 3863,
+   "with": [
+    784
+   ]
+  },
+  {
+   "capture": "412ba91d",
+   "quest": 3864,
+   "with": [
+    785
+   ]
+  },
+  {
+   "capture": "7d85c539",
+   "quest": 3864,
+   "with": [
+    785
+   ]
+  },
+  {
+   "capture": "b166797f",
+   "quest": 3864,
+   "with": [
+    785
+   ]
+  },
+  {
+   "capture": "392059dc",
+   "quest": 3865,
+   "with": [
+    815,
+    816,
+    819,
+    820
+   ]
+  },
+  {
+   "capture": "44df02fc",
+   "quest": 3865,
+   "with": [
+    815,
+    816,
+    819,
+    820
+   ]
+  },
+  {
+   "capture": "62c1dfe4",
+   "quest": 3866,
+   "with": [
+    839
+   ]
+  },
+  {
+   "capture": "811b6f1b",
+   "quest": 3866,
+   "with": [
+    839
+   ]
+  },
+  {
+   "capture": "b766138c",
+   "quest": 3866,
+   "with": [
+    839
+   ]
+  },
+  {
+   "capture": "0fd8bce0",
+   "quest": 3867,
+   "with": [
+    872,
+    881
+   ]
+  },
+  {
+   "capture": "48aaf6fe",
+   "quest": 3867,
+   "with": [
+    872,
+    881
+   ]
+  },
+  {
+   "capture": "650dbfd8",
+   "quest": 3867,
+   "with": [
+    872,
+    881
+   ]
+  },
+  {
+   "capture": "130088ec",
+   "quest": 3868,
+   "with": [
+    917
+   ]
+  },
+  {
+   "capture": "21f967d2",
+   "quest": 3868,
+   "with": [
+    917
+   ]
+  },
+  {
+   "capture": "3c56e09f",
+   "quest": 3868,
+   "with": [
+    917
+   ]
+  },
+  {
+   "capture": "130088ec",
+   "quest": 3869,
+   "with": [
+    937
+   ]
+  },
+  {
+   "capture": "21f967d2",
+   "quest": 3869,
+   "with": [
+    937
+   ]
+  },
+  {
+   "capture": "3c56e09f",
+   "quest": 3869,
+   "with": [
+    937
+   ]
+  },
+  {
+   "capture": "0d10bf45",
+   "quest": 3870,
+   "with": [
+    968,
+    971,
+    974
+   ]
+  },
+  {
+   "capture": "195176f8",
+   "quest": 3870,
+   "with": [
+    968,
+    971,
+    974
+   ]
+  },
+  {
+   "capture": "d7993cf0",
+   "quest": 3870,
+   "with": [
+    968,
+    971,
+    974
+   ]
+  },
+  {
+   "capture": "d1c46dff",
+   "quest": 3871,
+   "with": [
+    1003
+   ]
+  },
+  {
+   "capture": "da424662",
+   "quest": 3871,
+   "with": [
+    1003
+   ]
+  },
+  {
+   "capture": "2852bd15",
+   "quest": 3872,
+   "with": [
+    1039,
+    1042,
+    1043
+   ]
+  },
+  {
+   "capture": "50e72631",
+   "quest": 3872,
+   "with": [
+    1039,
+    1042,
+    1043
+   ]
+  },
+  {
+   "capture": "9ba7d981",
+   "quest": 3872,
+   "with": [
+    1039,
+    1042,
+    1043
+   ]
+  },
+  {
+   "capture": "50e72631",
+   "quest": 3873,
+   "with": [
+    1046,
+    1136
+   ]
+  },
+  {
+   "capture": "6320ae56",
+   "quest": 3873,
+   "with": [
+    1046,
+    1136
+   ]
+  },
+  {
+   "capture": "9ba7d981",
+   "quest": 3873,
+   "with": [
+    1046,
+    1136
+   ]
+  },
+  {
+   "capture": "1277d60a",
+   "quest": 3874,
+   "with": [
+    1176,
+    1177
+   ]
+  },
+  {
+   "capture": "9a97b234",
+   "quest": 3874,
+   "with": [
+    1176,
+    1177
+   ]
+  },
+  {
+   "capture": "e1d1701b",
+   "quest": 3874,
+   "with": [
+    1176,
+    1177
+   ]
+  },
+  {
+   "capture": "1277d60a",
+   "quest": 3875,
+   "with": [
+    1178
+   ]
+  },
+  {
+   "capture": "a6893e03",
+   "quest": 3875,
+   "with": [
+    1178
+   ]
+  },
+  {
+   "capture": "e1d1701b",
+   "quest": 3875,
+   "with": [
+    1178
+   ]
+  },
+  {
+   "capture": "1277d60a",
+   "quest": 3876,
+   "with": [
+    1179,
+    1180,
+    1181,
+    1182,
+    1183,
+    1184,
+    1185,
+    1186,
+    1187,
+    1561,
+    1562
+   ]
+  },
+  {
+   "capture": "a6893e03",
+   "quest": 3876,
+   "with": [
+    1179,
+    1180,
+    1181,
+    1182,
+    1183,
+    1184,
+    1185,
+    1186,
+    1187,
+    1561,
+    1562
+   ]
+  },
+  {
+   "capture": "e1d1701b",
+   "quest": 3876,
+   "with": [
+    1179,
+    1180,
+    1181,
+    1182,
+    1183,
+    1184,
+    1185,
+    1186,
+    1187,
+    1561,
+    1562
+   ]
+  },
+  {
+   "capture": "1277d60a",
+   "quest": 3877,
+   "with": [
+    1188
+   ]
+  },
+  {
+   "capture": "a6893e03",
+   "quest": 3877,
+   "with": [
+    1188
+   ]
+  },
+  {
+   "capture": "e1d1701b",
+   "quest": 3877,
+   "with": [
+    1188
+   ]
+  },
+  {
+   "capture": "a6893e03",
+   "quest": 3878,
+   "with": [
+    1193
+   ]
+  },
+  {
+   "capture": "fbdfa5cc",
+   "quest": 3878,
+   "with": [
+    1193
+   ]
+  },
+  {
+   "capture": "61c4da16",
+   "quest": 3879,
+   "with": [
+    1345
+   ]
+  },
+  {
+   "capture": "b38956c9",
+   "quest": 3879,
+   "with": [
+    1345
+   ]
+  },
+  {
+   "capture": "f2d61844",
+   "quest": 3879,
+   "with": [
+    1345
+   ]
+  },
+  {
+   "capture": "61c4da16",
+   "quest": 3880,
+   "with": [
+    1348
+   ]
+  },
+  {
+   "capture": "b38956c9",
+   "quest": 3880,
+   "with": [
+    1348
+   ]
+  },
+  {
+   "capture": "f2d61844",
+   "quest": 3880,
+   "with": [
+    1348
+   ]
+  },
+  {
+   "capture": "61c4da16",
+   "quest": 3881,
+   "with": [
+    1349,
+    1350,
+    1351
+   ]
+  },
+  {
+   "capture": "b38956c9",
+   "quest": 3881,
+   "with": [
+    1349,
+    1350,
+    1351
+   ]
+  },
+  {
+   "capture": "f2d61844",
+   "quest": 3881,
+   "with": [
+    1349,
+    1350,
+    1351
+   ]
+  },
+  {
+   "capture": "61c4da16",
+   "quest": 3882,
+   "with": [
+    1353,
+    1354,
+    1355
+   ]
+  },
+  {
+   "capture": "b38956c9",
+   "quest": 3882,
+   "with": [
+    1353,
+    1354,
+    1355
+   ]
+  },
+  {
+   "capture": "f2d61844",
+   "quest": 3882,
+   "with": [
+    1353,
+    1354,
+    1355
+   ]
+  },
+  {
+   "capture": "178b0de0",
+   "quest": 4521,
+   "with": [
+    1036
+   ]
+  },
+  {
+   "capture": "667a68c5",
+   "quest": 4521,
+   "with": [
+    1036
+   ]
+  },
+  {
+   "capture": "9ba7d981",
+   "quest": 4521,
+   "with": [
+    1036
+   ]
+  },
+  {
+   "capture": "50e72631",
+   "quest": 4522,
+   "with": [
+    524
+   ]
+  },
+  {
+   "capture": "6320ae56",
+   "quest": 4522,
+   "with": [
+    524
+   ]
+  },
+  {
+   "capture": "9ba7d981",
+   "quest": 4522,
+   "with": [
+    524
+   ]
+  }
+ ]
+}

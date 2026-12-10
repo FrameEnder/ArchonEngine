@@ -262,7 +262,11 @@ every key Bob's and Connor's captures name, ahead of the quests being played. Th
 96536 from 1192 at sequence 2 (Urianger's cutscene: the ActorSetPos carries it, and the server warps the player where
 they stand when a key changes within a visit). The Rising Stones: 96654 at the first visit (3878 at 255), 98263 as
 3879 is accepted, 98264 with 3882 at 3, 98265 as it reaches 255, 98267 when 1355 is completed, 98268 with 1363 at
-255, 100185 as 1448 is accepted. **How a new sub-area is kept right**: `questkit chronofoil <captures> --layers
+255, 100185 as 1448 is accepted. 1355 is never played: retail finishes it, with 1353 and 1354, as All Due Respect
+(3882) is finished. Until 2026-12-10 the server didn't, so the Rising Stones stayed on 3882's people (Yugiri,
+Kasasagi, Kikyo, and a Minfilia without The Sea Rises) and the story couldn't go on (Bob's mark; [Quests finished
+together](quests.md#quests-finished-together)). A key that waits for a quest like 1355 is now covered by the
+`--layers` check of the quests finished together. **How a new sub-area is kept right**: `questkit chronofoil <captures> --layers
 --save` on every capture as it comes in fails on a key the table doesn't give, and the keys it saves
 (`layer_keys.json`, 143 observations) are replayed by questkit's tests against the table, so a later change can't
 lose one; where a key's first sighting leaves a gap (no visit between two steps), the entry says so and Known Issues

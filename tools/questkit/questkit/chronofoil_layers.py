@@ -26,6 +26,8 @@ from . import repo
 from .chronofoil import Names
 
 OBSERVATIONS = Path(__file__).resolve().parent / "data" / "layer_keys.json"
+TOGETHER = Path(__file__).resolve().parent / "data" / "finished_together.json"
+TOGETHER_SECONDS = 0.05  # retail sends them back to back, in one frame
 COMPLETED_BYTES = 750  # at least; only as much as the packet has is read
 
 
@@ -140,6 +142,66 @@ def check(observations: list[dict]) -> list[str]:
         if ours != key:
             problems.append(f"{where}: retail sent key {key}{then}; the table gives {ours}")
     return problems
+
+
+def finished_together(capture, tables: dict) -> list[dict]:
+    """Each FinishQuest retail sent at the same moment as another's: the first quest and the ones after it.
+
+    The table check above takes the completed quests from the capture, so a key that waits for a quest retail
+    finishes alongside another (the Rising Stones' 98267 for 1355, finished with All Due Respect, 3882) passes even
+    where the server never finishes it: Bob's mark of 2026-12-10. These are checked against
+    resources/data/quests_finished_with.json instead."""
+    names = Names(tables, capture.game_version)
+    groups: list[list[int]] = []
+    last = None
+    for segment in capture.segments(protocols=("zone",)):
+        if segment.dir != "out" or names.name(segment) != "FinishQuest" or len(segment.data) < 2:
+            continue
+        quest = struct.unpack_from("<H", segment.data, 0)[0]
+        if last is not None and segment.t - last <= TOGETHER_SECONDS:
+            groups[-1].append(quest)
+        else:
+            groups.append([quest])
+        last = segment.t
+    return [{"capture": capture.id[:8], "quest": group[0], "with": sorted(group[1:])}
+            for group in groups if len(group) > 1]
+
+
+def check_together(groups: list[dict], table: dict[int, list[int]] | None = None) -> list[str]:
+    """Where the server wouldn't finish what retail finished together."""
+    if table is None:
+        table = repo.quests_finished_with()
+    problems = []
+    for group in groups:
+        ours = sorted(table.get(group["quest"], []))
+        if ours != group["with"]:
+            problems.append(f"capture {group['capture']}: retail finished {group['with']} with quest {group['quest']}; "
+                            f"resources/data/quests_finished_with.json gives {ours or 'nothing'}")
+    return problems
+
+
+def merge_together(old: list[dict], new: list[dict]) -> list[dict]:
+    """The kept sets with a capture's read again: its old ones replaced."""
+    captures = {group["capture"] for group in new}
+    kept = [group for group in old if group["capture"] not in captures]
+    return sorted(kept + new, key=lambda group: (group["quest"], group["capture"]))
+
+
+def load_together() -> list[dict]:
+    if not TOGETHER.exists():
+        return []
+    return json.loads(TOGETHER.read_text())["groups"]
+
+
+def save_together(groups: list[dict]):
+    TOGETHER.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps({
+        "comment": "Every set of quests retail's server finished at one moment in the Chronofoil captures read so far "
+                   "(numbers only; `questkit chronofoil <captures> --layers --save` adds a capture's). The test suite "
+                   "checks resources/data/quests_finished_with.json finishes the same.",
+        "groups": groups,
+    }, indent=1)
+    TOGETHER.write_text(text + "\n")
 
 
 def load() -> list[dict]:

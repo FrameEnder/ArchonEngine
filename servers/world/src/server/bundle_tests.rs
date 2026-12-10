@@ -1604,6 +1604,42 @@ fn a_character_from_before_a_quest_pair_was_known_gets_it_at_login() {
     assert!(catch_up_finished_with(&mut completed).is_empty());
 }
 
+/// Bob's mark of 2026-12-10 (server capture zone-1796920177, no quest open after All Due Respect, 3882): "Minfilia is
+/// suppose to provide the quest the sea rises but this minfilia is not the right one, and Yugiri, Kasasagi, and Kikyo
+/// are all still here". Retail finishes 1353, 1354 and 1355 with 3882 (captures b38956c9, f2d61844, 61c4da16) and the
+/// Rising Stones' key 98267 is given once 1355 is done; the pair wasn't in `quests_finished_with.json`, so the key
+/// stayed at 98265 (3882's last step).
+#[test]
+fn the_rising_stones_move_on_once_all_due_respect_is_done() {
+    use crate::layer_filters::filter_key;
+    use crate::zone_connection::quest::{catch_up_finished_with, finished_with};
+    use kawari::constants::COMPLETED_QUEST_BITMASK_SIZE;
+    const RISING_STONES: u16 = 351;
+
+    assert_eq!(finished_with(3882), vec![1353, 1354, 1355]);
+    // The other steps between the Rising Stones' first visit and The Sea Rises (1356), from the same captures.
+    assert_eq!(finished_with(3879), vec![1345]);
+    assert_eq!(finished_with(3880), vec![1348]);
+    assert_eq!(finished_with(3881), vec![1349, 1350, 1351]);
+    assert_eq!(finished_with(1356), vec![1357]);
+
+    // His character as the mark left it: 3878 to 3882 done, nothing open.
+    let mut completed = crate::bitmask::QuestBitmask::<COMPLETED_QUEST_BITMASK_SIZE>::default();
+    for quest in [1193, 1346, 1347, 1352, 3878, 3879, 3880, 3881, 3882] {
+        completed.set(quest);
+    }
+    let key = |completed: &crate::bitmask::QuestBitmask<COMPLETED_QUEST_BITMASK_SIZE>| {
+        filter_key(RISING_STONES, |quest, _, _| completed.contains(quest))
+    };
+    assert_eq!(key(&completed), 98265);
+    let marked = catch_up_finished_with(&mut completed);
+    for quest in [1345, 1348, 1349, 1350, 1351, 1353, 1354, 1355] {
+        assert!(marked.contains(&quest), "{quest} in {marked:?}");
+    }
+    // Retail's key after 3882's FinishQuest (ActorSetPos, the three captures.)
+    assert_eq!(key(&completed), 98267);
+}
+
 /// Bob's report and bundle of 2026-11-13: with Drowning Out the Voices (1001) and Acting the Part (1002) both underway,
 /// 1001 stayed on the Main Scenario Guide once done. Fool Me Twice (1004) after it also waits on Dressed for Conquest
 /// (3871, after 1002), so nothing was available after 1001 and no guide was sent. Retail (Bob's Chronofoil capture
