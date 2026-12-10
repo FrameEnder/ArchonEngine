@@ -1336,6 +1336,14 @@ ClientZoneIpcType:
   comment: Sent when the client renames their estate.
   opcode: 222
   size: 32
+- name: RemodelExterior
+  comment: Sent when the client changes their estate exterior in the 'Remodel Exterior' menu.
+  opcode: 192
+  size: 48
+- name: RemodelInterior
+  comment: Sent when the client changes their estate interior in the 'Remodel Interior' menu.
+  opcode: 182
+  size: 48
 ServerLobbyIpcType:
 - name: NackReply
   comment: Sent by the server to indicate an lobby error occured.

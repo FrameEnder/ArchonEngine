@@ -34,8 +34,9 @@ pub use dye_information::DyeInformation;
 use crate::ipc::zone::{
     CWLSPermissionRank, EstateRightsholdersEnabledFlag, HousingEstateGreeting, InviteReply,
     InviteType, LETTER_MSG_MAX_LENGTH, LinkshellInviteResponse, MAX_MAIL_ATTACHMENTS_STORAGE,
-    OnlineStatusMask, SearchInfo, SearchUIClassJobMask, SearchUIGrandCompanies,
-    SocialListUILanguages, StrategyBoard, StrategyBoardUpdate, WaymarkPreset,
+    OnlineStatusMask, OptionalExteriorFixtureFlag, SearchInfo, SearchUIClassJobMask,
+    SearchUIGrandCompanies, SocialListUILanguages, StrategyBoard, StrategyBoardUpdate,
+    WaymarkPreset,
 };
 
 use crate::ipc::zone::black_list::RequestBlacklist;
@@ -763,6 +764,52 @@ pub enum ClientZoneIpcData {
         #[bw(map = write_string)]
         #[brw(pad_after = 3)]
         new_name: String,
+    },
+    RemodelExterior {
+        #[brw(pad_after = 7)]
+        plot_index: i8,
+
+        /// This does NOT include when you're swapping an item with another, this is strictly for removing it.
+        #[brw(pad_after = 1)]
+        remove_optional_fixture_flags: OptionalExteriorFixtureFlag,
+
+        /// Index values for both arrays:
+        /// 0 = Unknown (Unused?)
+        /// 1 = Roof
+        /// 2 = Exterior Wall
+        /// 3 = Window
+        /// 4 = Door
+        /// 5 = Roof Decoration
+        /// 6 = Exterior Wall Decoration
+        /// 7 = Placard
+        /// 8 = Fence
+
+        /// The source container to retrieve the items from. When irrelevant, it'll be ContainerType::Invalid
+        containers: [ContainerType; 9],
+
+        /// Indices into the containers. When irrelevant, it'll be -1
+        #[brw(pad_after = 2)]
+        indices: [i16; 9],
+    },
+    RemodelInterior {
+        /// Index values for both arrays:
+        /// 0 = Ground Floor - Interior Wall
+        /// 1 = Ground Floor - Flooring
+        /// 2 = Ground Floor - Ceiling Light
+        /// 3 = Second Floor - Interior Wall
+        /// 4 = Second Floor - Flooring
+        /// 5 = Second Floor - Ceiling Light
+        /// 6 = Cellarage - Interior Wall
+        /// 7 = Cellarage - Flooring
+        /// 8 = Cellarage - Ceiling Light
+        /// 9 = Options (Grand Chandelier)
+
+        /// The source container to retrieve the items from. When irrelevant, it'll be ContainerType::Invalid
+        #[brw(pad_before = 8)]
+        containers: [ContainerType; 10],
+
+        /// Indices into the containers. When irrelevant, it'll be -1
+        container_index: [i16; 10],
     },
 }
 

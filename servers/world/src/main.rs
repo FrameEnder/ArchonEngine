@@ -4325,6 +4325,8 @@ async fn process_packet(
 
                             connection.modify_estate(*house_id, details).await;
                         }
+                        ClientZoneIpcData::RemodelExterior { .. } => {}
+                        ClientZoneIpcData::RemodelInterior { .. } => {}
                         ClientZoneIpcData::Unknown { unk } => {
                             tracing::warn!(
                                 "Unknown Zone packet {:?} recieved ({} bytes)",

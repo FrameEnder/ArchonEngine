@@ -221,3 +221,22 @@ impl std::fmt::Debug for EstateRightsholdersEnabledFlag {
         bitflags::parser::to_writer(self, f)
     }
 }
+
+#[binrw]
+#[derive(Clone, Copy, Eq, PartialEq, Default)]
+pub struct OptionalExteriorFixtureFlag(u8);
+
+bitflags! {
+    impl OptionalExteriorFixtureFlag : u8 {
+        const ROOF_DECORATION = 0x1;
+        const EXTERIOR_WALL_DECORATION = 0x2;
+        const PLACARD = 0x4;
+        const FENCE = 0x8;
+    }
+}
+
+impl std::fmt::Debug for OptionalExteriorFixtureFlag {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        bitflags::parser::to_writer(self, f)
+    }
+}
