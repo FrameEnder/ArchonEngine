@@ -1604,6 +1604,19 @@ fn a_character_from_before_a_quest_pair_was_known_gets_it_at_login() {
     assert!(catch_up_finished_with(&mut completed).is_empty());
 }
 
+/// Bob's mark of 2026-12-10 in The Whorleater (Hard) (server capture zone-1796928844, "this fight is well and
+/// thuroughly broken like nothing before"): kawari-navimesh panicked on the barge (no list.pcb), the instance had no
+/// navmesh, and `npc_behavior` did nothing without one: from the pull Leviathan cast nothing and the seven bots stood
+/// where they'd walked. A duty's NPCs act without a navmesh (paths straight there: `Navmesh::find_path`); the open
+/// world's stand still as before.
+#[test]
+fn a_duty_fights_on_without_a_navmesh() {
+    use crate::server::npc_behavior::runs_without_navmesh;
+    const THE_WHORLEATER_HARD: u16 = 72;
+    assert!(runs_without_navmesh(THE_WHORLEATER_HARD));
+    assert!(!runs_without_navmesh(0));
+}
+
 /// Bob's mark of 2026-12-10 (server capture zone-1796920177, no quest open after All Due Respect, 3882): "Minfilia is
 /// suppose to provide the quest the sea rises but this minfilia is not the right one, and Yugiri, Kasasagi, and Kikyo
 /// are all still here". Retail finishes 1353, 1354 and 1355 with 3882 (captures b38956c9, f2d61844, 61c4da16) and the

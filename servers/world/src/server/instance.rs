@@ -254,8 +254,9 @@ pub struct Instance {
     pub unaware_npcs: std::collections::HashSet<u32>,
     /// Boss rooms whose NPCs keep to them (`director:keep_in_room`, `Room`.)
     pub rooms: Vec<Room>,
-    /// Open-world NPCs and whom they couldn't get to, until when they leave them alone (`npc_behavior`.)
-    pub unreachable: HashMap<(ObjectId, ObjectId), std::time::Instant>,
+    /// Open-world NPCs and whom they couldn't get to, until when they leave them alone, and the NPC's HP then: hurt
+    /// since, it fights again (`npc_behavior`, `still_left_alone`.)
+    pub unreachable: HashMap<(ObjectId, ObjectId), (std::time::Instant, u32)>,
     /// NPCs a wall has stopped, and for how many behaviour ticks in a row (`npc_behavior`, `NPC_WALL_PATIENCE_TICKS`.)
     pub walled_ticks: HashMap<ObjectId, u32>,
     /// NPCs a director spawned hidden that come into view a little later (`director:appear_bnpc`.)

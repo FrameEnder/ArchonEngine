@@ -260,6 +260,16 @@ const NO_CLOSER_MARGIN: f32 = 0.1;
 /// 2026-10-25.)
 const UNREACHABLE_FOR: Duration = Duration::from_secs(60);
 
+/// Whether an open-world NPC still leaves alone someone it couldn't get to (`UNREACHABLE_FOR`): until its time is up,
+/// unless it's been hurt since (its HP, `hp_now`, under what it had then, `hp_then`) or is gone. Hurt, it fights back:
+/// Bob's marks of 2026-12-10 in Western La Noscea (1359, server capture zone-1796928844, "enemies not aggrosing when
+/// attacked a complete regression of basic enemy havior", "enemy didn't attack just stayed in place as I killed
+/// them"): 3957875862 lost him while he flew and took his Aero 30 s later without a move, and 1974890513, stopped a
+/// rise short of him, stood while he killed it.
+fn still_left_alone(now: Instant, until: Instant, hp_then: u32, hp_now: Option<u32>) -> bool {
+    until > now && hp_now.is_some_and(|hp| hp >= hp_then)
+}
+
 /// The distance between two points across the ground: the navmesh's heights are a little off the NPCs' (a quarter
 /// yalm on a flat test mesh), so a path to where it stands starts that far above it.
 fn flat_distance(a: Vec3A, b: Vec3A) -> f32 {
@@ -706,6 +716,11 @@ pub(crate) fn stands_still(held: bool, cast: Option<(u32, Instant, u32)>, now: I
     })
 }
 
+/// Whether an instance's NPCs act with no navmesh (`npc_behavior`): in a duty (its ContentFinderCondition) they do.
+pub fn runs_without_navmesh(content_finder_condition_id: u16) -> bool {
+    content_finder_condition_id != 0
+}
+
 /// Updates NPCs in this instance.
 pub fn npc_behavior(
     network: Arc<Mutex<NetworkState>>,
@@ -713,7 +728,14 @@ pub fn npc_behavior(
     instance: &mut Instance,
     haters: &mut HashMap<ObjectId, Vec<ObjectId>>,
 ) {
-    if instance.enemy_ai_disabled || !instance.navmesh.is_available() {
+    // Without a navmesh, the open world's NPCs stand still (they'd walk through its walls and off its cliffs); a
+    // duty's fight goes on, walking straight (`Navmesh::find_path`). Bob's mark of 2026-12-10 in The Whorleater (Hard):
+    // kawari-navimesh couldn't build its barge (no list.pcb), and from the pull on neither Leviathan nor the seven bots
+    // did anything ("this fight is well and thuroughly broken like nothing before").
+    if instance.enemy_ai_disabled
+        || (!instance.navmesh.is_available()
+            && !runs_without_navmesh(instance.content_finder_condition_id))
+    {
         return;
     }
     // Before the duty begins, or while a player a director moved is still arriving, everyone waits
@@ -876,6 +898,24 @@ pub fn npc_behavior(
 
     // Each party bot's player's footsteps (`Instance::footsteps`), for its way round where it has none
     // (`by_the_footsteps`.)
+    // Where every player walked (`party_bot::record_footstep`): an enemy chasing one goes round by their way where the
+    // navmesh stops short and a wall is between (below).
+    let walkers: Vec<(ObjectId, Vec3A)> = instance
+        .actors
+        .iter()
+        .filter(|(_, actor)| matches!(actor, NetworkedActor::Player { .. }))
+        .map(|(id, actor)| (*id, actor.position().0))
+        .collect();
+    let here: HashSet<ObjectId> = instance.actors.keys().copied().collect();
+    instance.footsteps.retain(|player, _| here.contains(player));
+    for (player, position) in walkers {
+        crate::server::party_bot::record_footstep(instance, player, position);
+    }
+    let player_trails: HashMap<ObjectId, Vec<Vec3A>> = instance
+        .footsteps
+        .iter()
+        .map(|(player, steps)| (*player, steps.iter().copied().collect()))
+        .collect();
     let bot_trails: HashMap<ObjectId, Vec<Vec3A>> = instance
         .party_bots
         .iter()
@@ -1218,7 +1258,17 @@ pub fn npc_behavior(
     // (NPC, whom it couldn't get to) this tick (`UNREACHABLE_FOR`.)
     let mut unreachable: Vec<(ObjectId, ObjectId)> = Vec::new();
     let now = Instant::now();
-    instance.unreachable.retain(|_, until| *until > now);
+    let actors = &instance.actors;
+    instance.unreachable.retain(|(npc, _), (until, hp)| {
+        still_left_alone(
+            now,
+            *until,
+            *hp,
+            actors
+                .get(npc)
+                .map(|npc| npc.get_common_spawn().health_points),
+        )
+    });
 
     // What party bots with a rotation script (`bot_rotation`) see of their targets and surroundings, worked out before
     // the mutable pass: their target's statuses, how many enemies are close to it and to them, how far it is, and
@@ -1884,10 +1934,19 @@ pub fn npc_behavior(
                                 let way = |a: Vec3A, b: Vec3A| {
                                     walkers_way(navmesh, sight.as_deref(), a, b)
                                 };
-                                let round =
-                                    party_bot.then(|| bot_trails.get(id)).flatten().and_then(
-                                        |trail| by_the_footsteps(trail, current_pos, goal, way),
-                                    );
+                                // A bot goes round by its leader's way; an enemy after a player by that player's
+                                // (Bob's marks of 2026-12-10 in Western La Noscea, 1359: open-world and quest enemies
+                                // stood "as near as the navmesh goes", 4-6 yalms short of him, never attacking).
+                                let trail = if party_bot {
+                                    bot_trails.get(id)
+                                } else if let NpcTarget::Actor(actor) = current_target {
+                                    player_trails.get(actor)
+                                } else {
+                                    None
+                                };
+                                let round = trail.and_then(|trail| {
+                                    by_the_footsteps(trail, current_pos, goal, way)
+                                });
                                 if flat_distance(current_pos, end) > 1.0 || round.is_some() {
                                     tracing::info!(
                                         "NPC {} (layout {}) at {current_pos}: the navmesh stops at {end} on its way to {goal}, and a wall is between; {}",
@@ -2691,7 +2750,13 @@ pub fn npc_behavior(
     }
 
     for pair in unreachable {
-        instance.unreachable.insert(pair, now + UNREACHABLE_FOR);
+        let hp = instance
+            .actors
+            .get(&pair.0)
+            .map_or(0, |npc| npc.get_common_spawn().health_points);
+        instance
+            .unreachable
+            .insert(pair, (now + UNREACHABLE_FOR, hp));
     }
 
     // Those that lost their target sheathe their weapon, unless they find another one in the meantime.
@@ -3064,6 +3129,20 @@ mod notice_tests {
 mod wall_tests {
     use super::*;
     use crate::collision::Collision;
+
+    /// Bob's marks of 2026-12-10 in Western La Noscea (1359): an open-world enemy that couldn't get to him ignored him
+    /// for its minute even as he hit it. Hurt since, it fights back; left alone otherwise until its time is up.
+    #[test]
+    fn an_enemy_hurt_by_whom_it_left_alone_fights_back() {
+        let now = Instant::now();
+        let until = now + UNREACHABLE_FOR;
+        // 3957875862's Aero (2180 to 1478 HP) 30 s into its minute.
+        assert!(still_left_alone(now, until, 2180, Some(2180)));
+        assert!(!still_left_alone(now, until, 2180, Some(1478)));
+        // Its time up, or it gone.
+        assert!(!still_left_alone(until, until, 2180, Some(2180)));
+        assert!(!still_left_alone(now, until, 2180, None));
+    }
 
     /// Bob's marks of 2026-11-14 (Every Little Thing She Does Is Magitek): the lancer used range-3 weaponskills on
     /// the reaper from 33 yalms, through a wall. Retail's stood 4.5 from it.

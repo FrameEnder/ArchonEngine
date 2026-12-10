@@ -88,14 +88,19 @@ fn main() {
 
     let scene = &lvb.sections[0];
 
-    let Pcb::List(pcblist) = resolver
-        .parsed::<Pcb>(&format!(
-            "{}/collision/list.pcb",
-            scene.general.bg_path.value
-        ))
-        .unwrap()
-    else {
-        panic!("list.pcb isn't a list?!");
+    // The terrain's plates. Some levels have none: The Whorleater's barge (o1fa, territory 281) is all layer parts, and
+    // its missing list.pcb panicked here, so the trial never had a navmesh and its fight stood still (Bob's mark of
+    // 2026-12-10). Such a level is built from its layers alone.
+    let pcblist = match resolver.parsed::<Pcb>(&format!(
+        "{}/collision/list.pcb",
+        scene.general.bg_path.value
+    )) {
+        Ok(Pcb::List(pcblist)) => Some(pcblist),
+        Ok(_) => panic!("list.pcb isn't a list?!"),
+        Err(e) => {
+            tracing::warn!("No terrain collision list ({e:?}): building from the layers alone");
+            None
+        }
     };
 
     // Every collision mesh in the zone, as a player meets it: the terrain's plates, then the layers' bg parts,
@@ -149,7 +154,7 @@ fn main() {
         .iter()
         .find(|set| set.territory_type_id == zone_id)
         .map(|set| set.id);
-    for entry in &pcblist.entries {
+    for entry in pcblist.iter().flat_map(|list| &list.entries) {
         add_plate(
             entry,
             &scene.general.bg_path.value,
@@ -245,6 +250,10 @@ fn main() {
         }
     }
     if geometry.vertices.is_empty() {
+        let Some(pcblist) = &pcblist else {
+            tracing::error!("No collision at all for zone {zone_id}: no navmesh to make");
+            return;
+        };
         min_bounds = pcblist.bounds.min;
         max_bounds = pcblist.bounds.max;
     }

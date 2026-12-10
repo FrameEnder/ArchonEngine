@@ -196,7 +196,13 @@ impl Navmesh {
 
     /// The navmesh's path from `start_pos` towards `end_pos` (its corners), and whether it falls short: the
     /// destination isn't reachable on the navmesh (Detour's partial result), so the path ends as near as it gets.
+    ///
+    /// Without a navmesh (none made for the zone yet, or none could be: The Whorleater's barge, 2026-12-10), straight
+    /// there, so a duty's NPCs and bots still fight on its flat floor (`npc_behavior`).
     pub fn find_path(&self, start_pos: Vec3A, end_pos: Vec3A) -> (Vec<Vec3A>, bool) {
+        if !self.is_available() || self.navmesh_query.is_null() {
+            return (vec![start_pos, end_pos], false);
+        }
         unsafe {
             let mut filter = dtQueryFilter {
                 m_areaCost: [1.0; 64],
@@ -289,6 +295,9 @@ impl Navmesh {
 
     /// A random spot on the navmesh near `position`, or None when `position` isn't on the navmesh.
     pub fn find_wander_position(&mut self, position: Vec3A) -> Option<Vec3A> {
+        if !self.is_available() || self.navmesh_query.is_null() {
+            return None;
+        }
         unsafe {
             let mut filter = dtQueryFilter {
                 m_areaCost: [0.0; 64],
@@ -417,6 +426,20 @@ mod tests {
             .unwrap();
         assert!(Navmesh::from_existing(&bytes).is_some());
         assert!(Navmesh::from_existing(&bytes[5..]).is_none());
+    }
+
+    /// Bob's mark of 2026-12-10 in The Whorleater (Hard): kawari-navimesh made no navmesh for its barge, and the duty's
+    /// NPCs and bots did nothing from the pull. Without a navmesh a path goes straight there, and asking for one is safe.
+    #[test]
+    fn without_a_navmesh_a_path_goes_straight_there() {
+        let mut navmesh = Navmesh::new(281, params(1, 1), Vec::new());
+        assert!(!navmesh.is_available());
+        let (from, to) = (Vec3A::new(0.0, 0.0, 13.0), Vec3A::new(0.0, 0.0, -19.6));
+        assert_eq!(navmesh.find_path(from, to), (vec![from, to], false));
+        assert_eq!(navmesh.calculate_path(from, to, 0.0), vec![from, to]);
+        assert_eq!(navmesh.find_wander_position(from), None);
+        assert_eq!(navmesh.ground_under(from), None);
+        // A duty's NPCs act on it: `bundle_tests::a_duty_fights_on_without_a_navmesh`.
     }
 
     /// One Detour won't take is left without paths (no panic: the world server panicked here.)

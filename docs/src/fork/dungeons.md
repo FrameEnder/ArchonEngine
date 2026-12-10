@@ -2456,6 +2456,14 @@ transcript), and the game's Action, Status, Knockback, GimmickAccessor, BNpcName
 ControlPanel's harness ([below](#what-the-second-look-changed-2026-12-09)). **Untested in game.** The script is
 `content/cfc_72.lua`, the drop-in `territory_281.json`, the timelines `WhorleaterHard*_<base>.json`.
 
+**Bob's first run, 2026-12-10** (server capture zone-1796928844, read through the harness; his mark "this fight is
+well and thuroughly broken like nothing before"): nothing fought. The instance had no navmesh (`kawari-navimesh`
+panicked on the barge's level, which has no list.pcb) and `npc_behavior` did nothing without one, so from the pull
+Leviathan cast nothing and the bots stood where they'd walked; Bob's own spells were all that happened for 50 s. Fixed
+for every duty ([Combat: a duty without a navmesh](combat.md)). `questkit duty-sim` runs the script and the bots in
+Python, without the world server or its navmesh, so it couldn't show this: the run in game is the first test of the
+fight on the server.
+
 Who's there, all brought out by the director: Leviathan's head (base 2663, layout 4600253, BNpcName 2550, 258511 HP)
 at the north end (0, -19.6) from the start; his tail (2694, 4600281, 2551) from his first dive; fourteen helpers (2696,
 4600362), four that knock the party along the barge (2765, 4619402, at (-1.21, -3.32) facing south) and the elemental

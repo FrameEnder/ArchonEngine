@@ -615,6 +615,22 @@ pub(crate) fn run_along_at(
 /// How far apart the leader's footsteps are kept (yalms; `Instance::footsteps`), how many, and how near one a bot is
 /// on ground they walked.
 const FOOTSTEP_EVERY: f32 = 0.7;
+
+/// Where `player` walked (`Instance::footsteps`): a step every `FOOTSTEP_EVERY` yalms, the last `FOOTSTEPS`. Kept for
+/// every player (`npc_behavior`): bots follow their leader's, and an enemy cut off from whom it chases goes round by
+/// where they went.
+pub(crate) fn record_footstep(instance: &mut Instance, player: ObjectId, position: Vec3A) {
+    let steps = instance.footsteps.entry(player).or_default();
+    if steps
+        .back()
+        .is_none_or(|last| last.distance(position) >= FOOTSTEP_EVERY)
+    {
+        steps.push_back(position);
+        while steps.len() > FOOTSTEPS {
+            steps.pop_front();
+        }
+    }
+}
 const FOOTSTEPS: usize = 400;
 pub const TRODDEN_WITHIN: f32 = 1.5;
 /// The trail's nearest step to a bot this far off at most is where it joins it.
@@ -4230,16 +4246,7 @@ fn update_party(
         .collect();
     // Where the leader walked (`Instance::footsteps`), and the trail as it stands for this tick's bots.
     if let Some((position, _)) = where_is.get(&leader).copied() {
-        let steps = instance.footsteps.entry(leader).or_default();
-        if steps
-            .back()
-            .is_none_or(|last| last.distance(position) >= FOOTSTEP_EVERY)
-        {
-            steps.push_back(position);
-            while steps.len() > FOOTSTEPS {
-                steps.pop_front();
-            }
-        }
+        record_footstep(instance, leader, position);
     }
     let trail: Vec<Vec3A> = instance
         .footsteps
