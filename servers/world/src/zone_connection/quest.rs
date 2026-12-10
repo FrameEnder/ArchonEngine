@@ -199,9 +199,18 @@ impl ZoneConnection {
             .await;
     }
 
-    pub async fn send_quest_information(&mut self) {
+    /// Puts the completed quests right (`repair_quests_marked_as_zero`, `catch_up_finished_with`). At login it runs
+    /// before the ZoneInit, whose layer filter key is picked from them: Bob's mark of 2026-12-10 ("I had to reset the
+    /// solar to fix it"), the first login after 3882's pair was added, came into the Rising Stones with the old key
+    /// (98265) while the completed quests sent right after had 1355; only the next ActorSetPos (the Solar's door)
+    /// carried 98267.
+    pub fn bring_completed_quests_up_to_date(&mut self) {
         repair_quests_marked_as_zero(&mut self.player_data.quest.completed);
         catch_up_finished_with(&mut self.player_data.quest.completed);
+    }
+
+    pub async fn send_quest_information(&mut self) {
+        self.bring_completed_quests_up_to_date();
         self.send_active_quests().await;
 
         // quest complete list

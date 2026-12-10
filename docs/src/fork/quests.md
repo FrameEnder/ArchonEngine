@@ -1366,6 +1366,18 @@ where `quests_finished_with.json` doesn't finish the same. `--save` keeps them i
 (`FinishedTogether`). A character that finished one of these quests before is caught up at its next login. Test
 `the_rising_stones_move_on_once_all_due_respect_is_done`.
 
+**The catch-up comes before the login ZoneInit** since 2026-12-10 (`bring_completed_quests_up_to_date`, called by
+`change_zone` at login and by `send_quest_information`). Bob's first login after the fix above came into the Rising
+Stones with the old key (98265): the ZoneInit's key was picked before `send_quest_information` caught the completed
+quests up, though the QuestCompleteList right after it had 1355. Only the ActorSetPos at the Solar's door (warp 71)
+carried 98267, so he had to walk out of the Solar and back ("I had to reset the solar to fix it"). Test
+`the_login_zone_init_picks_its_layer_key_after_the_quests_are_caught_up`.
+
+**Playing such a quest's end again** with GM commands: every `//gm quest incomplete` sends the quests again and so
+catches them up, which marks the paired ones done again while their quest is. Take the quest back first, then its
+pairs: `//gm quest incomplete 3882`, then 1353, 1354 and 1355, then `//gm quest accept 3882` and
+`//gm quest sequence 3882 255`, and turn it in.
+
 ## Quest rewards and EXP
 
 `finish_quest` gives the Quest sheet's gil, EXP, fixed items and crystals (crystals go to the crystal bag), its

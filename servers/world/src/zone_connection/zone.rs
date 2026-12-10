@@ -309,6 +309,10 @@ impl ZoneConnection {
                 }
             }
 
+            if self.initial_login {
+                // The key below is picked from the completed quests: put them right first (`quest.rs`.)
+                self.bring_completed_quests_up_to_date();
+            }
             let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ZoneInit(ZoneInit {
                 territory_type: new_zone_id,
                 // Which of the zone's layer filters to show, by the story (`layer_filters`.)

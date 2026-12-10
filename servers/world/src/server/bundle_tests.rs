@@ -1640,6 +1640,34 @@ fn the_rising_stones_move_on_once_all_due_respect_is_done() {
     assert_eq!(key(&completed), 98267);
 }
 
+/// Bob's mark of 2026-12-10, the login after the fix above ("I had to reset the solar to fix it", server capture
+/// zone-1796925766): the login ZoneInit still carried 98265, because its key was picked before `send_quest_information`
+/// caught the completed quests up; the QuestCompleteList right after it had 1355, and only the ActorSetPos at the
+/// Solar's door (warp 71) carried 98267. There's no zone connection to log in with in the tests, so this reads
+/// `change_zone`: the catch-up has to come before the ZoneInit's key.
+#[test]
+fn the_login_zone_init_picks_its_layer_key_after_the_quests_are_caught_up() {
+    let source = include_str!("../zone_connection/zone.rs");
+    let catch_up = source
+        .find("self.bring_completed_quests_up_to_date()")
+        .expect("change_zone catches the completed quests up");
+    let key = source
+        .find("transition_territory_filter_key: self.layer_filter_key(new_zone_id)")
+        .expect("the ZoneInit's key");
+    assert!(
+        catch_up < key,
+        "the ZoneInit's key is picked before the catch-up"
+    );
+    let quest = include_str!("../zone_connection/quest.rs");
+    let body = &quest[quest
+        .find("pub fn bring_completed_quests_up_to_date")
+        .unwrap()..];
+    let body = &body[..body.find("\n    }").unwrap()];
+    assert!(
+        body.contains("catch_up_finished_with") && body.contains("repair_quests_marked_as_zero")
+    );
+}
+
 /// Bob's report and bundle of 2026-11-13: with Drowning Out the Voices (1001) and Acting the Part (1002) both underway,
 /// 1001 stayed on the Main Scenario Guide once done. Fool Me Twice (1004) after it also waits on Dressed for Conquest
 /// (3871, after 1002), so nothing was available after 1001 and no guide was sent. Retail (Bob's Chronofoil capture
