@@ -367,7 +367,7 @@ impl ZoneConnection {
                 .iter()
                 .zip(division_map_markers.iter_mut())
             {
-                let mut flags = if house.status != PlotState::UnownedLand {
+                let mut flags = if house.status != PlotState::UnownedLandOrApartmentsFull {
                     WardMapInfoFlags::HAS_OWNER
                 } else {
                     WardMapInfoFlags::default()

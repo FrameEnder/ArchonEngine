@@ -13,7 +13,7 @@ use crate::{
 use kawari::{
     common::{
         ERR_INVENTORY_ADD_FAILED, EstateType, HandlerId, HandlerType, LandData, ObjectTypeId,
-        PlotOwnerType, PlotState, Position, cylinder_test,
+        PlotState, Position, cylinder_test,
     },
     config::get_config,
     ipc::{
@@ -446,8 +446,8 @@ impl ZoneConnection {
 
                     self.actor_control_self(ActorControlCategory::UpdateWardMapIcon {
                         plot_index,
-                        plot_state: PlotState::UnownedLand,
-                        owner_type: PlotOwnerType::default(),
+                        plot_state: PlotState::UnownedLandOrApartmentsFull,
+                        estate_type: EstateType::default(),
                     })
                     .await;
 

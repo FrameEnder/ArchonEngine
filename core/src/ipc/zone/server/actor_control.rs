@@ -4,9 +4,8 @@ use strum_macros::IntoStaticStr;
 use crate::{
     common::{
         CharacterMode, DirectorEvent, EquipDisplayFlag, EstateType, EventState, FateState,
-        HandlerId, HouseId, ObjectId, ObjectTypeId, PlotOwnerType, PlotState,
-        SharedGroupTimelineState, read_bool_from, read_packed_float, write_bool_as,
-        write_packed_float,
+        HandlerId, HouseId, ObjectId, ObjectTypeId, PlotState, SharedGroupTimelineState,
+        read_bool_from, read_packed_float, write_bool_as, write_packed_float,
     },
     ipc::zone::{online_status::OnlineStatus, server::ContainerType},
 };
@@ -879,13 +878,16 @@ pub enum ActorControlCategory {
     #[brw(magic = 1005u32)]
     PlotEditingNotificationResponse { plot_index: i8 },
 
-    /// The server updates a map icon for the current ward. Seen when plot-related events occur (buying plot).
+    /// The server updates a map icon for the current ward. Seen when plot-or-apartment-building related events occur (buying plot).
     // TODO: Look through more captures of this, it likely also happens for locking/unlocking, demolishing, relinquishing, etc. It may also do more than just update some map icons.
     #[brw(magic = 1006u32)]
     UpdateWardMapIcon {
+        /// Which plot to update. If an apartment building needs to be updated, the server uses 128 for the main division, and 129 for the sub division.
         plot_index: u8,
+        /// The new state of the plot. For apartments, only None or UnownedLandOrApartmentsFull are used, with the latter indicating the building is full.
         plot_state: PlotState,
-        owner_type: PlotOwnerType,
+        /// The type of estate being updated. This also includes apartment buildings.
+        estate_type: EstateType,
     },
 
     /// The server acknowledges the client's request to remove an item from the world and put it back into their inventory. Doesn't seem to have any values, but we should keep unknowns for now, just in case...

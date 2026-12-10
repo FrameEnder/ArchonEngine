@@ -8,7 +8,7 @@ use crate::{
 use kawari::{
     common::{
         ContainerType, EstateType, HouseId, LandData, LandFlag, LogMessageType, ObjectId,
-        ObjectTypeId, PlotOwnerType, PlotState, SharedEstateFlag, internal_housing_row,
+        ObjectTypeId, PlotState, SharedEstateFlag, internal_housing_row,
     },
     config::get_config,
     ipc::zone::{
@@ -414,7 +414,7 @@ impl EventHandler for PlacardEventHandler {
                                 .actor_control_self(ActorControlCategory::UpdateWardMapIcon {
                                     plot_index,
                                     plot_state: PlotState::OwnedLand,
-                                    owner_type: PlotOwnerType::Individual,
+                                    estate_type: EstateType::PersonalEstate,
                                 })
                                 .await;
 

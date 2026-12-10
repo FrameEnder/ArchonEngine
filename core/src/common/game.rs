@@ -1305,20 +1305,23 @@ pub enum EstateType {
 
 /// Used for housing.
 /// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/Housing/OutdoorTerritory.cs>
+/// NOTE: We deviate from ClientStruct's naming of None and UnownedLand here because we also squeeze apartments in.
 #[binrw]
 #[brw(repr = u8)]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum PlotState {
-    None = 0,
+    /// For plots, none. For apartment buildings, there's now at least one vacant apartment.
+    NoneOrApartmentsOpen = 0,
+    /// For plots,  it'll show as unowned. For apartment buildings, there are no more vacant apartments.
     #[default]
-    UnownedLand = 1,
+    UnownedLandOrApartmentsFull = 1,
     OwnedLand = 2,
     OwnedEstate = 3,
 }
 
 /// Used for housing.
-/// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/HousingManager.cs>
+/// See <https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Game/Housing/OutdoorTerritory.cs>
 #[binrw]
 #[brw(repr = u8)]
 #[repr(u8)]
