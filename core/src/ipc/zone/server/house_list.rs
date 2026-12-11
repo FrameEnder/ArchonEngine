@@ -1,5 +1,5 @@
 use crate::{
-    common::{HouseId, HousingFlag, PlotState},
+    common::{CrestData, HouseId, HousingFlag, PlotState},
     ipc::zone::{PlotSize, WardDivisionInfo},
 };
 use binrw::binrw;
@@ -15,8 +15,8 @@ pub struct House {
     #[brw(pad_after = 1)]
     pub flags: HousingFlag,
     pub fc_id: u32,
-    pub fc_crest_id: u32,
-    pub fc_crest_id1: u32,
+    /// If an FC estate, then the crest will be the FC's. If not, then this will be the district's crest.
+    pub crest_id: CrestData,
     pub exterior: HouseExterior,
 }
 

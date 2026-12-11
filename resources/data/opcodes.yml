@@ -824,7 +824,7 @@ ServerZoneIpcType:
   opcode: 319
   size: 40
 - name: UpdateHouse
-  comment: Sent to clients in a housing ward when a house has been updated.
+  comment: Sent to clients in a housing ward when a house has been updated. Used when relocating a plot.
   opcode: 624
   size: 48
 - name: HousingEstateName
