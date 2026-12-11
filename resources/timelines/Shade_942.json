@@ -1,8 +1,5 @@
 {
     "autoattack_action_id": 966,
     "timeline_always_plays": false,
-    "timepoints": [],
-    "auto_attack": {
-        "every": 3.27
-    }
+    "timepoints": []
 }

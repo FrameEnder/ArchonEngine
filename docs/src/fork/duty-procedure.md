@@ -116,5 +116,15 @@ For every new duty, and for every change to one:
   ("What `npc-audit` still finds"). Most quest battles have one capture, so their NPCs get settled facts only where
   three uses or more agree.
 * The captures registered in `kawari-diagnostics/notes/captures.json` but not in the release's `chronofoil.zip`
-  (109 of 151 on 2026-12-10, most of the dungeons' runs among them) were left out. Re-run step 2 for each territory
-  once they're attached.
+  (109 of 151 on 2026-12-10, most of the dungeons' runs among them) were left out of the first sweep: most of its
+  territories' facts came from one capture.
+* 2026-12-11: every territory's facts remade from every capture Bob attached (his and Connor's, 208 captures; 3 to 7
+  runs of most dungeons where the first sweep had one). Of what the first sweep wrote, two values the fuller facts no
+  longer settle went back to what they were before it (Helper_9020's locks for 49700 and 49712; Shade_942's clock);
+  the rest held. What the fuller facts settle anew (locks in some 80 timelines, eleven `fixed`, twelve clocks, a few
+  aims) was **not written**: Bob, the same day, "without disrupting other dungeons that we have painstakingly worked
+  on for months". It is in `npc_audit_known.json`, 223 findings in 41 territories, and is written a duty at a time
+  (`npc-audit <territory> --write --aims`) when Bob says to change that duty, then played. A duty being worked on (as
+  The Whorleater (Hard) is) has its own written at once, as the procedure says. Bob's runs between the first sweep
+  and these were all of `0f066cb0e` (ControlPanel, "An install whose image wasn't built"): no duty has been played with
+  the first sweep's values yet.

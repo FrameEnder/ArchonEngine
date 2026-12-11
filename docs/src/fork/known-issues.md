@@ -39,8 +39,8 @@ has both timelines and captures for. It wrote what retail's packets settle on th
   quest battle 65's field generator, and quest battle 17's yodomi;
 * auto-attack clocks where retail's weren't Kawari's. Castrum Meridianum's first boss, the Stone Vigil's second, the
   Porta Decumana's second, Haukke Manor's last and quest battle 5061's swing 2.05 to 2.32 s after their casts
-  (5.03 after Haukke's 28643); Leviathan swings 3.21 s after 1867; quest battle 65's Wedge swings every 2.05 s and
-  Sastasha's shades every 3.27;
+  (5.03 after Haukke's 28643); Leviathan swings 3.21 s after 1867; quest battle 65's Wedge swings every 2.05 s
+  (Sastasha's shades' 3.27 was taken back on 2026-12-11: five runs don't settle it);
 * 105 actions' aims in `cast_aims.json`.
 
 What it couldn't settle is listed in `tools/questkit/npc_audit_known.json`:
@@ -52,6 +52,13 @@ What it couldn't settle is listed in `tools/questkit/npc_audit_known.json`:
   battle 65; the Haukke Manor eye's 29710 (one cast, never landed.)
 * With one capture of a territory (most quest battles), a lock or a gap seen fewer than three times isn't settled.
   Those NPCs keep Kawari's defaults until more captures come.
+* **Held back, 2026-12-11**: the facts remade from all 208 captures Bob attached settle much more (locks in some 80
+  timelines, among them most of the Praetorium's, Porta Decumana's, Thornmarch (Hard)'s, Brayflox's and the trials'
+  bosses; `fixed` on eleven bases; twelve auto-attack clocks; a few aims). None of it is written: Bob asked for no
+  change to the duties he has worked on unless he asks for it. Each is in `npc_audit_known.json` under its
+  territory; `npc-audit <territory> --write --aims` writes a duty's when it is next worked on. Two to look at first
+  then: quest battle 5061's boss's 29780 (a 42.6 s lock, 98.6 s before its next swing: its going away, which a
+  lock would hold the director's next actions behind) and the Porta Decumana's first boss's 12.3 s locks.
 
 ## The Whorleater (Hard) (2026-12-09, unplayed)
 
