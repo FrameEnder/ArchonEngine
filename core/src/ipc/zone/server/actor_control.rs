@@ -3,8 +3,8 @@ use strum_macros::IntoStaticStr;
 
 use crate::{
     common::{
-        CharacterMode, DirectorEvent, EquipDisplayFlag, EstateType, EventState, FateState,
-        HandlerId, HouseId, ObjectId, ObjectTypeId, PlotState, SharedGroupTimelineState,
+        CharacterMode, CrestData, DirectorEvent, EquipDisplayFlag, EstateType, EventState,
+        FateState, HandlerId, HouseId, ObjectId, ObjectTypeId, PlotState, SharedGroupTimelineState,
         read_bool_from, read_packed_float, write_bool_as, write_packed_float,
     },
     ipc::zone::{PlotSize, online_status::OnlineStatus, server::ContainerType},
@@ -899,15 +899,18 @@ pub enum ActorControlCategory {
         unk4: u32,
     },
 
-    /// Unknown, seen at least when purchasing (not relocating to) a plot, and entering an apartment lobby.
-    // TODO: What is this for? Sending it seeems to have no visible effect. This definition likely needs much more research.
+    /// The server sends the CrestData of a specified estate.
+    /// Used when a plot is acquired, NOT relocated (in that case, UpdateHouse is used instead).
+    /// And, when entering any housing interior (estate/workshop/apartment/lobby).
     #[brw(magic = 1010u32)]
-    UnkHousingRelated1 {
+    SetPlotCrest {
         #[bw(map = |x: &HouseId| i64::from(*x).rotate_left(32))]
         #[br(map = |x: i64| HouseId::from(x.rotate_left(32)))]
         house_id: HouseId,
-        unk1: u32, // TODO: 1 seems to indicate private housing?
-        unk2: u32,
+        /// If an FC estate, then the crest will be the FC's. If not, then this will be the district's crest.
+        #[bw(map = |x: &CrestData| i64::from(*x).rotate_left(32))]
+        #[br(map = |x: i64| CrestData::from(x.rotate_left(32)))]
+        crest_data: CrestData,
     },
 
     /// The server acknowledges the client's request to place an item. Doesn't seem to have any values, but we should keep unknowns for now, just in case...

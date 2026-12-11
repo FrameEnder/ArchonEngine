@@ -7,8 +7,8 @@ use crate::{
 };
 use kawari::{
     common::{
-        ContainerType, EstateType, HouseId, LandData, LandFlag, LogMessageType, ObjectId,
-        ObjectTypeId, PlotState, SharedEstateFlag, internal_housing_row,
+        ContainerType, CrestData, EstateType, HouseId, LandData, LandFlag, LogMessageType,
+        ObjectId, ObjectTypeId, PlotState, SharedEstateFlag, internal_housing_row,
     },
     config::get_config,
     ipc::zone::{
@@ -450,13 +450,10 @@ impl EventHandler for PlacardEventHandler {
                                 connection.config.world_id,
                             );
 
-                            // Next, send this weird ACS that has unknown behaviour for now
-                            // TODO: This might need to be networked too, unknown at this stage
                             connection
-                                .actor_control_self(ActorControlCategory::UnkHousingRelated1 {
+                                .actor_control_self(ActorControlCategory::SetPlotCrest {
                                     house_id,
-                                    unk1: 1,
-                                    unk2: 0,
+                                    crest_data: CrestData::from(1), // TODO: Get proper values
                                 })
                                 .await;
                         } else {
