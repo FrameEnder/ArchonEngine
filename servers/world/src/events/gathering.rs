@@ -205,9 +205,13 @@ impl EventHandler for GatheringEventHandler {
 
             // The item was added to your inventory.
             connection
-                .actor_control_self(ActorControlCategory::LogMessage {
+                .actor_control_self(ActorControlCategory::LogMessagePlayer {
                     log_message: 789,
-                    id: gather_item_id as u32,
+                    param1: gather_item_id as u32,
+                    param2: 0,
+                    param3: 0,
+                    param4: 0,
+                    param5: 0,
                 })
                 .await;
 

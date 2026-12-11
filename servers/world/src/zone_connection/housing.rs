@@ -245,9 +245,13 @@ impl ZoneConnection {
                 database.set_estate_greeting(house_id, greeting);
             }
 
-            self.actor_control_self(ActorControlCategory::LogMessage {
+            self.actor_control_self(ActorControlCategory::LogMessagePlayer {
                 log_message: LogMessageType::GreetingUpdated as u32,
-                id: 0,
+                param1: 0,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                param5: 0,
             })
             .await;
             return;

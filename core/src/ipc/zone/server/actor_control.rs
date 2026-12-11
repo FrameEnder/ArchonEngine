@@ -702,12 +702,17 @@ pub enum ActorControlCategory {
         unlocked: bool,
     },
 
+    /// Works like LogMessage, but internally it fills out some extra data using the player.
+    /// TODO: Find out how can we trigger this in a way it works differently than LogMessage
     #[brw(magic = 517u32)]
-    LogMessage {
+    LogMessagePlayer {
         /// Index into the LogMessage Excel sheet.
         log_message: u32,
-        /// Index to the variable sheet, depending on LogMessage.
-        id: u32,
+        param1: u32,
+        param2: u32,
+        param3: u32,
+        param4: u32,
+        param5: u32,
     },
 
     #[brw(magic = 519u32)]
@@ -717,8 +722,15 @@ pub enum ActorControlCategory {
     SetItemLevel { level: u32 },
 
     #[brw(magic = 533u32)]
-    LogMessage2 {
-        log_message: u32, // Index to LogMessage sheet
+    LogMessage {
+        /// Index into the LogMessage Excel sheet.
+        log_message: u32,
+        /// All parameters are integers
+        param1: u32,
+        param2: u32,
+        param3: u32,
+        param4: u32,
+        param5: u32,
     },
 
     /// Calls into some Achievement method, unsure what this does yet.

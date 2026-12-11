@@ -1583,14 +1583,20 @@ async fn process_packet(
 
                                     // Inform the player via a log message where their item went.
                                     connection
-                                        .actor_control_self(ActorControlCategory::LogMessage {
-                                            log_message: if to_storeroom {
-                                                LogMessageType::FurnitureMovedToStoreroom as u32
-                                            } else {
-                                                LogMessageType::FurnitureMovedToInventory as u32
+                                        .actor_control_self(
+                                            ActorControlCategory::LogMessagePlayer {
+                                                log_message: if to_storeroom {
+                                                    LogMessageType::FurnitureMovedToStoreroom as u32
+                                                } else {
+                                                    LogMessageType::FurnitureMovedToInventory as u32
+                                                },
+                                                param1: item_id,
+                                                param2: 0,
+                                                param3: 0,
+                                                param4: 0,
+                                                param5: 0,
                                             },
-                                            id: item_id,
-                                        })
+                                        )
                                         .await;
 
                                     // TODO: This probably needs to be networked only if the source furniture was placed in the world, and this is not a transfer from the storeroom to the player's inventory

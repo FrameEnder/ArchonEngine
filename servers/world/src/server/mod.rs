@@ -424,10 +424,15 @@ fn server_logic_tick(
                             2693 // Duels not permitted in current area.
                         };
 
-                        let msg = FromServer::ActorControlSelf(ActorControlCategory::LogMessage {
-                            log_message,
-                            id: 0,
-                        });
+                        let msg =
+                            FromServer::ActorControlSelf(ActorControlCategory::LogMessagePlayer {
+                                log_message,
+                                param1: 0,
+                                param2: 0,
+                                param3: 0,
+                                param4: 0,
+                                param5: 0,
+                            });
                         if handle.send(msg).is_err() {
                             // TODO: remove as needed
                             //self.to_remove.push(id);
