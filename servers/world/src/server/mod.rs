@@ -43,7 +43,7 @@ use crate::{
 };
 use kawari::{
     common::{
-        AUTO_ATTACK_RATE, CharacterMode, DEAD_DESPAWN_TIME, MAX_SPAWNED_ACTORS,
+        AUTO_ATTACK_RATE, CharacterMode, DEAD_DESPAWN_TIME, LogMessageType, MAX_SPAWNED_ACTORS,
         MAX_SPAWNED_OBJECTS, MOB_RESPAWN_TIME, ObjectId, ObjectTypeId, ObjectTypeKind, Position,
         WarpType, determine_initial_pop_range, euler_to_direction,
     },
@@ -419,9 +419,9 @@ fn server_logic_tick(
                     // Send log message
                     {
                         let log_message = if is_in_duel_area {
-                            2692 // Duels permitted in current area.
+                            LogMessageType::DuelsPermittedInCurrentArea as u32
                         } else {
-                            2693 // Duels not permitted in current area.
+                            LogMessageType::DuelsNotPermittedInCurrentArea as u32
                         };
 
                         let msg =

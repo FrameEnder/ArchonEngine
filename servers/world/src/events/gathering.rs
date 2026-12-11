@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use bitflags::bitflags;
 use kawari::{
-    common::{CharacterMode, ObjectTypeId, value_to_flag_byte_index_value_quests},
+    common::{CharacterMode, LogMessageType, ObjectTypeId, value_to_flag_byte_index_value_quests},
     ipc::zone::{
         ActorControlCategory, Condition, LiveEventType, SceneFlags, ServerZoneIpcData,
         ServerZoneIpcSegment,
@@ -206,7 +206,7 @@ impl EventHandler for GatheringEventHandler {
             // The item was added to your inventory.
             connection
                 .actor_control_self(ActorControlCategory::LogMessagePlayer {
-                    log_message: 789,
+                    log_message: LogMessageType::ItemAddedToInventory as u32,
                     param1: gather_item_id as u32,
                     param2: 0,
                     param3: 0,

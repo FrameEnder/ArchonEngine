@@ -791,6 +791,8 @@ pub enum LogMessageType {
     UnableToAcceptAttachmentInventoryFull = 379,
     /// "Unable to accept linkshell invite."
     UnableToAcceptLSInvite = 477,
+    /// "The \[item\] is added to your inventory."
+    ItemAddedToInventory = 789,
     /// "\[Something\] line \[something else\]."
     FishingCastLine = 1110,
     /// "Nothing bites. The bait you are using may not be suited to this location."
@@ -809,6 +811,10 @@ pub enum LogMessageType {
     BossRoomSealed = 2013,
     /// "\[Location\] is no longer sealed!"
     BossRoomUnsealed = 2014,
+    /// "Duels permitted in current area."
+    DuelsPermittedInCurrentArea = 2692,
+    /// "Duels not permitted in current area."
+    DuelsNotPermittedInCurrentArea = 2693,
     /// "Unable to complete transaction. This land has already been purchased."
     PlotAlreadyPurchased = 3312,
     /// "Unable to complete transaction. Insufficient gil."
