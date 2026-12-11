@@ -420,15 +420,14 @@ impl EventHandler for PlacardEventHandler {
 
                             // Tell them they purchased the deed to their plot.
                             connection
-                                .send_eventlogmessage(
-                                    Some(event.id),
-                                    LogMessageType::PersonalPlotPurchased,
-                                    Some(vec![
-                                        placename_id as u32,
-                                        (ward_index + 1) as u32,
-                                        (plot_index + 1) as u32,
-                                    ]),
-                                )
+                                .actor_control_self(ActorControlCategory::LogMessagePlayer {
+                                    log_message: LogMessageType::PersonalPlotPurchased as u32,
+                                    param1: placename_id as u32,
+                                    param2: (ward_index + 1) as u32,
+                                    param3: (plot_index + 1) as u32,
+                                    param4: 0,
+                                    param5: 0,
+                                })
                                 .await;
 
                             // Update their owned housing so they can interact with the plot immediately
