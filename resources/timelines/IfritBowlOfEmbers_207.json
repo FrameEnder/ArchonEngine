@@ -202,5 +202,11 @@
             "comment": "Radiant Plume, the outer ring, 31.4 s on"
         }
     ],
-    "comment": "Ifrit in the Bowl of Embers (BNpcBase 207, layout 4126276, level 20, 12885 HP), from Bob's Chronofoil capture b8432613 of 2026-10-27 (visit 0.16, `questkit chronofoil --battle 0.16`: the Bowl of Embers with Duty Support, two attempts, the player a level 22 Conjurer synced to 20) and Cactbot's ifrit-nm timeline. Four phases: from his pull; from his 80 % and 50 % lines (the director restarts the clock: `restart_timeline` with 2601 and 2602, the lines' text IDs); and after Hellfire (458, the director's, as the Infernal Nail falls). Auto-attack 872 every 3.0 s. `players` is the median damage to the player; the Duty Support members take their share (`damage_taken`: the Marauder 57 of Incinerate, 25 of his auto-attack, 74 of Hellfire). The hitbox (3.5) is a guess from the members' distances (the Marauder fought from 6.5 yalms of his middle, the Lancer 7.6)."
+    "comment": "Ifrit in the Bowl of Embers (BNpcBase 207, layout 4126276, level 20, 12885 HP), from Bob's Chronofoil capture b8432613 of 2026-10-27 (visit 0.16, `questkit chronofoil --battle 0.16`: the Bowl of Embers with Duty Support, two attempts, the player a level 22 Conjurer synced to 20) and Cactbot's ifrit-nm timeline. Four phases: from his pull; from his 80 % and 50 % lines (the director restarts the clock: `restart_timeline` with 2601 and 2602, the lines' text IDs); and after Hellfire (458, the director's, as the Infernal Nail falls). Auto-attack 872 every 3.0 s. `players` is the median damage to the player; the Duty Support members take their share (`damage_taken`: the Marauder 57 of Incinerate, 25 of his auto-attack, 74 of Hellfire). The hitbox (3.5) is a guess from the members' distances (the Marauder fought from 6.5 yalms of his middle, the Lancer 7.6).",
+    "animation_locks": {
+        "453": 2.8,
+        "454": 2.8,
+        "455": 2.4,
+        "456": 2.1
+    }
 }

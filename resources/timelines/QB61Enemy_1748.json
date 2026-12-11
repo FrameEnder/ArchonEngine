@@ -29,5 +29,9 @@
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "The quest battle (61) of quest 941: the adds of sequences 3 and 8 (BNpcBase 1748, BNpcName 1293, layouts 4256796-4256798 and 4292887): level 38, 1515 HP; Stone Gaze petrifies whoever faces it. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.11, 3c56e09f 0.13, 3c56e09f 0.15, 3c56e09f 0.17, 21f967d2 0.13): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded."
+    "comment": "The quest battle (61) of quest 941: the adds of sequences 3 and 8 (BNpcBase 1748, BNpcName 1293, layouts 4256796-4256798 and 4292887): level 38, 1515 HP; Stone Gaze petrifies whoever faces it. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.11, 3c56e09f 0.13, 3c56e09f 0.15, 3c56e09f 0.17, 21f967d2 0.13): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded.",
+    "animation_locks": {
+        "497": 2.5,
+        "499": 2.3
+    }
 }

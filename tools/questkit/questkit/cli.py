@@ -672,6 +672,47 @@ def _battle_sim(args) -> int:
     return 0 if results and all(r.ok for r in results) else 1
 
 
+def _npc_audit(args) -> int:
+    from . import npc_audit, repo
+    from .chronofoil import find_captures, load_opcodes
+
+    tables = load_opcodes()
+    territory = args.territory
+    if args.captures:
+        facts: dict = {}
+        sources = []
+        for capture in find_captures(args.captures):
+            npc_audit.merge(facts, npc_audit.read_visits(capture, tables, territory))
+            sources.append(capture.id[:8])
+        if not facts:
+            print(f"No visits of territory {territory} in those captures")
+            return 1
+        print(f"Wrote {npc_audit.save_facts(territory, facts, sources)}: {len(facts)} BNpcBases from "
+              f"{', '.join(sources)}")
+    stored = npc_audit.load_facts(territory)
+    if stored is None:
+        print(f"No facts for territory {territory}: give its retail captures first")
+        return 1
+    if args.aims:
+        print(f"cast_aims.json: {npc_audit.write_aims(stored)} changed")
+    if args.write:
+        changed = npc_audit.write_timelines(territory, stored)
+        print(f"Timelines written from retail's facts: {', '.join(changed) or 'none'}")
+    script = repo.SCRIPTS / "content" / args.script if args.script else None
+    findings = npc_audit.audit_timelines(territory, stored, str(script) if script else None)
+    findings += [f"aim {f}" for f in npc_audit.audit_aims(stored)]
+    for run in args.runs or []:
+        ours = npc_audit.merge({}, npc_audit.read_visits(npc_audit.open_any(run), tables, territory))
+        findings += [f"run {Path(run).name}: {f}" for f in npc_audit.audit_run(territory, ours, stored)]
+    new, gone = npc_audit.report(findings, territory)
+    for finding in findings:
+        print(("  known  " if finding not in new else "  ") + finding)
+    for finding in gone:
+        print(f"  no longer found (take it out of npc_audit_known.json): {finding}")
+    print(f"{len(new)} new, {len(findings) - len(new)} known")
+    return 1 if new else 0
+
+
 def _duty_sim(args) -> int:
     from . import duty_sim
 
@@ -1005,6 +1046,21 @@ def main(argv=None) -> int:
     p.add_argument("--source", help="where the run came from, kept in the fixture")
     p.add_argument("--force", action="store_true", help="replace an existing fixture")
     p.set_defaults(run=_battle_sim)
+
+    p = commands.add_parser("npc-audit", help="every NPC of a territory as retail's did it, packet by packet: its "
+                                              "timelines, the actions' aims, and Kawari's own runs, held up to it")
+    p.add_argument("territory", type=int, help="the TerritoryType (The Whorleater (Hard): 281)")
+    p.add_argument("captures", nargs="*", help="retail Chronofoil captures: read them into data/npc_facts/<territory>"
+                                               ".json first (all of them; numbers only)")
+    p.add_argument("--run", dest="runs", action="append",
+                   help="a Kawari server capture of a run there (the harness's zone-*.jsonl) to hold up to retail's "
+                        "(repeatable)")
+    p.add_argument("--script", help="the duty's script under resources/scripts/content/ (actions it uses)")
+    p.add_argument("--aims", action="store_true", help="write retail's aims of the territory's actions into "
+                                                       "resources/data/cast_aims.json")
+    p.add_argument("--write", action="store_true", help="write what retail's facts settle into the timelines "
+                                                        "(locks, fixed, the auto-attack clock); review the diff")
+    p.set_defaults(run=_npc_audit)
 
     p = commands.add_parser("duty-sim", help="run dungeons' and trials' director scripts against what the same duties "
                                              "did on retail, and rehearse a wipe in every boss fight")

@@ -16,5 +16,8 @@
             { "action": 739, "every": 7.9, "comment": "Bloody Claw: 6 uses, every 7.9 s (its recast is 6 s)" }
         ]
     },
-    "timepoints": []
+    "timepoints": [],
+    "animation_locks": {
+        "739": 1.9
+    }
 }

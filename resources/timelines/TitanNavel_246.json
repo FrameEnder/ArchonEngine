@@ -187,5 +187,13 @@
             "comment": "Rock Throw 32.9-33.1 s on (the director's gaol follows)"
         }
     ],
-    "comment": "Titan in the Navel (BNpcBase 246, layout 4039257, level 34, 25124 HP). From Bob's Chronofoil captures 650dbfd8 (Duty Support), 0fd8bce0 and 48aaf6fe (Duty Finder) of 2026-11-06, `questkit chronofoil --battle`: numbers only. His phases begin as the director says (content/s1fa_re.lua: restart_timeline): his Geocrushes at 80 and 50 %, the Heart of the Mountain, Earthen Fury. Recorded amounts: the medians of all three runs' hits on players (the tanks' for Rock Buster and his auto-attack) and on the Duty Support members; Geocrush weaker further from the middle, where he lands (by_distance: 17 hits fitted to a line). The hitbox (3.7) is a guess: the Duty Support Marauder fought him from 6.7 yalms, and Ifrit (3.5) from 6.5. Cactbot's titan-nm timeline has other times and thresholds (85 and 55 %); these are the runs'."
+    "comment": "Titan in the Navel (BNpcBase 246, layout 4039257, level 34, 25124 HP). From Bob's Chronofoil captures 650dbfd8 (Duty Support), 0fd8bce0 and 48aaf6fe (Duty Finder) of 2026-11-06, `questkit chronofoil --battle`: numbers only. His phases begin as the director says (content/s1fa_re.lua: restart_timeline): his Geocrushes at 80 and 50 %, the Heart of the Mountain, Earthen Fury. Recorded amounts: the medians of all three runs' hits on players (the tanks' for Rock Buster and his auto-attack) and on the Duty Support members; Geocrush weaker further from the middle, where he lands (by_distance: 17 hits fitted to a line). The hitbox (3.7) is a guess: the Duty Support Marauder fought him from 6.7 yalms, and Ifrit (3.5) from 6.5. Cactbot's titan-nm timeline has other times and thresholds (85 and 55 %); these are the runs'.",
+    "animation_locks": {
+        "641": 2.1,
+        "642": 1.1,
+        "644": 2.1,
+        "645": 2.1,
+        "650": 2.1,
+        "651": 2.4
+    }
 }

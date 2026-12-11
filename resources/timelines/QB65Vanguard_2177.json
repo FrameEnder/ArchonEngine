@@ -37,5 +37,10 @@
                 "comment": "Overcharge: 3 uses, first 9.8-10.6 s after it came out, every 10.9-10.9 s; 2.2 s cast"
             }
         ]
+    },
+    "animation_locks": {
+        "525": 2.4,
+        "526": 2.4,
+        "527": 2.4
     }
 }

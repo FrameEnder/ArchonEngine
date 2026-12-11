@@ -830,8 +830,6 @@ fn server_logic_tick(
             pet::catch_up(&mut network.lock(), instance);
             // Bots choose for coffers' items, and items whose time is up are decided.
             loot::tick(&mut network.lock(), instance);
-            // BNpcs a director spawned hidden come into view.
-            director::update_appearances(&mut network.lock(), instance, std::time::Instant::now());
             // NPCs a knockback threw fly and land.
             action::update_knockbacks(&mut network.lock(), instance, std::time::Instant::now());
             // Unseen launchers rain their attack on their spots while the party is near (`launcher`.)
@@ -844,6 +842,8 @@ fn server_logic_tick(
             let mut actors_now_outside_instance_entrances = Vec::new();
             let mut actors_autoattacking = Vec::new();
             let mut combat_over = Vec::new();
+            // NPCs whose spawn went out to someone this tick (`Instance::shown_at`.)
+            let mut shown_now = Vec::new();
             let mut combat_begun = Vec::new();
             let mut incapacitation_changes = Vec::new();
             let mut enmity_updates = Vec::new();
@@ -1190,6 +1190,9 @@ fn server_logic_tick(
                             *other_id,
                             other_actor,
                         ) {
+                            if matches!(other_actor, NetworkedActor::Npc { .. }) {
+                                shown_now.push(*other_id);
+                            }
                             if handle.send(msg).is_err() {
                                 // TODO: remove as needed
                                 //self.to_remove.push(id);
@@ -1333,6 +1336,10 @@ fn server_logic_tick(
                 );
             }
 
+            let now = Instant::now();
+            for id in shown_now {
+                instance.shown_at.entry(id).or_insert(now);
+            }
             // Their fight is over: nobody claims them any more (FirstAttack cleared, see first_attack.rs.)
             for id in combat_over {
                 first_attack::clear(&mut network.lock(), instance, id);
@@ -1892,6 +1899,12 @@ pub async fn server_main_loop(
                     let mut data = data.lock();
                     for instance in data.instances.iter_mut() {
                         director::director_timer_tick(network.clone(), instance, game_data.clone());
+                        // (On the director's clock, not the half-second tick: `update_appearances`.)
+                        director::update_appearances(
+                            &mut network.lock(),
+                            instance,
+                            std::time::Instant::now(),
+                        );
                     }
                 }
 

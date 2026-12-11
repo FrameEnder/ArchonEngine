@@ -36,5 +36,9 @@
                 "comment": "5 uses; 2.2 s cast. Retail (questkit rates, 2026-11-21: 8 casts by 8 of the duty fixtures' NPCs): first 14 to 42.8 s after the pull (median 35; `first_uses`: each NPC draws one of retail's each fight), `every` 73 s (never twice by one: the longest any of them fought). Before, the rotation would have cast it 121 times at most over lives retail's cast it 8."
             }
         ]
+    },
+    "animation_locks": {
+        "6498": 0.1,
+        "29171": 1.6
     }
 }

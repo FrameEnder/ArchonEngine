@@ -41,5 +41,10 @@
                 "comment": "Shining Topaz: 9 uses, first 9.3-9.3 s after it came out, every 15.2-20.6 s; hit 3 at once"
             }
         ]
+    },
+    "animation_locks": {
+        "635": 1.6,
+        "636": 1.6,
+        "18202": 1.6
     }
 }

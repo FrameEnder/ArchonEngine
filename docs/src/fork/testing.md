@@ -12,6 +12,7 @@ tests came first.)
 | `questkit replay` | every push | A quest script that no longer does what retail did (scenes, flags, variables, notices) |
 | `questkit battle-sim` | every push | A quest battle's director against retail's run: sequences, lines, waves, the win |
 | `questkit duty-sim` (new) | every push | A dungeon's or trial's director against retail's run: boss music, objectives, completion; and a wipe rehearsed in every boss fight |
+| `questkit npc-audit` (in questkit's tests, 2026-12-10) | every push | Every NPC's timeline against retail's packets: never moving but not `fixed`, animation locks, the auto-attack clock, actions nobody uses, how each action's animation was aimed (`cast_aims.json`); and, by hand, one of Bob's server captures against retail ([Building a Duty from Captures](duty-procedure.md)) |
 | `questkit rotation --check` (in questkit's tests) | every push | A bot rotation or action script that errors or leaves a bot idle, at every level band |
 | `questkit lint`, `lua-syntax` | every push | Actions without scripts, timelines and fixtures missing, Lua that doesn't compile |
 | questkit's own tests | every push | The tools themselves (made-up data) |

@@ -75,5 +75,8 @@
             "players": 60.5
         }
     },
-    "comment": "Quest battle 56's first wave (BNpcBase 1683, BNpcName 1919), level 25, 427 HP. From Bob's Chronofoil capture b23b91ef (2026-10-26, two runs of Like Mother, Like Daughter's quest battle 56, `questkit chronofoil --battle 0.29` lost and `0.31` won, territory 291, duty 356): Stone (970, 0.7 s cast) every 3.1 s on its own conjurer, 76 (median of 80; 60 on you, two), and 416 (2.2 s) on itself 6 s in and every 24.5 s. Hitbox not recorded."
+    "comment": "Quest battle 56's first wave (BNpcBase 1683, BNpcName 1919), level 25, 427 HP. From Bob's Chronofoil capture b23b91ef (2026-10-26, two runs of Like Mother, Like Daughter's quest battle 56, `questkit chronofoil --battle 0.29` lost and `0.31` won, territory 291, duty 356): Stone (970, 0.7 s cast) every 3.1 s on its own conjurer, 76 (median of 80; 60 on you, two), and 416 (2.2 s) on itself 6 s in and every 24.5 s. Hitbox not recorded.",
+    "animation_locks": {
+        "416": 2.4
+    }
 }

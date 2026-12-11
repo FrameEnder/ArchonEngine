@@ -54,5 +54,8 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "In the Eyes of Gods and Men's quest battle (60, quest 912): the second wave's pugilist (BNpcBase 1734, BNpcName 2079, layout 4261302): level 35, 732 HP, ClassJob 2; Second Wind (57) on itself when low. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.9, 3c56e09f 0.7, 21f967d2 0.9): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded."
+    "comment": "In the Eyes of Gods and Men's quest battle (60, quest 912): the second wave's pugilist (BNpcBase 1734, BNpcName 2079, layout 4261302): level 35, 732 HP, ClassJob 2; Second Wind (57) on itself when low. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.9, 3c56e09f 0.7, 21f967d2 0.9): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded.",
+    "animation_locks": {
+        "865": 2.1
+    }
 }

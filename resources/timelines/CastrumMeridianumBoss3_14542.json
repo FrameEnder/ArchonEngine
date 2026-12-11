@@ -1,7 +1,20 @@
 {
     "hitbox_radius": 0.5,
     "autoattack_action_id": 872,
-    "attack_range": 3.0, "fights_from": [-98.01, 72.04, -33.01], "animation_locks": {"28788": 1.1, "28792": 1.6},
+    "attack_range": 3.0, "fights_from": [-98.01, 72.04, -33.01], "animation_locks": {
+        "28033": 2.1,
+        "28786": 2.1,
+        "28788": 1.1,
+        "28789": 2.1,
+        "28791": 0.2,
+        "28792": 1.6,
+        "28795": 2.1,
+        "28796": 4.1,
+        "28798": 3.1,
+        "29353": 1.8,
+        "29354": 2.1,
+        "29357": 2.1
+    },
     "from_pull": true,
     "timeline_always_plays": false,
     "recorded_amounts": {

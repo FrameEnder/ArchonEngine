@@ -1,7 +1,8 @@
 {
     "hitbox_radius": 0.5,
     "animation_locks": {
-        "28475": 1.1
+        "28475": 1.1,
+        "28483": 2.1
     },
     "autoattack_action_id": 872,
     "attack_range": 3.0,

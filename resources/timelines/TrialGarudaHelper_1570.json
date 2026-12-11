@@ -8,5 +8,8 @@
         }
     },
     "timeline_always_plays": false,
-    "timepoints": []
+    "timepoints": [],
+    "animation_locks": {
+        "664": 2.1
+    }
 }

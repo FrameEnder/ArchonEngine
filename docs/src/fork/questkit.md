@@ -18,6 +18,7 @@ pip install lupa        # Lua 5.4 for Python; replay, scaffold and lua-syntax ne
 | `transcribe <quest> --dumps … [--fixture …]` | Writes a quest script that does what retail did, from the quest's Chronofoil fixtures, and replays it |
 | `compare --capture … --recording … [quests]` | What Kawari sent for a quest against what retail did |
 | `lua-syntax [folder]` | Checks every Lua script compiles (Lua 5.4, like the server) |
+| `npc-audit TERRITORY [captures…] [--write] [--aims] [--script S.lua] [--run zone-….jsonl]` | Every NPC of a territory as retail's did it, packet by packet (`data/npc_facts/<territory>.json`): settles its timelines and `cast_aims.json` from them, and holds the timelines and Kawari's own runs up to it ([Building a Duty from Captures](duty-procedure.md)) |
 | `duty-sim [duties] [-v] [--make SCRIPT.lua --run …] [--update-known]` | Runs dungeons' and trials' director scripts against what the same duties did on retail, and rehearses a wipe in every boss fight ([Testing](testing.md#duty-sim)) |
 | `rotation <classjob> <level> [targets] [--against uses.json]`, `rotation --check` | Runs a party bot's rotation against a dummy with its real action scripts; `--check` (in the tests) is every rotation at every level band |
 | `sources [--audit] [--duty CFC [--territory T]] [--action N] [--server-data] [--build …]` | What Boss Mod and cactbot know: an audit of the fork's duties against them, a draft of a duty the fork hasn't, the server's fallback cone angles and ring holes |

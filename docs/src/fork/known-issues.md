@@ -28,6 +28,31 @@ dumps of the three quests ([Events](events.md#the-path-infernal)).
 * ClientTrigger 833 `[quest, 5]` (the client's walking companion starting) has no name and no answer.
 * When retail began this run of the event isn't known (`retail_start` null).
 
+## What `npc-audit` still finds (2026-12-10)
+
+`questkit npc-audit` ([Building a Duty from Captures](duty-procedure.md)) was run over the 42 territories the fork
+has both timelines and captures for. It wrote what retail's packets settle on their own:
+
+* animation locks in 125 timelines;
+* `fixed` on 12 bases: the shared helper 9020, the launchers, the Stone Vigil's helper, Haukke Manor's last boss's
+  adds, the Praetorium's 14456, Porta Decumana's 14590, Toto-Rak's egg, quest battle 5061's orbs, shades and statues,
+  quest battle 65's field generator, and quest battle 17's yodomi;
+* auto-attack clocks where retail's weren't Kawari's. Castrum Meridianum's first boss, the Stone Vigil's second, the
+  Porta Decumana's second, Haukke Manor's last and quest battle 5061's swing 2.05 to 2.32 s after their casts
+  (5.03 after Haukke's 28643); Leviathan swings 3.21 s after 1867; quest battle 65's Wedge swings every 2.05 s and
+  Sastasha's shades every 3.27;
+* 105 actions' aims in `cast_aims.json`.
+
+What it couldn't settle is listed in `tools/questkit/npc_audit_known.json`:
+
+* **No timeline** for NPCs retail had fighting: Sastasha's pirates and its other trash (BNpcBases 414, 415, 981 to
+  988, 1006, 1033 to 1038, 1065, 1066, 1069), the Tam-Tara Deepcroft's 1352, Brayflox's Longstop 420 and 421, and
+  Castrum Meridianum's 14580 (29159, 29160).
+* **Actions nobody uses**: the archers' 18190 in quest battles 60, 61 and 63; 1135 in quest battle 13; 474 in quest
+  battle 65; the Haukke Manor eye's 29710 (one cast, never landed.)
+* With one capture of a territory (most quest battles), a lock or a gap seen fewer than three times isn't settled.
+  Those NPCs keep Kawari's defaults until more captures come.
+
 ## The Whorleater (Hard) (2026-12-09, unplayed)
 
 Built from Bob's three runs (seven pulls), gone over against the wikis' pages, thonky.com's guide, The Scrub's guide

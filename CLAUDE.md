@@ -53,5 +53,10 @@ when no code changes.
 * New Chronofoil captures are read with `python3 tools/questkit chronofoil <captures> --layers --save` when they
   come in: it fails where `resources/data/layer_filters.json` doesn't give a key retail named (The Black Wolf's
   Ultimatum's sat in two captures for three days, 2026-11-15), and keeps the keys for the tests.
+* Dungeons, trials and quest battles follow `docs/src/fork/duty-procedure.md`: every retail capture of the territory
+  read with `python3 tools/questkit npc-audit <territory> <captures…>`, the timelines settled from its facts
+  (`--write --aims`), each fact built or listed in `known-issues.md`, the audit clean before Bob plays, and every run
+  of his read with `npc-audit <territory> --run <the harness's capture>` before his notes. duty-sim passing says
+  nothing of the server's NPCs.
 * Quest scripts follow the pattern in `docs/src/fork/quests.md` and are checked against the client's script and a
   retail recording (simulate with lupa before Bob tests).

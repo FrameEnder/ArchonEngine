@@ -5,6 +5,7 @@ import gzip
 import itertools
 import json
 import math
+import struct
 import sys
 import tempfile
 import unittest
@@ -2126,7 +2127,7 @@ class WhorleaterHardTest(FrameworkScriptTest):
         g.special(self.director, 1858)
         # The two helpers put on the healers now (the last two spawned, facing 0), their 1859 with his 1858 0.09 s on.
         puts = [args for args in self.named("warp_bnpc")]
-        self.assertEqual([(args[1], args[3]) for args in puts], [(3.0, 10.0), (6.0, 10.0)])
+        self.assertEqual(sorted((args[1], args[3]) for args in puts), [(3.0, 10.0), (6.0, 10.0)])
         self.assertEqual(self.named("actor_use_action"), [])
         for _ in range(2):  # (the test's clock is its updates: two, asked for between them)
             self.update(info, {self.HEAD: 95})
@@ -5476,3 +5477,91 @@ class ChronofoilSpotsTest(unittest.TestCase):
         _, problems = chronofoil_spots.report([self.entry(14541, 1.0, spot=(-5.0, 70.2, 31.0))])
         self.assertEqual(len(problems), 1)
         self.assertIn("off retail's", problems[0])
+
+
+class NpcAuditTest(unittest.TestCase):
+    """`questkit npc-audit` (docs/src/fork/duty-procedure.md): every NPC held up to what retail's did, packet by packet."""
+
+    def test_every_territorys_timelines_hold_to_retails_facts(self):
+        # Each territory's facts (data/npc_facts, from retail's captures) against the repository's timelines and
+        # cast_aims.json: what's still different is in npc_audit_known.json, word for word, or this fails. Bob's
+        # Whorleater (Hard) run of 2026-12-10 had Leviathan walking, turning and swinging every 3 s with a 0.1 lock
+        # though three retail runs said otherwise.
+        from questkit import npc_audit
+
+        for path in sorted(npc_audit.FACTS_DIR.glob("*.json")):
+            territory = int(path.stem)
+            facts = npc_audit.load_facts(territory)
+            findings = npc_audit.audit_timelines(territory, facts)
+            findings += [f"aim {f}" for f in npc_audit.audit_aims(facts)]
+            new, gone = npc_audit.report(findings, territory)
+            self.assertEqual(new, [], f"territory {territory}: npc-audit's findings not in npc_audit_known.json")
+            self.assertEqual(gone, [], f"territory {territory}: fixed, take them out of npc_audit_known.json")
+
+    def test_the_whorleaters_leviathan_is_retails(self):
+        from questkit import npc_audit
+
+        facts = npc_audit.load_facts(281)["bases"]
+        head = facts["2663"]
+        self.assertGreaterEqual(head["lives"], 4)
+        self.assertEqual((head["moved"], head["turned"]), (0, 0))
+        self.assertEqual(set(head["actions"]["1853"]["locks"]), {2.1})
+        self.assertEqual(npc_audit.audit_timelines(281, npc_audit.load_facts(281)), [])
+
+    def _segment(self, name, data, src, t):
+        from questkit.chronofoil import KINDS, Names, Segment, _current_opcodes, load_opcodes
+
+        names = Names(load_opcodes(), _current_opcodes()[0])
+        opcode = names.ops[(KINDS[("zone", "out")], name)]
+        raw = struct.pack("<HH12x", 0x14, opcode) + data
+        return {"t": int(t * 1000), "dir": "out", "src": src, "dst": 0, "name": name, "hex": raw.hex()}
+
+    def test_a_kawari_run_is_held_up_to_retails(self):
+        # A server capture (the harness's records) read as retail's are: Leviathan walking, turning, swinging with a
+        # lock of 0.1 and naming his tank with 1855, as Kawari's did before 2026-12-10.
+        from questkit import npc_audit
+
+        head, tank = 0x40000001, 0x10000001
+        zone = bytearray(40)
+        struct.pack_into("<HHH", zone, 2, 281, 1, 72)
+        spawn = bytearray(npc_audit.SPAWN_NPC_OWNER + 8)
+        struct.pack_into("<I", spawn, npc_audit.SPAWN_NPC_BASE, 2663)
+        struct.pack_into("<I", spawn, npc_audit.SPAWN_NPC_OWNER, npc_audit.NO_ONE)
+
+        def effect(action, target, lock, facing):
+            data = bytearray(40)
+            struct.pack_into("<I", data, 0, target)
+            struct.pack_into("<I", data, 8, action)
+            struct.pack_into("<f", data, 16, lock)
+            struct.pack_into("<H", data, 26, facing)
+            return bytes(data)
+
+        records = [
+            self._segment("ZoneInit", bytes(zone), 0, 100.0),
+            self._segment("SpawnNpc", bytes(spawn), head, 101.0),
+            self._segment("ActorMove", bytes(16), head, 102.0),
+            self._segment("ActionEffect1", effect(1853, tank, 0.1, 1000), head, 103.0),
+            self._segment("ActionEffect1", effect(1853, tank, 0.1, 9000), head, 106.0),
+            self._segment("ActionEffect1", effect(1855, tank, 0.6, 9000), head, 108.0),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "zone-1-ClientId2.jsonl"
+            path.write_text("\n".join(json.dumps(r) for r in records) + "\n")
+            from questkit.chronofoil import load_opcodes
+
+            ours = npc_audit.merge({}, npc_audit.read_visits(npc_audit.open_any(path), load_opcodes(), 281))
+        findings = npc_audit.audit_run(281, ours)
+        for expected in ("2663: moved in 1 of 1 lives; never on retail", "2663: turned in 1 lives; never on retail",
+                         "2663: 1853's lock 0.1, retail's 2.1", "2663: 1855's lock 0.6, retail's 3.1",
+                         "2663: 1855 aimed at ['other'], retail's ['self']"):
+            self.assertIn(expected, findings)
+
+    def test_writing_keeps_a_timelines_own_layout(self):
+        from questkit.npc_audit import _set_key
+
+        text = ('{\n    "autoattack_action_id": 870,\n    "timepoints": [\n        { "time": 0, "data": { "type": '
+                '"action", "action_id": 75 } }\n    ],\n    "animation_locks": {\n        "75": 0.6\n    }\n}\n')
+        changed = _set_key(_set_key(text, "animation_locks", {"75": 2.1}), "fixed", True)
+        self.assertIn('{ "time": 0, "data": { "type": "action", "action_id": 75 } }', changed)
+        self.assertEqual(json.loads(changed)["animation_locks"], {"75": 2.1})
+        self.assertTrue(json.loads(changed)["fixed"])

@@ -282,6 +282,8 @@ pub struct Instance {
     pub lies_fallen: std::collections::HashSet<ObjectId>,
     /// NPCs using their dying action (`Timeline::dying_action`), their death to come (`actor::finish_dying`.)
     pub dying: std::collections::HashSet<ObjectId>,
+    /// When each NPC's spawn first went out to a client: a director's Appear counts from it (`update_appearances`.)
+    pub shown_at: HashMap<ObjectId, std::time::Instant>,
     /// Quest escorts that are out, by their actor (`server/escort.rs`.)
     pub escorts: HashMap<ObjectId, crate::server::escort::Escort>,
     /// BNpcs a director keeps in front of another wherever it goes (`director:attach_bnpc`): each one's parent and how

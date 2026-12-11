@@ -21,5 +21,9 @@
                 "comment": "5 uses, all in the Duty Support run (the Duty Finder parties killed Denn before his adds fought)"
             }
         ]
+    },
+    "animation_locks": {
+        "555": 2.1,
+        "835": 2.1
     }
 }

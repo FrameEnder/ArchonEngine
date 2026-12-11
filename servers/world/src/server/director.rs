@@ -914,6 +914,12 @@ pub struct PendingAppearance {
     /// Whether it's targetable as it appears (SetTargetable `[1]` with it); that body wasn't: SetTargetable `[0]`
     /// 0.04 s after its Appear, the director's.
     pub targetable: bool,
+    /// For a director's: how long after its spawn reached the clients (`Instance::shown_at`) it appears, `at` being
+    /// the earliest. Retail's adds appeared 0.62 to 0.95 s after their SpawnNpc (0.80 the median of sixteen) and
+    /// Leviathan's tail 0.62 to 0.93 (The Whorleater (Hard), Bob's captures 1890bb0c, 2f153964, a992d4c2); Kawari's
+    /// counted from the director's spawn on the half-second tick, and the spawn itself went out on the next one: its
+    /// adds appeared 0.5 s after their SpawnNpc, its tail's Appear went before the SpawnNpc and was lost.
+    pub after_shown: Option<std::time::Duration>,
 }
 
 /// A summoned pet comes into view like an ambusher: retail spawned it unseen (display flags 0x40028) and sent Appear
@@ -1060,10 +1066,29 @@ pub fn update_appearances(
     if instance.pending_appearances.is_empty() {
         return;
     }
+    let shown = |pending: &PendingAppearance| -> Option<std::time::Instant> {
+        let actor = match pending.actor {
+            Some(actor) => actor,
+            None => resolve_bnpc(instance, pending.layout_id)?,
+        };
+        instance.shown_at.get(&actor).copied()
+    };
+    let due_now: Vec<bool> = instance
+        .pending_appearances
+        .iter()
+        .map(|pending| {
+            pending.at <= now
+                && pending.after_shown.is_none_or(|after| {
+                    // (Not yet sent to anyone: when it is.)
+                    shown(pending).is_some_and(|shown| shown + after <= now)
+                })
+        })
+        .collect();
+    let mut flags = due_now.into_iter();
     let (due, later): (Vec<PendingAppearance>, Vec<PendingAppearance>) =
         std::mem::take(&mut instance.pending_appearances)
             .into_iter()
-            .partition(|pending| pending.at <= now);
+            .partition(|_| flags.next().unwrap_or(false));
     instance.pending_appearances = later;
     for pending in due {
         let found = match pending.actor {
@@ -5774,6 +5799,7 @@ fn run_director_tasks(
                     actor: None,
                     fade_in: *fade_in,
                     targetable: *targetable,
+                    after_shown: Some(Duration::from_secs_f32(delay.max(0.0))),
                 });
             }
             LuaDirectorTask::EObjControl {

@@ -25,5 +25,8 @@
                 "comment": "6 uses"
             }
         ]
+    },
+    "animation_locks": {
+        "6497": 0.1
     }
 }

@@ -17,5 +17,8 @@
         { "time": 0, "data": { "type": "action", "action_id": 75 } },
         { "time": 9, "data": { "type": "action", "action_id": 76 } },
         { "time": 18, "data": { "type": "invulnerability", "invulnerable": false }, "comment": "Marks the end of the loop" }
-    ]
+    ],
+    "animation_locks": {
+        "423": 2.1
+    }
 }

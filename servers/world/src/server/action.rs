@@ -2310,6 +2310,7 @@ pub fn execute_action(
                                     actor: Some(pet_actor_id),
                                     fade_in: true,
                                     targetable: true,
+                                    after_shown: None,
                                 },
                             );
 
@@ -2572,7 +2573,16 @@ pub fn execute_action(
                 let ipc = if use_aoe_packet {
                     // Aimed at no one: the animation plays on no one, at the spot (retail: 0xE0000000 and the point.)
                     let (animation_target_id, position) = if aimed_at_someone {
-                        (request.target, Position::default())
+                        (
+                            animation_shown_on(
+                                request.target,
+                                from_actor_id,
+                                npc_cast_rotation.is_some(),
+                                request.action_id,
+                                action_info.as_ref().map(|info| info.cast_type),
+                            ),
+                            Position::default(),
+                        )
                     } else {
                         let aimed = data
                             .lock()
@@ -2630,7 +2640,13 @@ pub fn execute_action(
                         None => (vec![request.target], Vec::new()),
                     };
                     ActionEffect {
-                        animation_target_id: request.target,
+                        animation_target_id: animation_shown_on(
+                            request.target,
+                            from_actor_id,
+                            npc_cast_rotation.is_some(),
+                            request.action_id,
+                            action_info.as_ref().map(|info| info.cast_type),
+                        ),
                         targets,
                         action_id: request.action_id,
                         animation_lock,
@@ -4448,6 +4464,30 @@ pub(crate) fn aimed_at_someone(
         && !(from_npc
             && crate::server::npc_behavior::retail_cast_aim(action_id, cast_type)
                 == crate::server::npc_behavior::CastAim::Ground)
+}
+
+/// Whom an action's animation plays on (its ActionEffect's or AoeEffect's first field): an NPC's that retail aimed at
+/// the NPC itself (`npc_behavior::retail_cast_aim`: `CastAim::Caster`) on the NPC, whomever it struck, else its
+/// target. Retail's wavespine Sahagin's 1863 (a cone) played on itself 48 times of 48 as it hit the party, Leviathan's
+/// 1855, 1858, 1860, 1867 and 1876 every time (Bob's Chronofoil captures 1890bb0c, 2f153964 and a992d4c2); Kawari's
+/// played them on the player they were aimed at.
+pub(crate) fn animation_shown_on(
+    target: ObjectTypeId,
+    caster: ObjectId,
+    from_npc: bool,
+    action_id: u32,
+    cast_type: Option<u8>,
+) -> ObjectTypeId {
+    if from_npc
+        && crate::server::npc_behavior::retail_cast_aim(action_id, cast_type)
+            == crate::server::npc_behavior::CastAim::Caster
+    {
+        return ObjectTypeId {
+            object_id: caster,
+            object_type: target.object_type,
+        };
+    }
+    target
 }
 
 /// Whether an NPC's action shows no one at all when it lands (an AoeEffect8 with no targets, its animation at no one):

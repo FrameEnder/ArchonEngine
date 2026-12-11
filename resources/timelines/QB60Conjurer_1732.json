@@ -54,5 +54,8 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "In the Eyes of Gods and Men's quest battle (60, quest 912): the conjurers, one in the first wave and one in the third (BNpcBase 1732, BNpcName 2077, layouts 4261275 and 4287237): level 35, 915 HP, ClassJob 6; Cure (120, the director's heals) on their side; never an auto-attack. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.9, 3c56e09f 0.7, 21f967d2 0.9): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded."
+    "comment": "In the Eyes of Gods and Men's quest battle (60, quest 912): the conjurers, one in the first wave and one in the third (BNpcBase 1732, BNpcName 2077, layouts 4261275 and 4287237): level 35, 915 HP, ClassJob 6; Cure (120, the director's heals) on their side; never an auto-attack. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.9, 3c56e09f 0.7, 21f967d2 0.9): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded.",
+    "animation_locks": {
+        "3669": 2.1
+    }
 }

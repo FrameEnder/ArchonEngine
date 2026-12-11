@@ -100,5 +100,9 @@
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "The Stone Vigil (territory 1042, ContentFinderCondition 11): an enemy of the halls before the last boss (BNpcBase 1466, BNpcName 1675, level 41, 3542 HP): on its target. From Bob's Chronofoil capture 1cefedf4 of 2026-11-07 (`questkit chronofoil --battle` 0.1, with Duty Support, three wipes): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded. `players` for 737 396.0 (264 on the tank): nobody but Bob's tank was hit by these in the captures (Chronofoil capture 341808b0, visit 0.2), and the actions that hit both did a median 1.5 times to the conjurer what they did to the tank (1.28-2.06, ten actions); without it they did 31-67 to a player, the unrecorded NPC damage scale (Bob's bundle 20261107-221820)."
+    "comment": "The Stone Vigil (territory 1042, ContentFinderCondition 11): an enemy of the halls before the last boss (BNpcBase 1466, BNpcName 1675, level 41, 3542 HP): on its target. From Bob's Chronofoil capture 1cefedf4 of 2026-11-07 (`questkit chronofoil --battle` 0.1, with Duty Support, three wipes): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded. `players` for 737 396.0 (264 on the tank): nobody but Bob's tank was hit by these in the captures (Chronofoil capture 341808b0, visit 0.2), and the actions that hit both did a median 1.5 times to the conjurer what they did to the tank (1.28-2.06, ten actions); without it they did 31-67 to a player, the unrecorded NPC damage scale (Bob's bundle 20261107-221820).",
+    "animation_locks": {
+        "737": 1.7,
+        "738": 2.2
+    }
 }

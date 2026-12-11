@@ -21,5 +21,8 @@
             }
         ]
     },
-    "comment": "Quest battle 56's 1685 (layout 4249106, BNpcName 1921), level 24, 255 HP. From Bob's Chronofoil capture b23b91ef (2026-10-26, two runs of Like Mother, Like Daughter's quest battle 56, `questkit chronofoil --battle 0.29` lost and `0.31` won, territory 291, duty 356): auto-attacks (872) every 3.0 s, 60 (median; 6 misses in 44), and 373 every 8.1 s, 79. Hitbox not recorded."
+    "comment": "Quest battle 56's 1685 (layout 4249106, BNpcName 1921), level 24, 255 HP. From Bob's Chronofoil capture b23b91ef (2026-10-26, two runs of Like Mother, Like Daughter's quest battle 56, `questkit chronofoil --battle 0.29` lost and `0.31` won, territory 291, duty 356): auto-attacks (872) every 3.0 s, 60 (median; 6 misses in 44), and 373 every 8.1 s, 79. Hitbox not recorded.",
+    "animation_locks": {
+        "373": 2.1
+    }
 }

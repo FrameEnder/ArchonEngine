@@ -62,5 +62,10 @@
                 "comment": "8 uses; 2.7 s cast; hit 2 at once"
             }
         ]
+    },
+    "animation_locks": {
+        "6498": 0.1,
+        "29181": 2.1,
+        "29182": 2.1
     }
 }

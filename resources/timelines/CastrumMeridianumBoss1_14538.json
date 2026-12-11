@@ -108,5 +108,21 @@
             "comment": "129.5 s, then every 31.3 s (31.1 to 31.6 between five of them, to 219 s; 30.3 once)"
         }
     ],
-    "comment": "Castrum Meridianum's first boss (ContentFinderCondition 15, territory 1043; BNpcBase 14538, BNpcName 557, layout 9060841): level 50, 66977 HP. From Connor's Chronofoil capture af05916c (2026-11-09, visit 0.8) and Bob's 9ba7d981 (visit 0.12) and 50e72631 (visit 0.3) of 2026-11-17, all with Duty Support: its casts were the same to 0.3 s from its pull (battle talk 33523) in all three runs, and it fell at 192 to 197 s. Auto-attack 28776 every 3.2 s (643 to a player, 264 to Duty Support's tank); 28773 (4.7 s, a rectangle 50 by 4 before it: it hit no one), 28775 (2.7 s, where someone of the party stands: 1224 to a member), 28774 (3.7 s: a wave of its soldiers a second after it lands; the director's, content/w1d4_re.lua), 29268 (2.7 s: three helpers' 29269 on everyone 5.1, 5.6 and 6.2 s after it begins). Past 191 s the three-cast round goes on every 31.5 s as it had. Hitbox and range not recorded."
+    "comment": "Castrum Meridianum's first boss (ContentFinderCondition 15, territory 1043; BNpcBase 14538, BNpcName 557, layout 9060841): level 50, 66977 HP. From Connor's Chronofoil capture af05916c (2026-11-09, visit 0.8) and Bob's 9ba7d981 (visit 0.12) and 50e72631 (visit 0.3) of 2026-11-17, all with Duty Support: its casts were the same to 0.3 s from its pull (battle talk 33523) in all three runs, and it fell at 192 to 197 s. Auto-attack 28776 every 3.2 s (643 to a player, 264 to Duty Support's tank); 28773 (4.7 s, a rectangle 50 by 4 before it: it hit no one), 28775 (2.7 s, where someone of the party stands: 1224 to a member), 28774 (3.7 s: a wave of its soldiers a second after it lands; the director's, content/w1d4_re.lua), 29268 (2.7 s: three helpers' 29269 on everyone 5.1, 5.6 and 6.2 s after it begins). Past 191 s the three-cast round goes on every 31.5 s as it had. Hitbox and range not recorded.",
+    "animation_locks": {
+        "28773": 2.1,
+        "28774": 2.1,
+        "28775": 2.1,
+        "28776": 2.1,
+        "29268": 2.1
+    },
+    "auto_attack": {
+        "every": 3.14,
+        "after": {
+            "28773": 2.2,
+            "28774": 2.17,
+            "28775": 2.32,
+            "29268": 2.17
+        }
+    }
 }

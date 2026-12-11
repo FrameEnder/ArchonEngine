@@ -1803,6 +1803,7 @@ fn a_summoned_pet_comes_into_view() {
         actor: Some(pet),
         fade_in: true,
         targetable: true,
+        after_shown: None,
     });
     world.sent(player);
     // Not yet.
@@ -4270,6 +4271,7 @@ fn an_npc_can_appear_without_a_fade_and_stay_untargetable() {
         actor: Some(body),
         fade_in: false,
         targetable: false,
+        after_shown: None,
     });
     world.sent(player);
     update_appearances(&mut world.network.lock(), &mut world.instance, now);
@@ -4316,4 +4318,53 @@ fn a_tank_bot_leaves_another_tanks_enemy_to_them() {
     assert!(!held_by_another_tank(Some(main), main, &tanks));
     assert!(!held_by_another_tank(Some(player), off, &tanks));
     assert!(!held_by_another_tank(None, off, &tanks));
+}
+
+/// A director's Appear counts from when the NPC's spawn reached the clients (retail's adds 0.80 s after their SpawnNpc,
+/// Leviathan's tail 0.62 to 0.93): Kawari's counted from the director's spawn on the half-second tick, its adds came
+/// 0.5 s after their SpawnNpc, and its tail's Appear went before its SpawnNpc and was lost (Bob's run of 2026-12-10.)
+#[test]
+fn a_directors_appear_waits_for_the_spawn_to_go_out() {
+    use crate::server::director::{PendingAppearance, update_appearances};
+    use std::time::Instant;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let tail = world.enemy(ENEMY, [14.6, 0.0, -13.0], 258511);
+    world.instance.untargetable_npcs.insert(tail);
+    let now = Instant::now();
+    world.instance.pending_appearances.push(PendingAppearance {
+        at: now,
+        layout_id: 0,
+        action_timeline: 142,
+        actor: Some(tail),
+        fade_in: true,
+        targetable: true,
+        after_shown: Some(Duration::from_secs_f32(0.63)),
+    });
+    world.sent(player);
+    let appeared = |world: &mut TestWorld| {
+        world.sent(player).iter().any(|message| {
+            control_from(message, tail, |c| {
+                matches!(c, ActorControlCategory::Appear { .. })
+            })
+        })
+    };
+    // Not sent to anyone yet: it waits.
+    update_appearances(&mut world.network.lock(), &mut world.instance, now);
+    assert!(!appeared(&mut world));
+    // Sent 0.3 s ago: not yet.
+    world
+        .instance
+        .shown_at
+        .insert(tail, now - Duration::from_millis(300));
+    update_appearances(&mut world.network.lock(), &mut world.instance, now);
+    assert!(!appeared(&mut world));
+    // 0.63 s after it went out.
+    update_appearances(
+        &mut world.network.lock(),
+        &mut world.instance,
+        now + Duration::from_millis(340),
+    );
+    assert!(appeared(&mut world));
+    assert!(world.instance.pending_appearances.is_empty());
 }

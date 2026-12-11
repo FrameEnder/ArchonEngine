@@ -1,0 +1,117 @@
+# Building a Duty from Captures
+
+How a dungeon, trial or quest battle goes from retail's captures to a fight on the server, and what has to be clean
+before Bob plays it. Written 2026-12-10, after Bob's second run of The Whorleater (Hard) ("so many mistakes with the
+bosses positioning, and how it moves").
+
+## Why this page exists
+
+Three retail runs of The Whorleater (Hard) (seven pulls) were in hand. They showed everything Bob then reported:
+Leviathan never moved, his auto-attacks came every 5.08 s with a 2.1 s lock, his helpers were never named, his tail's
+Appear came 0.85 s after its spawn, the Gyre Spumes burst from themselves. All of it was built wrong anyway. The
+captures weren't missing. Nobody checked them:
+
+| What went wrong | Why nothing caught it |
+|---|---|
+| Timelines written from a summary of the captures (`chronofoil --battle`: who targeted whom, actions, waves) | That summary has no ActorMove counts, no animation locks, no auto-attack gaps, no animation targets, no ActorControls by NPC. Whatever it leaves out never reaches a timeline |
+| A timeline's fields (`fixed`, `animation_locks`, `auto_attack`) filled in only when someone thought of them | Nothing lists what a timeline has to say for an NPC retail recorded |
+| `questkit duty-sim` passing taken to mean the duty was right | duty-sim runs only the director's Lua. The server's NPCs (moving, facing, swinging, locks, targets) don't run in it at all. Its 3 s allowance hides tenths-of-a-second timings |
+| Bob's runs compared with retail by hand, when they were compared at all | Kawari's own captures (the harness's `zone-*.jsonl`) were never read with the same tools as retail's |
+| `cast_aims.json` built once from the captures of the time | Captures added later (The Whorleater's three) were never added. 1864, 1859 and 1877 were aimed wrong |
+| Delays measured from the wrong moment (the director's spawn rather than the client getting it) | Nothing compared the same gap on both sides |
+
+The fix is a tool that reads every NPC's packets the same way from both kinds of capture. A test then makes each
+territory's timelines agree with what it read. The procedure below makes using it the only way to the next step.
+
+## The tool: `questkit npc-audit`
+
+`tools/questkit/questkit/npc_audit.py`. For one TerritoryType, it reads every visit in the captures given, packet by
+packet, and stores facts by BNpcBase. The facts are numbers only and go in `questkit/data/npc_facts/<territory>.json`.
+For each base they hold:
+
+* its lives, and how many of them sent an ActorMove (`moved`) or faced more than one way between two of the
+  director's ActorSetPos (`turned`);
+* each action: how many times it was used, which packets carried it, its animation locks, whom its animation played
+  on (`self`, `other`, `ground`), and its cast bar;
+* its auto-attack: the seconds between two, from the pull to the first, and from each other action to the next swing;
+* each ActorControl category: how many per life, the parameters seen, and the seconds from its spawn;
+* SetTargets per minute of its fight.
+
+Players' pets and chocobos are left out (SpawnNpc's owner.)
+
+Run it as:
+
+```
+python3 tools/questkit npc-audit <territory> <every retail capture of it>   # (re)make the facts
+python3 tools/questkit npc-audit <territory> --write --aims                 # settle the timelines and cast_aims.json from them
+python3 tools/questkit npc-audit <territory> --script <cfc_N.lua>           # what's still different
+python3 tools/questkit npc-audit <territory> --run zone-…-ClientId2.jsonl   # one of Bob's runs against retail
+```
+
+`--write` puts into the timelines what the facts settle: steady locks, `fixed`, and the auto-attack clock with its
+`first` and `after`. Review the diff. `--aims` puts each action's animation target into `cast_aims.json`, which the
+server uses for both casts and uncast effects (`action::animation_shown_on`). The audit itself reports:
+
+* for timelines: never moved but not `fixed` (or the reverse), a lock that differs or is missing, an auto-attack
+  clock that differs, an action retail used that neither the timeline nor the script uses, a base with no timeline;
+* for aims: an action not aimed as retail aimed it;
+* for a run (`--run`): moving or turning where retail didn't, another lock, another aim, a cast bar that differs or is
+  missing, actions never used, ActorControls retail never sent (or sent and Kawari didn't), an Appear's delay from
+  the spawn, SetTarget churn, and the auto-attack cadence and first swing.
+
+What's still different on purpose goes in `tools/questkit/npc_audit_known.json` by territory, word for word, as
+duty-sim's `known.json` does. questkit's tests hold every facts file to its timelines
+(`test_every_territorys_timelines_hold_to_retails_facts`). A timeline edit that breaks a fact fails CI.
+
+## The procedure
+
+For every new duty, and for every change to one:
+
+1. **Gather every capture of it.** Look the territory up in `kawari-diagnostics/notes/captures.json`, which
+   registers what every capture holds. Get the captures from the release (`chronofoil.zip`), Connor's, and any Bob
+   has attached in the chat. Check the chat before asking Bob for any.
+2. **Make the facts:** `npc-audit <territory> <captures…>`. With fewer than three pulls, say so in the duty's
+   page: one pull doesn't show what varies.
+3. **Make the director's fixtures:** `chronofoil --battle` and `duty-sim --make`, as before (`testing.md`).
+4. **Write the timelines and the script from the facts, not from memory or a summary.**
+   * `npc-audit --write --aims`.
+   * Then go through the facts file base by base. Every action, every ActorControl category and every delay in it is
+     either built (timeline, script, engine) or listed in `known-issues.md` with why it can't be built yet.
+   * A mechanic missing from the engine is built in the engine as a reusable piece (`overview.md`), with a
+     `bundle_tests.rs` test. Recent examples: the auto-attack clock, dying actions, appearing without a fade.
+5. **Measure each timing the way retail's was measured.** Take the median of every pull, and note its range in the
+   comment ("2.27 s, 2.27 to 2.28, fourteen times"). Measure from the same packet on both sides: from the
+   SpawnNpc the client got, not from the director's call; from the effect, not the cast's start. A guess is called a
+   guess in the comment and in `known-issues.md`.
+6. **Clean before Bob plays:**
+   * `npc-audit <territory> --script …` has no new findings;
+   * `duty-sim` passes;
+   * questkit's tests pass, and the `cargo test` additions too.
+
+   The duty's page in `dungeons.md` says what was checked and against which captures.
+7. **After every run of Bob's,** read his server capture through the harness
+   (`/dashboard/harness/captures/<file>`) and run `npc-audit <territory> --run <it>` first, before reading his notes.
+   Each finding is fixed or listed. Bob shouldn't have to report anything the audit shows. A finding that depends on
+   what the run reached (ActorControl 15 needs a caster dying mid-cast; a death control needs a death) is weighed
+   against the run, not dismissed.
+8. **New captures of a territory remake its facts** (step 2). If the facts change, the audit fails until the
+   timelines agree again.
+
+## What the audit doesn't see yet
+
+* Positions: where an NPC was put, the party's positions, hitboxes and reach. ActorSetPos coordinates are compared
+  in the duty's page by hand, from the captures.
+* The director's own events (talk, music, timelines, spawns): those are duty-sim's, with its 3 s default allowance.
+  Give a fixture's events their own allowance (`tolerances`) where retail's runs agree more closely.
+* Which special a boss picks when retail's runs disagree: listed in `known-issues.md` with the counts.
+
+## Done with it so far
+
+* 2026-12-10: The Whorleater (Hard) (281). Everything above was built, and its audit is clean.
+* 2026-12-10, the first sweep: the 42 territories with a timeline and a capture at hand. It wrote locks in 125
+  timelines, `fixed` on 12 bases, nine auto-attack clocks and 105 aims. What's left is in `known-issues.md`
+  ("What `npc-audit` still finds"). Most quest battles have one capture, so their NPCs get settled facts only where
+  three uses or more agree.
+* The captures registered in `kawari-diagnostics/notes/captures.json` but not in the release's `chronofoil.zip`
+  (109 of 151 on 2026-12-10, most of the dungeons' runs among them) were left out. Re-run step 2 for each territory
+  once they're attached.

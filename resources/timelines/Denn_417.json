@@ -43,5 +43,8 @@
                 "comment": "6 uses, a 3.2 s cast; second in line so it first comes about 14 s in (retail: 18 s). Retail (questkit rates, 2026-11-21: 2 casts by 2 of the duty fixtures' NPCs): first 18.5 to 19.7 s after the pull (median 19.1; `first_uses`: each NPC draws one of retail's each fight), `every` kept (retail's: 35 s, never twice by one: the longest any of them fought). Before, the rotation would have cast it 2 times at most over lives retail's cast it 2."
             }
         ]
+    },
+    "animation_locks": {
+        "834": 2.1
     }
 }

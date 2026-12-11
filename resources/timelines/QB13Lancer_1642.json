@@ -21,5 +21,8 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Nouveau Riche's lancers (quest battle 13, BNpcBase 1642, BNpcName 546, layouts 4293092-4293095, level 22, 394 HP; 4293109, level 21, 366 HP), ClassJob 4. From Bob's Chronofoil capture caa5e908 (2026-10-30, one run of Nouveau Riche's quest battle 13, won, `questkit chronofoil --battle 0.13`, territory 232, duty 311; a level 27 player): `players` is the median damage to the player, `npcs` to NPCs, `every` the time between uses. Hitbox not recorded."
+    "comment": "Nouveau Riche's lancers (quest battle 13, BNpcBase 1642, BNpcName 546, layouts 4293092-4293095, level 22, 394 HP; 4293109, level 21, 366 HP), ClassJob 4. From Bob's Chronofoil capture caa5e908 (2026-10-30, one run of Nouveau Riche's quest battle 13, won, `questkit chronofoil --battle 0.13`, territory 232, duty 311; a level 27 player): `players` is the median damage to the player, `npcs` to NPCs, `every` the time between uses. Hitbox not recorded.",
+    "animation_locks": {
+        "866": 1.6
+    }
 }

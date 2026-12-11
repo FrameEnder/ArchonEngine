@@ -222,8 +222,8 @@ ROTATION = {
 -- it 5.08 apart, none sooner than 3.2 s after the special before (3.20 to 3.21 after 1867, 4.1 after 1855, 5.1 after
 -- 1858 and 1876); with no room for one (1876 to 1855, 4.1 s) the special comes in its place, as 1867 did 5.08 s after
 -- his last swing coming up from the ultimate (three of three.) His timeline's clock has the rest: his first 2.1 s
--- after the pull (2.09 to 2.13), 2.54 after 2165 and 11.0 after 1860 (11.01 to 11.06.) None while he's under. His
--- tail's first after it comes back up: 6.13 s after (6.09 and 6.17.)
+-- after the pull (2.09 to 2.13), 2.54 after 2165, 3.21 after 1867 (three of three) and 11.0 after 1860 (11.01 to
+-- 11.06.) None while he's under. His tail's first after it comes back up: 6.13 s after (6.09 and 6.17.)
 AUTO_EVERY = 5.08
 AUTO_BEFORE_SPECIAL = 3.1
 AUTO_AFTER_SPECIAL = 3.2
@@ -437,8 +437,9 @@ function rotate(director, which)
         end
         -- (From the special just used, as it's used; the first's are his timeline's, from his coming up.)
         if n > 1 then
+            -- (After 1867 his timeline's own 3.21 s: `auto_attack.after`.)
             D:after(HELPER_PUT_BEFORE, function(d3)
-                if mine == turn and part == "fight" and up then
+                if mine == turn and part == "fight" and up and last_special ~= ACTION_SLAM_CALL then
                     autosBefore(d3, wait)
                 end
             end)
