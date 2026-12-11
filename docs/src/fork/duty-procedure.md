@@ -89,8 +89,11 @@ For every new duty, and for every change to one:
    * questkit's tests pass, and the `cargo test` additions too.
 
    The duty's page in `dungeons.md` says what was checked and against which captures.
-7. **After every run of Bob's,** read his server capture through the harness
-   (`/dashboard/harness/captures/<file>`) and run `npc-audit <territory> --run <it>` first, before reading his notes.
+7. **After every run of Bob's,** first make sure it was of the build you think: `/dashboard/harness/status`'s
+   `server.runs_active_build` true and `build.active` the commit with the change (ControlPanel 2.38.1). If not, the run
+   is of another build: tell Bob, and don't fix from it what that build doesn't have (2026-12-11: his two runs were of
+   `0f066cb0e`, an install of `c1776d858` having failed to build its image). Then read his server capture through the
+   harness (`/dashboard/harness/captures/<file>`) and run `npc-audit <territory> --run <it>`, before reading his notes.
    Each finding is fixed or listed. Bob shouldn't have to report anything the audit shows. A finding that depends on
    what the run reached (ActorControl 15 needs a caster dying mid-cast; a death control needs a death) is weighed
    against the run, not dismissed.

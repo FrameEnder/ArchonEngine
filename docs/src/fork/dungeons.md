@@ -2582,6 +2582,18 @@ dive, used just before and holding, Hydro Shot's puddle and its Dropsy, Waterspo
 `a_tank_bot_leaves_another_tanks_enemy_to_them` (`bundle_tests.rs`), `bots_keep_off_a_part_that_turns_their_attacks_back`
 (`party_bot.rs`.)
 
+### Bob's runs of 2026-12-11: the build before
+
+Bob: "even after the latest update the boss moves into the arena and around it", and "boss just turned his body
+cliping into the terrain" (marks in `zone-1797021353-ClientId2` and `zone-1797020172-ClientId6`). `npc-audit 281 --run`
+on the first gave 46 findings, every one of them what `1a75e63` had changed: the head moved and turned, 1853's lock
+was 0.1 and 1860's, 1876's and 1855's 0.6 (the defaults), the helpers took the head's name before each 1877
+(ActorControl 417, 98 [2550], 417) and the first two of them took turns (`cfc_72.lua` stopped both in `1a75e63`), the
+tail never showed. The server was running `0f066cb0e`: the ControlPanel's install of `c1776d858` had failed to build
+its image and gone on (ControlPanel, "An install whose image wasn't built"). Before a run is read, the harness's
+`server.runs_active_build` (ControlPanel 2.38.1) says whether it is of the build `build` names
+([Building a duty from captures](duty-procedure.md)).
+
 ## At a wipe, duty by duty (2026-11-10)
 
 Every dungeon script has an `onPartyWipe` now (found missing by `questkit duty-sim`'s rehearsed wipes,

@@ -584,6 +584,30 @@ diag-battle/1`. Can also point
 `filesystem.navimesh_path` at `<data>/navimesh` so navmeshes survive rebuilds. Bundle format:
 [Recorder and diagnostics](recorder-and-diagnostics.md).
 
+## An install whose image wasn't built (2.38.1)
+
+Bob's two runs of The Whorleater (Hard) on 2026-12-11 (harness captures `zone-1797020172-ClientId6` and
+`zone-1797021353-ClientId2`) showed none of `1a75e63`'s or `c1776d8`'s changes: the head walked and turned, the
+helpers took the head's name before each cast (ActorControl 417, 98 [2550], 417: `Dungeon:castsFor`, which
+`cfc_72.lua` stopped calling in `1a75e63`), the locks were the defaults. The status page called `c1776d858` the
+active build, installed 20:34 UTC, and the server had started at 20:34:56; the Updates page's Version history gave
+its Image as "files only": no `kawari:c1776d858` existed. The install's image step had failed, and gone on as if it
+hadn't:
+
+* Podman's build API (`POST /libpod/build`, as Docker's) answers 200 before it builds anything, and a build that
+  fails part way says so only in its stream, as an `error`/`errorDetail` line. `podman_api.build` looked at the
+  status alone, so the step returned "built", untagged.
+* `tag_image(<short>, latest)` failed (there was no `<short>`), and its result wasn't looked at: `:latest` stayed
+  `0f066cb0e`'s image.
+* The build was marked active and the container recreated from `:latest`: the server ran `0f066cb0e`.
+
+Since 2.38.1 `build` fails on an error line in the stream or when no image carries the tag afterwards;
+`tag_latest` (the update, switch and setup image steps) raises unless `:latest` is then the build's image; the
+Installed card on Updates warns when the active build has no image; and the harness's status says whether the
+container runs the active build's image. A session reads `server.runs_active_build` before reading a run: false
+means the run is of another build than `build` names. (Why the image build failed that day isn't known: the job's
+log isn't kept past the ControlPanel's restart.)
+
 ## The harness (`/dashboard/harness`, 2.31.0)
 
 Bob, 2026-11-14: "we should work on building an API or harness of some kind for Claude". A Claude session has no
@@ -596,7 +620,7 @@ that: the server's state as JSON, as it is now, without a bundle being made, pus
 | Route | Gives | From |
 |---|---|---|
 | `/dashboard/harness` | the list of routes and their parameters | — |
-| `/dashboard/harness/status` | the container's state and start time, the active build, capture on or off and its files, who's online, whether a job runs | `podman().inspect`, `diagnostics._build_info`, `capture_status`, `dbtools.characters` |
+| `/dashboard/harness/status` | the container's state and start time, the image it runs (`server.image`, `image_id`) and whether that is the active build's (`server.runs_active_build`, `active_build_image`; 2.38.1), the active build, capture on or off and its files, who's online, whether a job runs | `podman().inspect`, `podman().image_id`, `diagnostics._build_info`, `capture_status`, `dbtools.characters` |
 | `/dashboard/harness/log?lines=&grep=&since=` | the server's log: `lines` is how far back to read (400 by default, 20,000 at most), `grep` a regular expression, `since` a time of day (`HH:MM[:SS]`, UTC as the log's); the newest 2,000 matches | `diagnostics._server_log` |
 | `/dashboard/harness/log/problems` | the lines that say something went wrong, counted by kind (`PROBLEMS`: panic, restarted, stuck, unstuck, out_of_step, dropped, error; the lines [Stability](stability.md) says to look for) | the same |
 | `/dashboard/harness/captures` | the capture files, newest first | the server's capture folder |

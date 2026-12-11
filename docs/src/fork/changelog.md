@@ -7,7 +7,8 @@ commit, under today's date. A commit can't contain its own hash, so write `—` 
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-10 | — | Building a Duty from Captures (new: why the Whorleater's mistakes got through, `questkit npc-audit`, the procedure every duty follows); testing, questkit (npc-audit); combat (an NPC's effect shown where retail aimed it; a director's Appear counts from the client's spawn); known issues (what npc-audit still finds); CLAUDE.md (the procedure's rule). |
+| 2026-12-11 | — | ArchonEngine ControlPanel (2.38.1: an install whose image wasn't built, `21736dc` and Windows brought up to it in `39cdf53`; the harness says which build the server runs); dungeons and known issues (The Whorleater (Hard): Bob's runs of 2026-12-11 were of `0f066cb0e`); Building a Duty from Captures (a run is read only once it's known to be of the build). |
+| 2026-12-10 | `c1776d8` | Building a Duty from Captures (new: why the Whorleater's mistakes got through, `questkit npc-audit`, the procedure every duty follows); testing, questkit (npc-audit); combat (an NPC's effect shown where retail aimed it; a director's Appear counts from the client's spawn); known issues (what npc-audit still finds); CLAUDE.md (the procedure's rule). |
 | 2026-12-10 | `1a75e63` | Dungeons (The Whorleater (Hard): Bob's second run against the three retail runs, what was wrong and what retail did); combat (auto-attacks on retail's clock; a dying action; casting what reaches from afar; one that never turns strikes facing where it was put; Appear without a fade or untargetable); party bots (one tank holds what it holds); known issues (what the second run left open). |
 | 2026-12-10 | `0f066cb` | Combat (a duty without a navmesh; hurt, an enemy fights back; going round by its player's way); dungeons (The Whorleater (Hard): Bob's first run). |
 | 2026-12-10 | `ab9001b` | ArchonEngine ControlPanel (2.38.0: quest dumps in the harness). |

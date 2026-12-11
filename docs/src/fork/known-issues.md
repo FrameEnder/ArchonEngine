@@ -57,8 +57,11 @@ What it couldn't settle is listed in `tools/questkit/npc_audit_known.json`:
 
 Built from Bob's three runs (seven pulls), gone over against the wikis' pages, thonky.com's guide, The Scrub's guide
 and the game's sheets ([Dungeons](dungeons.md#the-whorleater-hard)); played by Bob twice on 2026-12-10 (the first
-with no fight at all, the second with Leviathan walking about: both fixed, Dungeons says how), not since. What none
-of them could say, guessed or left out:
+with no fight at all, the second with Leviathan walking about: both fixed, Dungeons says how). His two runs of
+2026-12-11 (harness captures `zone-1797020172-ClientId6`, `zone-1797021353-ClientId2`) were **not of these fixes**:
+the ControlPanel had marked `c1776d858` active over an image build that failed, and the server ran `0f066cb0e`, from
+before `1a75e63` (ControlPanel, "An install whose image wasn't built"; fixed in 2.38.1). `1a75e63` and `c1776d8` are
+unplayed. What none of the runs could say, guessed or left out:
 
 * **Dropsy from a Hydro Shot puddle**: nobody stepped in one in the three runs. Which of the Status sheet's three
   Dropsies (272, 283, 289) it is, for how long and how much it takes are guesses (272, 15 s, 150 every 3 s.)
