@@ -1570,12 +1570,28 @@ impl std::fmt::Debug for SharedGroupTimelineState {
 
 /// For Free Company crests.
 #[binrw]
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CrestData {
+    /// This value + 91000 gives the icon ID for the crest's symbol.
     pub charge: u8,
     pub unk1: [u8; 3],
     pub ordinary_tincturies: u8,
     pub unk2: [u8; 3],
+}
+
+impl From<CrestData> for i64 {
+    fn from(the_crest: CrestData) -> Self {
+        let mut cursor = Cursor::new(Vec::new());
+        the_crest.write_le(&mut cursor).unwrap();
+        i64::from_le_bytes(cursor.into_inner().try_into().unwrap_or_default())
+    }
+}
+
+impl From<i64> for CrestData {
+    fn from(the_crest: i64) -> Self {
+        let mut cursor = Cursor::new(the_crest.to_le_bytes());
+        CrestData::read_le(&mut cursor).unwrap_or_default()
+    }
 }
 
 /// Returns whether or not new instances of this `TerritoryIntendedUse` should be "private" (i.e. no other players are allowed to enter.)
