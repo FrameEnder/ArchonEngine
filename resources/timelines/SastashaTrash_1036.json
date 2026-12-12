@@ -1,0 +1,74 @@
+{
+    "autoattack_action_id": 873,
+    "recorded_amounts": {
+        "97": {
+            "players": 30,
+            "npcs": 15
+        },
+        "873": {
+            "players": 19,
+            "npcs": 9
+        }
+    },
+    "rotation": {
+        "pace": 8.6,
+        "actions": [
+            {
+                "action": 97,
+                "every": 8.6,
+                "first_uses": [
+                    5.8,
+                    6.1,
+                    6.6,
+                    6.6,
+                    7.4,
+                    7.8,
+                    7.9,
+                    8.1,
+                    8.1,
+                    8.1,
+                    8.1,
+                    8.2,
+                    8.2,
+                    8.2,
+                    8.3,
+                    8.4,
+                    8.5,
+                    8.5,
+                    8.6,
+                    8.7,
+                    8.9,
+                    9.5,
+                    9.7,
+                    9.8,
+                    10.1,
+                    10.1,
+                    10.3,
+                    10.3,
+                    10.7,
+                    13.7
+                ],
+                "comment": "93 uses by 30 of 31 retail lives (31 fought past its median first use, 8.4 s); 8.6 s the median between two of one's (63)"
+            },
+            {
+                "action": 101,
+                "every": 120.0,
+                "first_uses": [
+                    17.3,
+                    17.4,
+                    34.0,
+                    34.6,
+                    35.0,
+                    40.3,
+                    49.5,
+                    51.4
+                ],
+                "chance": 0.53,
+                "comment": "8 uses by 8 of 31 retail lives (15 fought past its median first use, 34.8 s); once a fight on retail (`every` 120 keeps it to one)"
+            }
+        ]
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Sastasha's BNpcBase 1036: 31 lives that fought in Bob's and Connor's Chronofoil captures 17338003, 700cc294, c99fe374, cc62ad94, f4316611 (auto-attack 873, a swing every 3.03 s). `recorded_amounts` are the medians `questkit sources --duty 4` reads from the same captures; the rotation's numbers are from each life's uses, counted from its first hit (2026-12-11). Hitbox not recorded."
+}

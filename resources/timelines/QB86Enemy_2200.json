@@ -22,5 +22,8 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "History Repeating's quest battle (86): the pair of the third wave (BNpcBase 2200, BNpcName 2197, layouts 4294750 and 4294751): level 39, 317 HP; auto-attack 870 every 3.0 s from its pull (`from_pull`). From Bob's Chronofoil captures d7993cf0, 195176f8 and 0d10bf45 (2026-11-08, three runs of the battle, all won; level 44 players), `questkit chronofoil --battle 0.1`: `players` is the median damage to the player (1330: one hit, 389). Hitbox not recorded."
+    "comment": "History Repeating's quest battle (86): the pair of the third wave (BNpcBase 2200, BNpcName 2197, layouts 4294750 and 4294751): level 39, 317 HP; auto-attack 870 every 3.0 s from its pull (`from_pull`). From Bob's Chronofoil captures d7993cf0, 195176f8 and 0d10bf45 (2026-11-08, three runs of the battle, all won; level 44 players), `questkit chronofoil --battle 0.1`: `players` is the median damage to the player (1330: one hit, 389). Hitbox not recorded.",
+    "animation_locks": {
+        "1330": 2.3
+    }
 }

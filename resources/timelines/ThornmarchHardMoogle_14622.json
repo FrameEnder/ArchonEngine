@@ -23,5 +23,8 @@
         }
     ],
     "comment": "Thornmarch (Hard)'s third wave's moogle (BNpcBase 14622, BNpcName 720, layout 9135957): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (872, blunt) every 3 to 4 s for 504 to 628 to a tank, 776 to an Astrologian and 884 to a Viper (1000 to a caster, between the three); 29211 6.67 s in, on everyone. Under a fifth of its health it heals itself (29212 with line 13786: 3369, once in Connor's), the director's. What it does with its king wasn't seen (he fell 4.1 s after it was brought). Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is 0.9 yalms (Boss Mod's module's radius for it; no packet carries one). It walks up to its target as any (it hit from 0.5 to 6.0 yalms away).",
-    "hitbox_radius": 0.9
+    "hitbox_radius": 0.9,
+    "animation_locks": {
+        "29211": 2.1
+    }
 }

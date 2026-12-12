@@ -1,0 +1,38 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "9": {
+            "players": 30,
+            "npcs": 17
+        },
+        "870": {
+            "players": 20,
+            "npcs": 10
+        }
+    },
+    "rotation": {
+        "pace": 12.6,
+        "actions": [
+            {
+                "action": 9,
+                "every": 12.6,
+                "first_uses": [
+                    9.2,
+                    9.8,
+                    9.9,
+                    11.2,
+                    12.0,
+                    12.1,
+                    12.2,
+                    12.7,
+                    12.7,
+                    13.1
+                ],
+                "comment": "14 uses by 10 of 11 retail lives (10 fought past its median first use, 12.0 s); 12.6 s the median between two of one's (4)"
+            }
+        ]
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Sastasha's BNpcBase 1033: 11 lives that fought in Bob's and Connor's Chronofoil captures 17338003, 700cc294, c99fe374, cc62ad94, f4316611 (auto-attack 870, a swing every 3.03 s). `recorded_amounts` are the medians `questkit sources --duty 4` reads from the same captures; the rotation's numbers are from each life's uses, counted from its first hit (2026-12-11). Hitbox not recorded."
+}

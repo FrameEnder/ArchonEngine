@@ -26,5 +26,9 @@
         }
     ],
     "comment": "Thornmarch (Hard)'s second wave's moogle (BNpcBase 14621, BNpcName 719, layout 9135958): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (870, slashing) every 3.0 s for 602 and 631 to tanks and 973 to a Samurai (1110 to a caster); 29215 8.15 s in and every 10.7 s (1741 to a Samurai: 2000 to a caster by the Samurai's 0.87 of a caster's from 870). With its king: 29197 (8.7 s, slashing, 20 yalms round its middle: 1193 to a tank, 3197 to a Summoner with two Vulnerability Up: 2250 to a caster without), the director's. Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is 0.9 yalms (Boss Mod's module's radius for it; no packet carries one). It walks up to its target as any (it hit from 0.5 to 6.0 yalms away).",
-    "hitbox_radius": 0.9
+    "hitbox_radius": 0.9,
+    "animation_locks": {
+        "29197": 2.1,
+        "29215": 2.1
+    }
 }

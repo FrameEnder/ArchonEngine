@@ -1,0 +1,22 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 10.0,
+    "recorded_amounts": {
+        "968": {
+            "players": 43,
+            "npcs": 15
+        }
+    },
+    "rotation": {
+        "pace": 3.1,
+        "actions": [
+            {
+                "action": 968,
+                "comment": "21 uses, every 3.1 s (its only attack)"
+            }
+        ]
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The Tam-Tara Deepcroft's BNpcBase 1352: the three that fought in Bob's Chronofoil capture 17338003 cast 968 (0.7 s) on their target every 3.1 s and nothing else, 21 times (no auto-attack: its spell is its attack, as BNpcBase 1345's 967 is). `recorded_amounts` are the medians `questkit sources --duty 2` reads from the captures of the duty (2026-12-11). Hitbox not recorded."
+}

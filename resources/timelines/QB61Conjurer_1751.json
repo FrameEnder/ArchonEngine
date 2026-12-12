@@ -52,5 +52,8 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "The quest battle (61) of quest 941: the conjurer on your side (BNpcBase 1751, BNpcName 2086, layout 4256802): level 39, 1587 HP, ClassJob 6; Cure and Cure II (120, 135, the director's heals) on the gladiator, you and itself; never an auto-attack. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.11, 3c56e09f 0.13, 3c56e09f 0.15, 3c56e09f 0.17, 21f967d2 0.13): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded."
+    "comment": "The quest battle (61) of quest 941: the conjurer on your side (BNpcBase 1751, BNpcName 2086, layout 4256802): level 39, 1587 HP, ClassJob 6; Cure and Cure II (120, 135, the director's heals) on the gladiator, you and itself; never an auto-attack. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.11, 3c56e09f 0.13, 3c56e09f 0.15, 3c56e09f 0.17, 21f967d2 0.13): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded.",
+    "animation_locks": {
+        "3669": 2.1
+    }
 }

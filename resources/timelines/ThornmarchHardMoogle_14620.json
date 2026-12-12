@@ -26,5 +26,8 @@
         }
     ],
     "comment": "Thornmarch (Hard)'s first moogle (BNpcBase 14620, BNpcName 718, layout 9135959): level 50, 25760 HP, the one that fights from the start. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. Auto-attacks (870, slashing) every 3.0 s for 557 to 608 to a tank (1110 to a caster: 1114 and 1125 to two, from the other moogles' 870); 29216 8.1 s in (it caught no one: 29215's amount, a guess). With its king it's brought back for 29197 (8.7 s, slashing, 20 yalms round its middle: it hit no one; 2250 as 14621's), the director's (content/cfc_66.lua). Its amounts are what a caster or healer of the party took (`recorded_amounts`' `players`; a tank's is worked out from it): tanks took 0.54 of that from its physical hits and 0.63 from its magic ones. Its hitbox is 0.9 yalms (Boss Mod's module's radius for it; no packet carries one). It walks up to its target as any (it hit from 0.5 to 6.0 yalms away).",
-    "hitbox_radius": 0.9
+    "hitbox_radius": 0.9,
+    "animation_locks": {
+        "29197": 2.1
+    }
 }

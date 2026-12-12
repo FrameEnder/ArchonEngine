@@ -11,5 +11,6 @@
     "timepoints": [],
     "animation_locks": {
         "664": 2.1
-    }
+    },
+    "fixed": true
 }

@@ -44,5 +44,10 @@
                 "comment": "Rive: 1 uses, first 49.2-49.2 s after it came out; 2.2 s cast; hit 2 at once"
             }
         ]
+    },
+    "animation_locks": {
+        "720": 2.1,
+        "1003": 2.1,
+        "1135": 2.1
     }
 }

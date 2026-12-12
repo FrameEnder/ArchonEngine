@@ -465,19 +465,38 @@
     ],
     "comment": "The Ultimate Weapon's last battle's boss (InstanceContent 5061; BNpcBase 14643, BNpcName 2143, layout 9161273): level 50, 119119 HP. From Connor's Chronofoil capture af05916c (2026-11-09, visit 0.14: won in 528 s from the pull) and Bob's 9ba7d981 (2026-11-17, visit 0.22: won in 527 s; 0.20, left after 29 s): the two runs' casts were the same to within half a second for 527 s, so the whole fight is one clock from the pull. Auto-attacks (29345) every 3.0 s for 116 to 160; 29327 1031 to 1230, 29340 553 to 1019 (and status 3122 for 13 s), 29341 816 to 1067, 29342 811 to 1033; its other casts hit no one themselves: what follows them is the director's (content/questbattle/5061.lua), as is the middle of the fight (176 to 313 s: `restart_timeline` with anchor 33701 stops this, 33704 starts the second part.) Past the second part's last point the director starts it again 44.65 s in (`loop` in the script): retail's casts from 181.0 s in were those from 15.4 s in again. Hitbox and range not recorded.",
     "animation_locks": {
+        "29327": 2.1,
+        "29328": 2.1,
         "29331": 2.1,
         "29332": 2.1,
+        "29334": 2.1,
         "29336": 2.1,
         "29337": 2.1,
+        "29338": 1.9,
+        "29339": 1.9,
         "29340": 1.9,
         "29341": 1.9,
-        "29761": 2.1
+        "29342": 1.9,
+        "29343": 0.5,
+        "29753": 2.1,
+        "29754": 2.1,
+        "29755": 2.1,
+        "29757": 2.1,
+        "29759": 2.1,
+        "29761": 2.1,
+        "29787": 3.1
     },
     "auto_attack": {
         "every": 3.04,
         "after": {
+            "29331": 2.05,
             "29337": 2.05,
+            "29340": 2.01,
+            "29342": 1.83,
+            "29755": 2.05,
+            "29759": 2.05,
             "29761": 2.05
-        }
+        },
+        "first": 0.0
     }
 }

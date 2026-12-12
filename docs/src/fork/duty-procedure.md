@@ -32,7 +32,8 @@ For each base they hold:
 * its lives, and how many of them sent an ActorMove (`moved`) or faced more than one way between two of the
   director's ActorSetPos (`turned`);
 * each action: how many times it was used, which packets carried it, its animation locks, whom its animation played
-  on (`self`, `other`, `ground`), and its cast bar;
+  on (`self`, `other`, `ground`), its cast bar, and how many times the NPC moved inside its lock (`early`: an
+  ActorMove more than 0.3 s after it and before the lock ran out);
 * its auto-attack: the seconds between two, from the pull to the first, and from each other action to the next swing;
 * each ActorControl category: how many per life, the parameters seen, and the seconds from its spawn;
 * SetTargets per minute of its fight.
@@ -48,8 +49,9 @@ python3 tools/questkit npc-audit <territory> --script <cfc_N.lua>           # wh
 python3 tools/questkit npc-audit <territory> --run zone-…-ClientId2.jsonl   # one of Bob's runs against retail
 ```
 
-`--write` puts into the timelines what the facts settle: steady locks, `fixed`, and the auto-attack clock with its
-`first` and `after`. Review the diff. `--aims` puts each action's animation target into `cast_aims.json`, which the
+`--write` puts into the timelines what the facts settle: steady locks (none over 20 s: a scene's), `fixed`, and the
+auto-attack clock with its `first` and `after` (not a wait longer than the action's lock and a swing's: a phase).
+Review the diff, kind by kind. `--aims` puts each action's animation target into `cast_aims.json`, which the
 server uses for both casts and uncast effects (`action::animation_shown_on`). The audit itself reports:
 
 * for timelines: never moved but not `fixed` (or the reverse), a lock that differs or is missing, an auto-attack
@@ -121,10 +123,16 @@ For every new duty, and for every change to one:
 * 2026-12-11: every territory's facts remade from every capture Bob attached (his and Connor's, 208 captures; 3 to 7
   runs of most dungeons where the first sweep had one). Of what the first sweep wrote, two values the fuller facts no
   longer settle went back to what they were before it (Helper_9020's locks for 49700 and 49712; Shade_942's clock);
-  the rest held. What the fuller facts settle anew (locks in some 80 timelines, eleven `fixed`, twelve clocks, a few
-  aims) was **not written**: Bob, the same day, "without disrupting other dungeons that we have painstakingly worked
-  on for months". It is in `npc_audit_known.json`, 223 findings in 41 territories, and is written a duty at a time
-  (`npc-audit <territory> --write --aims`) when Bob says to change that duty, then played. A duty being worked on (as
-  The Whorleater (Hard) is) has its own written at once, as the procedure says. Bob's runs between the first sweep
-  and these were all of `0f066cb0e` (ControlPanel, "An install whose image wasn't built"): no duty has been played with
-  the first sweep's values yet.
+  the rest held. What the fuller facts settle anew was held back at first (Bob: "without disrupting other dungeons"),
+  then written to every duty the same night at his word ("apply what duty fixes you have noticed across all the
+  duties carefully"): locks in 72 more timelines, 13 `fixed`, ten clocks, five aims, and 16 new timelines for
+  trash that had none (Sastasha's, the Tam-Tara Deepcroft's 1352). Three rules came of looking at each kind before
+  writing it, and are `--write`'s now:
+  * a wait for a swing longer than the action's lock and one swing's wait is a phase of the fight, not the clock's
+    (`clocks_gap`): the audit names it and it stays out of `auto_attack.after`;
+  * a lock over 20 s is a scene's, and isn't written (the server keeps an NPC standing through its lock);
+  * a clock that would say only the default's 3 s isn't written.
+  And two of the audit's: an action a timeline has only a lock or an amount for isn't one it uses, and an NPC with no
+  timeline that only swung 870 (Default.json's) or did what its script names needs none. Bob's runs before this were
+  all of `0f066cb0e` (ControlPanel, "An install whose image wasn't built"): no duty has been played with either
+  sweep's values yet, so a run that looks wrong is read with `npc-audit <territory> --run` first.

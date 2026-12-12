@@ -44,5 +44,8 @@
             }
         ]
     },
-    "comment": "Trial by Water's Wood Wailer archer on your side (quest battle 16, layout 3914511), level 15, 995 HP. From Bob's Chronofoil capture b23b91ef (2026-10-26, two runs of Trial by Water's quest battle 16, `questkit chronofoil --battle 0.18` lost and `0.20` won, territory 234, duty 300): auto-attacks (873) every 6.0 s, 39 (median), and about one weaponskill every 8 s (16 a run); median damage on the yellowjackets. Misery's End (103, 7 uses) left out, as for Feint and Strike's archers. Range as theirs; hitbox not recorded."
+    "comment": "Trial by Water's Wood Wailer archer on your side (quest battle 16, layout 3914511), level 15, 995 HP. From Bob's Chronofoil capture b23b91ef (2026-10-26, two runs of Trial by Water's quest battle 16, `questkit chronofoil --battle 0.18` lost and `0.20` won, territory 234, duty 300): auto-attacks (873) every 6.0 s, 39 (median), and about one weaponskill every 8 s (16 a run); median damage on the yellowjackets. Misery's End (103, 7 uses) left out, as for Feint and Strike's archers. Range as theirs; hitbox not recorded.",
+    "auto_attack": {
+        "every": 6.03
+    }
 }

@@ -16,5 +16,8 @@
         }
     ],
     "comment": "Thornmarch (Hard)'s third wave's other moogle (BNpcBase 14625, BNpcName 723, layout 9135954): level 50, 25760 HP. From Bob's Chronofoil capture a6893e03 (visit 0.15) and Connor's af05916c (visit 0.46): two runs of eight players at level 50. It never auto-attacked (players stood 1 to 3 yalms from it for 18 s), but goes for its target as the others do: in Bob's run it walked 5.6 yalms to within 3.4 of the one it was after and turned to them as they moved (until 2026-12-04 this file had it stand where it was with a reach of 25). 29213 6.9 s in and every 10.2 s, the way it faces. With its king: 29213 once from the middle, the director's. Its hitbox is 0.9 yalms (Boss Mod's module's radius for it; no packet carries one).",
-    "hitbox_radius": 0.9
+    "hitbox_radius": 0.9,
+    "animation_locks": {
+        "29213": 2.1
+    }
 }

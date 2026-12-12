@@ -35,5 +35,8 @@
                 "comment": "Rage of Halone: 1 uses, first 22.2-22.2 s after it came out"
             }
         ]
+    },
+    "animation_locks": {
+        "1098": 1.6
     }
 }

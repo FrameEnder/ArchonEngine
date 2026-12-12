@@ -35,8 +35,9 @@
         ]
     },
     "animation_locks": {
+        "970": 0.1,
         "29709": 2.1,
-        "970": 0.1
+        "29710": 2.1
     },
     "timeline_always_plays": false,
     "timepoints": [],

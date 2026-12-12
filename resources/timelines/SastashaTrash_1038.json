@@ -1,0 +1,66 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "588": {
+            "players": 66
+        },
+        "870": {
+            "players": 27,
+            "npcs": 14
+        }
+    },
+    "rotation": {
+        "pace": 120.0,
+        "actions": [
+            {
+                "action": 588,
+                "every": 120.0,
+                "first_uses": [
+                    7.3,
+                    8.3,
+                    8.7,
+                    9.4,
+                    9.6,
+                    12.5,
+                    13.0,
+                    13.4,
+                    13.4,
+                    14.1,
+                    15.0,
+                    15.9,
+                    16.6,
+                    16.7,
+                    16.8,
+                    17.8,
+                    18.3,
+                    18.7,
+                    18.8,
+                    19.4,
+                    20.0,
+                    20.1,
+                    20.6,
+                    22.1,
+                    24.6,
+                    25.5,
+                    25.8,
+                    26.0,
+                    28.4,
+                    34.1,
+                    34.3,
+                    36.2,
+                    37.9,
+                    39.8,
+                    42.6,
+                    46.1
+                ],
+                "comment": "36 uses by 36 of 49 retail lives (39 fought past its median first use, 18.8 s); once a fight on retail (`every` 120 keeps it to one)"
+            }
+        ]
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Sastasha's BNpcBase 1038: 49 lives that fought in Bob's and Connor's Chronofoil captures 17338003, 700cc294, c99fe374, cc62ad94, f4316611 (auto-attack 870, a swing every 3.03 s). `recorded_amounts` are the medians `questkit sources --duty 4` reads from the same captures; the rotation's numbers are from each life's uses, counted from its first hit (2026-12-11). Hitbox not recorded.",
+    "animation_locks": {
+        "588": 2.6
+    }
+}

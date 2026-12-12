@@ -34,8 +34,8 @@
     },
     "timepoints": [],
     "animation_locks": {
-        "498": 2.1,
-        "1010": 2.1
+        "498": 2.3,
+        "1010": 2.5
     },
     "timeline_always_plays": false,
     "comment": "Brayflox's Longstop's BNpcBase 1047 (level 32, 2258 HP; 3997350): auto-attack 870, 498 (a 4.0 s gaze) and 1010 once each in its one fight. Bob's Chronofoil captures of Brayflox's Longstop (territory 1041) on 2026-11-03: 44df02fc visit 0.20 (34 minutes with Duty Support, during quest 832) and c9145fdc visit 0.14 (14 minutes, a Duty Finder run with three other players), `questkit chronofoil --battle`. `players` is the median damage to players (the Duty Finder run's four where it had any), `npcs` to the Duty Support members; `every` the median time between uses. Hitbox not recorded."

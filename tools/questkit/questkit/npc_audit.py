@@ -9,7 +9,8 @@ a territory's visits, from retail's Chronofoil captures and from Kawari's own se
 * `lives`: how many, and of them how many sent an ActorMove (`moved`) or struck facing more than one way between two
   of the director's ActorSetPos (`turned`);
 * `actions`, by action ID: how many, the packets they came in (ActionEffect1, AoeEffect8...), their animation locks,
-  whom they were aimed at (`self`, `other`, `ground`), the cast bar shown (ActorCast's time);
+  whom they were aimed at (`self`, `other`, `ground`), the cast bar shown (ActorCast's time), and `early`: how many
+  times the NPC sent an ActorMove inside the action's lock;
 * `auto`: its auto-attack (the timeline's, or the action it struck others with most, uncast): seconds between two
   (`every`), from taking the party on (ActorControl 4 `[1]`) to the first (`first`), and from each other action of
   its own to the auto-attack straight after (`after`);
@@ -54,6 +55,14 @@ AUTO_SLACK = 0.15
 FIRST_SLACK = 0.5
 # Kawari's defaults where a timeline says nothing (npc_behavior.rs, action.rs.)
 DEFAULT_AUTO_EVERY = 3.0
+DEFAULT_AUTO = 870  # resources/timelines/Default.json's auto-attack
+# An ActorMove this soon after an action was on its way as the NPC struck; one later, inside the lock, is the NPC
+# moving through the lock (an action's `early`).
+MOVE_ON_ITS_WAY = 0.3
+STANDS_THROUGH_LOCK = 1.0  # action.rs: the least lock an NPC stands through
+# A lock this long isn't an animation's but a scene's (quest battle 5061's boss's 29780, 42.6 s as he goes away):
+# never written by `--write`, since the server keeps an NPC where it stands through a lock.
+LONGEST_WRITTEN_LOCK = 20.0
 DEFAULT_AUTO_LOCK = 0.1  # an auto-attack's, or a cast's (ANIMATION_LOCK_AFTER_CAST)
 DEFAULT_LOCK = 0.6  # anything else's (ANIMATION_LOCK_TIME)
 PLAYER_AUTOS = (7, 8)  # AUTO_ATTACK_ACTIONS
@@ -150,7 +159,8 @@ def _read_visit(capture, names: Names, visit, bases: dict) -> None:
                 continue  # someone's pet or chocobo
             base_of[src] = struct.unpack_from("<I", data, SPAWN_NPC_BASE)[0]
             life[src] = {"base": base_of[src], "spawn": segment.t, "moves": 0, "facings": set(), "turned": False,
-                         "events": [], "controls": [], "engage": None, "targets": 0, "last": segment.t}
+                         "events": [], "controls": [], "engage": None, "targets": 0, "last": segment.t,
+                         "early": [], "locked": None}
             bases[base_of[src]]["_lives"].append(life[src])
             continue
         me = life.get(src)
@@ -159,6 +169,12 @@ def _read_visit(capture, names: Names, visit, bases: dict) -> None:
         me["last"] = segment.t
         if name == "ActorMove":
             me["moves"] += 1
+            # A move inside the lock of the action it last used (not one already on its way as it struck.)
+            if me["locked"] is not None:
+                action, at, lock = me["locked"]
+                if MOVE_ON_ITS_WAY < segment.t - at < lock - LOCK_SLACK:
+                    me["early"].append(action)
+                me["locked"] = None
         elif name == "ActorSetPos" and len(data) >= 2:
             # The director put it: a facing of its own from here.
             if len(me["facings"]) > 1:
@@ -185,6 +201,7 @@ def _read_visit(capture, names: Names, visit, bases: dict) -> None:
             facing = _rotation(struct.unpack_from("<H", data, 26)[0])
             aim = "self" if target == src else "ground" if target == GROUND else "other"
             me["events"].append((segment.t, name, action, round(lock, 2), aim, facing))
+            me["locked"] = (action, segment.t, lock)
             me["facings"].add(facing)
     for me in life.values():
         if len(me["facings"]) > 1:
@@ -207,6 +224,8 @@ def _finish(facts: dict, auto: int | None) -> None:
             entry["packets"].append(kind)
             entry["locks"].append(value)
             entry["aims"].append(aim)
+        for action in me["early"]:
+            actions[str(action)]["early"] = actions[str(action)].get("early", 0) + 1
         seen = Counter(category for _, category, _ in me["controls"])
         for category, count in seen.items():
             entry = facts["controls"].setdefault(str(category), {"per_life": [], "params": [], "from_spawn": []})
@@ -261,6 +280,8 @@ def merge(into: dict, more: dict) -> dict:
             mine["count"] += entry["count"]
             for key in ("packets", "locks", "aims", "casts"):
                 mine[key] += entry[key]
+            if entry.get("early"):
+                mine["early"] = mine.get("early", 0) + entry["early"]
         for category, entry in facts["controls"].items():
             mine = have["controls"].setdefault(category, {"per_life": [], "params": [], "from_spawn": []})
             mine["per_life"] += entry["per_life"]
@@ -312,6 +333,23 @@ def _steady(values, slack, share=0.9):
     return round(middle, 2) if near >= share * len(values) else None
 
 
+def moved_through(entry: dict) -> bool:
+    """Whether retail's NPC mostly moved inside this action's lock, where Kawari's stands through it: an action it
+    cast on itself (`action.rs`, `stand_through_lock`). Not one at no one: a leap's own ActorMove is inside its lock
+    every time (Porta Decumana's rows' 29018, 600 of 600), and the director puts Kawari's. On 2026-12-11 no action
+    in any capture did: the most was one use in three (quest battle 63's boss's 1286.)"""
+    lock = _steady(entry["locks"], LOCK_SLACK)
+    early = entry.get("early", 0)
+    return set(entry["aims"]) == {"self"} and bool(entry["casts"]) and lock is not None \
+        and lock >= STANDS_THROUGH_LOCK and early >= 2 and early * 2 >= entry["count"]
+
+
+def clocks_gap(gap: float, lock: float | None, every: float) -> bool:
+    """Whether a wait from an action to the next swing is the clock's: no longer than the action's lock and one
+    swing's wait. A longer one is a phase of the fight (the boss away, a scene), which its director times."""
+    return gap <= (lock or 0.0) + every + AUTO_SLACK * 2
+
+
 def timelines_by_base() -> dict[int, tuple[Path, dict]]:
     found = {}
     for path in sorted(TIMELINES.glob("*_*.json")):
@@ -330,7 +368,10 @@ def autos_of(bases) -> dict[int, int]:
 
 
 def _named_actions(timeline: dict) -> set[int]:
-    text = json.dumps({k: v for k, v in timeline.items() if k != "comment"})
+    # (What it uses: not the actions it only has a lock, an amount or a swing's wait for. Before 2026-12-11 a lock
+    # written by `--write` made an action nobody used look used.)
+    told = ("comment", "animation_locks", "recorded_amounts", "auto_attack", "damage_to_players")
+    text = json.dumps({k: v for k, v in timeline.items() if k not in told})
     return {int(n) for n in re.findall(r"\b\d{2,6}\b", text)}
 
 
@@ -344,8 +385,11 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
     findings = []
     for base, f in sorted(facts["bases"].items(), key=lambda kv: int(kv[0])):
         if int(base) not in timelines:
-            if f["actions"]:
-                findings.append(f"{base}: no timeline, though retail's used {sorted(map(int, f['actions']))}")
+            # (Default.json swings 870 every 3 s: one that did only that needs none, nor what its script has it do.)
+            more = sorted(a for a in map(int, f["actions"])
+                          if a != DEFAULT_AUTO and not re.search(rf"\b{a}\b", script_text))
+            if more:
+                findings.append(f"{base}: no timeline, though retail's used {more}")
             continue
         path, timeline = timelines[int(base)]
         who = f"{base} ({path.stem})"
@@ -357,7 +401,7 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
             findings.append(f"{who}: `fixed`, but retail's moved in {f['moved']} and turned in {f['turned']} lives")
         locks = {int(k): v for k, v in (timeline.get("animation_locks") or {}).items()}
         auto = timeline.get("autoattack_action_id") or (f["auto"] or {}).get("action")
-        named = _named_actions(timeline) | set(locks)
+        named = _named_actions(timeline)
         for action, entry in sorted(f["actions"].items(), key=lambda kv: int(kv[0])):
             action = int(action)
             lock = _steady(entry["locks"], LOCK_SLACK)
@@ -366,6 +410,9 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
                 if abs(ours - lock) > LOCK_SLACK:
                     findings.append(f"{who}: {action}'s lock is {lock} on retail ({len(entry['locks'])} of them), "
                                     f"{ours} here (`animation_locks`)")
+            if moved_through(entry) and action in locks:
+                findings.append(f"{who}: moved inside {action}'s lock on retail ({entry['early']} of "
+                                f"{entry['count']} uses); Kawari's stands through it (`stand_through_lock`)")
             if action not in named and not re.search(rf"\b{action}\b", script_text):
                 findings.append(f"{who}: retail's used {action} {entry['count']} times (cast {len(entry['casts'])}); "
                                 f"neither its timeline nor the script does")
@@ -388,6 +435,12 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
                 if steady is None or abs(steady - (after.get(int(action), every))) <= AUTO_SLACK * 2:
                     continue
                 if int(action) in after and abs(after[int(action)] - steady) <= AUTO_SLACK:
+                    continue
+                used = f["actions"].get(action)
+                if int(action) not in after and not clocks_gap(steady, used and _steady(used["locks"], LOCK_SLACK),
+                                                               every):
+                    findings.append(f"{who}: no swing for {steady} s after its {action} on retail ({len(gaps)} of "
+                                    f"them): a phase its director times, not written to the clock")
                     continue
                 findings.append(f"{who}: swings {steady} s after its {action} on retail ({len(gaps)} of them), "
                                 f"{after.get(int(action), 'the clock')} here (`auto_attack.after`)")
@@ -528,6 +581,10 @@ def scripts_text() -> str:
     global _SCRIPTS_TEXT
     if _SCRIPTS_TEXT is None:
         _SCRIPTS_TEXT = "\n".join(p.read_text(errors="replace") for p in repo.SCRIPTS.rglob("*.lua"))
+        # (And what the unseen launchers rain: `launcher.rs` reads it from here.)
+        launchers = repo.ROOT / "resources" / "data" / "launchers.json"
+        if launchers.exists():
+            _SCRIPTS_TEXT += "\n" + launchers.read_text()
     return _SCRIPTS_TEXT
 
 
@@ -595,7 +652,7 @@ def write_timelines(territory: int, facts: dict | None = None) -> list[str]:
             if lock is None:
                 continue
             have = new_locks.get(action, default_lock(int(action), auto, bool(entry["casts"])))
-            if abs(lock - have) > LOCK_SLACK:
+            if abs(lock - have) > LOCK_SLACK and lock <= LONGEST_WRITTEN_LOCK:
                 new_locks[action] = lock
         if new_locks != locks:
             text = _set_key(text, "animation_locks", dict(sorted(new_locks.items(), key=lambda kv: int(kv[0]))))
@@ -622,11 +679,17 @@ def write_timelines(territory: int, facts: dict | None = None) -> list[str]:
                 after = {str(k): v for k, v in (new.get("after") or {}).items()}
                 for action, gaps in a["after"].items():
                     steady = _steady(gaps, AUTO_SLACK)
+                    used = f["actions"].get(action)
+                    if steady is not None and action not in after \
+                            and not clocks_gap(steady, used and _steady(used["locks"], LOCK_SLACK), new["every"]):
+                        continue  # a phase, not the clock: the audit says so
                     if steady is not None and abs(steady - after.get(action, new["every"])) > AUTO_SLACK * 2:
                         after[action] = steady
                 if after:
                     new["after"] = dict(sorted(after.items(), key=lambda kv: int(kv[0])))
-                if new != clock:
+                # (Not a clock that says nothing but the default's 3 s: a put-off that was a phase isn't the clock's.)
+                bare = not clock and set(new) == {"every"} and abs(new["every"] - DEFAULT_AUTO_EVERY) <= AUTO_SLACK
+                if new != clock and not bare:
                     text = _set_key(text, "auto_attack", new)
         if text != path.read_text():
             json.loads(text)

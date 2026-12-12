@@ -47,5 +47,11 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Yda in Brotherly Love's quest battle 57 (BNpcBase 1586, BNpcName 619, layout 4255892): level 50, 25890 HP, ClassJob 2. From Bob's Chronofoil capture 5fcc970c (2026-10-30, one run of Brotherly Love's quest battle 57, won, `questkit chronofoil --battle 0.7`, territory 303, duty 350; a level 26 player): `players` is the median damage to the player, `npcs` to Yda and Papalymo (level 50), `every` the time between uses. Hitbox not recorded."
+    "comment": "Yda in Brotherly Love's quest battle 57 (BNpcBase 1586, BNpcName 619, layout 4255892): level 50, 25890 HP, ClassJob 2. From Bob's Chronofoil capture 5fcc970c (2026-10-30, one run of Brotherly Love's quest battle 57, won, `questkit chronofoil --battle 0.7`, territory 303, duty 350; a level 26 player): `players` is the median damage to the player, `npcs` to Yda and Papalymo (level 50), `every` the time between uses. Hitbox not recorded.",
+    "auto_attack": {
+        "every": 3.03,
+        "after": {
+            "63": 1.83
+        }
+    }
 }

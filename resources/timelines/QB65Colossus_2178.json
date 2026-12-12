@@ -21,5 +21,10 @@
                 "comment": "Magitek Ray: 1 uses, first 20.6-20.6 s after it came out; 2.7 s cast; no damage"
             }
         ]
+    },
+    "animation_locks": {
+        "534": 2.1,
+        "535": 2.1,
+        "538": 2.1
     }
 }

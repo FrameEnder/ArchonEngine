@@ -27,5 +27,9 @@
                 "comment": "7 uses; hit 3 at once"
             }
         ]
+    },
+    "animation_locks": {
+        "29185": 2.1,
+        "29186": 2.1
     }
 }

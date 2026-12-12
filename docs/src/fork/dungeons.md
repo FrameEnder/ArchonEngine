@@ -287,6 +287,30 @@ Support runs (no other player) ([Coffers and Loot](loot.md#enemies-gil)).
 
 ## Sastasha
 
+### Sastasha's trash (2026-12-11)
+
+Until 2026-12-11 none of Sastasha's trash had a timeline (only its bosses, the quarters' reaver 412, the orobon 1040
+and the shades did): each swung Default.json's 870 every 3 s for the formula's damage and did nothing else.
+`questkit npc-audit 1036` over the five captures with a run (17338003, 700cc294, c99fe374, cc62ad94, f4316611) says
+what retail's did, and `resources/timelines/SastashaTrash_<base>.json` now has it (made by reading each life's uses
+from its first hit; amounts are `questkit sources --duty 4`'s medians):
+
+| BNpcBase | auto-attack | besides |
+|---|---|---|
+| 981, 985, 1033, 1069 | 870 | 9 every 10.7 to 12.8 s, first 2 to 19 s in |
+| 983, 987, 1035 | 870 | 31 every 6.7 to 8.6 s |
+| 1006 | 870 | 31 every 13.6 s, by half of those that fought 11.6 s (`chance` 0.5) |
+| 984, 988 | 873 | 97 every 7.6 s, first at 8.1 to 8.7 s |
+| 1036 | 873 | 97 every 8.6 s; 101 on itself once (status 125 for 20 s: its EffectResult), 8 of the 15 that fought 35 s |
+| 1038 | 870 | 588 once: a 2.2 s cast round itself (lock 2.6), 66 to players; 36 of 49 lives, first 7 to 43 s in |
+| 982, 1034, 1037 | 872 | nothing (982 cast 865 twice in 19 lives, reaching no one: left out) |
+
+Once-a-fight actions have `every` 120 (the rotation uses an entry without one each free turn). 414, 415, 1065 and
+1066 swung 870 and nothing else, as the default does, and have no timeline. New action scripts:
+`actions/001/SastashaTrash_00101.lua`, `actions/005/SastashaTrash_00588.lua`. The Tam-Tara Deepcroft's 1352 has one
+too (`TamTaraTrash_1352.json`): 968, a 0.7 s cast every 3.1 s, its only attack, as 1345's 967 is (three lives in
+17338003). Not played yet.
+
 `content/s1d1_re.lua` (upstream's, with the fork's changes). What eight retail runs say of its bosses (Bob's
 Chronofoil captures 700cc294, c99fe374, cc62ad94 and f4316611's five; `questkit duty-sim 4`), in the script since
 2026-11-10:

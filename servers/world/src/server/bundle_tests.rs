@@ -4023,6 +4023,61 @@ fn the_barge_knocks_everyone_the_way_its_knocker_faces() {
     );
 }
 
+/// Sastasha's trash had no timelines until 2026-12-11 (`questkit npc-audit 1036`: "no timeline, though retail's
+/// used..."): every one swung 870 every 3 s and nothing else, where retail's used a weaponskill every 7 to 13 s (9, 31
+/// or 97), 872 or 873 for some, 1038 its 2.2 s cast 588 once a fight and 1036 status 125 on itself (101). Each has
+/// one now, from the 5 captures' lives.
+#[test]
+fn sastashas_trash_fights_as_retails_did() {
+    let timeline = |base: u32| -> kawari::common::Timeline {
+        serde_json::from_str(
+            &std::fs::read_to_string(format!(
+                "../../resources/timelines/SastashaTrash_{base}.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap()
+    };
+    for (base, auto, action, every) in [
+        (981, 870, 9, 10.7),
+        (983, 870, 31, 8.6),
+        (984, 873, 97, 7.6),
+        (1036, 873, 97, 8.6),
+        (1038, 870, 588, 120.0),
+    ] {
+        let timeline = timeline(base);
+        assert_eq!(timeline.autoattack_action_id, auto, "{base}");
+        let rotation = timeline.rotation.as_ref().unwrap();
+        let entry = rotation
+            .actions
+            .iter()
+            .find(|entry| entry.action == action)
+            .unwrap();
+        assert_eq!(entry.every, Some(every), "{base}");
+        assert!(!entry.first_uses.is_empty(), "{base}");
+        assert!(timeline.recorded_amounts.contains_key(&auto), "{base}");
+    }
+    // Those that only swing: 872, not the default's 870.
+    for base in [982, 1034, 1037] {
+        assert_eq!(timeline(base).autoattack_action_id, 872);
+        assert!(timeline(base).rotation.is_none());
+    }
+    // 1036's 101 about half the fights, once; 1038's cast keeps him standing its 2.6 s.
+    let buff = timeline(1036);
+    let buff = &buff.rotation.as_ref().unwrap().actions[1];
+    assert_eq!(
+        (buff.action, buff.every, buff.chance),
+        (101, Some(120.0), Some(0.53))
+    );
+    assert_eq!(timeline(1038).animation_locks.get(&588), Some(&2.6));
+    for script in ["001/SastashaTrash_00101.lua", "005/SastashaTrash_00588.lua"] {
+        assert!(
+            std::path::Path::new(&format!("../../resources/scripts/actions/{script}")).exists(),
+            "{script}"
+        );
+    }
+}
+
 fn whorleater_timeline(base: &str) -> kawari::common::Timeline {
     serde_json::from_str(
         &std::fs::read_to_string(format!(

@@ -30,5 +30,8 @@
     },
     "shouts": {
         "1000": {"lines": [1350], "repeat_last": true}
+    },
+    "animation_locks": {
+        "1000": 2.1
     }
 }

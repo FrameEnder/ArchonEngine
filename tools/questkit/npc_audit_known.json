@@ -1,282 +1,34 @@
 {
- "_note": "What npc-audit finds that is still so on purpose, by territory, word for word. Since 2026-12-11 also what the facts remade from every capture of Bob's chronofoil.zip (and Connor's) settle that the timelines don't say yet in the duties other than The Whorleater (Hard): held back, not written, until Bob says to change that duty (Bob, 2026-12-11: \"without disrupting other dungeons\"); `npc-audit <territory> --write --aims` writes them.",
+ "_note": "What npc-audit finds that is still so on purpose, by territory, word for word (docs/src/fork/known-issues.md, \"What `npc-audit` still finds\"). On 2026-12-11 everything the facts from all 208 captures settle was written (`npc-audit <territory> --write --aims`) but what is here: waits for a swing that are a phase of the fight, a scene's lock, and actions nobody uses.",
  "232": [
-  "1645 (QB13Gladiator_1645): 403's lock is 2.1 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "1645 (QB13Gladiator_1645): 720's lock is 2.1 on retail (13 of them), 0.1 here (`animation_locks`)",
-  "1645 (QB13Gladiator_1645): 1003's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "1645 (QB13Gladiator_1645): 1135's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
   "1645 (QB13Gladiator_1645): retail's used 1135 4 times (cast 4); neither its timeline nor the script does"
- ],
- "234": [
-  "1422 (QB16Archer_1422): swings every 6.03 s on retail (median of 15), 3.0 here (`auto_attack.every`)"
- ],
- "289": [
-  "1662 (TrialByWindTarget_1662): never moved or turned in 2 lives: `fixed` should say so"
- ],
- "291": [
-  "1682 (QB56Target_1682): never moved or turned in 3 lives: `fixed` should say so",
-  "1684 (QB56Add_1684): 440's lock is 3.2 on retail (13 of them), 0.1 here (`animation_locks`)",
-  "1684 (QB56Add_1684): 863's lock is 2.4 on retail (8 of them), 0.1 here (`animation_locks`)"
  ],
  "301": [
   "1733 (QB60Archer_1733): retail's used 18190 3 times (cast 0); neither its timeline nor the script does"
  ],
  "302": [
-  "1746 (QB61Boss_1746): 1162's lock is 1.1 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "1746 (QB61Boss_1746): 1163's lock is 1.1 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "1747 (QB61Enemy_1747): 737's lock is 1.7 on retail (19 of them), 0.6 here (`animation_locks`)",
-  "1747 (QB61Enemy_1747): 738's lock is 2.2 on retail (20 of them), 0.1 here (`animation_locks`)",
-  "1751 (QB61Conjurer_1751): 3669's lock is 2.1 on retail (4 of them), 0.6 here (`animation_locks`)",
   "1752 (QB61Archer_1752): retail's used 18190 10 times (cast 0); neither its timeline nor the script does"
  ],
- "303": [
-  "1585 (QB57Beast_1585): 604's lock is 2.6 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "1585 (QB57Beast_1585): 606's lock is 2.6 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "1586 (QB57Yda_1586): swings 1.83 s after its 63 on retail (4 of them), the clock here (`auto_attack.after`)"
- ],
- "304": [
-  "1650 (QB62Ally_1650): swings 2.56 s after its 63 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "1652 (QB62Boss_1652): 1068's lock is 2.1 on retail (13 of them), 0.1 here (`animation_locks`)",
-  "1654 (QB62Enemy_1654): 1003's lock is 2.1 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "1655 (QB62Enemy_1655): 525's lock is 2.4 on retail (10 of them), 0.1 here (`animation_locks`)"
- ],
  "305": [
-  "2169 (QB65Optio_2169): retail's used 474 3 times (cast 4); neither its timeline nor the script does",
-  "2169 (QB65Optio_2169): 720's lock is 2.1 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "2169 (QB65Optio_2169): 1003's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "2169 (QB65Optio_2169): 1135's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "2176 (QB65Hoplomachus_2176): 1098's lock is 1.6 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "2178 (QB65Colossus_2178): 534's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "2178 (QB65Colossus_2178): 535's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "2178 (QB65Colossus_2178): 538's lock is 2.1 on retail (3 of them), 0.6 here (`animation_locks`)",
-  "aim 537: aimed at ground on retail, other by cast_aims.json"
- ],
- "307": [
-  "1770 (QB59Foe_1770): never moved or turned in 8 lives: `fixed` should say so",
-  "1771 (QB59Protected_1771): never moved or turned in 8 lives: `fixed` should say so",
-  "1772 (QB59Bomb_1772): never moved or turned in 6 lives: `fixed` should say so",
-  "1772 (QB59Bomb_1772): 1133's lock is 2.1 on retail (3 of them), 0.6 here (`animation_locks`)"
+  "2169 (QB65Optio_2169): retail's used 474 3 times (cast 4); neither its timeline nor the script does"
  ],
  "308": [
-  "1988 (QB63Boss_1988): 1286's lock is 4.1 on retail (3 of them), 0.1 here (`animation_locks`)",
   "1989 (QB63Archer_1989): retail's used 18190 1 times (cast 0); neither its timeline nor the script does"
  ],
  "309": [
-  "1873 (QB64Enemy_1873): retail's used 474 1 times (cast 2); neither its timeline nor the script does",
-  "1873 (QB64Enemy_1873): 1003's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "1877 (QB64Ally_1877): never moved or turned in 3 lives: `fixed` should say so",
-  "1958 (QB64Boss_1958): 525's lock is 2.4 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "1958 (QB64Boss_1958): 526's lock is 2.4 on retail (6 of them), 0.1 here (`animation_locks`)"
- ],
- "320": [
-  "1701 (QB76Enemy_1701): 863's lock is 2.4 on retail (10 of them), 0.1 here (`animation_locks`)"
- ],
- "330": [
-  "1632 (QB86Talker_1632): never moved or turned in 4 lives: `fixed` should say so",
-  "1632 (QB86Talker_1632): 1070's lock is 2.0 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "1632 (QB86Talker_1632): 1329's lock is 2.0 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "1633 (QB86Bomb_1633): 1069's lock is 1.1 on retail (13 of them), 0.6 here (`animation_locks`)",
-  "1647 (QB86Lancer_1647): 866's lock is 1.6 on retail (23 of them), 0.1 here (`animation_locks`)",
-  "2200 (QB86Enemy_2200): 1330's lock is 2.3 on retail (4 of them), 0.6 here (`animation_locks`)"
- ],
- "1036": [
-  "411 (Chopper_411): 351's lock is 2.4 on retail (14 of them), 0.1 here (`animation_locks`)",
-  "414: no timeline, though retail's used [870]",
-  "415: no timeline, though retail's used [870]",
-  "416 (SastashaCaptain_416): 1000's lock is 2.1 on retail (14 of them), 0.6 here (`animation_locks`)",
-  "417 (Denn_417): 556's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "981: no timeline, though retail's used [9, 870]",
-  "982: no timeline, though retail's used [865, 872]",
-  "983: no timeline, though retail's used [31, 870]",
-  "984: no timeline, though retail's used [97, 873]",
-  "985: no timeline, though retail's used [9, 870]",
-  "987: no timeline, though retail's used [31, 870]",
-  "988: no timeline, though retail's used [97, 873]",
-  "1006: no timeline, though retail's used [31, 870]",
-  "1033: no timeline, though retail's used [9, 870]",
-  "1034: no timeline, though retail's used [872]",
-  "1035: no timeline, though retail's used [31, 870]",
-  "1036: no timeline, though retail's used [97, 101, 873]",
-  "1037: no timeline, though retail's used [872]",
-  "1038: no timeline, though retail's used [588, 870]",
-  "1040 (SastashaOrobon_1040): 544's lock is 1.9 on retail (11 of them), 0.6 here (`animation_locks`)",
-  "1065: no timeline, though retail's used [870]",
-  "1066: no timeline, though retail's used [870]",
-  "1069: no timeline, though retail's used [9, 870]"
- ],
- "1037": [
-  "76 (TamTaraFinalBoss_76): 987's lock is 2.4 on retail (8 of them), 0.1 here (`animation_locks`)",
-  "1352: no timeline, though retail's used [968]"
- ],
- "1039": [
-  "259 (TotoRakFinalBoss_259): 702's lock is 3.4 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "259 (TotoRakFinalBoss_259): 704's lock is 2.8 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "1359 (TotoRakTrash_1359): 346's lock is 2.2 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "1360 (TotoRakTrash_1360): 345's lock is 2.2 on retail (5 of them), 0.1 here (`animation_locks`)"
+  "1873 (QB64Enemy_1873): retail's used 474 1 times (cast 2); neither its timeline nor the script does"
  ],
  "1040": [
-  "14698 (HaukkeManorEye_14698): 29710's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
   "14698 (HaukkeManorEye_14698): retail's used 29710 4 times (cast 5); neither its timeline nor the script does"
  ],
- "1041": [
-  "420: no timeline, though retail's used [870]",
-  "421: no timeline, though retail's used [870]",
-  "422 (BrayfloxGoblin_422): 990's lock is 2.0 on retail (6 of them), 0.6 here (`animation_locks`)",
-  "422 (BrayfloxGoblin_422): 991's lock is 2.1 on retail (6 of them), 0.6 here (`animation_locks`)",
-  "427 (BrayfloxBoss3_427): 448's lock is 2.7 on retail (6 of them), 2.1 here (`animation_locks`)",
-  "429 (BrayfloxDragon_429): 564's lock is 2.1 on retail (3 of them), 0.6 here (`animation_locks`)",
-  "429 (BrayfloxDragon_429): swings 2.05 s after its 564 on retail (3 of them), the clock here (`auto_attack.after`)",
-  "990 (BrayfloxBoss2_990): 984's lock is 2.6 on retail (5 of them), 2.1 here (`animation_locks`)",
-  "991 (BrayfloxBoss2Add_991): 519's lock is 2.8 on retail (3 of them), 2.1 here (`animation_locks`)",
-  "991 (BrayfloxBoss2Add_991): 985's lock is 2.6 on retail (3 of them), 2.1 here (`animation_locks`)",
-  "1047 (BrayfloxTrash_1047): 498's lock is 2.3 on retail (3 of them), 2.1 here (`animation_locks`)",
-  "1047 (BrayfloxTrash_1047): 1010's lock is 2.5 on retail (4 of them), 2.1 here (`animation_locks`)"
- ],
- "1043": [
-  "14539 (CastrumMeridianumEnemy_14539): 28777's lock is 2.1 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "14542 (CastrumMeridianumBoss3_14542): 29352's lock is 1.8 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "14571 (CastrumMeridianumEnemy_14571): 29172's lock is 2.1 on retail (9 of them), 0.1 here (`animation_locks`)",
-  "14572 (CastrumMeridianumEnemy_14572): 29176's lock is 1.1 on retail (9 of them), 0.1 here (`animation_locks`)",
-  "14574 (CastrumMeridianumEnemy_14574): 29178's lock is 1.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14580: no timeline, though retail's used [29159, 29160]"
- ],
  "1044": [
-  "9020 (Helper_9020): 29779's lock is 1.1 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "14450 (PraetoriumBoss1_14450): 28468's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14450 (PraetoriumBoss1_14450): 28471's lock is 2.1 on retail (11 of them), 0.1 here (`animation_locks`)",
-  "14450 (PraetoriumBoss1_14450): 28473's lock is 2.1 on retail (9 of them), 0.1 here (`animation_locks`)",
-  "14450 (PraetoriumBoss1_14450): 28474's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14451 (PraetoriumBoss2_14451): 28476's lock is 2.1 on retail (9 of them), 0.1 here (`animation_locks`)",
-  "14451 (PraetoriumBoss2_14451): 28477's lock is 2.1 on retail (14 of them), 0.1 here (`animation_locks`)",
-  "14451 (PraetoriumBoss2_14451): 28478's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14451 (PraetoriumBoss2_14451): 28479's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14451 (PraetoriumBoss2_14451): 28481's lock is 2.1 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "14451 (PraetoriumBoss2_14451): 28482's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14452 (PraetoriumEnemy_14452): 28480's lock is 4.1 on retail (5 of them), 0.6 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28484's lock is 1.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28486's lock is 2.1 on retail (6 of them), 0.6 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28491's lock is 2.1 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28493's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28494's lock is 2.1 on retail (11 of them), 0.1 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28495's lock is 2.1 on retail (12 of them), 0.1 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28497's lock is 1.1 on retail (5 of them), 0.6 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 28499's lock is 7.1 on retail (5 of them), 0.6 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): 29051's lock is 2.1 on retail (11 of them), 0.1 here (`animation_locks`)",
-  "14453 (PraetoriumBoss3_14453): swings 11.08 s after its 28499 on retail (5 of them), the clock here (`auto_attack.after`)",
-  "14455 (PraetoriumEnemy_14455): 28491's lock is 2.1 on retail (10 of them), 0.1 here (`animation_locks`)",
-  "14557 (PraetoriumEnemy_14557): 29173's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14558 (PraetoriumEnemy_14558): 29171's lock is 1.6 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "14559 (PraetoriumEnemy_14559): 29172's lock is 2.1 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "14560 (PraetoriumEnemy_14560): 29174's lock is 2.1 on retail (9 of them), 0.1 here (`animation_locks`)",
-  "14561 (PraetoriumEnemy_14561): 29169's lock is 1.1 on retail (7 of them), 0.6 here (`animation_locks`)",
-  "14566 (PraetoriumEnemy_14566): 29185's lock is 2.1 on retail (8 of them), 0.6 here (`animation_locks`)",
-  "14566 (PraetoriumEnemy_14566): 29186's lock is 2.1 on retail (9 of them), 0.6 here (`animation_locks`)",
-  "14616 (PraetoriumDoor_14616): never moved or turned in 6 lives: `fixed` should say so",
-  "aim 29185: aimed at self on retail, other by cast_aims.json"
- ],
- "1045": [
-  "207 (IfritBowlOfEmbers_207): 458's lock is 4.4 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "207 (IfritBowlOfEmbers_207): swings 5.4 s after its 458 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "208 (InfernalNail_208): never moved or turned in 6 lives: `fixed` should say so"
- ],
- "1046": [
-  "246 (TitanNavel_246): 652's lock is 4.8 on retail (5 of them), 0.6 here (`animation_locks`)",
-  "246 (TitanNavel_246): swings 5.75 s after its 652 on retail (5 of them), the clock here (`auto_attack.after`)"
- ],
- "1047": [
-  "239 (TrialGaruda_239): 658's lock is 2.8 on retail (11 of them), 0.6 here (`animation_locks`)",
-  "239 (TrialGaruda_239): 660's lock is 1.8 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "239 (TrialGaruda_239): 662's lock is 7.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "239 (TrialGaruda_239): 667's lock is 1.8 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "1570 (TrialGarudaHelper_1570): never moved or turned in 4 lives: `fixed` should say so",
-  "aim 665: aimed at self on retail, other by cast_aims.json"
- ],
- "1048": [
-  "9020 (Helper_9020): 28542's lock is 1.1 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28976's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28977's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28978's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28979's lock is 2.1 on retail (8 of them), 0.1 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28981's lock is 2.1 on retail (8 of them), 0.1 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28984's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28987's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28993's lock is 12.3 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28994's lock is 12.3 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): 28995's lock is 12.3 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14587 (PortaDecumanaBoss1_14587): swings 0.94 s after its 28628 on retail (8 of them), the clock here (`auto_attack.after`)",
-  "14587 (PortaDecumanaBoss1_14587): swings 1.83 s after its 28976 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14587 (PortaDecumanaBoss1_14587): swings 1.61 s after its 28977 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14587 (PortaDecumanaBoss1_14587): swings 0.78 s after its 28978 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14587 (PortaDecumanaBoss1_14587): swings 12.23 s after its 28993 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14587 (PortaDecumanaBoss1_14587): swings 12.23 s after its 28994 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14587 (PortaDecumanaBoss1_14587): swings 12.21 s after its 28995 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14588 (PortaDecumanaThree_14588): never moved or turned in 4 lives: `fixed` should say so",
-  "14588 (PortaDecumanaThree_14588): 28996's lock is 3.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14589 (PortaDecumanaThree_14589): 28998's lock is 5.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14589 (PortaDecumanaThree_14589): 28999's lock is 2.4 on retail (8 of them), 0.1 here (`animation_locks`)",
-  "14589 (PortaDecumanaThree_14589): 29000's lock is 2.1 on retail (8 of them), 0.1 here (`animation_locks`)",
-  "14591 (PortaDecumanaThree_14591): never moved or turned in 4 lives: `fixed` should say so",
-  "14591 (PortaDecumanaThree_14591): 29002's lock is 5.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14591 (PortaDecumanaThree_14591): 29003's lock is 2.1 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "14592 (PortaDecumanaBoss2_14592): 29015's lock is 1.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14592 (PortaDecumanaBoss2_14592): swings 2.33 s after its 28628 on retail (8 of them), the clock here (`auto_attack.after`)",
-  "14592 (PortaDecumanaBoss2_14592): swings 2.32 s after its 29006 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14592 (PortaDecumanaBoss2_14592): swings 0.45 s after its 29015 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14592 (PortaDecumanaBoss2_14592): swings 0.94 s after its 29023 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14594 (PortaDecumanaCorner_14594): 29016's lock is 1.1 on retail (8 of them), 0.6 here (`animation_locks`)"
+  "14453 (PraetoriumBoss3_14453): no swing for 11.08 s after its 28499 on retail (5 of them): a phase its director times, not written to the clock"
  ],
  "1049": [
-  "14581 (CapeWestwindBoss_14581): swings 8.81 s after its 28866 on retail (7 of them), the clock here (`auto_attack.after`)"
+  "14581 (CapeWestwindBoss_14581): no swing for 8.81 s after its 28866 on retail (7 of them): a phase its director times, not written to the clock"
  ],
  "1052": [
-  "9020 (Helper_9020): 29565's lock is 1.1 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "9020 (Helper_9020): 29758's lock is 1.1 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "9020 (Helper_9020): 29788's lock is 2.1 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29327's lock is 2.1 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29328's lock is 2.1 on retail (9 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29334's lock is 2.1 on retail (8 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29338's lock is 1.9 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29339's lock is 1.9 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29342's lock is 1.9 on retail (6 of them), 0.6 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29343's lock is 0.5 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29753's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29754's lock is 2.1 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29755's lock is 2.1 on retail (8 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29757's lock is 2.1 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29759's lock is 2.1 on retail (8 of them), 0.1 here (`animation_locks`)",
   "14643 (QB5061Boss_14643): 29780's lock is 42.6 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): 29787's lock is 3.1 on retail (4 of them), 0.6 here (`animation_locks`)",
-  "14643 (QB5061Boss_14643): first swing 0.0 s after the pull on retail, 3.04 here (`auto_attack.first`)",
-  "14643 (QB5061Boss_14643): swings 2.05 s after its 29331 on retail (8 of them), the clock here (`auto_attack.after`)",
-  "14643 (QB5061Boss_14643): swings 2.01 s after its 29340 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14643 (QB5061Boss_14643): swings 1.83 s after its 29342 on retail (6 of them), the clock here (`auto_attack.after`)",
-  "14643 (QB5061Boss_14643): swings 2.05 s after its 29755 on retail (8 of them), the clock here (`auto_attack.after`)",
-  "14643 (QB5061Boss_14643): swings 2.05 s after its 29759 on retail (8 of them), the clock here (`auto_attack.after`)",
-  "14643 (QB5061Boss_14643): swings 98.56 s after its 29780 on retail (4 of them), the clock here (`auto_attack.after`)",
-  "14645 (QB5061Ally_14645): never moved or turned in 5 lives: `fixed` should say so",
-  "14645 (QB5061Ally_14645): 29344's lock is 15.1 on retail (4 of them), 0.6 here (`animation_locks`)"
- ],
- "1067": [
-  "9020 (Helper_9020): 29194's lock is 1.1 on retail (8 of them), 0.6 here (`animation_locks`)",
-  "9020 (Helper_9020): 29204's lock is 1.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "9020 (Helper_9020): 29206's lock is 1.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14620 (ThornmarchHardMoogle_14620): 29197's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14621 (ThornmarchHardMoogle_14621): 29197's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14621 (ThornmarchHardMoogle_14621): 29215's lock is 2.1 on retail (4 of them), 0.1 here (`animation_locks`)",
-  "14622 (ThornmarchHardMoogle_14622): 29211's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14623 (ThornmarchHardMoogle_14623): 29191's lock is 2.1 on retail (6 of them), 0.1 here (`animation_locks`)",
-  "14624 (ThornmarchHardMoogle_14624): 29193's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14625 (ThornmarchHardMoogle_14625): 29213's lock is 2.1 on retail (7 of them), 0.1 here (`animation_locks`)",
-  "14626 (ThornmarchHardMoogle_14626): 29207's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): 29188's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): 29189's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): 29196's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): 29203's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): 29205's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): 29210's lock is 2.1 on retail (5 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): 29217's lock is 2.1 on retail (3 of them), 0.1 here (`animation_locks`)",
-  "14627 (ThornmarchHardKing_14627): swings 2.32 s after its 29188 on retail (3 of them), the clock here (`auto_attack.after`)",
-  "aim 29190: aimed at self on retail, other by cast_aims.json",
-  "aim 29194: aimed at ground on retail, other by cast_aims.json"
+  "14643 (QB5061Boss_14643): no swing for 98.56 s after its 29780 on retail (4 of them): a phase its director times, not written to the clock"
  ]
 }

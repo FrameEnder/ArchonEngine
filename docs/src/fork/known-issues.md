@@ -28,7 +28,7 @@ dumps of the three quests ([Events](events.md#the-path-infernal)).
 * ClientTrigger 833 `[quest, 5]` (the client's walking companion starting) has no name and no answer.
 * When retail began this run of the event isn't known (`retail_start` null).
 
-## What `npc-audit` still finds (2026-12-10)
+## What `npc-audit` still finds (2026-12-11)
 
 `questkit npc-audit` ([Building a Duty from Captures](duty-procedure.md)) was run over the 42 territories the fork
 has both timelines and captures for. It wrote what retail's packets settle on their own:
@@ -43,22 +43,33 @@ has both timelines and captures for. It wrote what retail's packets settle on th
   (Sastasha's shades' 3.27 was taken back on 2026-12-11: five runs don't settle it);
 * 105 actions' aims in `cast_aims.json`.
 
-What it couldn't settle is listed in `tools/questkit/npc_audit_known.json`:
+On 2026-12-11 the facts were remade from all 208 captures Bob attached (his and Connor's) and, at his word
+("apply what duty fixes you have noticed across all the duties"), written to every duty: locks in 72 more timelines
+(most of the Praetorium's, Porta Decumana's, Thornmarch (Hard)'s, Brayflox's and the trials' bosses among them),
+`fixed` on 13 more bases (the Infernal Nail, the Praetorium's door, Porta Decumana's 14588 and 14591, Garuda's helper,
+and those of quest battles 56, 59, 64, 86, 5061 and Trial by Wind that never moved, turned or struck anyone), ten
+clocks (Ifrit swings 5.4 s after 458, Titan 5.75 s after 652, Porta Decumana's first boss 12.2 s after 28993 to
+28995, quest battle 16's archer every 6.03 s...), five aims, and timelines for Sastasha's trash and the Tam-Tara
+Deepcroft's 1352 ([Dungeons](dungeons.md), "Sastasha's trash"). None of it has been played.
 
-* **No timeline** for NPCs retail had fighting: Sastasha's pirates and its other trash (BNpcBases 414, 415, 981 to
-  988, 1006, 1033 to 1038, 1065, 1066, 1069), the Tam-Tara Deepcroft's 1352, Brayflox's Longstop 420 and 421, and
-  Castrum Meridianum's 14580 (29159, 29160).
-* **Actions nobody uses**: the archers' 18190 in quest battles 60, 61 and 63; 1135 in quest battle 13; 474 in quest
-  battle 65; the Haukke Manor eye's 29710 (one cast, never landed.)
+What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
+
+* **Waits that are a phase, not the clock.** No swing for 98.56 s after quest battle 5061's boss's 29780, 11.08 s
+  after the Praetorium's last boss's 28499 (lock 7.1) and 8.81 s after Cape Westwind's boss's 28866 (lock 2.1): longer
+  than the action's lock and one swing's wait, so something else of the fight holds him (he's away, or a scene
+  plays), which their directors time. If a run shows him swinging there, the director is what to change
+  (`director:auto_attack_in`).
+* **A scene's lock.** That same 29780 locks for 42.6 s as he goes away. The server keeps an NPC where it stands
+  through a lock at no one, so `--write` leaves out any over 20 s; the packet's lock is 0.6 where retail's says 42.6.
+* **Actions nobody uses**: the archers' 18190 in quest battles 60, 61 and 63 (uncast; what it does isn't read);
+  1135 in quest battle 13 (four casts); 474 in quest battles 65 and 64; the Haukke Manor eye's 29710 (five casts,
+  four landed.) Until 2026-12-11 an action with a lock in its timeline counted as used, which hid 1135 and 29710.
+* Sastasha's 982's 865: two casts in 19 lives that reached no one, nothing to scale it by; not in its timeline.
 * With one capture of a territory (most quest battles), a lock or a gap seen fewer than three times isn't settled.
   Those NPCs keep Kawari's defaults until more captures come.
-* **Held back, 2026-12-11**: the facts remade from all 208 captures Bob attached settle much more (locks in some 80
-  timelines, among them most of the Praetorium's, Porta Decumana's, Thornmarch (Hard)'s, Brayflox's and the trials'
-  bosses; `fixed` on eleven bases; twelve auto-attack clocks; a few aims). None of it is written: Bob asked for no
-  change to the duties he has worked on unless he asks for it. Each is in `npc_audit_known.json` under its
-  territory; `npc-audit <territory> --write --aims` writes a duty's when it is next worked on. Two to look at first
-  then: quest battle 5061's boss's 29780 (a 42.6 s lock, 98.6 s before its next swing: its going away, which a
-  lock would hold the director's next actions behind) and the Porta Decumana's first boss's 12.3 s locks.
+* An NPC stands through the lock of an action it cast on itself. Retail's moved inside one now and then (quest
+  battle 63's boss's 1286, one use in three; the Haukke eye's 514, one in four), never mostly; the facts count it
+  (`early`) and the audit says so if a duty's NPC mostly does.
 
 ## The Whorleater (Hard) (2026-12-09, unplayed)
 

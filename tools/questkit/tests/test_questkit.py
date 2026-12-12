@@ -5508,6 +5508,67 @@ class NpcAuditTest(unittest.TestCase):
         self.assertEqual(set(head["actions"]["1853"]["locks"]), {2.1})
         self.assertEqual(npc_audit.audit_timelines(281, npc_audit.load_facts(281)), [])
 
+    def test_what_isnt_the_clocks_or_a_locks_isnt_written(self):
+        # 2026-12-11, every duty's facts written at once: what had to be kept out of the timelines.
+        from questkit import npc_audit
+
+        # A wait for a swing no longer than the action's lock and a swing's wait is the clock's (Ifrit's 5.4 s after
+        # 458, lock 4.4); quest battle 5061's boss's 98.56 s after 29780 and Cape Westwind's boss's 8.81 s after
+        # 28866 (lock 2.1) are phases their directors time.
+        self.assertTrue(npc_audit.clocks_gap(5.4, 4.4, 3.03))
+        self.assertTrue(npc_audit.clocks_gap(12.23, 12.3, 3.03))
+        self.assertFalse(npc_audit.clocks_gap(98.56, 42.6, 3.04))
+        self.assertFalse(npc_audit.clocks_gap(8.81, 2.1, 3.03))
+        for name, action in (("QB5061Boss_14643", "29780"), ("CapeWestwindBoss_14581", "28866"),
+                             ("PraetoriumBoss3_14453", "28499")):
+            timeline = json.loads((npc_audit.TIMELINES / f"{name}.json").read_text())
+            self.assertNotIn(action, (timeline.get("auto_attack") or {}).get("after", {}), name)
+        # (Nor a clock that says only the default's 3 s.)
+        self.assertNotIn("auto_attack", json.loads((npc_audit.TIMELINES / "CapeWestwindBoss_14581.json").read_text()))
+        # A scene's lock (42.6 s as that boss goes away) would keep him where he stands: not written.
+        boss = json.loads((npc_audit.TIMELINES / "QB5061Boss_14643.json").read_text())
+        self.assertNotIn("29780", boss["animation_locks"])
+        self.assertEqual(boss["animation_locks"]["29787"], 3.1)
+        # An NPC moving inside a lock: one use in three isn't "mostly", a leap's own move isn't the NPC walking off,
+        # and an ActorMove as it strikes was on its way.
+        entry = {"count": 6, "locks": [2.1] * 6, "aims": ["self"] * 6, "casts": [2.7] * 6, "early": 5}
+        self.assertTrue(npc_audit.moved_through(entry))
+        self.assertFalse(npc_audit.moved_through({**entry, "early": 2}))
+        self.assertFalse(npc_audit.moved_through({**entry, "aims": ["ground"] * 6}))
+        self.assertFalse(npc_audit.moved_through({**entry, "casts": []}))
+        # An action a timeline has only a lock or an amount for isn't one it uses.
+        named = npc_audit._named_actions({"autoattack_action_id": 870, "animation_locks": {"1135": 2.1},
+                                          "recorded_amounts": {"720": {"players": 55}},
+                                          "rotation": {"pace": 9.5, "actions": [{"action": 403}]}})
+        self.assertEqual(named, {870, 403})
+
+    def test_a_move_inside_a_lock_is_counted(self):
+        from questkit import npc_audit
+
+        head = 0x40000001
+        zone = bytearray(40)
+        struct.pack_into("<HHH", zone, 2, 281, 1, 72)
+        spawn = bytearray(npc_audit.SPAWN_NPC_OWNER + 8)
+        struct.pack_into("<I", spawn, npc_audit.SPAWN_NPC_BASE, 2663)
+        struct.pack_into("<I", spawn, npc_audit.SPAWN_NPC_OWNER, npc_audit.NO_ONE)
+        effect = bytearray(40)
+        struct.pack_into("<I", effect, 0, head)
+        struct.pack_into("<I", effect, 8, 1860)
+        struct.pack_into("<f", effect, 16, 2.1)
+        records = [self._segment("ZoneInit", bytes(zone), 0, 100.0),
+                   self._segment("SpawnNpc", bytes(spawn), head, 101.0)]
+        # Three uses: a move 0.1 s on (on its way), one 1.0 s on (inside the lock), one 2.5 s on (after it.)
+        for at, moved in ((110.0, 0.1), (120.0, 1.0), (130.0, 2.5)):
+            records += [self._segment("AoeEffect8", bytes(effect), head, at),
+                        self._segment("ActorMove", bytes(16), head, at + moved)]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "run.json"
+            path.write_text(json.dumps(records))
+            from questkit.chronofoil import load_opcodes
+            facts = npc_audit.merge({}, npc_audit.read_visits(npc_audit.open_any(path), load_opcodes(), 281))
+        self.assertEqual(facts["2663"]["actions"]["1860"]["count"], 3)
+        self.assertEqual(facts["2663"]["actions"]["1860"]["early"], 1)
+
     def _segment(self, name, data, src, t):
         from questkit.chronofoil import KINDS, Names, Segment, _current_opcodes, load_opcodes
 
