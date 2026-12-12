@@ -40,7 +40,7 @@ jobs:
 
   build:
     name: "Build (${{ matrix.os_name }} ${{ matrix.target_name }})"
-    runs-on: ${{ matrix.runs-on }}
+    runs-on: any-arch
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
     strategy:
@@ -49,17 +49,14 @@ jobs:
         - target: x86_64-unknown-linux-gnu
           target_name: x86_64
           os_name: linux
-          runs-on: x86-64
           runs-tests: true
         - target: aarch64-unknown-linux-gnu
           target_name: aarch64
           os_name: linux
-          runs-on: arm64
           runs-tests: false
         - target: x86_64-pc-windows-gnu
           target_name: x86_64
           os_name: windows
-          runs-on: x86-64
           runs-tests: false
 
     steps:
