@@ -56,6 +56,11 @@ FIRST_SLACK = 0.5
 # Kawari's defaults where a timeline says nothing (npc_behavior.rs, action.rs.)
 DEFAULT_AUTO_EVERY = 3.0
 DEFAULT_AUTO = 870  # resources/timelines/Default.json's auto-attack
+# `--run`: how many uses retail's count of those an action landed on needs to be gone by; and a run's swings are short
+# when retail's would have been `SWINGS_DUE` or more by then and the run's are under a third of that.
+LANDED_USES = 3
+SWINGS_DUE = 3
+SWINGS_SHORT = 3
 # An ActorMove this soon after an action was on its way as the NPC struck; one later, inside the lock, is the NPC
 # moving through the lock (an action's `early`).
 MOVE_ON_ITS_WAY = 0.3
@@ -160,7 +165,7 @@ def _read_visit(capture, names: Names, visit, bases: dict) -> None:
             base_of[src] = struct.unpack_from("<I", data, SPAWN_NPC_BASE)[0]
             life[src] = {"base": base_of[src], "spawn": segment.t, "moves": 0, "facings": set(), "turned": False,
                          "events": [], "controls": [], "engage": None, "targets": 0, "last": segment.t,
-                         "early": [], "locked": None}
+                         "early": [], "locked": None, "landed": []}
             bases[base_of[src]]["_lives"].append(life[src])
             continue
         me = life.get(src)
@@ -202,6 +207,9 @@ def _read_visit(capture, names: Names, visit, bases: dict) -> None:
             aim = "self" if target == src else "ground" if target == GROUND else "other"
             me["events"].append((segment.t, name, action, round(lock, 2), aim, facing))
             me["locked"] = (action, segment.t, lock)
+            # How many it landed on (the packet's count of targets; none when all it names is its user.)
+            landed = data[33] if len(data) > 33 else 0
+            me["landed"].append((action, 0 if landed == 1 and aim == "self" and name == "ActionEffect1" else landed))
             me["facings"].add(facing)
     for me in life.values():
         if len(me["facings"]) > 1:
@@ -226,6 +234,8 @@ def _finish(facts: dict, auto: int | None) -> None:
             entry["aims"].append(aim)
         for action in me["early"]:
             actions[str(action)]["early"] = actions[str(action)].get("early", 0) + 1
+        for action, landed in me["landed"]:
+            actions[str(action)].setdefault("landed", []).append(landed)
         seen = Counter(category for _, category, _ in me["controls"])
         for category, count in seen.items():
             entry = facts["controls"].setdefault(str(category), {"per_life": [], "params": [], "from_spawn": []})
@@ -282,6 +292,8 @@ def merge(into: dict, more: dict) -> dict:
                 mine[key] += entry[key]
             if entry.get("early"):
                 mine["early"] = mine.get("early", 0) + entry["early"]
+            if entry.get("landed"):
+                mine["landed"] = mine.get("landed", []) + entry["landed"]
         for category, entry in facts["controls"].items():
             mine = have["controls"].setdefault(category, {"per_life": [], "params": [], "from_spawn": []})
             mine["per_life"] += entry["per_life"]
@@ -519,6 +531,16 @@ def audit_run(territory: int, run_facts: dict, facts: dict | None = None) -> lis
             if bool(retail["casts"]) != bool(entry["casts"]):
                 findings.append(f"{base}: {action} {'with' if entry['casts'] else 'without'} a cast bar; retail's "
                                 f"{'with' if retail['casts'] else 'without'}")
+            # How many each use landed on: outside all retail's did (three uses or more to go by.)
+            theirs_landed, ours_landed = retail.get("landed") or [], entry.get("landed") or []
+            if len(theirs_landed) >= LANDED_USES and ours_landed:
+                low, high = min(theirs_landed), max(theirs_landed)
+                off = sorted(n for n in ours_landed if not low <= n <= high)
+                if off:
+                    span = lambda a, b: str(a) if a == b else f"{a} to {b}"  # noqa: E731
+                    findings.append(f"{base}: {action} landed on {span(off[0], off[-1])} ({len(off)} of "
+                                    f"{len(ours_landed)} uses); retail's on {span(low, high)} "
+                                    f"({len(theirs_landed)} uses)")
         for action, entry in theirs["actions"].items():
             if action not in ours["actions"] and ours["lives"]:
                 findings.append(f"{base}: never used {action} (retail's {entry['count']} times)")
@@ -540,6 +562,17 @@ def audit_run(territory: int, run_facts: dict, facts: dict | None = None) -> lis
         if ours["set_target"] and theirs["set_target"] and max(ours["set_target"]) > 2 * max(theirs["set_target"]) + 1:
             findings.append(f"{base}: {max(ours['set_target'])} SetTargets a minute, retail's at most "
                             f"{max(theirs['set_target'])}")
+        # Its swings against the rest of what it did: far fewer than retail's would have been by then.
+        swing = theirs["auto"] and str(theirs["auto"]["action"])
+        if swing and swing in theirs["actions"]:
+            their_swings = theirs["actions"][swing]["count"]
+            their_rest = sum(e["count"] for a, e in theirs["actions"].items() if a != swing)
+            our_swings = ours["actions"].get(swing, {"count": 0})["count"]
+            our_rest = sum(e["count"] for a, e in ours["actions"].items() if a != swing)
+            due = our_rest * their_swings / their_rest if their_rest else 0
+            if due >= SWINGS_DUE and our_swings * SWINGS_SHORT < due:
+                findings.append(f"{base}: swung ({swing}) {our_swings} times beside {our_rest} other actions; retail's "
+                                f"{their_swings} beside {their_rest} (about {round(due)} by then)")
         a, b = ours["auto"], theirs["auto"]
         if a and b and a["every"] and b["every"]:
             low, high = min(b["every"]) - AUTO_SLACK, max(b["every"]) + AUTO_SLACK

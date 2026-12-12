@@ -5569,6 +5569,43 @@ class NpcAuditTest(unittest.TestCase):
         self.assertEqual(facts["2663"]["actions"]["1860"]["count"], 3)
         self.assertEqual(facts["2663"]["actions"]["1860"]["early"], 1)
 
+    def test_a_run_is_held_to_whom_retail_landed_on_and_how_often_it_swung(self):
+        # Bob's run of The Whorleater (Hard) on 2026-12-12: the barge's knock threw only its knocker, 1860 caught all
+        # eight where retail's caught five at most, and the head swung once in 140 s. `--run` said none of it: it
+        # compared each action's lock, aim and cast, not whom it landed on, and swings only by their gaps.
+        from questkit import npc_audit
+
+        def use(count, landed, **more):
+            return {"count": count, "packets": ["AoeEffect8"] * count, "locks": [0.6] * count,
+                    "aims": ["other"] * count, "casts": [], "landed": landed, **more}
+
+        def npc(actions, auto=None):
+            return {"lives": 1, "moved": 0, "turned": 0, "actions": actions, "controls": {}, "set_target": [],
+                    "auto": auto}
+
+        clock = {"action": 1853, "every": [5.08] * 20, "first": [2.1], "after": {}}
+        retail = {"bases": {
+            "2663": npc({"1853": use(125, [1] * 125), "1860": use(16, [0] * 6 + [1] * 4 + [2, 2, 4, 5, 3, 1]),
+                         "1876": use(102, [1] * 102)}, clock),
+            "2765": npc({"1938": use(15, [8] * 15)})}}
+        run = {
+            "2663": npc({"1853": use(1, [1]), "1860": use(2, [8, 7]), "1876": use(13, [1] * 13)},
+                        {"action": 1853, "every": [], "first": [0.5], "after": {}}),
+            "2765": npc({"1938": use(2, [0, 0])})}
+        findings = npc_audit.audit_run(281, run, retail)
+        self.assertIn("2663: 1860 landed on 7 to 8 (2 of 2 uses); retail's on 0 to 5 (16 uses)", findings)
+        self.assertIn("2765: 1938 landed on 0 (2 of 2 uses); retail's on 8 (15 uses)", findings)
+        self.assertIn("2663: swung (1853) 1 times beside 15 other actions; retail's 125 beside 118 (about 16 by then)",
+                      findings)
+        # As retail's: nothing said.
+        run["2663"]["actions"].update({"1853": use(14, [1] * 14), "1860": use(2, [0, 3])})
+        run["2765"]["actions"]["1938"] = use(2, [8, 8])
+        self.assertEqual([f for f in npc_audit.audit_run(281, run, retail) if "landed" in f or "swung" in f], [])
+        # The real facts have what it goes by.
+        facts = npc_audit.load_facts(281)["bases"]
+        self.assertEqual(set(facts["2765"]["actions"]["1938"]["landed"]), {8})
+        self.assertLessEqual(max(facts["2663"]["actions"]["1860"]["landed"]), 5)
+
     def _segment(self, name, data, src, t):
         from questkit.chronofoil import KINDS, Names, Segment, _current_opcodes, load_opcodes
 

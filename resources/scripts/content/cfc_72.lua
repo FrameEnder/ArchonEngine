@@ -615,12 +615,30 @@ function nextSpot()
     return EMERGE[spot]
 end
 
+-- Where 1860 lands as he comes up: a line of 30 by 10 from him the way he faces, along that end of the barge (the
+-- sheet's; in the three captures it hit whoever was within 5.3 yalms of his line, as far as 24.4 along it, and no one
+-- 6.5 or more off it: 17 hits in 14 uses, none at all in six of them, for retail's parties had left that end.) The
+-- party's bots stood in it both times in Bob's run of 2026-12-12 (seven and eight hit, 764 to 2080 each), so from his
+-- being put there (2.5 s before he's up) till it has landed it's ground for them to be out of (`director:hazard`,
+-- circles: five of 7 yalms along the line cover it.)
+SLAM_HAZARD = 18600
+SLAM_HAZARD_COUNT = 5
+SLAM_HAZARD_STEP = 6.5
+SLAM_HAZARD_RADIUS = 7.0
+SLAM_HAZARD_FOR = 2.54 + 0.09 + 0.3 -- put to up, to 1860, and a moment
+
 -- Both put at the next spot while under.
 function putAtNextSpot(director)
     local here = nextSpot()
     director:warp_bnpc(head, here.head[1], FLOOR, here.head[2], here.head[3])
     if tail ~= nil then
         director:warp_bnpc(tail, here.tail[1], FLOOR, here.tail[2], here.tail[3])
+    end
+    local x, z, facing = here.head[1], here.head[2], here.head[3]
+    for i = 1, SLAM_HAZARD_COUNT do
+        local along = (i - 0.5) * SLAM_HAZARD_STEP
+        director:hazard(SLAM_HAZARD + i, x + math.sin(facing) * along, FLOOR, z + math.cos(facing) * along,
+            SLAM_HAZARD_RADIUS, SLAM_HAZARD_FOR)
     end
 end
 

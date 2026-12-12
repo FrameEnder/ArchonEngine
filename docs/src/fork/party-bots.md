@@ -487,6 +487,10 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
       pulls, so it doesn't use another GCD at once).
   * **DPS** attack what the tank is attacking (the enemy most after a tank bot, or your target if you're the tank),
     else your target, else what they were on.
+  * **With nothing to hit and the fight not over** (2026-12-12, `heals_between`): while something alive still has
+    one of the party on its enmity list though none of it can be targeted (Leviathan under the barge, 20 s round his
+    Tidal Wave), a healer goes on healing as below. Before, the party stood as after a fight, and Bob fell to the
+    Body Slam as he came up, unhealed for 19.7 s (The Whorleater (Hard), server capture zone-1797067401.)
   * The **healer** heals whoever in the party is lowest when someone is below 75 % (60 until 2026-12-05; its highest
     level single-target heal on the GCD, at most once a GCD), everyone round it when three or more are below that
     (`area_heal_action`: Medica, Cure III, Succor, Helios, Prognosis; since 2026-12-05, only Duty Support's healers

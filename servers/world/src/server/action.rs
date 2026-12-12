@@ -4861,6 +4861,11 @@ fn is_heal_on_target(effect: &TargetEffect) -> bool {
 fn is_hostile_effect(effect: &TargetEffect, on_the_other_side: bool) -> bool {
     match effect.0 {
         TargetEffectKind::Damage { .. } => true,
+        // A throw with no damage is an attack all the same: The Whorleater (Hard)'s barge knocks all eight along
+        // it with 1938 or 1937, a Knockback and nothing else (103 hits of 104 in Bob's three captures of
+        // 2026-12-09); Kawari's knocker threw itself and no one else (Bob's mark of 2026-12-12: "the action effect
+        // to slam on the barge doesn't move anyone like it does in retail".)
+        TargetEffectKind::Knockback { .. } => true,
         TargetEffectKind::GainEffect { .. } => on_the_other_side,
         _ => false,
     }
@@ -5228,6 +5233,14 @@ mod area_tests {
         assert!(is_hostile_effect(&status, true));
         assert!(!is_hostile_effect(&status, false));
         assert!(!is_hostile_effect(&TargetEffect::default(), true));
+        // A throw with nothing else is an attack: The Whorleater (Hard)'s barge's knock (1938: Knockback row 32 and
+        // no damage) landed on no one but its own knocker (Bob's mark of 2026-12-12.)
+        let knock = TargetEffect(TargetEffectKind::Knockback {
+            unk: [0; 5],
+            knockback_id: 32,
+        });
+        assert!(is_hostile_effect(&knock, false));
+        assert!(is_hostile_effect(&knock, true));
     }
 
     /// The Howling Eye's Mistral Shriek from the north (0, -21.71): Duty Support's members at (-8, -4) were behind the

@@ -59,7 +59,9 @@ server uses for both casts and uncast effects (`action::animation_shown_on`). Th
 * for aims: an action not aimed as retail aimed it;
 * for a run (`--run`): moving or turning where retail didn't, another lock, another aim, a cast bar that differs or is
   missing, actions never used, ActorControls retail never sent (or sent and Kawari didn't), an Appear's delay from
-  the spawn, SetTarget churn, and the auto-attack cadence and first swing.
+  the spawn, SetTarget churn, the auto-attack cadence and first swing, and (2026-12-12) how many each use of an
+  action landed on, outside retail's least and most (`landed`), and swings far fewer beside its other actions than
+  retail's had.
 
 What's still different on purpose goes in `tools/questkit/npc_audit_known.json` by territory, word for word, as
 duty-sim's `known.json` does. questkit's tests hold every facts file to its timelines
@@ -96,7 +98,10 @@ For every new duty, and for every change to one:
    is of another build: tell Bob, and don't fix from it what that build doesn't have (2026-12-11: his two runs were of
    `0f066cb0e`, an install of `c1776d858` having failed to build its image). Then read his server capture through the
    harness (`/dashboard/harness/captures/<file>`) and run `npc-audit <territory> --run <it>`, before reading his notes.
-   Each finding is fixed or listed. Bob shouldn't have to report anything the audit shows. A finding that depends on
+   Each finding is fixed or listed. Bob shouldn't have to report anything the audit shows. Then every action the
+   run used is read against retail's own packets for whom it landed on and with what (the effect entries), not only
+   that it was used: on 2026-12-12 the barge's knock had gone out twice naming no one but its knocker, and the head
+   had swung once, in a run the audit of the day passed. A finding that depends on
    what the run reached (ActorControl 15 needs a caster dying mid-cast; a death control needs a death) is weighed
    against the run, not dismissed.
 8. **New captures of a territory remake its facts** (step 2). If the facts change, the audit fails until the

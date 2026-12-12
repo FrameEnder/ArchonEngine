@@ -733,6 +733,20 @@ pub(crate) fn attached_to_layout(actor: &NetworkedActor) -> bool {
     matches!(actor, NetworkedActor::Npc { spawn, .. } if spawn.gimmick_id != 0)
 }
 
+/// Whom an NPC is after and where they stand (`place_of`), for one that plans no way to them (`stays_put`.)
+pub(crate) fn target_place(
+    actor: &NetworkedActor,
+    place_of: impl Fn(ObjectId) -> Option<Vec3A>,
+) -> Option<(ObjectId, Vec3A)> {
+    match actor {
+        NetworkedActor::Npc {
+            navmesh_target: Some(NpcTarget::Actor(target)),
+            ..
+        } => place_of(*target).map(|position| (*target, position)),
+        _ => None,
+    }
+}
+
 /// Whether an NPC never moves or turns: one on a layout object (`attached_to_layout`), or one whose timeline says so
 /// (`Timeline::fixed`.)
 pub(crate) fn stays_put(actor: &NetworkedActor) -> bool {
@@ -1023,7 +1037,19 @@ pub fn npc_behavior(
         // moves or turns. Retail's cermet blast door in the Praetorium (BNpcBase 14616, on SharedGroup 4189149) sent no
         // ActorMove in its whole fight (capture 35e30205); Kawari's walked and turned 18 times (Bob's mark of
         // 2026-11-26: "treated as an enemy npc rather than a stationary door").
+        // It still acts on whom it's after (the mut pass), so where they stand is noted here all the same, as for a
+        // party bot below: left out, its target had no place and nothing was in its reach. Leviathan's head
+        // (`fixed` since 2026-12-10) swung once in 140 s and his tail twice, each on the one bot a Wavespine Sahagin
+        // was after too, which noted that bot's place for them (Bob's run of 2026-12-12, server capture
+        // zone-1797067401; retail's head swung 107 times and his tail 126 in seven pulls.)
         if stays_put(actor) {
+            if let Some((target, position)) = target_place(actor, |id| {
+                instance
+                    .find_actor(id)
+                    .map(|target| target.get_common_spawn().position.0)
+            }) {
+                target_actor_pos.insert(target, position);
+            }
             continue;
         }
         // A director's helper does only what it's told (`director:hold_bnpc`); a world bot only what `world_bots.rs`

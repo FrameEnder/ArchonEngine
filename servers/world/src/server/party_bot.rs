@@ -3448,6 +3448,24 @@ struct Engaged {
     statuses: Vec<u16>,
 }
 
+/// What a healer does while the fight goes on with nothing to hit (`fight_unseen`), when it `may` (a healer, its
+/// last heal done, not busy): its area heal if enough are hurt, else its heal on whoever is lowest below its line.
+/// `(action, whom: None for round itself, whether it's the area heal)`.
+pub(crate) fn heals_between(
+    may: bool,
+    area_heal: Option<u32>,
+    heal: Option<u32>,
+    hurt: Option<ObjectId>,
+) -> Option<(u32, Option<ObjectId>, bool)> {
+    if !may {
+        return None;
+    }
+    area_heal.map(|action| (action, None, true)).or_else(|| {
+        heal.zip(hurt)
+            .map(|(action, patient)| (action, Some(patient), false))
+    })
+}
+
 /// Whether the party is in a boss fight: a boss its duty's director is fighting (`DirectorData::bosses_fought`, from
 /// its pull until it falls) is after one of them, or it's a trial, all of which is one. Until it's over the bots
 /// fight from spots of their own (`boss_fight_spot`) rather than keeping near the one they follow.
@@ -4207,6 +4225,15 @@ fn update_party(
         .collect();
     let is_engaged = |id: ObjectId| engaged.iter().any(|enemy| enemy.id == id);
     let boss_fight = boss_fight(instance, game_data, &engaged);
+    // The fight goes on though nothing of it can be hit just now (Leviathan under the barge, both his parts
+    // untargetable for 20 s round his Tidal Wave): the healers go on healing (`heals_between`.)
+    let fight_unseen = engaged.is_empty()
+        && instance.actors.iter().any(|(id, actor)| {
+            !instance.party_bots.contains_key(id)
+                && matches!(actor, NetworkedActor::Npc { enmity, spawn, .. }
+                    if spawn.common.health_points > 0
+                        && enmity.keys().any(|hated| members.contains(hated)))
+        });
 
     // Whom the healer helps first: the lowest of the party, if they're below its line (`PartyBot::heal_below`.)
     let hurt = members
@@ -4772,6 +4799,25 @@ fn update_party(
         // Out of combat it walks itself (below), so it stands still here while it casts (a Raise.)
         if casting && engaged.is_empty() {
             walks.push((*bot_id, bot.path.clone(), None, bot.reaimed));
+            continue;
+        }
+
+        // Nothing to hit, but the fight isn't over (`fight_unseen`): a healer heals as in it. Bob's run of The
+        // Whorleater (Hard) on 2026-12-12 (server capture zone-1797067401): with the head and the tail both under
+        // from 164.5 s to 185.6 s the healer's last heal was at 166.0 s, Bob went from 2790 of 3721 to 941 through
+        // Grand Fall and the Tidal Wave with no heal in 19.7 s, and the Body Slam's 1371 as he came up felled him: a
+        // wipe. Retail's healers healed through all seven of those in the three captures.
+        if let Some((heal, patient, area)) = heals_between(
+            fight_unseen && bot.role == BotRole::Healer && now >= bot.next_heal && !busy,
+            area_heal_due(bot.area_heals, bot.next_area_heal, &healths, bot.heal_below),
+            bot.heal_action,
+            hurt.filter(|(_, percent)| *percent < bot.heal_below)
+                .map(|(patient, _)| patient),
+        ) {
+            if area {
+                area_heals_used.push(*bot_id);
+            }
+            heals.push((*bot_id, heal, patient.unwrap_or(*bot_id)));
             continue;
         }
 

@@ -78,8 +78,24 @@ and the game's sheets ([Dungeons](dungeons.md#the-whorleater-hard)); played by B
 with no fight at all, the second with Leviathan walking about: both fixed, Dungeons says how). His two runs of
 2026-12-11 (harness captures `zone-1797020172-ClientId6`, `zone-1797021353-ClientId2`) were **not of these fixes**:
 the ControlPanel had marked `c1776d858` active over an image build that failed, and the server ran `0f066cb0e`, from
-before `1a75e63` (ControlPanel, "An install whose image wasn't built"; fixed in 2.38.1). `1a75e63` and `c1776d8` are
-unplayed. What none of the runs could say, guessed or left out:
+before `1a75e63` (ControlPanel, "An install whose image wasn't built"; fixed in 2.38.1). His run of
+2026-12-12 was the first of `1a75e63` to `9249800` ("better"; two marks, both built: [Dungeons](dungeons.md), "Bob's
+run of 2026-12-12"). What that run's audit still shows and isn't built:
+
+* Leviathan's parts and the Gyre Spumes send ActorControl 20 (GainEffect) for status 248, which retail's never sent
+  in seven pulls (a status one of the party put on them: retail shows those by the action's EffectResult and the
+  StatusEffectList alone). The same in any duty; not looked into.
+* 1855, 1871, 1873 and some 1859 and 1877 carry 117 where retail's carry 101 in the damage entry's third byte (its
+  kind and element): what the client shows differently for it isn't known.
+* The Wavespine Sahagin send ActorControl 0 `[1, 1]` and 4 `[1]` (retail's never), not 15 `[540, 1]` (retail's
+  did); the tail doesn't send 0 `[1, 1]` (retail's did.)
+* 1855 caught seven once (retail's six at most): the bots don't leave its cone.
+* The bots leave where 1860 will land from 2.5 s before it (`SLAM_HAZARD`): when retail's players set off isn't
+  measured, only that they were out.
+* A run that ends before his later parts says nothing of them: 1867 and 1868, 1864, 1861 and the south knock (1937)
+  weren't reached on 2026-12-12 (125 s from the pull to the wipe.)
+
+What none of the runs could say, guessed or left out:
 
 * **Dropsy from a Hydro Shot puddle**: nobody stepped in one in the three runs. Which of the Status sheet's three
   Dropsies (272, 283, 289) it is, for how long and how much it takes are guesses (272, 15 s, 150 every 3 s.)

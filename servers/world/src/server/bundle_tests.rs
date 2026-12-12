@@ -4023,6 +4023,112 @@ fn the_barge_knocks_everyone_the_way_its_knocker_faces() {
     );
 }
 
+/// Bob's run of The Whorleater (Hard) on 2026-12-12 (the first of builds 1a75e63 to 9249800; server capture
+/// zone-1797067401), read with `npc-audit 281 --run` and against retail's packets action by action:
+///
+/// * "the action effect to slam on the barge doesn't move anyone like it does in retail": the barge's knock (1938,
+///   1937) is a Knockback and nothing else on all eight of the party (AoeEffect8, 111 of 112 in 14 uses, as far as
+///   25.2 yalms from the knocker), where the Action row has no area: Kawari's knocker threw itself, twice. It's a
+///   circle round its user now (`action_areas.json`'s `circles`), and a throw is an attack (`is_hostile_effect`,
+///   tested in `action.rs`.)
+/// * Leviathan's head swung once in 140 s and his tail twice (retail's 107 and 126 in seven pulls): `fixed` took
+///   them out of the pass that notes where each NPC's target stands, so nothing was ever in their reach
+///   (`target_place`.)
+/// * "unexpected wipe despite no trigger justifying it": Bob's own character fell (HP 0 as 1860 landed for 1371 on
+///   his 941), the one player, so the wipe was the rule's. He was at 941 of 3721 because the healer's last heal was
+///   19.7 s before: with the head and the tail both under nothing was "fighting the party", and the bots stood as
+///   after a fight (`heals_between`.)
+#[test]
+fn the_whorleaters_knock_swings_and_heals_under_the_barge() {
+    use crate::gamedata::{ActionInfo, AreaShape};
+    use crate::server::action::in_area;
+    use crate::server::npc_behavior::{stays_put, target_place};
+    use crate::server::party_bot::heals_between;
+
+    // The knock: everyone aboard.
+    let areas: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string("../../resources/data/action_areas.json").unwrap(),
+    )
+    .unwrap();
+    for action in ["1937", "1938"] {
+        assert_eq!(areas["circles"][action].as_f64(), Some(60.0), "{action}");
+    }
+    let knock = ActionInfo {
+        cast_type: 2,
+        effect_range: 60,
+        range: 0,
+        can_target_hostile: true,
+        primary_cost_type: 0,
+        primary_cost_value: 0,
+        x_axis_modifier: 0,
+        cone_angle: 90.0,
+        donut_hole: 0.5,
+    };
+    let shape = knock.area_shape().unwrap();
+    assert!(matches!(
+        shape,
+        AreaShape::Circle {
+            on_target: false,
+            ..
+        }
+    ));
+    let knocker = glam::Vec3A::new(-1.21, 0.03, -3.32);
+    // (Retail's furthest: 25.2 yalms off, at the barge's far end.)
+    for at in [[-14.5, -17.2], [-6.8, 17.4], [13.0, 7.1]] {
+        let at = glam::Vec3A::new(at[0], 0.0, at[1]);
+        assert!(in_area(shape, knocker, 0.0, knocker, at, 0.0));
+    }
+
+    // His swings: one that stays put has its target's place noted all the same.
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [3.0, 0.0, -10.0]);
+    let head = world.enemy(ENEMY, [0.03, 0.0, -19.64], 2663);
+    if let Some(NetworkedActor::Npc {
+        timeline,
+        navmesh_target,
+        ..
+    }) = world.instance.find_actor_mut(head)
+    {
+        *timeline = whorleater_timeline("Head_2663");
+        *navmesh_target = Some(crate::server::actor::NpcTarget::Actor(player));
+    }
+    let instance = &world.instance;
+    let actor = instance.find_actor(head).unwrap();
+    assert!(stays_put(actor));
+    let place = target_place(actor, |id| {
+        instance
+            .find_actor(id)
+            .map(|target| target.get_common_spawn().position.0)
+    });
+    assert_eq!(place, Some((player, glam::Vec3A::new(3.0, 0.0, -10.0))));
+    // (After no one, or after someone who's gone: nothing to note.)
+    assert_eq!(target_place(actor, |_| None), None);
+    assert_eq!(
+        target_place(instance.find_actor(player).unwrap(), |_| Some(
+            glam::Vec3A::ZERO
+        )),
+        None
+    );
+
+    // The healer, with nothing to hit and the fight not over: its heal on the lowest below its line, or its area
+    // heal when enough are hurt; nothing when it may not (not a healer, its last heal not done, busy, no such fight.)
+    let patient = ObjectId(PLAYER);
+    assert_eq!(
+        heals_between(true, None, Some(24284), Some(patient)),
+        Some((24284, Some(patient), false))
+    );
+    assert_eq!(
+        heals_between(true, Some(24286), Some(24284), Some(patient)),
+        Some((24286, None, true))
+    );
+    assert_eq!(heals_between(true, None, Some(24284), None), None);
+    assert_eq!(heals_between(true, None, None, Some(patient)), None);
+    assert_eq!(
+        heals_between(false, Some(24286), Some(24284), Some(patient)),
+        None
+    );
+}
+
 /// Sastasha's trash had no timelines until 2026-12-11 (`questkit npc-audit 1036`: "no timeline, though retail's
 /// used..."): every one swung 870 every 3 s and nothing else, where retail's used a weaponskill every 7 to 13 s (9, 31
 /// or 97), 872 or 873 for some, 1038 its 2.2 s cast 588 once a fight and 1036 status 125 on itself (101). Each has

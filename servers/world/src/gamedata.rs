@@ -822,6 +822,14 @@ struct ActionAreas {
     /// Rings by Action row, where the Action sheet's shape isn't one: [inner, outer] in yalms around the caster.
     #[serde(default)]
     rings: HashMap<u32, [f32; 2]>,
+    /// Circles round the caster by Action row, where the Action sheet's row gives no area: its radius in yalms.
+    #[serde(default)]
+    circles: HashMap<u32, f32>,
+}
+
+/// A circle round its user recorded for an action whose own row has no area (`action_areas.json`'s `circles`.)
+fn recorded_circle(action: u32) -> Option<f32> {
+    action_areas().circles.get(&action).copied()
 }
 
 /// A ring recorded for an action whose own row doesn't draw one (`action_areas.json`'s `rings`): [inner, outer].
@@ -4426,6 +4434,22 @@ impl GameData {
                 x_axis_modifier: row.XAxisModifier,
                 cone_angle,
                 donut_hole: inner / outer.round(),
+            });
+        }
+
+        // A circle round the caster the row doesn't give (The Whorleater (Hard)'s barge's knock on everyone aboard.)
+        if let Some(radius) = recorded_circle(id).filter(|radius| *radius > 0.0) {
+            return Some(ActionInfo {
+                // (CastType 2 with no range: a circle round the caster, from its middle. `area_shape`.)
+                cast_type: 2,
+                effect_range: radius.round() as u8,
+                range: 0,
+                can_target_hostile: row.CanTargetHostile,
+                primary_cost_type: row.PrimaryCostType,
+                primary_cost_value: row.PrimaryCostValue,
+                x_axis_modifier: row.XAxisModifier,
+                cone_angle,
+                donut_hole,
             });
         }
 

@@ -2618,6 +2618,31 @@ its image and gone on (ControlPanel, "An install whose image wasn't built"). Bef
 `server.runs_active_build` (ControlPanel 2.38.1) says whether it is of the build `build` names
 ([Building a duty from captures](duty-procedure.md)).
 
+### Bob's run of 2026-12-12
+
+The first run of `1a75e63` to `9249800` (the harness: `runs_active_build` true, server capture `zone-1797067401`).
+Bob: "better, though I sent marks that show its timeline abilities aren't all established past their visual
+representation, and there's a wipe/reset that is wholly unjustified". Read with `npc-audit 281 --run`, then each
+action's packets against retail's: whom it landed on, and with what.
+
+| Bob saw | What the capture says | Built |
+|---|---|---|
+| "the action effect to slam on the barge doesn't move anyone like it does in retail" | The barge's knock, 2.27 s after he's up (the last of BNpcBase 2765: 1938 at the north end, 1937 at the south), is on retail an AoeEffect8 on all eight of the party, each a Knockback (row 32 or 31) and nothing else: 111 of 112 in 14 uses, as far as 25.2 yalms from the knocker. Kawari's was an ActionEffect1 naming the knocker itself, both times: the Action row has no area, so it was single-target, and an area with no damage in it landed on no one anyway | `action_areas.json`'s `circles` (a circle round its user where the row has none: 1937 and 1938, 60 yalms, everyone aboard), read in `get_action_info`; a Knockback is a hostile effect (`is_hostile_effect`), so an area that only throws lands |
+| (not marked) | The head swung (1853) once in 140 s and the tail (1857) twice; retail's 107 and 126 times in seven pulls. `fixed` (2026-12-10) took them out of the behaviour pass that notes where each NPC's target stands, so nothing was in their reach; the three swings were on the one bot a Wavespine Sahagin was after too, which noted that bot's place for them | `npc_behavior::target_place`: one that stays put has its target's place noted all the same (as a party bot that walks itself has, since 2026-11-10) |
+| "unexpected wipe despite no trigger justifying it" | Bob's own character fell: 1860 landed on him for 1371 at 941 HP as Leviathan came up after the Tidal Wave (HP 0 and his mode set to dead with the hit, the Death control 2.0 s after as on retail, everyone sent back 4.8 s after; retail 5.3). He was the one player, so the wipe was the rule's. Why he was at 941 of 3721: the healer's last heal was 19.7 s before. With the head and the tail both untargetable (164.5 to 185.6 s) nothing was "fighting the party" and the bots stood as after a fight, through Grand Fall (1221 on him) and the Tidal Wave (813 under the barrier) | `party_bot::heals_between`: while something alive still has one of the party on its enmity list a healer heals as in the fight, though nothing can be hit |
+| (not marked) | 1860 caught all eight, then seven (764 to 2080 each); retail's none in six uses of 14 and five at most. The area is right (the sheet's line of 30 by 10 from him: retail's hits were all within 5.3 yalms of it, as far as 24.4 along, and no one 6.5 or more off was hit): the bots stood in it | `cfc_72.lua`: from his being put at his next spot (2.5 s before he's up) till 1860 has landed, that end of the barge is ground the bots keep out of (`director:hazard`, five circles of 7 yalms along the line) |
+
+Not wrong, though the audit names them: 1867 and 1868, the Wavespines' 1864, 1861 and the south knock weren't reached
+(retail's first 1867 came 94 to 173 s after the pull, or not before the ultimate at all; this run's ultimate came at
+125 s, retail's at 100 to 133); the death controls need his death.
+
+What let these through, and what holds a run to them now: `--run` compared each action's lock, aim and cast bar, not
+**how many it landed on**, and swings only by the gaps between them, so one swing in 140 s said nothing. The facts
+keep each use's count of targets now (`landed`) and a run is held to retail's least and most, and to about as many
+swings beside its other actions as retail's had. On this run that gives "1860 landed on 7 to 8; retail's on 0 to 5",
+"1938 landed on 0; retail's on 8", and "swung (1853) 1 times beside 15 other actions; retail's 125 beside 118".
+The tests of 2026-12-10 checked the timelines' fields (`fixed`, the clock), never that a fixed NPC swings.
+
 ## At a wipe, duty by duty (2026-11-10)
 
 Every dungeon script has an `onPartyWipe` now (found missing by `questkit duty-sim`'s rehearsed wipes,
