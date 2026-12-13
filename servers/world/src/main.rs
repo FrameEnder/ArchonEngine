@@ -5260,6 +5260,7 @@ async fn process_server_msg(
                     .active
                     .0
                     .iter()
+                    .filter(|quest| quest.id != 0)
                     .map(|quest| (quest.id as u32 + 0x10000, quest.sequence))
                     .collect();
                 let quest = base_id.and_then(|base_id| {
@@ -5313,6 +5314,7 @@ async fn process_server_msg(
                     .active
                     .0
                     .iter()
+                    .filter(|quest| quest.id != 0)
                     .map(|quest| (quest.id as u32 + 0x10000, quest.sequence))
                     .collect();
                 let quest = base_id.and_then(|base_id| {

@@ -26,6 +26,21 @@ laid out like the client's `QuestWork` (mapped with marker bytes sent through `!
 | 5–9 | ignored by the client |
 | 10–15 | UI8A … UI8F, the six variable bytes |
 
+**Journal slots stay put** (2026-12-13). A quest keeps the slot it was accepted into until it's finished or
+abandoned; then that one slot is emptied (`UpdateQuest` with its index and nothing else, right before the
+`FinishQuest`), every other quest stays where it is, and the next quest accepted takes the first empty slot. That's
+retail's: in 70 Chronofoil captures 417 slots were emptied, 62 of them below a slot in use with nothing moved; 418
+quests were accepted, all into the first empty slot, 50 of them into such a gap; and the whole list
+(`QuestActiveList`) never came after login. Until then Kawari moved the later quests up a slot and sent the whole
+list again, which the client doesn't take over a slot holding another quest: Bob finished Through the Maelstrom
+(1363, slot 0) with Legacy of Allag (1709) in slot 1, the list said "slot 0: 1709, slot 1: empty", and his journal
+kept 1363 in slot 0 and lost 1709 from slot 1 until he logged in again (his mark, server capture zone-1797154305).
+A quest finished with nothing after it had always been right (the list was all empty), which is why this went
+unseen. An emptied slot is quest 0 in `quest.active` while others sit after it (`clear_quest_slot`, `place_quest`,
+`tracked_slots` in `zone_connection/quest.rs`); the gaps close at the next login, when the client takes the whole
+list as it is. Abandoning a quest and the quests finished with another (`finished_with`) empty their slots the same
+way. The GM commands that complete or reset every quest still send the list mid-session.
+
 Single quest updates (`UpdateQuest`) go to the quest's own journal slot. A padding mistake here once made the client
 read every variable one byte off (fixed in `4ed1233`, then `3f2d23e`): objectives never ticked and key items never
 showed, so when objectives look wrong, compare a Kawari Probe snapshot's `raw_hex` with the server's state first.

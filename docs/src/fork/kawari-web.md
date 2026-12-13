@@ -584,6 +584,12 @@ diag-battle/1`. Can also point
 `filesystem.navimesh_path` at `<data>/navimesh` so navmeshes survive rebuilds. Bundle format:
 [Recorder and diagnostics](recorder-and-diagnostics.md).
 
+## Empty journal slots (2.38.2)
+
+Since 2026-12-13 the server keeps a journal slot it emptied as quest 0 in `quest.active` while other quests sit after
+it ([Quests](quests.md), "Journal slots stay put"). `questlab.active_quests`, the bundles' `quest_summary` (which
+gains each quest's `slot`) and the Auracite export leave those out.
+
 ## An install whose image wasn't built (2.38.1)
 
 Bob's two runs of The Whorleater (Hard) on 2026-12-11 (harness captures `zone-1797020172-ClientId6` and

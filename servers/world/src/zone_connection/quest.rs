@@ -41,6 +41,56 @@ const FLYING_SET_CURRENT_ID: u32 = 2818308;
 /// LogMessage 1306, "Mount speed at <place> has increased."
 const MOUNT_SPEED_LOG_MESSAGE: u32 = 1306;
 
+/// A journal slot with nothing in it: quest 0.
+fn empty_quest_slot() -> PersistentQuest {
+    PersistentQuest {
+        id: 0,
+        sequence: 0,
+        variables: [0; 6],
+        accept_class_job: 0,
+    }
+}
+
+/// Puts a quest just accepted in the journal's first empty slot, as retail does (418 of 418 in 70 Chronofoil
+/// captures, 50 of them into a gap below a slot in use), and says which.
+pub(crate) fn place_quest(active: &mut Vec<PersistentQuest>, quest: PersistentQuest) -> usize {
+    match active.iter().position(|slot| slot.id == 0) {
+        Some(slot) => {
+            active[slot] = quest;
+            slot
+        }
+        None => {
+            active.push(quest);
+            active.len() - 1
+        }
+    }
+}
+
+/// Empties journal slot `index`. The quests in the other slots stay where they are, as the client's do (retail's
+/// UpdateQuest of the one slot: 62 of 417 emptied below a slot in use, none of those moved); empty slots at the end
+/// aren't kept.
+pub(crate) fn clear_quest_slot(active: &mut Vec<PersistentQuest>, index: usize) {
+    if let Some(slot) = active.get_mut(index) {
+        *slot = empty_quest_slot();
+    }
+    while active.last().is_some_and(|slot| slot.id == 0) {
+        active.pop();
+    }
+}
+
+/// The journal slots tracked: the first five with a quest in them.
+pub(crate) fn tracked_slots(active: &[PersistentQuest]) -> [TrackedQuest; 5] {
+    let mut tracked = [TrackedQuest::default(); 5];
+    let in_use = active.iter().enumerate().filter(|(_, slot)| slot.id != 0);
+    for (entry, (index, _)) in tracked.iter_mut().zip(in_use) {
+        *entry = TrackedQuest {
+            active: true,
+            quest_index: index as u8,
+        };
+    }
+    tracked
+}
+
 impl ZoneConnection {
     /// What the client is sent for one of our active quests.
     fn active_quest_entry(quest: &PersistentQuest) -> ActiveQuest {
@@ -51,6 +101,22 @@ impl ZoneConnection {
             bitflags: quest.variables,
             ..Default::default()
         }
+    }
+
+    /// Empties the journal slot `index` and tells the client so: retail's UpdateQuest of that slot with nothing in it
+    /// (`clear_quest_slot`.)
+    async fn clear_quest(&mut self, index: usize) {
+        clear_quest_slot(&mut self.player_data.quest.active.0, index);
+        self.send_emptied_quest_slot(index).await;
+    }
+
+    /// Retail's UpdateQuest for a slot just emptied: its index and 20 zero bytes.
+    async fn send_emptied_quest_slot(&mut self, index: usize) {
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateQuest {
+            index: index as u8,
+            quest: ActiveQuest::default(),
+        });
+        self.send_ipc_self(ipc).await;
     }
 
     /// The journal slot of an active quest.
@@ -77,6 +143,7 @@ impl ZoneConnection {
             .active
             .0
             .iter()
+            .filter(|quest| quest.id != 0)
             .map(|quest| quest.id as u32 + QuestSheet::STARTING_ROW)
             .collect();
         let mut game_data = self.game_data.lock();
@@ -211,6 +278,14 @@ impl ZoneConnection {
 
     pub async fn send_quest_information(&mut self) {
         self.bring_completed_quests_up_to_date();
+        // (The whole journal goes out with this, which the client takes as it is at login: the gaps close.)
+        if self.initial_login {
+            self.player_data
+                .quest
+                .active
+                .0
+                .retain(|quest| quest.id != 0);
+        }
         self.send_active_quests().await;
 
         // quest complete list
@@ -251,13 +326,15 @@ impl ZoneConnection {
         self.send_ipc_self(ipc).await;
 
         // Add it to our own internal data model, then update its slot in the journal
-        self.player_data.quest.active.0.push(PersistentQuest {
-            id: adjusted_id as u16,
-            sequence: 0xFF,
-            variables: [0; 6],
-            accept_class_job: self.player_data.classjob.current_class as u8,
-        });
-        let slot = self.player_data.quest.active.0.len() - 1;
+        let slot = place_quest(
+            &mut self.player_data.quest.active.0,
+            PersistentQuest {
+                id: adjusted_id as u16,
+                sequence: 0xFF,
+                variables: [0; 6],
+                accept_class_job: self.player_data.classjob.current_class as u8,
+            },
+        );
         self.send_quest_update(slot).await;
 
         self.send_quest_tracker().await;
@@ -267,16 +344,10 @@ impl ZoneConnection {
     pub async fn finish_quest(&mut self, id: u32, optional_item: u32) {
         let adjusted_id = adjust_quest_id(id);
 
-        // Remove it from our internal data model
-        if let Some(index) = self
-            .player_data
-            .quest
-            .active
-            .0
-            .iter()
-            .position(|x| x.id == adjusted_id as u16)
-        {
-            self.player_data.quest.active.0.remove(index);
+        // Out of our own data model: its slot emptied, the others where they are (`clear_quest_slot`.)
+        let emptied = self.quest_slot(adjusted_id);
+        if let Some(index) = emptied {
+            clear_quest_slot(&mut self.player_data.quest.active.0, index);
         }
 
         // Grant rewards
@@ -402,8 +473,16 @@ impl ZoneConnection {
         self.player_data.quest.completed.set(adjusted_id);
         self.send_map_markers(MAP_MARKERS_QUEST_COMPLETED).await;
 
-        // The quests after it moved up a slot, so send the whole journal again
-        self.send_active_quests().await;
+        // Its slot emptied, as retail: an UpdateQuest of that slot with nothing in it, right before the FinishQuest.
+        // Until 2026-12-13 the quests after it moved up a slot and the whole journal was sent again
+        // (QuestActiveList), which the client doesn't take over a slot that holds another quest: Bob finished
+        // Through the Maelstrom (1363, slot 0) with Legacy of Allag (1709) in slot 1, and his journal kept 1363 and
+        // lost 1709 (his mark of 2026-12-13, server capture zone-1797154305.) Retail never sends the list after
+        // login, never moves a quest to another slot, and puts a new one in the first empty slot (417 slots
+        // emptied, 62 of them below one in use; 418 accepted, 50 of them into such a gap; 70 Chronofoil captures.)
+        if let Some(index) = emptied {
+            self.send_emptied_quest_slot(index).await;
+        }
         self.grant_quest_unlocks(id, true).await;
         // An aethernet destination that waited for this quest (the White Wolf Gate's.)
         self.learn_aethernet_extras().await;
@@ -420,16 +499,8 @@ impl ZoneConnection {
             if self.player_data.quest.completed.contains(retired as u32) {
                 continue;
             }
-            if let Some(index) = self
-                .player_data
-                .quest
-                .active
-                .0
-                .iter()
-                .position(|x| x.id == retired)
-            {
-                self.player_data.quest.active.0.remove(index);
-                self.send_active_quests().await;
+            if let Some(index) = self.quest_slot(retired as u32) {
+                self.clear_quest(index).await;
             }
             self.player_data.quest.completed.set(retired as u32);
             let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::FinishQuest {
@@ -629,8 +700,7 @@ impl ZoneConnection {
             return;
         }
         if let Some(index) = self.quest_slot(adjusted_id) {
-            self.player_data.quest.active.0.remove(index);
-            self.send_active_quests().await;
+            self.clear_quest(index).await;
         }
         self.player_data.quest.completed.set(adjusted_id);
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::FinishQuest {
@@ -734,13 +804,7 @@ impl ZoneConnection {
 
     pub async fn send_quest_tracker(&mut self) {
         // Right now we don't support tracking, so just send the first five quests.
-        let mut tracked_quests = [TrackedQuest::default(); 5];
-        for (i, _) in self.player_data.quest.active.0.iter().take(5).enumerate() {
-            tracked_quests[i] = TrackedQuest {
-                active: true,
-                quest_index: i as u8,
-            };
-        }
+        let tracked_quests = tracked_slots(&self.player_data.quest.active.0);
 
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::QuestTracker(QuestTracker {
             tracked_quests,
@@ -754,21 +818,13 @@ impl ZoneConnection {
     pub async fn cancel_quest(&mut self, id: u32) {
         let adjusted_id = adjust_quest_id(id);
 
-        // Remove it from our internal data model
-        if let Some(index) = self
-            .player_data
-            .quest
-            .active
-            .0
-            .iter()
-            .position(|x| x.id == adjusted_id as u16)
-        {
-            self.player_data.quest.active.0.remove(index);
+        // Out of our own data model and the client's journal: its slot emptied (`clear_quest`.)
+        if let Some(index) = self.quest_slot(adjusted_id) {
+            self.clear_quest(index).await;
         }
 
         // TODO: inform the player, im not sure what this looks like in retail
 
-        self.send_active_quests().await;
         self.send_quest_tracker().await;
     }
 
@@ -841,6 +897,7 @@ impl ZoneConnection {
             .0
             .iter()
             .map(|quest| quest.id)
+            .filter(|id| *id != 0)
             .collect();
 
         // Scripts should see the latest quest state.
@@ -984,6 +1041,7 @@ impl ZoneConnection {
             .0
             .iter()
             .map(|quest| quest.id)
+            .filter(|id| *id != 0)
             .collect();
         self.sync_lua_player(lua_player);
 

@@ -4023,6 +4023,62 @@ fn the_barge_knocks_everyone_the_way_its_knocker_faces() {
     );
 }
 
+/// Bob's mark of 2026-12-13 (server capture zone-1797154305): "Through the Maelstrom is still in my Quest Log as an
+/// active quest despite it being completed, and turned in". He had it (1363) in journal slot 0 and Legacy of Allag
+/// (1709) in slot 1. Finishing 1363, Kawari moved 1709 up to slot 0 and sent the whole journal again
+/// (QuestActiveList: 1709, then 29 empty slots); the client kept 1363 in slot 0, where the list had another quest,
+/// and emptied slot 1, so it showed the finished quest and had lost the one underway. Retail never sends that list
+/// after login: it empties the one slot (UpdateQuest with nothing in it, then FinishQuest), leaves every other
+/// quest in its slot (62 of 417 emptied below a slot in use, none moved), and puts the next quest accepted in the
+/// first empty slot (418 of 418, 50 of them into such a gap; 70 Chronofoil captures.)
+#[test]
+fn a_finished_quest_leaves_the_others_in_their_journal_slots() {
+    use crate::zone_connection::PersistentQuest;
+    use crate::zone_connection::quest::{clear_quest_slot, place_quest, tracked_slots};
+    let quest = |id| PersistentQuest {
+        id,
+        sequence: 255,
+        variables: [0; 6],
+        accept_class_job: 24,
+    };
+    let ids = |journal: &Vec<PersistentQuest>| journal.iter().map(|q| q.id).collect::<Vec<_>>();
+    let tracked = |journal: &Vec<PersistentQuest>| {
+        tracked_slots(journal)
+            .iter()
+            .filter(|slot| slot.active)
+            .map(|slot| slot.quest_index)
+            .collect::<Vec<_>>()
+    };
+
+    let mut journal = Vec::new();
+    assert_eq!(place_quest(&mut journal, quest(1363)), 0);
+    assert_eq!(place_quest(&mut journal, quest(1709)), 1);
+    // Through the Maelstrom done: its slot is empty, Legacy of Allag still in slot 1 (what the client has too.)
+    clear_quest_slot(&mut journal, 0);
+    assert_eq!(ids(&journal), vec![0, 1709]);
+    assert_eq!(tracked(&journal), vec![1]);
+    // The Great Divide, accepted next, takes the gap.
+    assert_eq!(place_quest(&mut journal, quest(1442)), 0);
+    assert_eq!(ids(&journal), vec![1442, 1709]);
+    assert_eq!(tracked(&journal), vec![0, 1]);
+    // The last slot emptied isn't kept, nor the gaps before it then.
+    assert_eq!(place_quest(&mut journal, quest(1200)), 2);
+    clear_quest_slot(&mut journal, 1);
+    clear_quest_slot(&mut journal, 2);
+    assert_eq!(ids(&journal), vec![1442]);
+    clear_quest_slot(&mut journal, 0);
+    assert!(journal.is_empty());
+    // (A slot that isn't there: nothing.)
+    clear_quest_slot(&mut journal, 4);
+    assert!(journal.is_empty());
+    // Only five are tracked, the first five in use.
+    for id in 1..=7 {
+        place_quest(&mut journal, quest(id));
+    }
+    clear_quest_slot(&mut journal, 1);
+    assert_eq!(tracked(&journal), vec![0, 2, 3, 4, 5]);
+}
+
 /// Bob's run of The Whorleater (Hard) on 2026-12-12 (the first of builds 1a75e63 to 9249800; server capture
 /// zone-1797067401), read with `npc-audit 281 --run` and against retail's packets action by action:
 ///

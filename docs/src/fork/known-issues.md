@@ -28,6 +28,13 @@ dumps of the three quests ([Events](events.md#the-path-infernal)).
 * ClientTrigger 833 `[quest, 5]` (the client's walking companion starting) has no name and no answer.
 * When retail began this run of the event isn't known (`retail_start` null).
 
+## The journal mid-session (2026-12-13)
+
+* The GM commands that complete or reset every quest send the whole journal (`QuestActiveList`) mid-session, which
+  the client doesn't take over a slot that holds another quest ([Quests](quests.md), "Journal slots stay put"): the
+  journal can be stale after them until the next login.
+* How retail tells the client a quest was abandoned isn't captured: Kawari empties its slot as for a finished one.
+
 ## What `npc-audit` still finds (2026-12-11)
 
 `questkit npc-audit` ([Building a Duty from Captures](duty-procedure.md)) was run over the 42 territories the fork
