@@ -454,6 +454,7 @@ impl ZoneConnection {
                     InstanceQuery::Ward {
                         ward: apartment_id.ward_index as u16,
                     },
+                    apartment_id.territory_type_id,
                     false,
                     is_subdivision,
                 ))
@@ -515,6 +516,10 @@ impl ZoneConnection {
                 return;
             }
 
+            // Send this currently unknown ACS
+            self.actor_control_self(ActorControlCategory::UnkHousingRelated2)
+                .await;
+
             // Now repurpose the lobby's HouseId.
             let mut new_apartment = lobby_house_id;
             new_apartment.room_number = first_open;
@@ -529,8 +534,10 @@ impl ZoneConnection {
             })
             .await;
 
+            // Display the "APARTMENT ACQUIRED!" banner
+            let apartment_acquired_banner = 459; // TODO: Probably start an enum of useful ScreenImages like we have for LogMessageType
             self.actor_control_self(ActorControlCategory::ShowScreenImage {
-                screen_image: 459,
+                screen_image: apartment_acquired_banner,
                 target_actor_id: Default::default(),
             })
             .await;
@@ -552,6 +559,21 @@ impl ZoneConnection {
                 );
                 let estate_name = format!("{}{}", estate_name_prefix, new_apartment.room_number);
                 database.set_estate_name(lobby_house_id, estate_name);
+            }
+
+            // If needed, tell the global server the apartment building is full, so it can update the map icons for people in the ward.
+            if (new_apartment.room_number + 1) >= 90 {
+                self.handle
+                    .send(ToServer::ApartmentBuildingUpdated(
+                        self.player_data.character.actor_id,
+                        InstanceQuery::Ward {
+                            ward: new_apartment.ward_index as u16,
+                        },
+                        new_apartment.territory_type_id,
+                        true,
+                        is_subdivision,
+                    ))
+                    .await;
             }
 
             // Finally, tell the client about their shiny new apartment.

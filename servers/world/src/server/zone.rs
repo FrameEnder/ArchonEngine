@@ -1636,6 +1636,10 @@ pub fn handle_zone_messages(
             true
         }
         ToServer::IsOkToVacateApartment(from_id, instance_query) => {
+            if !matches!(instance_query, InstanceQuery::House { .. }) {
+                return true;
+            }
+
             let mut network = network.lock();
             let data = data.lock();
 
@@ -1656,14 +1660,19 @@ pub fn handle_zone_messages(
         ToServer::ApartmentBuildingUpdated(
             from_actor_id,
             instance_query,
+            zone_id,
             building_is_full,
             is_subdivision,
         ) => {
+            if !matches!(instance_query, InstanceQuery::Ward { .. }) {
+                return true;
+            }
+
             let mut network = network.lock();
             let data = data.lock();
 
             for instance in &data.instances {
-                if instance.query == *instance_query {
+                if (instance.zone.id == *zone_id) && (instance.query == *instance_query) {
                     let msg =
                         FromServer::ActorControlSelf(ActorControlCategory::UpdateWardMapIcon {
                             plot_index: if *is_subdivision { 129 } else { 128 }, // Apartment buildings always use these plot numbers.

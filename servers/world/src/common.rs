@@ -498,7 +498,7 @@ pub enum ToServer {
     /// The client initiated apartment destruction and we need to ensure nobody is left inside (i.e., there's no instance with their HouseId).
     IsOkToVacateApartment(ClientId, InstanceQuery),
     /// The client performed an action that updates the apartment building in a ward.
-    ApartmentBuildingUpdated(ObjectId, InstanceQuery, bool, bool),
+    ApartmentBuildingUpdated(ObjectId, InstanceQuery, u16, bool, bool),
 }
 
 #[derive(Clone, Debug)]
