@@ -1344,9 +1344,13 @@ ClientZoneIpcType:
   comment: Sent when the client changes their estate interior in the 'Remodel Interior' menu.
   opcode: 182
   size: 48
+- name: PurchaseApartment
+  comment: Sent when the client purchases an apartment from an Apartment Caretaker.
+  opcode: 410
+  size: 72
 ServerLobbyIpcType:
 - name: NackReply
-  comment: Sent by the server to indicate an lobby error occured.
+  comment: Sent by the server to indicate an lobby error occurred.
   opcode: 2
   size: 536
 - name: LoginReply

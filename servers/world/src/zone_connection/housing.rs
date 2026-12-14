@@ -1,7 +1,10 @@
 use crate::{EstateMenuKind, EstateModifyDetails, InstanceQuery, ToServer, ZoneConnection};
 
 use kawari::{
-    common::{EstateType, HouseId, HouseUnit, HousingFlag, LandData, LogMessageType},
+    common::{
+        APARTMENT_PURCHASE_COST, EstateType, HouseId, HouseUnit, HousingFlag, LandData, LandFlag,
+        LogMessageType, SharedEstateFlag,
+    },
     config::get_config,
     ipc::zone::{
         ActorControlCategory, ApartmentList, ApartmentListEntry, EstateProfile, EstateProfileIcon,
@@ -457,6 +460,117 @@ impl ZoneConnection {
                 .await;
         } else {
             self.send_eventlogmessage(None, LogMessageType::AnotherPlayerStillInRoom, None)
+                .await;
+        }
+    }
+
+    pub async fn apartment_purchased(&mut self, estate_name_prefix: String) {
+        let owned_housing;
+        let lobby_house_id;
+        let first_open;
+        {
+            let mut database = self.database.lock();
+            owned_housing =
+                database.find_owned_housing(self.player_data.character.content_id as u64, false);
+
+            if let InstanceQuery::House { house_id } = self.player_data.volatile.query {
+                lobby_house_id = house_id;
+                let is_subdivision = lobby_house_id.unit.apartment_division_plot_index == 1;
+                first_open = database.find_first_vacant_apartment(
+                    house_id.territory_type_id,
+                    house_id.ward_index,
+                    is_subdivision,
+                );
+            } else {
+                lobby_house_id = HouseId::default();
+                first_open = None;
+            }
+        }
+
+        // If the player already has an apartment somehow or they're not in an apartment lobby, they're doing something fishy.
+        if owned_housing.apartment.id != HouseId::default() {
+            tracing::warn!(
+                "Player {} already owns an apartment with id {:?}!?",
+                self.player_data.character.content_id,
+                owned_housing.apartment.id
+            );
+            self.send_eventlogmessage(None, LogMessageType::NotAuthorizedToPurchasePlot, None)
+                .await;
+            return;
+        }
+
+        if !lobby_house_id.is_apartment_lobby() {
+            tracing::warn!(
+                "Player {} attempted to purchase an apartment from outside a lobby?!",
+                self.player_data.character.content_id
+            );
+            self.send_eventlogmessage(None, LogMessageType::CannotExecuteOutsideAptLobby, None)
+                .await;
+            return;
+        }
+
+        // Otherwise, if a room's open, go ahead and start the process.
+        if let Some(first_open) = first_open {
+            if !self.gil_spent_on_purchase(APARTMENT_PURCHASE_COST).await {
+                return;
+            }
+
+            // Now repurpose the lobby's HouseId.
+            let mut new_apartment = lobby_house_id;
+            new_apartment.room_number = first_open;
+
+            self.actor_control_self(ActorControlCategory::LogMessagePlayer {
+                log_message: LogMessageType::RoomPurchased as u32,
+                param1: new_apartment.room_number as u32,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                param5: 0,
+            })
+            .await;
+
+            self.actor_control_self(ActorControlCategory::ShowScreenImage {
+                screen_image: 459,
+                target_actor_id: Default::default(),
+            })
+            .await;
+
+            let mut land_flags = LandFlag::ESTATE_HALL_BUILT | LandFlag::TELEPORTABLE;
+            let is_subdivision = lobby_house_id.unit.apartment_division_plot_index == 1;
+
+            if is_subdivision {
+                land_flags |= LandFlag::IS_IN_SUBDIVISION;
+            }
+
+            {
+                let mut database = self.database.lock();
+                let mut game_data = self.game_data.lock();
+                database.add_house(
+                    &mut game_data,
+                    new_apartment,
+                    self.player_data.character.content_id as u64,
+                );
+                let estate_name = format!("{}{}", estate_name_prefix, new_apartment.room_number);
+                database.set_estate_name(lobby_house_id, estate_name);
+            }
+
+            // Finally, tell the client about their shiny new apartment.
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateLandData {
+                estate_type: EstateType::ApartmentRoom,
+                land_data: LandData {
+                    id: new_apartment,
+                    land_flags,
+                    shared_estate_flags: SharedEstateFlag::default(),
+                },
+            });
+
+            self.send_ipc_self(ipc).await;
+        } else {
+            tracing::warn!(
+                "Player {} attempted to purchase an apartment, but the building was full!",
+                self.player_data.character.content_id
+            );
+            self.send_eventlogmessage(None, LogMessageType::NotAuthorizedToPurchasePlot, None)
                 .await;
         }
     }

@@ -811,6 +811,16 @@ pub enum ClientZoneIpcData {
         /// Indices into the containers. When irrelevant, it'll be -1
         container_index: [i16; 10],
     },
+    PurchaseApartment {
+        unk1: [u8; 40], // TODO: What is this? It has data in several spots but no clue what it is
+        /// A localised prefix string sent by the client for the default name of the estate, to be used in the form {prefix}{room_number}. For example, if the client's language is German, they would send "Wohnung", and the resulting estate name would look like "Wohnung1" if they owned an apartment numbered 1.
+        #[brw(pad_size_to = 23)]
+        #[br(count = 23)]
+        #[br(map = read_string)]
+        #[bw(map = write_string)]
+        #[brw(pad_after = 9)] // Padding/garbage
+        estate_name_prefix: String,
+    },
 }
 
 #[cfg(test)]

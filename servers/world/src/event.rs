@@ -9,11 +9,11 @@ use kawari::{
 };
 
 use crate::{
-    BuildHouseEventHandler, ContentEventHandler, CraftingEventHandler, FateEventHandler,
-    FishingEventHandler, GameData, GatheringEventHandler, GimmickAccessorEventHandler,
-    GimmickBillEventHandler, GimmickRectEventHandler, InclusionShopEventHandler, LuaEventHandler,
-    PlacardEventHandler, ShopEventHandler, SpecialShopEventHandler, TripleTriadEventHandler,
-    WorldDatabase, ZoneConnection,
+    ApartmentCaretakerEventHandler, BuildHouseEventHandler, ContentEventHandler,
+    CraftingEventHandler, FateEventHandler, FishingEventHandler, GameData, GatheringEventHandler,
+    GimmickAccessorEventHandler, GimmickBillEventHandler, GimmickRectEventHandler,
+    InclusionShopEventHandler, LuaEventHandler, PlacardEventHandler, ShopEventHandler,
+    SpecialShopEventHandler, TripleTriadEventHandler, WorldDatabase, ZoneConnection,
 };
 
 use super::lua::LuaPlayer;
@@ -239,6 +239,9 @@ pub fn dispatch_event(
             match script_name.as_str() {
                 "CmnDefHousingSignboard_00135" => Some(Box::new(PlacardEventHandler::new())),
                 "CmnDefHousingBuildHouse_00149" => Some(Box::new(BuildHouseEventHandler::new())),
+                "HouFixMansionOfficer_00363" => {
+                    Some(Box::new(ApartmentCaretakerEventHandler::new()))
+                }
                 _ => {
                     let Ok(script_id) = extract_script_id(&script_name) else {
                         tracing::error!(

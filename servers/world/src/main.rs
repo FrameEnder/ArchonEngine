@@ -4336,6 +4336,15 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::RemodelExterior { .. } => {}
                         ClientZoneIpcData::RemodelInterior { .. } => {}
+                        ClientZoneIpcData::PurchaseApartment {
+                            estate_name_prefix, ..
+                        } => {
+                            connection
+                                .apartment_purchased(estate_name_prefix.clone())
+                                .await;
+                            // We have to finish the event manually, because the server doesn't resume it again.
+                            connection.event_finish(events).await;
+                        }
                         ClientZoneIpcData::Unknown { unk } => {
                             tracing::warn!(
                                 "Unknown Zone packet {:?} recieved ({} bytes)",

@@ -475,6 +475,52 @@ impl WorldDatabase {
         }
     }
 
+    /// Returns the first open apartment room number in a given ward & division, or None if the building is full.
+    pub fn find_first_vacant_apartment(
+        &mut self,
+        ward_zone_id: u16,
+        ward_index: u8,
+        want_subdivision: bool,
+    ) -> Option<u16> {
+        use schema::house::dsl::*;
+
+        // Basic sanity check to ensure this zone is a housing zone and this ward is in range (0-29 since there are 30 wards)
+        if internal_housing_row(ward_zone_id).is_none() || (ward_index > 29) {
+            return None;
+        }
+
+        let mut found_apartments = Vec::new();
+
+        if let Ok(the_estates) = house
+            .select(models::House::as_select())
+            .load(&mut self.connection)
+        {
+            // First, find all of the apartments in this division.
+            for estate in the_estates {
+                let the_house_id = HouseId::from(estate.house_id);
+                let in_subdivision = the_house_id.unit.apartment_division_plot_index == 1;
+
+                if !the_house_id.is_apartment()
+                    || (the_house_id.ward_index != ward_index)
+                    || (the_house_id.territory_type_id != ward_zone_id)
+                    || (in_subdivision && !want_subdivision)
+                {
+                    continue;
+                }
+                found_apartments.push(the_house_id.room_number);
+            }
+
+            // Finally, if possible, report the first open room. If every room is taken/found, `.find` will return None.
+            let room_numbers: [u16; 90] = std::array::from_fn(|i| (i + 1) as u16); // Room numbers always start from 1, room 0 is the lobby.
+            return room_numbers
+                .iter()
+                .find(|number| !found_apartments.contains(number))
+                .copied();
+        }
+
+        None
+    }
+
     /// Returns `ApartmentBuildingState`s for both of a ward's divisions.
     pub fn find_apartment_building_states(
         &mut self,
