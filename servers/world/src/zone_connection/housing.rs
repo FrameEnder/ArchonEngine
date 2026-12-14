@@ -1,7 +1,7 @@
-use crate::{EstateMenuKind, EstateModifyDetails, InstanceQuery, ZoneConnection};
+use crate::{EstateMenuKind, EstateModifyDetails, InstanceQuery, ToServer, ZoneConnection};
 
 use kawari::{
-    common::{EstateType, HouseId, HouseUnit, HousingFlag, LogMessageType},
+    common::{EstateType, HouseId, HouseUnit, HousingFlag, LandData, LogMessageType},
     config::get_config,
     ipc::zone::{
         ActorControlCategory, ApartmentList, ApartmentListEntry, EstateProfile, EstateProfileIcon,
@@ -379,5 +379,85 @@ impl ZoneConnection {
             apartments,
         }));
         self.send_ipc_self(ipc).await;
+    }
+
+    pub async fn begin_apartment_removal(&mut self) {
+        let owned_housing;
+        {
+            let mut database = self.database.lock();
+            owned_housing =
+                database.find_owned_housing(self.player_data.character.content_id as u64, false);
+        }
+
+        if owned_housing.apartment.id != HouseId::default() {
+            self.handle
+                .send(ToServer::IsOkToVacateApartment(
+                    self.id,
+                    InstanceQuery::House {
+                        house_id: owned_housing.apartment.id,
+                    },
+                ))
+                .await;
+        } else {
+            tracing::warn!(
+                "Client {} attempted to delete their apartment when they don't own one!?",
+                self.player_data.character.content_id
+            );
+        }
+    }
+
+    pub async fn continue_apartment_removal(&mut self, can_proceed: bool) {
+        if can_proceed {
+            let apartment_id;
+            {
+                let mut database = self.database.lock();
+                let owned_housing = database
+                    .find_owned_housing(self.player_data.character.content_id as u64, false);
+                apartment_id = owned_housing.apartment.id;
+                database.remove_house(apartment_id, self.player_data.character.content_id as u64);
+            }
+
+            self.actor_control_self(ActorControlCategory::UnkHousingRelated2)
+                .await;
+
+            self.actor_control_self(ActorControlCategory::LogMessagePlayer {
+                log_message: LogMessageType::RoomVacated as u32,
+                param1: apartment_id.room_number as u32,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                param5: 0,
+            })
+            .await;
+
+            self.actor_control_self(ActorControlCategory::UnkHousingRelated1)
+                .await;
+
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateLandData {
+                estate_type: EstateType::ApartmentRoom,
+                land_data: LandData::default(),
+            });
+            self.send_ipc_self(ipc).await;
+
+            self.actor_control_self(ActorControlCategory::MapMarkerUpdateBegin { flags: 1 })
+                .await;
+            self.actor_control_self(ActorControlCategory::MapMarkerUpdateEnd)
+                .await;
+
+            let is_subdivision = apartment_id.unit.apartment_division_plot_index == 1;
+            self.handle
+                .send(ToServer::ApartmentBuildingUpdated(
+                    self.player_data.character.actor_id,
+                    InstanceQuery::Ward {
+                        ward: apartment_id.ward_index as u16,
+                    },
+                    false,
+                    is_subdivision,
+                ))
+                .await;
+        } else {
+            self.send_eventlogmessage(None, LogMessageType::AnotherPlayerStillInRoom, None)
+                .await;
+        }
     }
 }

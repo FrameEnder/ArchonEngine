@@ -412,6 +412,13 @@ pub enum ClientTriggerCommand {
         ward_index: u32,
     },
 
+    /// When a player selects and confirms the "Relinqusish Land" option in the Housing submenus.
+    #[brw(magic = 1108u32)]
+    RelinquishPlot {
+        #[brw(pad_before = 4)] // Always 0
+        plot_index: i8,
+    },
+
     /// When a player selects "Yes" in the "Remove Estate Hall" menu.
     #[brw(magic = 1109u32)]
     RemoveEstateHall {
@@ -622,6 +629,10 @@ pub enum ClientTriggerCommand {
         /// Index into the HousingRenovation sheet. The new Interior Design to be set.
         new_style_id: u16,
     },
+
+    /// When a player selects and confirms the "Vacate Apartment" option in the Housing submenus.
+    #[brw(magic = 1171u32)]
+    VacateApartment,
 
     /// The client requests to repair and item at a mender.
     #[brw(magic = 1600u32)]

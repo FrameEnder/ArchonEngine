@@ -1919,6 +1919,9 @@ async fn process_packet(
                                         .send_estate_editor_menu(house_id, EstateMenuKind::Name)
                                         .await;
                                 }
+                                ClientTriggerCommand::VacateApartment => {
+                                    connection.begin_apartment_removal().await;
+                                }
                                 _ => {
                                     // inform the server of our trigger, it will handle sending it to other clients
                                     connection
@@ -4909,6 +4912,9 @@ async fn process_server_msg(
                 connection
                     .dice_roll_received(from_actor_id, from_actor_position, roll_data)
                     .await;
+            }
+            FromServer::VacateApartmentReply(ok_to_destroy) => {
+                connection.continue_apartment_removal(ok_to_destroy).await;
             }
             _ => {
                 tracing::error!(

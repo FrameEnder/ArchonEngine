@@ -841,6 +841,10 @@ pub enum LogMessageType {
     FurnitureMovedToStoreroom = 3487,
     /// "The \[item name\] was moved to your inventory."
     FurnitureMovedToInventory = 3488,
+    /// "Unable to execute command. Another player is still in the room."
+    AnotherPlayerStillInRoom = 4058,
+    /// "Room #[room number] has been vacated."
+    RoomVacated = 4060,
     /// "You cannot create any more Fellowshiops."
     UnableToCreateMoreFellowships = 5603,
     /// "You cannot join any more Fellowships."
