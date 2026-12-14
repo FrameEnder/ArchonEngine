@@ -1679,15 +1679,13 @@ pub fn internal_interior_style(ward_zone_id: u16, plot_size: PlotSize) -> Option
 
     // Next select how much to add to the base style/row.
     let size_offset = match plot_size {
-        PlotSize::Small => Some(0),
-        PlotSize::Medium => Some(1),
-        PlotSize::Large => Some(2),
+        PlotSize::Small => 0,
+        PlotSize::Medium => 1,
+        PlotSize::Large => 2,
     };
 
     // Return the actual style.
-    if let Some(base_style) = base_style
-        && let Some(size_offset) = size_offset
-    {
+    if let Some(base_style) = base_style {
         return Some(base_style + size_offset);
     }
 
