@@ -1,7 +1,7 @@
 {
   "quest": 1210,
   "script": "SubCts801_01210",
-  "source": "Bob's Chronofoil capture dba9b575 of 2026-11-18",
+  "source": "Bob's Chronofoil capture dba9b575 of 2026-11-18 (from sequence 1: accepted the day before, capture 7a4214b7)",
   "params": {
     "ACTOR0": 1003601,
     "ACTOR1": 1005516,
@@ -17,6 +17,7 @@
     "UNLOCK_IMAGE_HAIRCUT": 138,
     "LOG_BEAUTYSALON_UNLOCK": 3705
   },
+  "from": {"sequence": 1, "vars": "000000000000"},
   "steps": [
     {
       "talk": 1005516,

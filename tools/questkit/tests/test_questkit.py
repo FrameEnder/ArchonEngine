@@ -454,6 +454,34 @@ class LayerFilterWarpTest(unittest.TestCase):
             self.assertTrue(result.ok, replay.format_results([result]))
 
 
+class FixtureFromTheMiddleTest(unittest.TestCase):
+    """Bob, 2026-12-15: "when I try to talk to S'dhodjbi to initiate it, I can't". Beauty Is Only Scalp Deep (1210) was
+    accepted in one capture (7a4214b7) and played in the next (dba9b575), whose login listed it at sequence 1. The
+    fixture made from the second had no `from`, so its first talk read as the offer and the script had the second NPC
+    accept the quest and the issuer answer nothing."""
+
+    def test_a_quest_under_way_at_login_starts_the_fixture_there(self):
+        from questkit.chronofoil_quest import Event
+        events = [Event(0.0, 128, "active", {"sequence": 1, "vars": "000000000000"}),
+                  Event(5.0, 128, "talk", {"actor": 7}), Event(5.1, 128, "start", {"actor": 7, "type": 1}),
+                  Event(5.1, 128, "scene", {"scene": 2, "flags": 0x2000, "params": []}),
+                  Event(6.0, 128, "answer", {"scene": 2, "yielded": False, "code": 0, "results": [0, 0]}),
+                  Event(6.1, 128, "update", {"sequence": 2, "vars": "000000000000"}), Event(6.1, 128, "finish", {})]
+        fixture = fixtures.build_from_chronofoil(1210, events, {"script": "x", "params": []}, {7: 1005516})
+        self.assertEqual(fixture["from"], {"sequence": 1, "vars": "000000000000"})
+        self.assertEqual(len(fixture["steps"]), 1)
+
+    def test_its_issuer_offers_it_and_the_second_npc_doesnt(self):
+        offer = fixtures.load(repo.FIXTURES / "1210-7a4214b7.json")
+        self.assertEqual(offer["steps"][0]["talk"], offer["params"]["ACTOR0"])
+        result = replay.run(offer)
+        self.assertTrue(result.ok, replay.format_results([result]))
+        rest = fixtures.load(repo.FIXTURES / "1210.json")
+        self.assertEqual(rest["from"]["sequence"], 1)
+        text = (repo.ROOT / "resources/scripts/events/quest/012/SubCts801_01210.lua").read_text()
+        self.assertIn("sequence == nil and BASE_ID == ACTOR0", text)
+
+
 class DumpLayoutBasesTest(unittest.TestCase):
     def test_todo_locations_are_their_listeners(self):
         # Sylphic Studies' todo 0 at 2339560 is Ysabel Hawthorne (1000615), listening until todo 0; todo 1 has two

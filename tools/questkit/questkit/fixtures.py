@@ -280,6 +280,13 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
     the event was open (`effects`: zone changes, aetherytes, unlocks). `bases` maps the talked-to actor (a layout ID
     for the event NPCs and objects the client spawns itself) to its base ID; `previous`, the quest's existing fixture,
     fills in what the capture can't say (base IDs it lacks, kills.)"""
+    # Under way as the capture began (chronofoil_quest's "active", from the login's QuestActiveList): the fixture
+    # starts from there.
+    start = None
+    if events and events[0].kind == "active":
+        start = {"sequence": events[0].data["sequence"], "vars": events[0].data["vars"]}
+        events = events[1:]
+    events = [event for event in events if event.kind != "active"]
     params = numeric_params(dump)
     battle_zone = params.get("TERRITORYTYPE0") if "QUESTBATTLE0" in params else None
     enemies = {v for k, v in params.items() if k.startswith("ENEMY")}
@@ -299,7 +306,7 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
             known[step["layout"]] = step["action"][1]
 
     steps: list[dict] = []
-    state: dict = {}
+    state: dict = dict(start) if start else {}
     step: dict | None = None
     pending: dict | None = None  # the scene waiting for the client's answer
     yielded: dict | None = None  # the last scene entry answered with a yield, which the server may resume
@@ -532,13 +539,16 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
     order = ["talk", "event_item", "emote", "action", "layout", "territory", "kill", "range", "enter_territory", "battle_won", "duty_cleared", "todo", "what", "scenes", "effects",
              "pop_ranges", "arrivals", "spawns", "expect"]
     steps = [{k: s[k] for k in order if k in s} | {k: v for k, v in s.items() if k not in order} for s in steps]
-    return {
+    fixture = {
         "quest": quest,
         "script": dump.get("script", ""),
         "source": source,
         "params": params,
-        "steps": steps,
     }
+    if start is not None:
+        fixture["from"] = start
+    fixture["steps"] = steps
+    return fixture
 
 
 def fixture_path(quest: int) -> Path:

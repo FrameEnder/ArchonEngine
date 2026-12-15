@@ -184,6 +184,16 @@ an emote, type 2 with the emote, from a talk): what there is of a quest's scenes
 quest's reward comes out as two steps, a 0x11 UpdateQuest and the completion ten seconds later; they're one talk
 (`quests.md`, the TALKS table).
 
+**A quest under way as the capture begins** (2026-12-15) gets `"from": {"sequence": n, "vars": "..."}`, read from
+the login's QuestActiveList (`chronofoil_quest`'s `active` event: 30 entries of 16 bytes, the quest at 0, its
+sequence at 2, its six variables at 10). replay and transcribe start from there. Before, such a fixture began at its
+first recorded talk as if nothing had come before, and transcribe wrote that talk as the quest's offer: Beauty Is
+Only Scalp Deep (1210), accepted in capture 7a4214b7 and played in dba9b575, had its second NPC accept it, and its
+issuer said nothing (Bob: "I can't ... reach even the prompt for accepting or declining"). The offer's own capture is
+a fixture of its own (`1210-7a4214b7.json`). Every other fixture was checked for the same: the two that begin after
+their offer (221, 3186) already had a `from` written by hand. Test `FixtureFromTheMiddleTest`.
+
+
 ## scaffold
 
 ```shell

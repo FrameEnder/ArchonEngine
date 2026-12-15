@@ -165,6 +165,17 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                         add(open_events[-1], t, "item", item=params[0], quantity=params[1] if len(params) > 1 else 1)
                     else:
                         add(handler, t, "log", message=message, params=params)
+                elif name == "QuestActiveList" and segment.dir == "out":
+                    # A quest already under way as the capture begins (accepted in an earlier session): where it
+                    # stood, for the fixture's `from`. Without it the first step recorded read as the quest's offer:
+                    # Beauty Is Only Scalp Deep (1210) was transcribed with its second NPC accepting it and its
+                    # issuer answering nothing (Bob, 2026-12-15). 30 of 16 bytes: quest u16, sequence u8, the six
+                    # variables at 10.
+                    for i in range(0, min(len(d), 30 * 16) - 15, 16):
+                        active, sequence = struct.unpack_from("<HB", d, i)
+                        if active and sequence and not flows.get(active):
+                            add(QUEST_HANDLER_BASE + active, t, "active", sequence=sequence,
+                                vars=d[i + 10:i + 16].hex())
                 elif name == "AcceptQuest":
                     add(QUEST_HANDLER_BASE + struct.unpack_from("<H", d, 0)[0], t, "accept")
                 elif name == "FinishQuest":

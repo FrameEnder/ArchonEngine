@@ -1,0 +1,52 @@
+{
+  "quest": 1210,
+  "script": "SubCts801_01210",
+  "source": "Bob's Chronofoil capture 7a4214b7 of 2026-11-17 (the offer; the quest was left at sequence 1)",
+  "params": {
+    "ACTOR0": 1003601,
+    "ACTOR1": 1005516,
+    "ACTOR2": 1005515,
+    "ACTOR3": 1001000,
+    "ITEM0": 2001110,
+    "ACTOR4": 1000153,
+    "ITEM1": 2001111,
+    "ACTOR5": 1002299,
+    "ITEM2": 2001112,
+    "HOW_TO_HAIRCUT": 157,
+    "CUT_SCENE_01": 449,
+    "UNLOCK_IMAGE_HAIRCUT": 138,
+    "LOG_BEAUTYSALON_UNLOCK": 3705
+  },
+  "steps": [
+    {
+      "talk": 1003601,
+      "layout": 2367404,
+      "what": "ACTOR0",
+      "scenes": [
+        {
+          "scene": 0,
+          "flags": "0x2000",
+          "results": [
+            1,
+            0,
+            0
+          ],
+          "yield": true
+        },
+        {
+          "scene": 1,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 1,
+        "vars": "000000000000",
+        "notices": []
+      }
+    }
+  ]
+}

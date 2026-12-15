@@ -468,8 +468,6 @@ None of what was built from it is tested in game: quests 1105, 1252, 1253, 1431 
 Sylphs' rank and its achievement, the Challenge Log's window, a promotion's markers and ending, the warp's 147 and
 the event ending after its PrepareZoning, a city's last shard, a main aetheryte's notice.
 
-* **Beauty Is Only Scalp Deep** (1210) was accepted and not finished in the capture (it wants a Carpenter): not
-  scripted.
 * **The Challenge Log** opens and shows nothing under way: the 76 bytes after a category's number aren't understood
   (zeros in all seven of retail's), so nothing is counted, completed or rewarded, and the week's end only shows.
   Category 12 is answered with ActorControlSelf 525 because retail did; why isn't known, and categories 6, 7, 9 to 11,

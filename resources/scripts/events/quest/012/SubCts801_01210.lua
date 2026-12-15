@@ -1,8 +1,10 @@
 -- Quest: Beauty Is Only Scalp Deep
 --
--- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture dba9b575 of 2026-11-18 (fixture tools/questkit/fixtures/1210.json):
+-- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 7a4214b7 of 2026-11-17 (the offer; the quest was left at sequence 1) (fixture tools/questkit/fixtures/1210-7a4214b7.json) and Bob's Chronofoil capture dba9b575 of 2026-11-18 (from sequence 1: accepted the day before, capture 7a4214b7) (fixture tools/questkit/fixtures/1210.json):
 -- Sequence 0:
---   ACTOR1 (disgruntled madam): scene 2 (HIDE_HOTBAR) -> accepted, sequence 2, notices [[0, []]]
+--   ACTOR0 (S'dhodjbi): scene 0 (HIDE_HOTBAR, a yield), 1 (HIDE_HOTBAR) -> accepted, sequence 1
+-- Sequence 1:
+--   ACTOR1 (disgruntled madam): scene 2 (HIDE_HOTBAR) -> sequence 2, notices [[0, []]]
 -- Sequence 2:
 --   ACTOR2 (flustered man): scene 4 (HIDE_HOTBAR)
 --   emote 12 on ACTOR2 (flustered man): scene 5 (NO_DEFAULT_CAMERA | HIDE_HOTBAR) -> sequence 3, notices [[1, []]]
@@ -61,28 +63,32 @@ end
 function onTalk(target, player)
     local sequence = player:get_quest_sequence(EVENT_ID)
     step = nil
-    if sequence == nil and BASE_ID == ACTOR1 then
+    if sequence == nil and BASE_ID == ACTOR0 then
         step = 1
+        play(player, 0, HIDE_HOTBAR)
+        return
+    elseif sequence == 1 and BASE_ID == ACTOR1 then
+        step = 2
         play(player, 2, HIDE_HOTBAR)
         return
     elseif sequence == 2 and BASE_ID == ACTOR2 then
-        step = 2
+        step = 3
         play(player, 4, HIDE_HOTBAR)
         return
     elseif sequence == 3 and BASE_ID == ACTOR3 and not hasFlag(player, 1) then
-        step = 4
+        step = 5
         play(player, 8, HIDE_HOTBAR)
         return
     elseif sequence == 3 and BASE_ID == ACTOR4 and not hasFlag(player, 2) then
-        step = 5
+        step = 6
         play(player, 9, HIDE_HOTBAR)
         return
     elseif sequence == 3 and BASE_ID == ACTOR5 and not hasFlag(player, 3) then
-        step = 6
+        step = 7
         play(player, 10, HIDE_HOTBAR)
         return
     elseif sequence == 255 and BASE_ID == ACTOR2 then
-        step = 7
+        step = 8
         play(player, 13, HIDE_HOTBAR)
         return
     end
@@ -93,7 +99,7 @@ function onEmote(emote, target, player)
     local sequence = player:get_quest_sequence(EVENT_ID)
     step = nil
     if sequence == 2 and emote == 12 and BASE_ID == ACTOR2 then
-        step = 3
+        step = 4
         play(player, 5, NO_DEFAULT_CAMERA | HIDE_HOTBAR)
         return
     end
@@ -106,15 +112,24 @@ function sceneFinished(scene, results, player)
     end
     current_scene = nil
 
-    if step == 1 and scene == 2 then
+    if step == 1 and scene == 0 then
+        if results[1] ~= 1 then
+            player:finish_event()
+            return
+        end
+        play(player, 1, HIDE_HOTBAR)
+        return
+    elseif step == 1 and scene == 1 then
         player:accept_quest(EVENT_ID)
+        player:quest_sequence(EVENT_ID, 1)
+    elseif step == 2 and scene == 2 then
         player:event_notice(EVENT_ID, 0, {})
         player:quest_sequence(EVENT_ID, 2)
-    elseif step == 2 and scene == 4 then
-    elseif step == 3 and scene == 5 then
+    elseif step == 3 and scene == 4 then
+    elseif step == 4 and scene == 5 then
         player:event_notice(EVENT_ID, 1, {})
         player:quest_sequence(EVENT_ID, 3)
-    elseif step == 4 and scene == 8 then
+    elseif step == 5 and scene == 8 then
         local count = getVar(player, 0, true) + 1
         player:event_notice(EVENT_ID, 2, { 25919 })
         if count >= 3 then
@@ -131,7 +146,7 @@ function sceneFinished(scene, results, player)
             setVar(player, 2, true, 1) -- UI8CH
             setFlag(player, 1)
         end
-    elseif step == 5 and scene == 9 then
+    elseif step == 6 and scene == 9 then
         local count = getVar(player, 0, true) + 1
         player:event_notice(EVENT_ID, 3, { 25919 })
         if count >= 3 then
@@ -148,7 +163,7 @@ function sceneFinished(scene, results, player)
             setVar(player, 2, false, 1) -- UI8CL
             setFlag(player, 2)
         end
-    elseif step == 6 and scene == 10 then
+    elseif step == 7 and scene == 10 then
         local count = getVar(player, 0, true) + 1
         player:event_notice(EVENT_ID, 4, { 25919 })
         if count >= 3 then
@@ -163,14 +178,14 @@ function sceneFinished(scene, results, player)
             setVar(player, 0, true, count)
             setFlag(player, 3)  -- not seen on retail (its step was the last): the next free one
         end
-    elseif step == 7 and scene == 13 then
+    elseif step == 8 and scene == 13 then
         if results[1] ~= 1 then
             player:finish_event()
             return
         end
         play(player, 14, SET_BASE | HIDE_HOTBAR)
         return
-    elseif step == 7 and scene == 14 then
+    elseif step == 8 and scene == 14 then
         if results[1] ~= 1 then
             -- The reward window closed: the quest stays open.
             if player:get_quest_var(EVENT_ID, 0) ~= REWARD_CLOSED then
