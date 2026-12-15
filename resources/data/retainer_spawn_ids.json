@@ -1,0 +1,15 @@
+{
+    "about": "What retail's SpawnNpc for a retainer has where an NPC's layout ID goes (CommonSpawn's layout ID), by territory: the same at every bell of a territory (Ul'dah's two) and in every capture (the Roost's room in two of Connor's and Bob's), whoever's retainer it was. It isn't where the retainer stands (`retainer::spot_by_bell`): in Limsa it's an event NPC's ID of a quest layer 150 yalms off, in Ul'dah an object's. What picks it isn't known; 0 is sent elsewhere. From Bob's and Connor's Chronofoil captures, June to December 2026 (33 calls); `retainer::spawn_layout_id`.",
+    "territories": {
+        "129": 4317727,
+        "131": 4255823,
+        "133": 4246268,
+        "177": 3950667,
+        "178": 3951214,
+        "179": 2325536,
+        "429": 5877693,
+        "478": 5877682,
+        "628": 6905784,
+        "819": 7857659
+    }
+}

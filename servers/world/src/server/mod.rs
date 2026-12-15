@@ -4137,23 +4137,21 @@ pub async fn server_main_loop(
                         return;
                     };
                     let mut spawn = spawn;
-                    // At the bell's spot, facing the player, as on retail; without one, in front of the player.
-                    match instance.zone.retainer_spot(bell_id) {
-                        Some((pop_range, position, how)) => {
-                            tracing::info!(
-                                "Retainer spot for bell {bell_id}: pop range {pop_range} ({how}), {:.2} yalms from the player",
-                                position.0.distance(player_position.0)
-                            );
+                    // By the bell, a quarter turn round it from the player and facing them, as on retail
+                    // (`retainer::spot_by_bell`); at a bell the zone's layout doesn't have, in front of the player.
+                    match instance.zone.bell_position(bell_id) {
+                        Some(bell) => {
+                            let position = crate::retainer::spot_by_bell(bell, player_position);
                             spawn.common.position = position;
-                            spawn.common.layout_id = pop_range;
                             spawn.common.rotation =
                                 crate::retainer::facing(position, player_position);
                         }
                         None => tracing::info!(
-                            "No retainer spot for bell {bell_id} in zone {}: the retainer stands in front of the player",
+                            "Bell {bell_id} isn't in zone {}'s layout: the retainer stands in front of the player",
                             instance.zone.id
                         ),
                     }
+                    spawn.common.layout_id = crate::retainer::spawn_layout_id(instance.zone.id);
                     // Everyone nearby sees them, as on retail; the usual spawning takes care of that.
                     let config = get_config();
                     let mut game_data = game_data.lock();

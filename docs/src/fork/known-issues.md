@@ -1677,9 +1677,10 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   entrust.
 * Retail sends a retainer's containers two or three times with an Equip in between, and ActorControlSelf 570/574 before
   their menu; Kawari sends the containers once. Scene 2's third number is guessed (5 − retainers hired).
-* The retainer's spot at a bell (`Zone::retainer_spot`: the bell's bound pop range, or the nearest) is untested against
-  the game's layout; bells inside shared groups wouldn't be found, and the retainer then stands in front of the
-  player as before. See [Retainers](retainers.md). A new retainer is level 1 (retail 0) so the NPC has stats.
+* A retainer called at a bell that isn't in the zone's layout (one a player set down in a house) stands in front of
+  the player: retail's place for those wasn't captured. The number in a retainer's spawn where a layout ID goes is
+  known for ten territories and 0 elsewhere (`retainer_spawn_ids.json`); what picks it isn't known. See
+  [Retainers](retainers.md). A new retainer is level 1 (retail 0) so the NPC has stats.
 * Items on the market don't show on the marketboard and other players can't buy them; listings never end
   (PlayerRetainerInfo's time is 0, retail sends about a week ahead.) No ventures, no class change at the bell, no sale
   history (sent empty.) Withdrawn equipment goes to the bags (retail put a weapon in the Armoury Chest.)

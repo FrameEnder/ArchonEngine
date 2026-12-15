@@ -78,26 +78,38 @@ The retainer's NPC: SpawnNpc with object kind 10, no base or name ID, their name
 and gear models, 0x40000 display flags, 400 MP (retail's HP were 721 and 1,124; Kawari sends 1,000). Everyone nearby
 sees them.
 
-**Where they stand.** Retail places them at the bell, not by the player: the spawn's layout ID names a spot (a
-different one at each bell), the position doesn't follow where the player stood, and the retainer faces the player
-exactly (rotation = atan2 of player − retainer, to 0.01 rad). From Bob's Chronofoil captures, 14 calls at five bells:
+**Where they stand** (2026-12-15, Bob's mark in the Mizzenmast's room: "retainer spawn position logic is not correct
+at all ... there is a logic to it in every case"). Retail puts the retainer **0.60 yalms from the bell, a quarter
+turn round it from the player** (the player's left as they face the bell), at the bell's height, **facing the
+player** (rotation = atan2 of player − retainer.) The client turns the player to the bell. From every call in
+Bob's and Connor's Chronofoil captures (June to December 2026): 33 calls at eleven bells in ten territories (Limsa
+Lominsa, Ul'dah's two bells, Old Gridania, the three inns' rooms, and four housing lobbies; clients 2026.09.15 to
+2026.11.03), seventeen of them from different places to stand, 0.6 to 2.8 yalms from the bell:
 
-| Bell (layout ID) | Zone | Spot (spawn's layout ID) | Calls (client) | Retainer from the player |
-|---|---|---|---|---|
-| 4167365 | 129 | 4317727 | 3 (2026.10.06) | 1.0–1.8 yalms; the position differed by up to 0.6 yalms between calls |
-| 4469211 | 131 | 4255823 | 2 (2026.09.15) | 1.7 yalms, the same position both times |
-| 5925191 | 478 | 5877682 | 3 (2026.09.15) | 1.6 yalms, the same position each time |
-| 6652982 | 628 | 6905784 | 3 (2026.09.15) | 2.3 yalms, the same position each time |
-| 7954283 | 819 | 7857659 | 3 (2026.09.15) | 2.8 yalms, the same position each time |
+| | Every call |
+|---|---|
+| Bell to retainer, across the ground | 0.60 yalms (17 of 17, to 0.01) |
+| The retainer's bearing from the bell, less the player's | +1.57 rad (17 of 17, to 0.01) |
+| Height | the bell's (0.8 yalms above the player's floor at one bell) |
+| Facing | the player, to 0.01 rad (0.06 at the raised bell) |
+| The same call again without moving | the same spot, to the millimetre (16 repeats) |
 
-That looks like a pop range (a position plus several points to choose from, like players' arrival spots).
-`Zone::retainer_spot` takes the pop range the bell's EventObject is bound to (`bound_instance_id`), or failing that the
-pop range nearest the bell within 5 yalms, picks one of its points (`pick_point_in_pop_range`), sends the pop range's
-ID as the spawn's layout ID and turns the retainer to the player. Without either (a bell not among the zone's
-top-level layout objects), they stand 1.8 yalms in front of the player as before; the log says which happened
-("Retainer spot for bell…" or "No retainer spot for bell…"). Bob's 2026-10-20 bundle: calling from further away put
-the retainer in front of the player, sometimes inside the bell. Not checked against the game's layout yet (no game
-data here): the log's pop range at the bells above should be the spot in the table. They don't wander
+So with the bell at B and the player at P, `d = |P − B|` across the ground: the retainer is at
+`(B.x + 0.6·(P.z − B.z)/d, B.y, B.z − 0.6·(P.x − B.x)/d)` (`retainer::spot_by_bell`; the bell's place from the
+zone's layout, `Zone::bell_position`, the EventObject with the bell's ID). The bell's own turn in the layout doesn't
+enter into it (bells turned 0, -0.08, -0.41 and -1.01 rad all fit.)
+
+**What it was before, and why it was wrong.** The first reading (2026-10-20, 14 calls at five bells, the player in
+the same place at four of them) took the spot for a point of a pop range near the bell, and the number in the
+spawn's layout ID field for that pop range's ID. Kawari drew a point of the nearest pop range within 5 yalms: in an
+inn room, the bed-side arrival spots. That number isn't a place: it's the same at both of Ul'dah's bells, 57 yalms
+apart, and in Limsa it's an event NPC of a fishing quest's layer 150 yalms off. It's the same for a territory in
+every capture, whoever called, so Kawari sends it where it was recorded (`resources/data/retainer_spawn_ids.json`,
+ten territories; 0 elsewhere). What picks it isn't known.
+
+A bell that isn't in the zone's layout (one set down in a house) leaves them 1.8 yalms in front of the player; the
+log says so ("Bell … isn't in zone …'s layout"). Test `retainers_stand_a_quarter_turn_round_the_bell_from_the_player`
+(the seventeen calls, each within 0.03 yalms of retail's spot). Not played. They don't wander
 and nothing attacks them (`npc_behavior`, `find_possible_enemies`). A retainer still out when the player logs out
 goes home.
 

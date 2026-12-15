@@ -36,9 +36,11 @@ const GIL_ITEM_ID: u32 = 1;
 const FIRST_CRYSTAL_ITEM_ID: u32 = 2;
 const CRYSTAL_SLOTS: usize = 18;
 
-/// How far in front of the player a retainer appears when the bell has no spot for them (`Zone::retainer_spot`, the
-/// pop range retail placed them in.)
+/// How far in front of the player a retainer appears when the bell isn't among the zone's objects
+/// (`Zone::bell_position`: one a player set down in a house.)
 const SUMMON_DISTANCE: f32 = 1.8;
+/// How far from the bell its retainer stands: 0.60 yalms in every one of retail's calls (`spot_by_bell`.)
+const BELL_DISTANCE: f32 = 0.6;
 /// The HP retail gave retainers (721 and 1,124 for two of them; only shown on their nameplate if at all.)
 const RETAINER_HP: u32 = 1000;
 /// Their MP on retail.
@@ -164,6 +166,53 @@ impl RetainerInventory {
     pub fn gil(&self) -> u32 {
         self.gil.slots[0].quantity.max(0) as u32
     }
+}
+
+/// Where a retainer called at a bell stands, as retail places them: 0.60 yalms from the bell, a quarter turn round it
+/// from the player (the player's left as they face the bell), at the bell's height, wherever the player stood to ring
+/// it. Bob's Chronofoil captures, June to December 2026: 33 calls at eleven bells in ten territories (three cities,
+/// four inn rooms and four housing lobbies; clients 2026.09.15 to 2026.11.03), seventeen different places to stand
+/// from 0.6 to 2.8 yalms off: the distance 0.60 and the angle 1.57 rad every time, and the same spot again whenever
+/// the player hadn't moved. The retainer faces the player (`facing`); the client turns the player to the bell.
+/// Until 2026-12-15 Kawari drew a point of the nearest pop range (the inn room's bed-side arrival spots, Bob's mark:
+/// "retainer spawn position logic is not correct at all").
+pub fn spot_by_bell(bell: Position, player: Position) -> Position {
+    let (x, z) = (player.0.x - bell.0.x, player.0.z - bell.0.z);
+    let distance = (x * x + z * z).sqrt();
+    // The player on the bell itself (never seen): as if they stood south of it.
+    let (x, z) = if distance > 0.001 {
+        (x / distance, z / distance)
+    } else {
+        (0.0, 1.0)
+    };
+    Position(glam::Vec3A::new(
+        bell.0.x + BELL_DISTANCE * z,
+        bell.0.y,
+        bell.0.z - BELL_DISTANCE * x,
+    ))
+}
+
+/// The number retail's SpawnNpc for a retainer has where an NPC's layout ID goes, by territory
+/// (`resources/data/retainer_spawn_ids.json`): the same at every bell of a territory and in every capture, and not
+/// the retainer's place (an event NPC's or object's ID from elsewhere in the zone's layout). 0 where no call was
+/// captured.
+pub fn spawn_layout_id(territory: u16) -> u32 {
+    static TABLE: std::sync::LazyLock<std::collections::HashMap<u16, u32>> =
+        std::sync::LazyLock::new(|| {
+            #[derive(Deserialize)]
+            struct File {
+                territories: std::collections::HashMap<String, u32>,
+            }
+            let file: File = serde_json::from_str(include_str!(
+                "../../../resources/data/retainer_spawn_ids.json"
+            ))
+            .expect("retainer_spawn_ids.json is valid");
+            file.territories
+                .into_iter()
+                .filter_map(|(territory, id)| Some((territory.parse().ok()?, id)))
+                .collect()
+        });
+    TABLE.get(&territory).copied().unwrap_or(0)
 }
 
 /// The rotation of someone at `from` facing `to`: retail's retainers faced the player exactly (Bob's Chronofoil
@@ -383,6 +432,150 @@ mod tests {
             let to = Position(glam::Vec3A::from_array(player));
             assert!((facing(from, to) - rotation).abs() < 0.01, "{retainer:?}");
         }
+    }
+
+    #[test]
+    fn retainers_stand_a_quarter_turn_round_the_bell_from_the_player() {
+        // Every different call in Bob's and Connor's Chronofoil captures (June to December 2026; 33 calls, these 17
+        // apart): the territory, the bell (its EventObject in the layout), where the player stood, and where retail
+        // put the retainer, facing which way.
+        let calls: [(u16, [f32; 3], [f32; 3], [f32; 3], f32); 17] = [
+            (
+                429,
+                [-4.893, 0.8, 5.863],
+                [-3.901, -0.0, 4.242],
+                [-5.404, 0.8, 5.549],
+                2.2253,
+            ),
+            (
+                628,
+                [19.401, 4.05, 53.041],
+                [20.538, 4.0, 54.968],
+                [19.918, 4.05, 52.736],
+                0.2718,
+            ),
+            (
+                819,
+                [-69.817, -7.7, 123.494],
+                [-67.071, -7.482, 123.84],
+                [-69.742, -7.7, 122.899],
+                1.2329,
+            ),
+            (
+                129,
+                [-149.261, 18.206, 20.573],
+                [-148.292, 18.2, 20.905],
+                [-149.066, 18.206, 20.005],
+                0.7098,
+            ),
+            (
+                129,
+                [-149.261, 18.206, 20.573],
+                [-148.075, 18.2, 19.375],
+                [-149.687, 18.206, 20.15],
+                2.0187,
+            ),
+            (
+                129,
+                [-149.261, 18.206, 20.573],
+                [-148.641, 18.2, 20.065],
+                [-149.641, 18.206, 20.108],
+                1.6138,
+            ),
+            (
+                131,
+                [118.578, 4.014, -92.973],
+                [117.036, 4.0, -93.195],
+                [118.493, 4.014, -92.379],
+                -2.0812,
+            ),
+            (
+                478,
+                [0.385, 206.499, 51.433],
+                [-0.936, 206.499, 50.76],
+                [0.112, 206.499, 51.968],
+                -2.4268,
+            ),
+            (
+                131,
+                [148.941, 4.0, -44.178],
+                [149.177, 4.0, -42.388],
+                [149.536, 4.0, -44.256],
+                -0.1902,
+            ),
+            (
+                177,
+                [-2.518, 0.0, 5.202],
+                [-1.552, 0.0, 4.616],
+                [-2.829, 0.0, 4.689],
+                1.6281,
+            ),
+            (
+                178,
+                [-2.419, 0.0, 4.011],
+                [-2.319, 0.014, 3.392],
+                [-3.011, -0.0, 3.915],
+                2.2175,
+            ),
+            (
+                178,
+                [-2.419, 0.0, 4.011],
+                [-0.807, 0.014, 4.092],
+                [-2.389, -0.0, 3.412],
+                1.1645,
+            ),
+            (
+                178,
+                [-2.419, 0.0, 4.011],
+                [-3.516, -0.0, 3.564],
+                [-2.645, -0.0, 4.567],
+                -2.4261,
+            ),
+            (
+                179,
+                [-2.441, 0.0, 5.037],
+                [-1.93, 0.0, 3.744],
+                [-2.999, 0.0, 4.816],
+                2.3573,
+            ),
+            (
+                179,
+                [-2.441, 0.0, 5.037],
+                [-1.733, 0.0, 3.694],
+                [-2.972, 0.0, 4.757],
+                2.28,
+            ),
+            (
+                133,
+                [171.036, 15.5, -101.464],
+                [170.526, 15.5, -102.351],
+                [170.516, 15.5, -101.165],
+                3.1338,
+            ),
+            (
+                179,
+                [-2.441, 0.0, 5.037],
+                [-2.362, 0.0, 3.013],
+                [-3.041, 0.0, 5.013],
+                2.8145,
+            ),
+        ];
+        for (territory, bell, player, retainer, rotation) in calls {
+            let bell = Position(glam::Vec3A::from_array(bell));
+            let player = Position(glam::Vec3A::from_array(player));
+            let spot = spot_by_bell(bell, player);
+            let off = spot.0.distance(glam::Vec3A::from_array(retainer));
+            assert!(off < 0.03, "{territory}: {off:.3} yalms from retail's");
+            // (Within 0.01 rad but for the first, 0.06 off: a bell 0.8 yalms above the floor the player stood on.)
+            let turn = (facing(spot, player) - rotation).abs();
+            assert!(
+                turn < 0.08 || (turn - std::f32::consts::TAU).abs() < 0.08,
+                "{territory}: facing {turn:.3} off"
+            );
+        }
+        // The number in the spawn's layout ID is the territory's, not a place.
+        assert_eq!(spawn_layout_id(131), 4255823);
+        assert_eq!(spawn_layout_id(132), 0);
     }
 
     #[test]
