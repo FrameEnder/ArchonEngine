@@ -9,7 +9,7 @@ tests came first.)
 
 | Check | Runs | Catches |
 |---|---|---|
-| `questkit replay` | every push | A quest script that no longer does what retail did (scenes, flags, variables, notices) |
+| `questkit replay` | every push | A quest script that no longer does what retail did (scenes, flags, variables, notices, and which enemies a step brought out: a wave's SpawnNpcs come in one instant in an order that changes between retail runs, so not their order, 2026-12-15) |
 | `questkit battle-sim` | every push | A quest battle's director against retail's run: sequences, lines, waves, the win |
 | `questkit duty-sim` (new) | every push | A dungeon's or trial's director against retail's run: boss music, objectives, completion; and a wipe rehearsed in every boss fight |
 | `questkit npc-audit` (in questkit's tests, 2026-12-10) | every push | Every NPC's timeline against retail's packets: never moving but not `fixed`, animation locks, the auto-attack clock, actions nobody uses, how each action's animation was aimed (`cast_aims.json`); and, by hand, one of Bob's server captures against retail ([Building a Duty from Captures](duty-procedure.md)) |

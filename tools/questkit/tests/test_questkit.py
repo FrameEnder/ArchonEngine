@@ -419,6 +419,22 @@ def handler(name):
     return f"handler_id: HandlerId {{ type: QUEST, id: {QUEST} }}"
 
 
+class ReplaySpawnOrderTest(unittest.TestCase):
+    """Bob's captures of 2026-12-14, three runs of Shock and Awe (3883): its first wave's three SpawnNpcs came in the
+    same instant, as 4841642, 4841641, 4841640 in two runs (and Connor's) and 4841641, 4841640, 4841642 in the third."""
+
+    def test_a_wave_matches_in_any_order_but_not_with_another_enemy(self):
+        fixture = fixtures.load(repo.FIXTURES / "3883-d185f891.json")
+        wave = next(step for step in fixture["steps"] if len(step.get("spawns") or []) == 3)
+        self.assertEqual(wave["spawns"], [4841641, 4841640, 4841642])
+        result = replay.run(fixture)
+        self.assertTrue(result.ok, replay.format_results([result]))
+        wave["spawns"] = [4841641, 4841640, 4841643]
+        result = replay.run(fixture)
+        self.assertFalse(result.ok)
+        self.assertIn("spawned", result.steps[-1].problems[0])
+
+
 class DumpLayoutBasesTest(unittest.TestCase):
     def test_todo_locations_are_their_listeners(self):
         # Sylphic Studies' todo 0 at 2339560 is Ysabel Hawthorne (1000615), listening until todo 0; todo 1 has two
@@ -3903,6 +3919,11 @@ class FinishedTogether(unittest.TestCase):
         self.assertTrue(groups, "tools/questkit/questkit/data/finished_together.json is empty")
         self.assertEqual(chronofoil_layers.check_together(groups), [])
         self.assertTrue(any(group["quest"] == 3882 and group["with"] == [1353, 1354, 1355] for group in groups))
+        # Shock and Awe and Reap the Whirlwind (Bob's captures of 2026-12-14; Connor's af05916c had them too.)
+        self.assertTrue(any(group["quest"] == 3883 and group["with"] == [1444] for group in groups))
+        self.assertTrue(any(group["quest"] == 3884 and group["with"] == [1445] for group in groups))
+        table = repo.quests_finished_with()
+        self.assertEqual((table.get(3883), table.get(3884)), ([1444], [1445]))
 
     def test_a_set_the_table_lacks_is_reported(self):
         group = {"capture": "made-up", "quest": 3882, "with": [1353, 1354, 1355]}

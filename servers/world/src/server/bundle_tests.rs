@@ -1635,6 +1635,9 @@ fn the_rising_stones_move_on_once_all_due_respect_is_done() {
     assert_eq!(finished_with(3880), vec![1348]);
     assert_eq!(finished_with(3881), vec![1349, 1350, 1351]);
     assert_eq!(finished_with(1356), vec![1357]);
+    // Shock and Awe and Reap the Whirlwind, in Connor's af05916c and Bob's three captures of 2026-12-14 alike.
+    assert_eq!(finished_with(3883), vec![1444]);
+    assert_eq!(finished_with(3884), vec![1445]);
 
     // His character as the mark left it: 3878 to 3882 done, nothing open.
     let mut completed = crate::bitmask::QuestBitmask::<COMPLETED_QUEST_BITMASK_SIZE>::default();

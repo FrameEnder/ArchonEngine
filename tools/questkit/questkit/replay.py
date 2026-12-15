@@ -158,7 +158,9 @@ def run(fixture: dict, script: Path | None = None) -> QuestResult:
             # Retail did nothing outside the quest here, the script did.
             problems.append(f"did {_effects_text(outcome['effects'])} outside the quest, retail nothing")
         if "spawns" in step and not problems:
-            if outcome.get("spawned", []) != step["spawns"]:
+            # Which came out, not in what order: retail's SpawnNpcs of one wave arrive in the same instant, in an
+            # order that changes from run to run (Shock and Awe's three, Bob's captures 01d3f16b and d185f891.)
+            if sorted(outcome.get("spawned", [])) != sorted(step["spawns"]):
                 problems.append(f"spawned {outcome.get('spawned', [])}, expected {step['spawns']}")
         result.steps.append(StepResult(index, step, not problems, problems, state, trace, outcome))
         if problems:
