@@ -418,6 +418,23 @@
    "circle": null
   },
   {
+   "capture": "a36714ff",
+   "territory": 374,
+   "content_finder_condition": 77,
+   "position": [
+    -1.675,
+    74.7,
+    16.819
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4712006,
+    "bound": 4712008,
+    "hidden_after": 64.6
+   }
+  },
+  {
    "capture": "6a0d8d92",
    "territory": 768,
    "content_finder_condition": 536,

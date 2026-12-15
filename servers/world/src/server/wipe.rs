@@ -348,6 +348,9 @@ pub fn wipe_tick(
         // Nor is what the director had the damage dealers go for (`Instance::party_focus`): with it, they went back
         // after a Death Claw left standing (Bob's mark of 2026-11-26, "resetting was a complete failure".)
         instance.party_focus.clear();
+        // Nor what an action cost its user (`Instance::action_tolls`); what a hit ends (`hit_ends`) is the duty's,
+        // told once at its setup.
+        instance.action_tolls.clear();
         if let Some(director) = instance.directors.first_mut() {
             director.call_hook("onPartyWipe");
         }

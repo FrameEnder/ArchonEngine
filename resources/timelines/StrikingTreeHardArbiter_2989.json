@@ -1,0 +1,15 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "2282": {
+            "players": 741
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The Grey Arbiter (BNpcBase 2989, BNpcName 2833, 21669 HP): three round the arena at 60 %, one at 30 %. They stand where they came and never attack; the director has each cast 2282 the way one of the party stands and 2283 on Ramuh in turn (content/cfc_77.lua). `players`: 2282 741 (tanks 444). Bob's Chronofoil capture a36714ff of 2026-12-15 (The Striking Tree (Hard), a wipe and a clear: two pulls), `questkit chronofoil --battle` and the visit's packets.",
+    "animation_locks": {
+        "2282": 2.1,
+        "2283": 3.1
+    }
+}

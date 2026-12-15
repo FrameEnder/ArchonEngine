@@ -1,0 +1,427 @@
+{
+    "autoattack_action_id": 2446,
+    "from_pull": true,
+    "hitbox_radius": 4.0,
+    "attack_range": 100.0,
+    "recorded_amounts": {
+        "2446": {
+            "players": 1599
+        },
+        "2274": {
+            "players": 3650
+        },
+        "2275": {
+            "players": 2059
+        },
+        "2279": {
+            "players": 1616
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 3.2,
+            "every": 20.6,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            },
+            "comment": "Phase 1, from the pull (his talk 6200): 2276 (the helpers' 2278 and 2277 with it) 3.21 and 3.20 s in, the two pulls; then every 20.6 s (23.73 and 23.78; neither pull stayed above 85 % for a third)"
+        },
+        {
+            "time": 11.35,
+            "every": 20.6,
+            "data": {
+                "type": "action",
+                "action_id": 2275,
+                "target": "itself"
+            },
+            "comment": "2275 11.37 and 11.34 s in; again 32.04 in the pull still above 85 % then (20.7 after)"
+        },
+        {
+            "time": 18.57,
+            "every": 20.6,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            },
+            "comment": "2274 18.55 and 18.59 s in; a second wasn't seen before 85 % (with the others, 20.6 s after)"
+        },
+        {
+            "time": 3.17,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            },
+            "comment": "Below 85 % (84.88 and 84.79 % as it began, once he was free of his cast and its lock: the director's `restart_timeline`): 2274 3.17 s on (both pulls), and the round again 46.33 s after (the second 2274 and 2280 of one pull: 49.50 and 53.65)"
+        },
+        {
+            "time": 7.33,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2280,
+                "target": "other",
+                "lockon": 1
+            },
+            "comment": "2280 on someone else of the party 7.32 and 7.35 s on, Lockon 1 over them as it begins (0.09 s before, eleven of eleven)"
+        },
+        {
+            "time": 12.5,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            },
+            "comment": "12.49 and 12.54"
+        },
+        {
+            "time": 18.7,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2275,
+                "target": "itself"
+            },
+            "comment": "18.65 and 18.76"
+        },
+        {
+            "time": 24.9,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            },
+            "comment": "24.84 and 24.98"
+        },
+        {
+            "time": 33.05,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            },
+            "comment": "33.00 and 33.12"
+        },
+        {
+            "time": 39.2,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            },
+            "comment": "39.15 and 39.27"
+        },
+        {
+            "time": 41.35,
+            "every": 46.33,
+            "after": 85,
+            "data": {
+                "type": "action",
+                "action_id": 2275,
+                "target": "itself"
+            },
+            "comment": "41.29 and 41.40"
+        },
+        {
+            "time": 3.17,
+            "every": 62.2,
+            "after": 6201,
+            "data": {
+                "type": "action",
+                "action_id": 2280,
+                "target": "other",
+                "lockon": 1
+            },
+            "comment": "Below 60 % (his talk 6201 and the three arbiters; 59.91 % in one pull, in the other once his 2280 and its lock were over): 2280 3.17 s on (both), and the round again 62.2 s after (one pull's third round: 65.32, 70.49, 76.73, 94.88)"
+        },
+        {
+            "time": 8.35,
+            "every": 62.2,
+            "after": 6201,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            },
+            "comment": "8.33 and 8.35"
+        },
+        {
+            "time": 14.5,
+            "every": 62.2,
+            "after": 6201,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            },
+            "comment": "14.49 and 14.53"
+        },
+        {
+            "time": 32.67,
+            "every": 62.2,
+            "after": 6201,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            },
+            "comment": "32.65 and 32.70"
+        },
+        {
+            "time": 39.82,
+            "every": 62.2,
+            "after": 6201,
+            "data": {
+                "type": "action",
+                "action_id": 2280,
+                "target": "other",
+                "lockon": 1
+            },
+            "comment": "39.79 and 39.86"
+        },
+        {
+            "time": 45.0,
+            "every": 62.2,
+            "after": 6201,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            },
+            "comment": "44.97 and 45.01"
+        },
+        {
+            "time": 51.15,
+            "every": 62.2,
+            "after": 6201,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            },
+            "comment": "51.12 and 51.18"
+        },
+        {
+            "time": 0.1,
+            "after": 6205,
+            "data": {
+                "type": "action",
+                "action_id": 2279,
+                "target": "itself"
+            },
+            "comment": "His arbiters fallen (his talk 6205): 2279 as soon as he's free, 0.13 s after the last fell in one pull and 0.54 in the other (his 2274's lock ran till then); nothing of his own after it until his talk 6202, 13.0 s from its cast's start"
+        },
+        {
+            "time": 3.17,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            },
+            "comment": "After his judgment (his talk 6202, 10.02 s after it landed): 2276 3.18 s on, and the round again 49.63 s after (the round after 30 %: 52.79, 59.98, 63.15, 66.32, 71.49)"
+        },
+        {
+            "time": 10.37,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2281,
+                "target": "itself"
+            },
+            "comment": "2281: the director ties two of the party (status 514 and the line between them)"
+        },
+        {
+            "time": 13.54,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            }
+        },
+        {
+            "time": 16.71,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2280,
+                "target": "other",
+                "lockon": 1
+            }
+        },
+        {
+            "time": 21.9,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 28.05,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2275,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 34.25,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            }
+        },
+        {
+            "time": 38.4,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2275,
+                "target": "itself"
+            },
+            "comment": "(As after 30 %.)"
+        },
+        {
+            "time": 44.6,
+            "every": 49.63,
+            "after": 6202,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            }
+        },
+        {
+            "time": 3.17,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            },
+            "comment": "Below 30 % (his talk 6203 and one arbiter; 29.89 %): the same round, from the start: 2276 3.16 s on"
+        },
+        {
+            "time": 10.37,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2281,
+                "target": "itself"
+            },
+            "comment": "2281: the director ties two of the party (status 514 and the line between them)"
+        },
+        {
+            "time": 13.54,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            }
+        },
+        {
+            "time": 16.71,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2280,
+                "target": "other",
+                "lockon": 1
+            }
+        },
+        {
+            "time": 21.9,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2276,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 28.05,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2275,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 34.25,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            }
+        },
+        {
+            "time": 38.4,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2275,
+                "target": "itself"
+            },
+            "comment": "(Only after 30 %: the round after his judgment was cut short at 38.2 s by it.)"
+        },
+        {
+            "time": 44.6,
+            "every": 49.63,
+            "after": 6203,
+            "data": {
+                "type": "action",
+                "action_id": 2274,
+                "target": "target"
+            }
+        }
+    ],
+    "comment": "Ramuh (BNpcBase 2987, BNpcName 2832, 439482 HP) at the arena's middle, where he stays: his attack (2446) and his 2274 reach 100 yalms by the Action sheet (`attack_range`; his tank stood 3.0 to 14.3 yalms off), so he only turns to whom he fights. His rounds are by his health, each begun by the director once he's free (content/cfc_77.lua, `restart_timeline`): from the pull, below 85 %, below 60 % (his arbiters), his judgment as they fall, after it, and below 30 %. `players` is what a damage dealer or healer took (median): 2446 1599 (tanks 961), 2274 3650 (tanks 2148), 2275 2059, 2279 1616 (1518 to 1719; the two tanks 976 and 1043) in the pull where his arbiters fell before he reached 50 %, and 20.4 times that where they hadn't (31449 to 33573: the director's `scale_action`). The animation locks are his ActionEffects' (2.1; his judgment's 5.1, twice; 2281's 0.1, the default) `hitbox_radius` is from 2275 (3 yalms round him by the sheet): it landed on those 6.1 to 6.9 yalms from his middle and on none of those 7.5 and more (one at 8.7, by a position half a second old); not recorded otherwise. Bob's Chronofoil capture a36714ff of 2026-12-15 (The Striking Tree (Hard), a wipe and a clear: two pulls), `questkit chronofoil --battle` and the visit's packets.",
+    "animation_locks": {
+        "2274": 2.1,
+        "2275": 2.1,
+        "2276": 2.1,
+        "2280": 2.1,
+        "2279": 5.1
+    }
+}

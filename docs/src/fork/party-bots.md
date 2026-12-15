@@ -82,6 +82,10 @@ it does every other NPC (before, it was gone before anyone could raise it). Then
   provoke or auto-attack; `npc_use_action` refuses one too) but walks, follows and dodges as ever, since moving
   doesn't end the protection and acting would (Bob, 2026-11-10; for a few hours that day it stood still too). No
   damage reaches it meanwhile ([Combat](combat.md): Transcendent). It carries on when 418 ends.
+* **Under Causality** (514, The Striking Tree (Hard): every action costs its bearer 600) it uses no action either,
+  auto-attacks included, and still walks (`modifiers::holds_actions`); the duty's script walks it from orb to orb
+  until its third ends it. **Under Terror** (66) it does nothing at all (`modifiers::INCAPACITATED`) until its 40 s
+  are over or one of Ramuh's lightnings lands on it ([Dungeons](dungeons.md#the-striking-tree-hard); 2026-12-15).
 * **Not raised within 30 s**: it gets up by itself beside the one it follows, at full HP and MP, and carries on
   (spawned again there: clients forget it where it lay). Unlike a player returning to their home point, it gets no
   Weakness.

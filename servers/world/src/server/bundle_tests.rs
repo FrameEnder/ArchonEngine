@@ -17,8 +17,8 @@ use crate::{
     FromServer,
     server::{
         action::{
-            STATUS_RAISED, cannot_be_hurt, ends_a_cast, ends_protection, keep_for_the_dead,
-            toss_target, tossed_by,
+            STATUS_RAISED, cannot_be_hurt, end_statuses_a_hit_ends, ends_a_cast, ends_protection,
+            keep_for_the_dead, pay_action_tolls, toss_target, tossed_by,
         },
         actor::{NetworkedActor, NpcState, kill_actor},
         director::{duty_flags_due, engage_npc, ready_to_begin, waits_for_its_opening, won},
@@ -4587,4 +4587,120 @@ fn a_directors_appear_waits_for_the_spawn_to_go_out() {
     );
     assert!(appeared(&mut world));
     assert!(world.instance.pending_appearances.is_empty());
+}
+
+/// The Striking Tree (Hard), built from Bob's Chronofoil capture a36714ff of 2026-12-15 (no run of his on the server
+/// yet): what its fight needed of the server that wasn't there. Ramuh's 2281 ties two of the party with Causality
+/// (514), and each action either uses costs them 600, shown by an ActorControl 1541 `[514, 600, 0xE0000000,
+/// 0xFFFFFFFF]` from them (69 of 69): `Instance::action_tolls`, paid where an action begins; the toll is over once
+/// the status is gone, and a party bot with it holds its actions (the capturing player's own under it felled them
+/// twice.) His 2280's Terror (66) keeps its bearer from moving or acting, and went as his helpers' 2277 or 2278 or
+/// his own 2274 landed on them (seven of seven; an arbiter's 2282 on one ended nothing): `Instance::hit_ends`.
+#[test]
+fn causality_costs_an_action_and_his_lightning_ends_terror() {
+    const CAUSALITY: u16 = 514;
+    const TERROR: u16 = 66;
+    let hp_of = |world: &TestWorld, id: ObjectId| {
+        world
+            .instance
+            .find_actor(id)
+            .unwrap()
+            .get_common_spawn()
+            .health_points
+    };
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 4.0, 290.0]);
+    let bot = world.player_npc(BOT, player, [2.0, 4.0, 290.0]);
+    for id in [player, bot] {
+        let actor = world.instance.find_actor_mut(id).unwrap();
+        actor.get_common_spawn_mut().health_points = 5000;
+        actor
+            .status_effects_mut()
+            .unwrap()
+            .add(CAUSALITY, 0, 0.0, ObjectId(0xE000_0000));
+        world.instance.action_tolls.insert((id, CAUSALITY), 600);
+    }
+    assert!(
+        modifiers::holds_actions(
+            world
+                .instance
+                .find_actor(bot)
+                .unwrap()
+                .status_effects()
+                .unwrap()
+        ),
+        "a bot under Causality uses no action"
+    );
+
+    world.sent(player);
+    pay_action_tolls(&world.network, &mut world.instance, player);
+    assert_eq!(hp_of(&world, player), 4400, "600 with the action");
+    assert_eq!(hp_of(&world, bot), 5000, "and only its user's");
+    let shown = world
+        .sent(player)
+        .iter()
+        .map(|message| format!("{message:?}"))
+        .any(|text| {
+            text.contains("DamageFlyingText")
+                && text.contains("unk1: 514")
+                && text.contains("amount: 600")
+        });
+    assert!(shown, "shown as retail's 1541 [514, 600]");
+
+    // The status gone (one of the pair has Surge Protection): the next action is free, and the toll forgotten.
+    world
+        .instance
+        .find_actor_mut(player)
+        .unwrap()
+        .status_effects_mut()
+        .unwrap()
+        .remove(CAUSALITY);
+    pay_action_tolls(&world.network, &mut world.instance, player);
+    assert_eq!(hp_of(&world, player), 4400);
+    assert!(
+        !world
+            .instance
+            .action_tolls
+            .contains_key(&(player, CAUSALITY))
+    );
+    assert!(world.instance.action_tolls.contains_key(&(bot, CAUSALITY)));
+
+    // Terror: nothing of its bearer's until it ends, and it ends with a hit of the actions the director named.
+    world
+        .instance
+        .find_actor_mut(bot)
+        .unwrap()
+        .status_effects_mut()
+        .unwrap()
+        .add(TERROR, 0, 40.0, ObjectId(0xE000_0000));
+    let statuses = world
+        .instance
+        .find_actor(bot)
+        .unwrap()
+        .status_effects()
+        .unwrap();
+    assert!(modifiers::is_incapacitated(statuses));
+    assert!(modifiers::is_rooted(statuses));
+    world.instance.hit_ends.insert(2278, vec![TERROR]);
+    let losing_terror = |world: &TestWorld| {
+        world
+            .instance
+            .queued_tasks
+            .iter()
+            .filter(|task| {
+                task.from_actor_id == bot
+                    && matches!(
+                        task.data,
+                        crate::server::task::QueuedTaskData::LoseStatusEffect { effect_id, .. }
+                            if effect_id == TERROR
+                    )
+            })
+            .count()
+    };
+    end_statuses_a_hit_ends(&mut world.instance, bot, 2282);
+    assert_eq!(losing_terror(&world), 0, "an arbiter's 2282 ends nothing");
+    end_statuses_a_hit_ends(&mut world.instance, bot, 2278);
+    assert_eq!(losing_terror(&world), 1, "his helper's 2278 does");
+    end_statuses_a_hit_ends(&mut world.instance, player, 2278);
+    assert_eq!(losing_terror(&world), 1, "on its bearer only");
 }

@@ -225,6 +225,17 @@ pub enum LuaDirectorTask {
         category: u32,
         params: [u32; 5],
     },
+    /// What each action costs the bearer of a status (`Instance::action_tolls`; 0: nothing any more.)
+    ActionToll {
+        who: u32,
+        status: u16,
+        amount: u32,
+    },
+    /// A hit of these actions ends the status on whom it lands (`Instance::hit_ends`; no actions: none do.)
+    HitEnds {
+        status: u16,
+        actions: Vec<u32>,
+    },
     /// The least health damage leaves an NPC (0: none), `Instance::health_floors`.
     SetHealthFloor {
         who: u32,
@@ -2114,6 +2125,27 @@ impl UserData for LuaDirector {
             this.tasks.push(LuaDirectorTask::Command { id, args });
             Ok(())
         });
+        methods.add_method_mut(
+            "action_toll",
+            |_, this, (who, status, amount): (u32, u16, Option<u32>)| {
+                this.tasks.push(LuaDirectorTask::ActionToll {
+                    who,
+                    status,
+                    amount: amount.unwrap_or(0),
+                });
+                Ok(())
+            },
+        );
+        methods.add_method_mut(
+            "hit_ends",
+            |_, this, (status, actions): (u16, Option<Vec<u32>>)| {
+                this.tasks.push(LuaDirectorTask::HitEnds {
+                    status,
+                    actions: actions.unwrap_or_default(),
+                });
+                Ok(())
+            },
+        );
         methods.add_method_mut("set_health_floor", |_, this, (who, health): (u32, u32)| {
             this.tasks
                 .push(LuaDirectorTask::SetHealthFloor { who, health });
@@ -5379,6 +5411,30 @@ fn run_director_tasks(
                     FromServer::PacketSegment(ipc, ObjectId::default()),
                     DestinationNetwork::ZoneClients,
                 );
+            }
+            LuaDirectorTask::ActionToll {
+                who,
+                status,
+                amount,
+            } => {
+                let actor_id = match instance.find_actor(ObjectId(*who)) {
+                    Some(_) => ObjectId(*who),
+                    None => resolve_bnpc(instance, *who).unwrap_or(ObjectId(*who)),
+                };
+                if *amount == 0 {
+                    instance.action_tolls.remove(&(actor_id, *status));
+                } else {
+                    instance.action_tolls.insert((actor_id, *status), *amount);
+                }
+            }
+            LuaDirectorTask::HitEnds { status, actions } => {
+                for statuses in instance.hit_ends.values_mut() {
+                    statuses.retain(|one| one != status);
+                }
+                instance.hit_ends.retain(|_, statuses| !statuses.is_empty());
+                for action in actions {
+                    instance.hit_ends.entry(*action).or_default().push(*status);
+                }
             }
             LuaDirectorTask::SetHealthFloor { who, health } => {
                 let Some(actor_id) = resolve_bnpc(instance, *who) else {

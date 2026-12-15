@@ -1,0 +1,114 @@
+{
+  "quest": 3885,
+  "script": "XxaUse311_03885",
+  "source": "Bob's Chronofoil capture a36714ff (2026-12-15)",
+  "params": {
+    "ACTOR0": 1009097,
+    "ACTOR1": 1009098,
+    "ACTOR2": 1033555,
+    "ACTOR3": 1009119,
+    "ACTOR4": 1009120,
+    "ACTOR5": 1009121,
+    "ACTOR6": 1009116,
+    "EVENTRANGE0": 8361398,
+    "INSTANCEDUNGEON0": 20022,
+    "ACTOR7": 1009124,
+    "ACTOR8": 1009125,
+    "ACTOR9": 1009126,
+    "ACTOR10": 5010000,
+    "POPRANGE0": 4868026,
+    "TERRITORYTYPE0": 152,
+    "LOC_POS_PC": 8361516,
+    "CUT_SCENE_N_01": 534,
+    "CUT_SCENE_N_02": 535,
+    "UNLOCK_DUNGEON_RAMUH_HARD": 222,
+    "QST_ACCEPT_CHECK_01": 66985,
+    "QST_ACCEPT_CHECK_02": 66986,
+    "QST_ACCEPT_CHECK_03": 66987,
+    "QST_ACCEPT_CHECK_04": 66988,
+    "LOC_ACTOR10": 1009667,
+    "BIND_ACTOR0": 4868018,
+    "BIND_ACTOR1": 4868019,
+    "BIND_ACTOR2": 4868015
+  },
+  "steps": [
+    {
+      "talk": 1009097,
+      "layout": 4841613,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009098,
+      "layout": 4867981,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1033555,
+      "layout": 8361396,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 4, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1009119,
+      "layout": 4841604,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 6, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "range": 8361398,
+      "scenes": [
+        {"scene": 11, "flags": "0xf8406efb", "results": [0, 0]},
+        {
+          "scene": 12,
+          "flags": "0xf8406efb",
+          "results": [],
+          "yield": true,
+          "yield_id": 232,
+          "resume": [],
+          "after": {"results": [0, 0]}
+        }
+      ],
+      "effects": [
+        {"dismount": 1},
+        {"content": 20022}
+      ],
+      "expect": {"sequence": 5, "vars": "000000000000", "notices": [[3, []]]}
+    },
+    {
+      "expect": {"sequence": 6, "vars": "000000000000", "notices": []},
+      "duty_cleared": 20022,
+      "what": "the duty cleared"
+    },
+    {
+      "enter_territory": 152,
+      "scenes": [
+        {"scene": 18, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[5, []]]}
+    },
+    {
+      "talk": 1009097,
+      "layout": 4841613,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 20, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -141,3 +141,7 @@ For every new duty, and for every change to one:
   timeline that only swung 870 (Default.json's) or did what its script names needs none. Bob's runs before this were
   all of `0f066cb0e` (ControlPanel, "An install whose image wasn't built"): no duty has been played with either
   sweep's values yet, so a run that looks wrong is read with `npc-audit <territory> --run` first.
+* 2026-12-15: The Striking Tree (Hard) (374), from one capture's two pulls (a36714ff). Its facts made, its timelines
+  written from them (`--write --aims`: the locks, seven aims; no clock, his being the default's 3 s), every action
+  and control in them built but the helpers' 2614 ([Known issues](known-issues.md)). Fewer than three pulls: the
+  duty's page says which things one pull alone showed.

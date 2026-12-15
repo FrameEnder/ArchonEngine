@@ -310,7 +310,20 @@ pub fn healing_received_multiplier(statuses: &[u16]) -> f32 {
 /// it landed, with no timer, each untargetable and doing nothing (the player's Condition with
 /// SufferingStatusAffliction and SufferingStatusAffliction2) until the four of base 14590 round them fell 25.1 s later
 /// and it went (Bob's Chronofoil captures 9ba7d981, 6320ae56 and 50e72631, all four each time.)
-const INCAPACITATED: &[u16] = &[PETRIFICATION, 2, 3, GRANITE_GAOL, PORTA_DECUMANA_GAOL];
+///
+/// Terror (66, "frozen with fear and unable to execute actions": the Status sheet locks its bearer's movement and
+/// actions) too: The Striking Tree (Hard)'s Ramuh's 2280 gives it for 40 s, or until one of his lightnings lands on
+/// its bearer (`Instance::hit_ends`; Bob's Chronofoil capture a36714ff of 2026-12-15.)
+const INCAPACITATED: &[u16] = &[
+    PETRIFICATION,
+    2,
+    3,
+    GRANITE_GAOL,
+    PORTA_DECUMANA_GAOL,
+    TERROR,
+];
+/// Terror.
+pub const TERROR: u16 = 66;
 /// The Porta Decumana's gaol.
 pub const PORTA_DECUMANA_GAOL: u16 = 3249;
 /// Petrification.
@@ -343,9 +356,16 @@ pub fn is_held_in_place(statuses: &StatusEffects) -> bool {
 /// just don't have them use an action until transcendence is done".)
 const RAISED: u16 = crate::server::action::STATUS_RAISED;
 
-/// An NPC that uses no action now: just raised (`RAISED`.)
+/// Causality (514, "damage is taken each time an action is used"): The Striking Tree (Hard)'s Ramuh's 2281 ties two
+/// of the party with it, and each action of theirs cost them 600 (`Instance::action_tolls`). A party bot or party
+/// NPC with it uses no action, auto-attacks included, and still walks (to the orbs whose third ends it,
+/// content/cfc_77.lua): the capturing player's 21 and 10 actions under it felled them twice (Bob's Chronofoil
+/// capture a36714ff of 2026-12-15.)
+pub const CAUSALITY: u16 = 514;
+
+/// An NPC that uses no action now: just raised (`RAISED`), or every action would cost it (`CAUSALITY`.)
 pub fn holds_actions(statuses: &StatusEffects) -> bool {
-    statuses.ids().any(|id| id == RAISED)
+    statuses.ids().any(|id| id == RAISED || id == CAUSALITY)
 }
 
 pub fn is_rooted(statuses: &StatusEffects) -> bool {

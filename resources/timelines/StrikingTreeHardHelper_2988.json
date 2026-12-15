@@ -1,0 +1,18 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "2277": {
+            "players": 975
+        },
+        "2278": {
+            "players": 978
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "fixed": true,
+    "comment": "Ramuh's helpers (BNpcBase 2988, layout 4724036, twelve of them under his name, never seen): they stand where they spawned (4.95, 75.0, 3.83) and never move or turn (`fixed`: no ActorMove or ActorSetPos in 24 lives); with each of his 2276 three cast 2278 on three of the party and two 2277 on the ground (content/cfc_77.lua), the same five of the twelve every time. `players`: 2278 978 (tanks 595), 2277 975. One of them used 2614 on another three times with no effect (199.3, 222.3 and 417.8 s into the visit): what for isn't known, and it isn't played. Bob's Chronofoil capture a36714ff of 2026-12-15 (The Striking Tree (Hard), a wipe and a clear: two pulls), `questkit chronofoil --battle` and the visit's packets.",
+    "animation_locks": {
+        "2614": 3.1
+    }
+}

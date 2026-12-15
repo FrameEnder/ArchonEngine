@@ -301,6 +301,16 @@ pub struct Instance {
     /// went for the Praetorium's Death Claw: its damage dealer hit each 2.3 and 4.8 s after it came, and both fell in
     /// 8 to 12 s (Bob's Chronofoil capture 35e30205; Bob, 2026-11-26: "dps should turn focus to it".)
     pub party_focus: HashSet<ObjectId>,
+    /// Statuses that cost their bearer health each time it uses an action (`director:action_toll`): (who, status) to
+    /// how much (`action::pay_action_tolls`). The Striking Tree (Hard)'s Causality (514, "damage is taken each time an
+    /// action is used"): 600 with each action of its two bearers, auto-attacks too, an ActorControl 1541
+    /// `[514, 600, 0xE0000000]` in the same instant (Bob's Chronofoil capture a36714ff, 71 of them.)
+    pub action_tolls: HashMap<(ObjectId, u16), u32>,
+    /// Statuses a hit of certain actions ends on whom it lands (`director:hit_ends`): action to statuses
+    /// (`action::end_statuses_a_hit_ends`). The Striking Tree (Hard)'s Terror (66) went 0.3 s after Ramuh's helpers'
+    /// 2277 or 2278 landed on its bearer and 0.9 s after his own 2274 (seven times; four that nothing of those
+    /// landed on kept it its 40 s; the same capture.)
+    pub hit_ends: HashMap<u32, Vec<u16>>,
     /// How each enemy has taken players' statuses so far: Stun for less each time, then not at all
     /// (`resistance::Resistance`.)
     pub status_resistance: crate::server::resistance::Resistance,

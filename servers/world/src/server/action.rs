@@ -1860,6 +1860,7 @@ pub fn execute_action(
             };
 
             ends_protection(&network, instance, from_actor_id);
+            pay_action_tolls(&network, instance, from_actor_id);
 
             // aggro any NPCs, more so the more damage this does
             {
@@ -2236,6 +2237,15 @@ pub fn execute_action(
                                 );
                             }
 
+                            // And ends what the director says a hit of this action ends (`Instance::hit_ends`.)
+                            if *amount > 0 {
+                                end_statuses_a_hit_ends(
+                                    instance,
+                                    request.target.object_id,
+                                    request.action_id,
+                                );
+                            }
+
                             // Update from game data
                             let mut game_data = game_data.lock();
                             *damage_element =
@@ -2368,6 +2378,7 @@ pub fn execute_action(
                         *target_id,
                         effects,
                         main_shown + index >= MAX_AOE_PACKET_TARGETS,
+                        request.action_id,
                     );
                 }
                 // An enemy's knockback moves the NPCs it lands on (party bots, Duty Support members): a player's client
@@ -3992,6 +4003,84 @@ pub(crate) fn shown_to_the_invulnerable(
         })
         .collect();
     (shown, statuses_gone)
+}
+
+/// Acting costs the bearer of a status the director named (`Instance::action_tolls`, `director:action_toll`): that
+/// much of its health with each action it uses, auto-attacks too, shown as retail showed The Striking Tree (Hard)'s
+/// Causality (514): an ActorControl 1541 `[status, amount, 0xE0000000, 0xFFFFFFFF]` from the bearer in the action's
+/// instant (69 of 69, Bob's Chronofoil capture a36714ff: 600 each.) A toll whose status has gone is over.
+pub fn pay_action_tolls(
+    network: &Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+) {
+    if instance.action_tolls.is_empty() {
+        return;
+    }
+    let statuses = instance
+        .find_actor(actor_id)
+        .map(status_ids)
+        .unwrap_or_default();
+    instance
+        .action_tolls
+        .retain(|(who, status), _| *who != actor_id || statuses.contains(status));
+    let mut due: Vec<(u16, u32)> = instance
+        .action_tolls
+        .iter()
+        .filter(|((who, _), _)| *who == actor_id)
+        .map(|((_, status), amount)| (*status, *amount))
+        .collect();
+    due.sort_unstable();
+    for (status, amount) in due {
+        let Some(actor) = instance.find_actor_mut(actor_id) else {
+            return;
+        };
+        let common_spawn = actor.get_common_spawn_mut();
+        if common_spawn.health_points == 0 {
+            return;
+        }
+        common_spawn.health_points = common_spawn.health_points.saturating_sub(amount);
+        network.lock().send_ac_in_range_inclusive_instance(
+            instance,
+            actor_id,
+            ActorControlCategory::DamageFlyingText {
+                unk1: status as u32,
+                amount,
+                source_actor_id: ObjectId::default(),
+                unk4: u32::MAX,
+            },
+        );
+        crate::server::actor::update_actor_hp_mp(network.clone(), instance, actor_id);
+    }
+}
+
+/// A hit of an action ends the statuses the director named for it on whom it landed (`Instance::hit_ends`,
+/// `director:hit_ends`), as being hit ends Sleep: The Striking Tree (Hard)'s Terror (66), gone as Ramuh's 2274 or
+/// his helpers' 2277 or 2278 landed on its bearer (seven of seven; Bob's Chronofoil capture a36714ff.)
+pub(crate) fn end_statuses_a_hit_ends(instance: &mut Instance, target: ObjectId, action_id: u32) {
+    let Some(statuses) = instance.hit_ends.get(&action_id).cloned() else {
+        return;
+    };
+    for status in statuses {
+        let Some((effect_id, effect_param, effect_source_actor_id)) = instance
+            .find_actor(target)
+            .and_then(|actor| actor.status_effects())
+            .and_then(|statuses| statuses.get(status))
+            .map(|found| (found.effect_id, found.param, found.source_actor_id))
+        else {
+            continue;
+        };
+        instance.insert_task(
+            ClientId::default(),
+            target,
+            Duration::ZERO,
+            QueuedTaskData::LoseStatusEffect {
+                effect_id,
+                effect_param,
+                effect_source_actor_id,
+            },
+        );
+    }
 }
 
 /// Acting ends a raised one's protection (`STATUS_RAISED`): it's taken off, shown to everyone near as any status
@@ -5992,6 +6081,7 @@ fn hit_area_bystander(
     target_id: ObjectId,
     effects: &[TargetEffect],
     flying_text: bool,
+    action_id: u32,
 ) {
     let damage: u32 = effects
         .iter()
@@ -6048,6 +6138,9 @@ fn hit_area_bystander(
         .saturating_add(healed)
         .min(common_spawn.max_health_points);
 
+    if damage > 0 {
+        end_statuses_a_hit_ends(instance, target_id, action_id);
+    }
     if damage > 0 {
         let mut network = network.lock();
         // Being hit interrupts searching something for a quest, and a quest's talk mid-scene.

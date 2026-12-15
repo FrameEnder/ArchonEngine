@@ -78,6 +78,41 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
   battle 63's boss's 1286, one use in three; the Haukke eye's 514, one in four), never mostly; the facts count it
   (`early`) and the audit says so if a duty's NPC mostly does.
 
+## The Striking Tree (Hard) and Levin an Impression (2026-12-15, unplayed)
+
+Built from one retail run of two pulls, a wipe and a clear (Bob's Chronofoil capture a36714ff;
+[Dungeons](dungeons.md#the-striking-tree-hard)). Connor's captures stop at its door. Not played on the server. What
+one run can't settle, and what isn't built:
+
+* **His judgment's two sizes.** 1616 in the pull where the arbiters fell before he reached half his health, 20.4
+  times that in the one where he reached it first and stood invulnerable until they fell. The script goes by that
+  (`scale_action` when he had 775). The arbiters' 2283 on him is the other thing that differed (fifteen casts in the
+  wipe, nine in the clear), and it carries no effect in its packets: which of the two makes the judgment what it is
+  can't be told from one pull each. Nor whether he'd be invulnerable at 50 % with no arbiter left to fall.
+* **Surge Protection** (517) is given for the third orb and ends Causality, as seen twice. The Status sheet says it
+  "nullifies the electrical charge of lightning attacks"; nobody had it when anything else of his landed, so nothing
+  else is changed by it here.
+* **His rounds past what was seen** repeat on the one repeat each showed: round 1 every 20.6 s (two of its three
+  actions came twice), round 2 every 46.33 s, round 3 every 62.2 s (one pull), rounds 4 and 5 every 49.63 s.
+* **When he's free** is worked out in the script from his casts and their locks (retail's rounds waited for them);
+  the server doesn't tell a director whether an NPC is mid-cast.
+* **Which spots 2277 lands on** is at random among those with no orb; retail's choice isn't known (21 of the 28 seen,
+  none on an orb). One volley of nineteen had a single 2277.
+* **The arbiters' places** differed by 0.9 yalms between the two pulls, all three the same way; they stand at the
+  means. Their 2282 is cast here at one of the party (retail's ActorCast named the arbiter itself, which had turned to
+  them by ActorMove.)
+* **Causality** has no end here but Surge Protection, a fall, or his: retail's never ended otherwise, in 15 to 24 s.
+  Whom 2281 names is any two of the party.
+* **A bot sent to free someone of Terror** is sent by the cast that gave it: the script isn't told when a hit ended
+  it sooner, and may send one beside a member already free.
+* **The helpers' 2614**, three times with no effect (one helper on another; 199.3, 222.3 and 417.8 s into the visit):
+  not played. `npc-audit 374 --script cfc_77.lua` names it; the whole-repository audit doesn't (other scripts use
+  the number), so it isn't in `npc_audit_known.json`.
+* **Levin an Impression (3885):** what the lieutenant and the three Scions say while the quest waits on someone else
+  was never seen on retail: the client script's scenes in its own order, with a plain line's flags.
+* **What Little Gods Are Made Of (1453)**, the next quest, isn't scripted: the capture ends as its offer opens.
+* kawari-diagnostics' fact tables and `notes/captures.json` weren't remade with the captures of 2026-12-14 and 15.
+
 ## The Whorleater (Hard) (2026-12-09, unplayed)
 
 Built from Bob's three runs (seven pulls), gone over against the wikis' pages, thonky.com's guide, The Scrub's guide

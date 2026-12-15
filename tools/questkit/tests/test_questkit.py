@@ -1632,6 +1632,192 @@ class FrameworkScriptTest(unittest.TestCase):
         return [args for n, args in self.calls if n == name]
 
 
+class StrikingTreeHardTest(FrameworkScriptTest):
+    """The Striking Tree (Hard) (`cfc_77.lua`), what `duty-sim` can't play (Bob's Chronofoil capture a36714ff of
+    2026-12-15): the storm's helpers and orbs, the orbs' three, the pair's Causality and what ends or moves it, and
+    his judgment after he reached half his health with an arbiter standing."""
+
+    SCRIPT = "cfc_77.lua"
+    RAMUH, ARBITER, ORB = 4712010, 4712011, 2004106
+    # (Ten yalms out at the quarter turns: 3 yalms and more from every spot an orb can lie on.)
+    PARTY = {"player": (0.0, 10.0, 1), "party2": (10.0, 0.0, 2), "party3": (0.0, -10.0, 3), "party4": (-10.0, 0.0, 4)}
+
+    def setUp(self):
+        super().setUp()
+        self.at = {key: [x, z] for key, (x, z, _) in self.PARTY.items()}
+        self.down = set()
+        self.arbiters = []
+
+    def tick(self, seconds, hp=100.0):
+        for _ in range(int(seconds * 2)):
+            info = {key: {"x": self.at[key][0], "y": 75.0, "z": self.at[key][1], "id": actor,
+                          "hp": 0 if actor in self.down else 5000}
+                    for key, (_, _, actor) in self.PARTY.items()}
+            info[self.RAMUH] = {"hp": hp * 1000, "max_hp": 100000, "x": 0.0, "y": 75.0, "z": 0.0, "target": 1}
+            for actor in self.arbiters:
+                info[f"actor{actor}"] = {"hp": 21669}
+            self.update(info, {self.RAMUH: hp})
+
+    def cast(self, action, target=None):
+        self.lua.globals().onActorCast(self.director, self.RAMUH, action, 1001, 0.0, 75.0, 0.0, target)
+
+    def test_the_storm_marks_three_strikes_two_spots_and_leaves_orbs_to_take(self):
+        self.tick(1.0)
+        self.assertEqual(len(self.named("hit_ends")), 1)
+        self.calls.clear()
+        self.cast(2276)
+        used = self.named("actor_use_action")
+        on = [args for args in used if args[1] == 2278]
+        ground = [args for args in used if args[1] == 2277]
+        # The eighth, ninth and twelfth helper on three of the party, the tenth and eleventh on the ground.
+        self.assertEqual([args[0] for args in on], [1009, 1010, 1013])
+        self.assertEqual(len({args[2] for args in on}), 3)
+        self.assertEqual([args[0] for args in ground], [1011, 1012])
+        self.assertEqual(len([args for args in self.named("actor_control") if args[1] == 34]), 3)
+        aims = self.named("aim_action")
+        self.assertEqual(len(aims), 2)
+        for aim in aims:
+            self.assertIn(round(math.hypot(aim[2], aim[4])), (7, 13, 17))
+        self.assertEqual(self.named("spawn_eobj"), [])
+        self.tick(5.0)
+        orbs = self.named("spawn_eobj")
+        self.assertEqual([args[0] for args in orbs], [self.ORB, self.ORB])
+        self.assertEqual(sorted(args[2] for args in orbs), [0x00500003, 0x00510003])
+        self.assertEqual({args[4] for args in orbs}, {5})
+
+        # Someone walks over one: hidden, Electroconductivity 1 for 10 s, the object gone 3.25 s after.
+        spot = orbs[0][1]
+        self.calls.clear()
+        self.at["party2"] = [spot.x, spot.z]
+        self.tick(0.5)
+        self.assertEqual([args[:2] for args in self.named("eobj_control")], [[self.ORB, 106]])
+        self.assertEqual(self.named("gain_effect"), [[2, 512, 1, 10.0]])
+        self.assertEqual(self.named("delete_eobj"), [])
+        self.at["party2"] = [10.0, 0.0]
+        self.tick(4.0)
+        self.assertEqual(len(self.named("delete_eobj")), 1)
+
+    def orbs_for(self, count):
+        """`count` orbs on the ground, by storms with the party out of their reach; where they lie."""
+        g = self.lua.globals()
+        for _ in range((count + 1) // 2):
+            self.cast(2276)
+            self.tick(5.0)
+        return [(orb.at.x, orb.at.z) for orb in g.orbs.values()][:count]
+
+    def test_causality_costs_600_an_action_until_one_of_the_two_has_three_orbs(self):
+        self.tick(1.0)
+        spots = self.orbs_for(3)
+        self.assertEqual(len(spots), 3)
+        self.calls.clear()
+        self.cast(2281)
+        self.tick(3.0)
+        tolls = self.named("action_toll")
+        self.assertEqual([args[1:] for args in tolls], [[514, 600], [514, 600]])
+        first, second = tolls[0][0], tolls[1][0]
+        self.assertNotEqual(first, second)
+        self.assertEqual([args for args in self.named("actor_control") if args[1] == 35][0][0], first)
+        tie = [args for args in self.named("actor_control") if args[1] == 35][0][2]
+        self.assertEqual(list(tie.values()), [0, 21, second, 15])
+        self.assertEqual([args[:2] for args in self.named("gain_effect")], [[first, 514], [second, 514]])
+
+        # The first of them takes three orbs, each within 10 s of the last: 1, 2, then Surge Protection, and both
+        # are free of it.
+        key = next(k for k, (_, _, actor) in self.PARTY.items() if actor == first)
+        self.calls.clear()
+        for spot in spots:
+            self.at[key] = list(spot)
+            self.tick(1.0)
+        gains = [args for args in self.named("gain_effect") if args[0] == first]
+        self.assertEqual(gains, [[first, 512, 1, 10.0], [first, 512, 2, 10.0], [first, 517, 0, 55.0]])
+        self.assertEqual(sorted(args[0] for args in self.named("lose_effect") if args[1] == 514), sorted([first, second]))
+        self.assertEqual([args[0] for args in self.named("actor_control") if args[1] == 47], [first])
+        self.assertEqual(sorted(args for args in self.named("action_toll")),
+                         sorted([[first, 514, 0], [second, 514, 0]]))
+
+    def test_one_of_the_pair_fallen_another_takes_their_place(self):
+        self.tick(1.0)
+        self.cast(2281)
+        self.tick(3.0)
+        first, second = [args[0] for args in self.named("action_toll")]
+        self.calls.clear()
+        self.down.add(second)
+        self.tick(1.0)
+        self.assertEqual([args[0] for args in self.named("actor_control") if args[1] == 47], [first])
+        gained = [args for args in self.named("gain_effect") if args[1] == 514]
+        self.assertEqual(len(gained), 1)
+        other = gained[0][0]
+        self.assertNotIn(other, (first, second))
+        ties = [args for args in self.named("actor_control") if args[1] == 35]
+        self.assertEqual((ties[0][0], list(ties[0][2].values())[2]), (first, other))
+        self.assertIn([other, 514, 600], self.named("action_toll"))
+
+    def rounds_to_the_arbiters(self):
+        self.tick(1.0)
+        self.tick(1.0, hp=84.0)
+        self.assertIn([self.RAMUH, 85], self.named("restart_timeline"))
+        self.tick(1.0, hp=59.0)
+        self.assertIn([self.RAMUH, 6201], self.named("restart_timeline"))
+        self.tick(1.0, hp=59.0)
+        spawned = [args for args in self.named("spawn_bnpc") if args[0] == self.ARBITER]
+        self.assertEqual(len(spawned), 3)
+        self.arbiters = [1014, 1015, 1016]
+
+    def fall(self):
+        g = self.lua.globals()
+        self.arbiters = []
+        for _ in range(3):
+            g.onActorDeath(self.director, self.ARBITER, None)
+
+    def test_his_judgment_after_the_arbiters_fell_in_time(self):
+        self.rounds_to_the_arbiters()
+        self.tick(6.0, hp=55.0)
+        bolts = [args for args in self.named("actor_use_action") if args[1] == 2282]
+        self.assertEqual(sorted(args[0] for args in bolts), [1014, 1015, 1016])
+        self.tick(6.0, hp=55.0)
+        on_him = [args for args in self.named("actor_use_action") if args[1] == 2283]
+        self.assertEqual({args[2] for args in on_him}, {1001})
+        self.assertEqual(self.named("set_invulnerable"), [])
+        self.fall()
+        self.tick(0.5, hp=52.0)
+        self.assertIn([6205], [args[2:3] for args in self.named("battle_talk")])
+        self.assertEqual([args for args in self.named("scale_action") if args[0] == 2279][-1], [2279, 1])
+        self.assertIn([self.RAMUH, 6205], self.named("restart_timeline"))
+        self.cast(2279)
+        self.tick(14.0, hp=46.0)
+        self.assertIn([self.RAMUH, 6202], self.named("restart_timeline"))
+        self.tick(1.0, hp=29.0)
+        self.assertIn([self.RAMUH, 6203], self.named("restart_timeline"))
+        self.tick(1.0, hp=29.0)
+        self.assertEqual(len([args for args in self.named("spawn_bnpc") if args[0] == self.ARBITER]), 4)
+
+    def test_at_half_his_health_with_an_arbiter_standing_he_cant_be_hurt_and_his_judgment_fells(self):
+        self.rounds_to_the_arbiters()
+        self.tick(1.0, hp=49.8)
+        self.assertEqual(self.named("set_invulnerable"), [[self.RAMUH, True]])
+        shielded = [args[0] for args in self.named("gain_effect") if args[1] == 775]
+        self.assertEqual(len(shielded), 13)
+        self.fall()
+        self.tick(0.5, hp=49.8)
+        scale = [args for args in self.named("scale_action") if args[0] == 2279][-1]
+        self.assertAlmostEqual(scale[1], 20.4)
+        self.cast(2279)
+        self.tick(6.5, hp=49.8)
+        self.assertEqual(self.named("set_invulnerable")[-1], [self.RAMUH, False])
+        self.assertEqual(len([args for args in self.named("lose_effect") if args[1] == 775]), 13)
+
+    def test_a_wipe_takes_the_orbs_and_brings_him_back(self):
+        self.tick(1.0)
+        self.orbs_for(2)
+        self.calls.clear()
+        g = self.lua.globals()
+        g.onPartyWipe(self.director)
+        self.assertEqual([args[0] for args in self.named("delete_eobj")], [self.ORB])
+        self.assertEqual(len(self.named("release_bnpc")), 12)
+        self.assertEqual([args[0] for args in self.named("spawn_bnpc")], [self.RAMUH] + [4724036] * 12)
+        self.assertEqual(len(g.orbs), 0)
+
+
 class ThornmarchHardTest(FrameworkScriptTest):
     """Thornmarch (Hard) (`cfc_66.lua`), what `duty-sim` can't play: the towers by who stands in them, and a wipe, which
     sends the trial back to its first moogle (so `duty-sim` has no stretch to rehearse: the fixture's
