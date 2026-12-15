@@ -149,3 +149,7 @@ For every new duty, and for every change to one:
   two pulls' mean), the last arbiter's casts (no 2283), and what his judgment goes by (the helpers' 2614, which the
   first build had left unplayed as an action with no effect.) An action nothing explains is a finding to run down,
   not a known issue.
+* 2026-12-15: quest battle 89 (territory 379), from the one capture of it (440a1109, one pull). Its facts made,
+  `--write --aims` (two aims: 28 and 30 on himself), the audit clean; every action and control in the facts is in
+  the script or the timelines, or in `known-issues.md` (status 3870, what 1098 and 1056 do.) One pull: the duty's
+  page says so, and every mark is one sighting.

@@ -1639,6 +1639,8 @@ fn the_rising_stones_move_on_once_all_due_respect_is_done() {
     // Shock and Awe and Reap the Whirlwind, in Connor's af05916c and Bob's three captures of 2026-12-14 alike.
     assert_eq!(finished_with(3883), vec![1444]);
     assert_eq!(finished_with(3884), vec![1445]);
+    // Guardian of Eorzea, his capture 440a1109 of 2026-12-15.
+    assert_eq!(finished_with(1456), vec![1454, 1455]);
 
     // His character as the mark left it: 3878 to 3882 done, nothing open.
     let mut completed = crate::bitmask::QuestBitmask::<COMPLETED_QUEST_BITMASK_SIZE>::default();

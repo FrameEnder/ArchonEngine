@@ -469,6 +469,18 @@
    }
   },
   {
+   "capture": "440a1109",
+   "territory": 379,
+   "content_finder_condition": 380,
+   "position": [
+    129.247,
+    -6.328,
+    -539.268
+   ],
+   "facing": 2.8361,
+   "circle": null
+  },
+  {
    "capture": "6a0d8d92",
    "territory": 768,
    "content_finder_condition": 536,

@@ -2,5 +2,19 @@
     "autoattack_action_id": 871,
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Quest 36 (SubPst019)'s first enemy: BNpcBase 3120 (BNpcName 3021), level 50, 2071 HP, layout 4999698 in territory 141. It lived 6.8 s and used one action, an auto-attack (871) that missed, from 2.4 yalms: what else it has isn't known. From Bob's Chronofoil capture 7b52c5a7 (2026-12-09, one fight; he was level 88, so the amounts are what a level 88 took: `questkit chronofoil --battle 0.54`). Hitbox not recorded."
+    "comment": "Quest 36 (SubPst019)'s first enemy: BNpcBase 3120 (BNpcName 3021), level 50, 2071 HP, layout 4999698 in territory 141. It lived 6.8 s and used one action, an auto-attack (871) that missed, from 2.4 yalms: what else it has isn't known. From Bob's Chronofoil capture 7b52c5a7 (2026-12-09, one fight; he was level 88, so the amounts are what a level 88 took: `questkit chronofoil --battle 0.54`). Hitbox not recorded. Quest 1459 (GaiUse318) has one too (layout 4867905, territory 155, the same level and HP; Bob's capture 440a1109 of 2026-12-15, a level 50 Summoner): it used 75 once (147) and swung 871 once (a miss) in the 8.0 s it lived.",
+    "recorded_amounts": {
+        "75": {
+            "players": 147
+        }
+    },
+    "rotation": {
+        "pace": 2.5,
+        "actions": [
+            {
+                "action": 75,
+                "comment": "once in quest 1459 (layout 4867905, territory 155), 7.1 s after it came out, on a level 50 Summoner (147); it fell 0.9 s later, so how often isn't known: `pace` is its recast"
+            }
+        ]
+    }
 }

@@ -78,6 +78,30 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
   battle 63's boss's 1286, one use in three; the Haukke eye's 514, one in four), never mostly; the facts count it
   (`early`) and the audit says so if a duty's NPC mostly does.
 
+## Quests 1453 to 1460 and quest battle 89 (2026-12-15, unplayed)
+
+From one capture (Bob's 440a1109: a level 50 Summoner; [Quests](quests.md), [Quest Battles](quest-battles.md#quest-battle-89--guardian-of-eorzea-contentquestbattle89lua)).
+None of it has been played on the server.
+
+* **Quest battle 89's marks are between two samples of one run.** He stood down at 69.8 % (under 70) and at 36.0 %
+  from 43.7 (under 40 here: he had been at 45.1 % and 43.7 % for 2.4 s without standing down, so not 50); his last two lines at 15.7 % from 31.4 (under 30 here) and
+  4.4 % from 15.7 (under 10 here); his 30 at 4.4 % (under 5 here).
+* **Sequence 6 is timed** (12.05 s after 5, a second after its third line), as sequence 4 was after 3. The second of
+  them was down by then in the one run; whether retail waits for it isn't known, and here it doesn't.
+* **His 1098 and 1056** do nothing here (`QB68Boss_01098`, `QB68Boss_01056`): the one 1098 that finished landed on
+  no one and 1056 never finished. **Status 381** from his 26 is given and does nothing more. **He fell 0.9 s after
+  his 30** (status 82) with no hit on him in the capture: a tick of damage over time took the last 392, so retail's
+  82 didn't stop it; whether the server's does wasn't checked.
+* **The second's status 3870** on itself as its 141 landed (ActorControl 20) isn't given.
+* **A lost run** wasn't captured: your health at 0, sequence 0xFE and out, as every quest battle.
+* **The quests' other answers.** Each script is one run's: a reward window closed, an offer turned down and the
+  any-order talks are transcribed as retail counted them in that order (`questkit transcribe`); 1457's and 1460's
+  talks in another order aren't recorded.
+* **1454 and 1455** are finished with 1456 and have no script (journal genre 0; nobody plays them.)
+* **1459's caster** (BNpcBase 3119) cast once in the 13 s it lived: how often is a guess (Fire's recast.)
+* **The Rising Stones' layer keys** between these quests are one visit each (`layer_filters.json`): 100184 comes back
+  as 1457 is accepted, after 100813 with 1456 at 255, as retail sent them.
+
 ## The Striking Tree (Hard) and Levin an Impression (2026-12-15, unplayed)
 
 Built from three retail runs, four pulls: a wipe and three clears (Bob's Chronofoil captures a36714ff, 13db7328 and

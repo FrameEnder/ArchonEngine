@@ -1,0 +1,345 @@
+{
+    "appends": "territory/379",
+    "layers": [
+        {
+            "name": "QB_89",
+            "territories": [
+                379
+            ],
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 3101,
+                        "gimmick_id": 0,
+                        "hostile": false,
+                        "hp": 9009,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 2872,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262145,
+                        "appearance": {
+                            "class_job": 19,
+                            "main_weapon": [
+                                201,
+                                0,
+                                7,
+                                0,
+                                4,
+                                0,
+                                0,
+                                0
+                            ],
+                            "sec_weapon": [
+                                101,
+                                0,
+                                3,
+                                0,
+                                4,
+                                0,
+                                0,
+                                0
+                            ],
+                            "models": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                3,
+                                0,
+                                16,
+                                0,
+                                3,
+                                0,
+                                16,
+                                0,
+                                3,
+                                0,
+                                65,
+                                0,
+                                3,
+                                0,
+                                16,
+                                0,
+                                2,
+                                0,
+                                13,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "look": [
+                                5,
+                                0,
+                                1,
+                                100,
+                                10,
+                                2,
+                                8,
+                                129,
+                                12,
+                                161,
+                                92,
+                                89,
+                                0,
+                                1,
+                                2,
+                                161,
+                                132,
+                                5,
+                                0,
+                                2,
+                                0,
+                                50,
+                                0,
+                                50,
+                                0,
+                                1
+                            ]
+                        },
+                        "character_data_flags": 1
+                    },
+                    "layout_id": 4755440,
+                    "position": {
+                        "x": 131.734,
+                        "y": -4.094,
+                        "z": -550.341
+                    },
+                    "rotation": -0.3491
+                },
+                {
+                    "data": {
+                        "base_id": 3102,
+                        "gimmick_id": 0,
+                        "hostile": false,
+                        "hp": 3857,
+                        "level": 50,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 0,
+                        "name_id": 2873,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "display_flags": 262147,
+                        "appearance": {
+                            "class_job": 25,
+                            "main_weapon": [
+                                233,
+                                3,
+                                1,
+                                0,
+                                10,
+                                0,
+                                0,
+                                0
+                            ],
+                            "sec_weapon": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "models": [
+                                7,
+                                0,
+                                148,
+                                0,
+                                7,
+                                0,
+                                51,
+                                50,
+                                7,
+                                0,
+                                119,
+                                0,
+                                16,
+                                0,
+                                105,
+                                0,
+                                21,
+                                0,
+                                17,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                2,
+                                0,
+                                14,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "look": [
+                                2,
+                                0,
+                                1,
+                                100,
+                                3,
+                                2,
+                                1,
+                                129,
+                                1,
+                                180,
+                                36,
+                                33,
+                                96,
+                                44,
+                                1,
+                                180,
+                                2,
+                                3,
+                                3,
+                                0,
+                                0,
+                                100,
+                                3,
+                                50,
+                                0,
+                                1
+                            ]
+                        },
+                        "character_data_flags": 1
+                    },
+                    "layout_id": 4755441,
+                    "position": {
+                        "x": 130.36,
+                        "y": -3.096,
+                        "z": -553.586
+                    },
+                    "rotation": -0.0776
+                },
+                {
+                    "data": {
+                        "base_id": 1009436,
+                        "type": "event_npc",
+                        "nonpop": true
+                    },
+                    "layout_id": 4868546,
+                    "position": {
+                        "x": 130.441,
+                        "y": -2.892,
+                        "z": -554.631
+                    },
+                    "rotation": -0.3491
+                },
+                {
+                    "data": {
+                        "base_id": 1009067,
+                        "type": "event_npc",
+                        "nonpop": true
+                    },
+                    "layout_id": 4759679,
+                    "position": {
+                        "x": 129.65,
+                        "y": -0.724,
+                        "z": -560.538
+                    },
+                    "rotation": -0.17
+                },
+                {
+                    "data": {
+                        "base_id": 1009066,
+                        "type": "event_npc",
+                        "nonpop": true
+                    },
+                    "layout_id": 4759678,
+                    "position": {
+                        "x": 126.902,
+                        "y": -0.186,
+                        "z": -562.116
+                    },
+                    "rotation": -0.2205
+                },
+                {
+                    "data": {
+                        "base_id": 1009065,
+                        "type": "event_npc",
+                        "nonpop": true
+                    },
+                    "layout_id": 4759677,
+                    "position": {
+                        "x": 136.4,
+                        "y": 2.299,
+                        "z": -562.554
+                    },
+                    "rotation": -0.3549
+                },
+                {
+                    "data": {
+                        "base_id": 1009064,
+                        "type": "event_npc",
+                        "nonpop": true
+                    },
+                    "layout_id": 4759676,
+                    "position": {
+                        "x": 137.205,
+                        "y": 2.271,
+                        "z": -562.179
+                    },
+                    "rotation": -0.3499
+                },
+                {
+                    "data": {
+                        "base_id": 1009063,
+                        "type": "event_npc",
+                        "nonpop": true
+                    },
+                    "layout_id": 4759674,
+                    "position": {
+                        "x": 134.629,
+                        "y": -0.943,
+                        "z": -559.579
+                    },
+                    "rotation": -0.2859
+                },
+                {
+                    "data": {
+                        "base_id": 1009062,
+                        "type": "event_npc",
+                        "nonpop": true
+                    },
+                    "layout_id": 4759673,
+                    "position": {
+                        "x": 133.593,
+                        "y": -1.062,
+                        "z": -559.357
+                    },
+                    "rotation": -0.1444
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,29 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 25.0,
+    "recorded_amounts": {
+        "141": {
+            "players": 322
+        },
+        "190": {
+            "npcs": 743
+        }
+    },
+    "timeline_always_plays": false,
+    "rotation": {
+        "pace": 7.5,
+        "actions": [
+            {
+                "action": 190,
+                "ally_hp_below": 50,
+                "comment": "a 1.2 s cast on the first of them at 45 % of his health (743), 6.65 s after it came out: its one heal. Below half is a guess (he was at 52.6 % 1.8 s before and it hadn't begun)"
+            },
+            {
+                "action": 141,
+                "comment": "a 1.7 s cast on the player (322), 14.3 s after it came out and 7.7 s after its heal began: its one attack in the 17.3 s it lived"
+            }
+        ]
+    },
+    "timepoints": [],
+    "comment": "Quest battle 89's second (BNpcBase 3102, BNpcName 2873, layout 4755441): level 50, 3857 HP, a thaumaturge (ClassJob 25) who had stood watching (event NPC 1009436) and comes out 1.37 s after sequence 4. Bob's Chronofoil capture 440a1109 of 2026-12-15 (one run, won in 66 s by a level 50 Summoner; `questkit chronofoil --battle 0.12`). It walked 2.4 yalms and stood 12.6 from the player; it never auto-attacked. `pace` is the 7.7 s between its two casts' starts; one run."
+}

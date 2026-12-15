@@ -1,0 +1,111 @@
+{
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "attack_range": 4.1,
+    "recorded_amounts": {
+        "870": {
+            "players": 115
+        },
+        "9": {
+            "players": 176
+        },
+        "11": {
+            "players": 113
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 2.13,
+            "after": 4,
+            "data": {
+                "type": "action",
+                "action_id": 26,
+                "target": "itself"
+            },
+            "comment": "After the second of them joins him (sequence 4; the director's `restart_timeline` as he takes the fight up again 5.05 s on): 26 on himself 2.13 s after (status 381, param 100, no timer)"
+        },
+        {
+            "time": 2.84,
+            "after": 4,
+            "data": {
+                "type": "action",
+                "action_id": 1098,
+                "target": "itself"
+            },
+            "comment": "1098, a 2.2 s cast, 2.84 s after; cut 2.0 s in as he stood down under 40 % (CancelCast 540)"
+        },
+        {
+            "time": 0.09,
+            "after": 6,
+            "data": {
+                "type": "action",
+                "action_id": 28,
+                "target": "itself"
+            },
+            "comment": "Taking it up the last time (sequence 6): 28 on himself at once (status 79, no timer)"
+        },
+        {
+            "time": 0.76,
+            "after": 6,
+            "data": {
+                "type": "action",
+                "action_id": 1098,
+                "target": "itself"
+            },
+            "comment": "1098 0.76 s after, a 2.2 s cast: an area (AoeEffect8) that landed on no one, the player 4.7 yalms off; lock 1.6"
+        },
+        {
+            "time": 4.84,
+            "after": 6,
+            "data": {
+                "type": "action",
+                "action_id": 12,
+                "target": "itself"
+            },
+            "comment": "12 on himself 4.84 s after (status 72, 20 s)"
+        },
+        {
+            "time": 5.5,
+            "after": 6,
+            "data": {
+                "type": "action",
+                "action_id": 9,
+                "target": "target"
+            },
+            "comment": "9 on the player 5.5 s after (176)"
+        },
+        {
+            "time": 8.12,
+            "after": 6,
+            "data": {
+                "type": "action",
+                "action_id": 11,
+                "target": "target"
+            },
+            "comment": "11 on the player 8.12 s after (113); nothing after it but the two below in the 3.5 s he lived on"
+        },
+        {
+            "time": 0,
+            "hp_below": 5,
+            "data": {
+                "type": "action",
+                "action_id": 30,
+                "target": "itself"
+            },
+            "comment": "30 on himself (status 82, 10 s) at 4.4 % of his health, 2.04 s after the hit that took him there from 15.7 %: under 5 % is a guess between the two",
+            "restarts": true
+        },
+        {
+            "time": 0.57,
+            "after": 30,
+            "data": {
+                "type": "action",
+                "action_id": 1056,
+                "target": "itself"
+            },
+            "comment": "1056, a 3.7 s cast, 0.57 s after 30; he fell 0.31 s into it (CancelCast 541), so what it does wasn't seen"
+        }
+    ],
+    "comment": "Quest battle 89's first (Guardian of Eorzea, quest 1456; BNpcBase 3101, BNpcName 2872, layout 4755440): level 50, 9009 HP, a paladin (ClassJob 19). Bob's Chronofoil capture 440a1109 of 2026-12-15 (one run, won in 66 s by a level 50 Summoner; `questkit chronofoil --battle 0.12`). He stood 4.0 yalms from the player and swung 870 every 3.0 s (4.08 s after the fight began; 82 to 121, median 115, on a caster). He stands down under 70 % and under 40 % and takes it up again at the director's word (questbattle/89.lua), each time with the points `after` that sequence; before the first there was nothing but his swings. One run: every time here is one sighting."
+}

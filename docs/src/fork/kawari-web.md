@@ -660,6 +660,13 @@ never for a commit. Not checked against Bob's server before it's deployed.
 How a session uses it: open `http://192.168.1.7:7301/dashboard/harness/status` in Bob's Chrome and read the page's
 text. A redirect to the sign-in page means Bob isn't signed in there. The Diagnostics page links to it.
 
+**Bringing several dumps over** (2026-12-15: seven quests' listings, 127,000 characters of base64). The page fetches
+them, gzips the JSON (`CompressionStream`) and writes it as base64 into the page's body in pieces of about 30,000
+characters, each read as the page's text (a longer read is refused.) Mark a piece's ends with something base64
+can't hold (`<` and `>` would do), and cut the pieces by offset: that day's markers were `Q1S` and `Q1E`, taking
+them off with a pattern took nine three-character runs of the data with them, and the gzip no longer opened. The
+page was asked where the pattern matched (nine offsets) and they were put back.
+
 Checked with Flask's test client against a made-up data folder (signed out: redirected; not an administrator: 403;
 each route; a bad pattern, a capture name with a path in it, a POST) and the two pure parts (`problems_in`,
 `filter_lines`) against log lines from Bob's bundles and this change's new messages. First read from Bob's server the same
