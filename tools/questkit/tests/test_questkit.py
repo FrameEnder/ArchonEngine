@@ -1651,7 +1651,7 @@ class StrikingTreeHardTest(FrameworkScriptTest):
     def tick(self, seconds, hp=100.0):
         for _ in range(int(seconds * 2)):
             info = {key: {"x": self.at[key][0], "y": 75.0, "z": self.at[key][1], "id": actor,
-                          "hp": 0 if actor in self.down else 5000}
+                          "hp": 0 if actor in self.down else 5000, "class_job": 19 if actor == 2 else 6}
                     for key, (_, _, actor) in self.PARTY.items()}
             info[self.RAMUH] = {"hp": hp * 1000, "max_hp": 100000, "x": 0.0, "y": 75.0, "z": 0.0, "target": 1}
             for actor in self.arbiters:
@@ -1734,6 +1734,21 @@ class StrikingTreeHardTest(FrameworkScriptTest):
         self.assertEqual([args[0] for args in self.named("actor_control") if args[1] == 47], [first])
         self.assertEqual(sorted(args for args in self.named("action_toll")),
                          sorted([[first, 514, 0], [second, 514, 0]]))
+
+    def test_one_bot_of_a_pair_goes_for_the_orbs_and_not_the_tank(self):
+        """The guide: one of the two takes the three orbs. Two bots after the same orbs left each short of three."""
+        for _ in range(12):
+            self.setUp()
+            self.tick(1.0)
+            self.assertEqual(len(self.orbs_for(3)), 3)
+            self.calls.clear()
+            self.cast(2281)
+            self.tick(3.0)
+            pair = [args[0] for args in self.named("action_toll")]
+            sent = {args[0] for args in self.named("member_position")}
+            bots = [actor for actor in pair if actor != 1]
+            self.assertEqual(len(sent), 1, (pair, sent))
+            self.assertIn(sent.pop(), [actor for actor in bots if actor != 2] or bots)
 
     def test_one_of_the_pair_fallen_another_takes_their_place(self):
         self.tick(1.0)

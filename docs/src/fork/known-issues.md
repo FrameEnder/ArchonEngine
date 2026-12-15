@@ -109,6 +109,8 @@ the server. What the runs don't settle, and what isn't built:
   itself, which had turned to them by ActorMove.)
 * **Causality** has no end here but Surge Protection, a fall, or his, as on retail (seven pairs). Whom 2281 names is
   any two of the party.
+* **Bots don't walk round the orbs.** One that isn't tied takes an orb it crosses, which can leave a tied pair
+  short of three until the next storm leaves more.
 * **A bot sent to free someone of Terror** is sent by the cast that gave it: the script isn't told when a hit ended
   it sooner, and may send one beside a member already free.
 * **`stop_cast`'s CancelCast** for his helpers at his fall ends in 0 where retail's ended in 1 (`[541, 1, action,

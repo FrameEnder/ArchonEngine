@@ -493,6 +493,31 @@ function untie(director, tied)
     end
 end
 
+-- Which bot of a pair goes for the orbs: one of the two is enough (its third frees both), and two after the same
+-- orbs leave each short of three. The same one until it falls; a tank only when there's no one else (it stays where
+-- it holds him, his 2446 and 2274 landing round it). Tied to a player, the bot goes. The Scrub's guide of the trial:
+-- "one person of the two that are tethered will need to run through three of the small white orbs". The ClassJob
+-- sheet's rows of the tanks.
+TANKS = { [1] = true, [3] = true, [19] = true, [21] = true, [32] = true, [37] = true }
+function orbRunner(tied)
+    local bots = {}
+    for _, id in ipairs({ tied.first, tied.second }) do
+        local one = member(id)
+        if one ~= nil and not one.player then
+            if id == tied.runner then
+                return one
+            end
+            table.insert(bots, one)
+        end
+    end
+    local runner = bots[1]
+    if #bots == 2 and TANKS[runner.class_job or 0] then
+        runner = bots[2]
+    end
+    tied.runner = runner and runner.id or nil
+    return runner
+end
+
 -- One of a pair fallen: another takes their place. A bot of a pair goes for the nearest orb, till its third.
 function pairsHeld(director)
     for i = #pairs_tied, 1, -1 do
@@ -517,11 +542,9 @@ function pairsHeld(director)
             end
         end
         if tied ~= nil then
-            for _, id in ipairs({ tied.first, tied.second }) do
-                local one = member(id)
-                if one ~= nil and not one.player then
-                    toTheNearestOrb(director, one)
-                end
+            local runner = orbRunner(tied)
+            if runner ~= nil then
+                toTheNearestOrb(director, runner)
             end
         end
     end

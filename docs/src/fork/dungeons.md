@@ -2800,7 +2800,25 @@ from where he faces (`BOSS_ANGLES_*`, `party_bot.rs`), and a tank bot stands acr
 
 **The party's bots.** They leave the circles being cast as ever. The arbiters are theirs first (`focus_bnpc`). A bot
 marked for 2278 is sent beside whoever has Terror, so the hit ends it (as retail's parties did it: 15 of 20.) A bot
-of a tied pair uses no action and walks from orb to orb until its third.
+of a tied pair uses no action, and **one** of the pair walks from orb to orb until its third (`orbRunner`: the
+same one throughout, the bot when the other is a player, and of two bots not the tank, which stays where it holds
+him; until 2026-12-15 both went for the same orbs and could each end short of three. The guide: "one person of the
+two".)
+
+The guide's directions, and who carries each out for the bots:
+
+| The guide | The bots |
+|---|---|
+| Don't stand with the tank | Their boss-fight spots (above); a tied tank doesn't run through the party. |
+| Out of Thunderspark's circle, and the ground circles | They leave circles being cast (`dodge.rs`, `cast_aims.json`). |
+| Bring a party member's circle to whoever has Terror | A bot marked for 2278 goes beside them (`freeTheFrightened`). A marked *player* has to do it themselves. |
+| Kill the three arbiters before the judgment | The arbiters are their first targets (`focus_bnpc`). |
+| One of a tied pair takes three orbs | `orbRunner`. |
+| The last arbiter: kill it or ignore it | They kill it (`focus_bnpc`). |
+| A tank may take three orbs for Surge Protection | Not done: it lessened nothing in the captures. |
+
+Not steered: a bot that isn't tied takes an orb it walks over like anyone (retail's orbs go to whoever comes
+within reach), which can leave a pair short of orbs until the next storm.
 
 **Checked:** `questkit duty-sim 77` (the three runs: 17, 11 and 11 events, the waits for his casts among them, and a
 wipe rehearsed in each clear); `StrikingTreeHardTest` (13: the storm's five helpers and its orbs, the orbs' three and
