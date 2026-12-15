@@ -91,8 +91,13 @@ the server. What the runs don't settle, and what isn't built:
 * **Invulnerable at 50 %** only with an arbiter standing (two pulls; the other two's arbiters fell first.) Whether he
   would be with none left isn't known.
 * **Surge Protection** (517) ends Causality and lessens nothing of his that landed on its bearers. **Static
-  Condensation** (513), for an orb taken under it, was seen once: how long it lasts isn't known (no timer here), and
-  the healing it lessens by the Status sheet isn't lessened.
+  Condensation** (513), for an orb taken under it, was seen once: how long it lasts wasn't seen (its bearer fell 5.6
+  s after; 55 s here, Surge Protection's, The Scrub's guide having both last a minute), and the healing it lessens by
+  the Status sheet isn't lessened. The guide has Surge Protection greatly reduce his lightning's damage: none of
+  some 40 hits on its bearers was less, so it reduces nothing here.
+* **A judgment with arbiters standing.** The guide has Increased Sentence shorten the time to it, and the party wipe
+  if the three aren't down by then. In four pulls it only ever came as the last arbiter fell; here he waits for
+  that, so a party that never fells them waits with him (invulnerable below 50 %). No capture times it.
 * **His rounds past what was seen** repeat on the one repeat each showed: round 1 every 20.6 s, round 2 every 46.33
   s, round 3 every 62.2 s, rounds 4 and 5 every 49.63 s (seen twice).
 * **When he's free** is worked out in the script from his casts and their locks (retail's rounds waited for them,

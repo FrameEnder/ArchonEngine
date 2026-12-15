@@ -411,6 +411,14 @@ pub fn handle_action_messages(
         // cancelled.
         let lands_after = adjusted_cast_time;
 
+        toll_as_an_action_begins(
+            &network,
+            instance,
+            *from_actor_id,
+            request.action_id,
+            adjusted_cast_time > 0,
+        );
+
         instance.insert_task(
             *from_id,
             *from_actor_id,
@@ -1860,7 +1868,7 @@ pub fn execute_action(
             };
 
             ends_protection(&network, instance, from_actor_id);
-            pay_action_tolls(&network, instance, from_actor_id);
+            toll_as_an_action_lands(&network, instance, from_actor_id, request.action_id);
 
             // aggro any NPCs, more so the more damage this does
             {
@@ -4003,6 +4011,36 @@ pub(crate) fn shown_to_the_invulnerable(
         })
         .collect();
     (shown, statuses_gone)
+}
+
+/// An action with a cast bar pays its tolls (`pay_action_tolls`) as the bar starts, and not again as it lands: retail's
+/// Causality took its 600 in the instant of the ActorCast, 69 of 69 times in Bob's three captures of The Striking Tree
+/// (Hard) (a36714ff, 13db7328, c121cda7), also for the casts cancelled a moment later (his Stone casts stopped with
+/// 538 had each cost 600 already); an instant action's came with its use. `bar`: whether this one has a bar.
+pub fn toll_as_an_action_begins(
+    network: &Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+    action_id: u32,
+    bar: bool,
+) {
+    instance.tolls_paid_at_cast.remove(&actor_id);
+    if bar && !instance.action_tolls.is_empty() {
+        pay_action_tolls(network, instance, actor_id);
+        instance.tolls_paid_at_cast.insert(actor_id, action_id);
+    }
+}
+
+/// The action takes effect: its tolls now, unless its bar's start paid them (`toll_as_an_action_begins`.)
+pub fn toll_as_an_action_lands(
+    network: &Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+    action_id: u32,
+) {
+    if instance.tolls_paid_at_cast.remove(&actor_id) != Some(action_id) {
+        pay_action_tolls(network, instance, actor_id);
+    }
 }
 
 /// Acting costs the bearer of a status the director named (`Instance::action_tolls`, `director:action_toll`): that

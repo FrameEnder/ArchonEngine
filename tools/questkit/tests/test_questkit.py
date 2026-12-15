@@ -1861,7 +1861,7 @@ class StrikingTreeHardTest(FrameworkScriptTest):
             self.at["party3"] = list(spot)
             self.tick(1.0)
         self.assertEqual(self.named("gain_effect"),
-                         [[3, 512, 1, 10.0], [3, 512, 2, 10.0], [3, 517, 0, 55.0], [3, 513, 1, 0]])
+                         [[3, 512, 1, 10.0], [3, 512, 2, 10.0], [3, 517, 0, 55.0], [3, 513, 1, 55.0]])
 
     def test_his_fall_hides_the_orbs_and_cuts_his_helpers_casts(self):
         self.tick(1.0)

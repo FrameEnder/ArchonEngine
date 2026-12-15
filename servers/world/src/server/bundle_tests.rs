@@ -18,7 +18,8 @@ use crate::{
     server::{
         action::{
             STATUS_RAISED, cannot_be_hurt, end_statuses_a_hit_ends, ends_a_cast, ends_protection,
-            keep_for_the_dead, pay_action_tolls, toss_target, tossed_by,
+            keep_for_the_dead, pay_action_tolls, toll_as_an_action_begins, toll_as_an_action_lands,
+            toss_target, tossed_by,
         },
         actor::{NetworkedActor, NpcState, kill_actor},
         director::{duty_flags_due, engage_npc, ready_to_begin, waits_for_its_opening, won},
@@ -4646,6 +4647,24 @@ fn causality_costs_an_action_and_his_lightning_ends_terror() {
                 && text.contains("amount: 600")
         });
     assert!(shown, "shown as retail's 1541 [514, 600]");
+
+    // A cast pays as its bar starts (retail's 600 came with the ActorCast, also for a cast cancelled after) and not
+    // again as it lands; an instant pays with its use, also the same spell after a cast of it was cancelled.
+    toll_as_an_action_begins(&world.network, &mut world.instance, player, 119, true);
+    assert_eq!(hp_of(&world, player), 3800, "at the bar's start");
+    toll_as_an_action_lands(&world.network, &mut world.instance, player, 119);
+    assert_eq!(hp_of(&world, player), 3800, "once a cast");
+    toll_as_an_action_begins(&world.network, &mut world.instance, player, 119, true);
+    assert_eq!(hp_of(&world, player), 3200, "a cancelled cast had paid");
+    toll_as_an_action_begins(&world.network, &mut world.instance, player, 119, false);
+    toll_as_an_action_lands(&world.network, &mut world.instance, player, 119);
+    assert_eq!(hp_of(&world, player), 2600, "an instant with its use");
+    world
+        .instance
+        .find_actor_mut(player)
+        .unwrap()
+        .get_common_spawn_mut()
+        .health_points = 4400;
 
     // The status gone (one of the pair has Surge Protection): the next action is free, and the toll forgotten.
     world

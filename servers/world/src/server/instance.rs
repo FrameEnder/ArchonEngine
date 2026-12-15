@@ -306,6 +306,9 @@ pub struct Instance {
     /// action is used"): 600 with each action of its two bearers, auto-attacks too, an ActorControl 1541
     /// `[514, 600, 0xE0000000]` in the same instant (Bob's Chronofoil capture a36714ff, 71 of them.)
     pub action_tolls: HashMap<(ObjectId, u16), u32>,
+    /// Whose action paid its tolls as its cast bar began, and which action: its landing doesn't pay again
+    /// (`action::toll_as_an_action_begins`.)
+    pub tolls_paid_at_cast: HashMap<ObjectId, u32>,
     /// Statuses a hit of certain actions ends on whom it lands (`director:hit_ends`): action to statuses
     /// (`action::end_statuses_a_hit_ends`). The Striking Tree (Hard)'s Terror (66) went 0.3 s after Ramuh's helpers'
     /// 2277 or 2278 landed on its bearer and 0.9 s after his own 2274 (seven times; four that nothing of those

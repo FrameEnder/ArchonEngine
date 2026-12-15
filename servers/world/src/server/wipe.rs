@@ -351,6 +351,7 @@ pub fn wipe_tick(
         // Nor what an action cost its user (`Instance::action_tolls`); what a hit ends (`hit_ends`) is the duty's,
         // told once at its setup.
         instance.action_tolls.clear();
+        instance.tolls_paid_at_cast.clear();
         if let Some(director) = instance.directors.first_mut() {
             director.call_hook("onPartyWipe");
         }

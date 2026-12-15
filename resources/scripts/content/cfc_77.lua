@@ -105,11 +105,13 @@ STATE_HIDDEN = 7
 STATUS_CONDUCTIVE = 512
 CONDUCTIVE_SECONDS = 10.0
 STATUS_SURGE = 517
--- An orb taken under Surge Protection: Static Condensation (513), param 1 (once, c121cda7; it was still on its
--- bearer as the fight ended 21.5 s later, so how long it lasts isn't known: no timer here. The Status sheet stacks it
--- to 3, "the fewer the HP recovered via healing magic", which the server doesn't do.)
+-- An orb taken under Surge Protection: Static Condensation (513), param 1 (once, c121cda7: ActorControl 20
+-- [513, 1], which names no duration, and its bearer died 5.6 s later.) The Scrub's guide of the trial has "either
+-- debuff" last a minute; Surge Protection's measured 55 s is used for both until a capture times this one. The
+-- Status sheet stacks it to 3, "the fewer the HP recovered via healing magic", which the server doesn't do.
 STATUS_STATIC = 513
 STATIC_MOST = 3
+STATIC_SECONDS = 55.0
 SURGE_SECONDS = 55.0 -- 54.97 and 54.96
 SURGE_AT = 3
 
@@ -431,7 +433,7 @@ function takeOrb(director, orb, one)
     local surge = surged[one.id]
     if surge ~= nil and now() < surge.till then
         surge.static = math.min((surge.static or 0) + 1, STATIC_MOST)
-        director:gain_effect(one.id, STATUS_STATIC, surge.static, 0)
+        director:gain_effect(one.id, STATUS_STATIC, surge.static, STATIC_SECONDS)
         return
     end
 

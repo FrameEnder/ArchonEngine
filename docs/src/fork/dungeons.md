@@ -2715,7 +2715,9 @@ His auto-attack is 2446, a circle of 5 yalms on his target (the sheet's), every 
   s) until someone comes within reach (2.0 yalms here): hidden (ActorControl 106 `[7]`), gone 3.25 s after, and
   Electroconductivity (512) on them for 10 s, param 1. A second within the 10 s makes it 2 for another 10 (both go
   together.) A third takes 512 off and gives **Surge Protection** (517) for 55 s (54.96 to 54.97; eight times.) An
-  orb taken *under* Surge Protection gives **Static Condensation** (513, param 1) instead (once.)
+  orb taken *under* Surge Protection gives **Static Condensation** (513, param 1) instead (once: ActorControl 20
+  `[513, 1]`, which names no time, and its bearer fell 5.6 s after. The script gives it Surge Protection's 55 s, the
+  guide below having both last "a full minute".)
 * **Surge Protection lessens nothing of his.** Under it his 2274, 2275, 2278, 2279, 2282 and 2446 did what they did
   to everyone else (some 40 hits on five bearers in the two later captures), and 2280 gave its Terror (twice). All it was seen to do is end
   Causality.
@@ -2752,7 +2754,9 @@ His auto-attack is 2446, a circle of 5 yalms on his target (the sheet's), every 
 * **2281**, 2.0 s cast, names two of the party with no effect; 0.04 s after, **Causality** (514, no timer) on both and
   a line from the first to the second (ActorControl 35 `[0, 21, the second, 15]` from the first). Each action either
   uses, auto-attacks too, costs them 600 (ActorControl 1541 `[514, 600, 0xE0000000, 0xFFFFFFFF]` from them in the
-  action's instant, 120 of them). It ended for both the moment one of the two had Surge Protection (ActorControl 47
+  action's instant, 120 of them): **where the action begins**, a cast's with its ActorCast and not as it lands (69
+  of 69 casts; the capturing healer's Stone casts stopped with 538 a moment later had each cost the 600 already), an
+  instant's with its use (`action::toll_as_an_action_begins`, `toll_as_an_action_lands`). It ended for both the moment one of the two had Surge Protection (ActorControl 47
   from the first, both statuses off: six of seven pairs, 7 to 24 s after); one of the two fallen, 47 and another of
   the party has the status and the line in their place (three times). The seventh pair fell with him.
 * **His fall:** talk 6204 in the same instant; 0.05 s after, his helpers let go (417 with no one) and gone, the orbs
@@ -2771,6 +2775,29 @@ others (84 and 46 of the 135 bases that died casting in every duty's facts; five
 and what decides isn't known). `resources/data/cast_cut_codes.json` lists the bases that sent 541 only, this duty's
 three among them (`actor::cast_cut_at_death`.)
 
+**The Scrub's guide** (Bob, 2026-12-15: the transcript of <https://www.youtube.com/watch?v=esQRAwLsUoU>, "consider
+it for any missing segments") against the four pulls. It names no mechanic the captures lack. Where the two agree:
+his attack and 2274 land round the tank (radius 5 on his target), 2275 round him, the storm's circles on the party
+and on the ground and the orbs the latter leave, three orbs within 10 s of each other for Surge Protection and one
+more for Static Condensation, Terror from the crosshairs ended by a circle's hit, three arbiters below 60 %, his
+invulnerability below 50 % with them standing, Increased Sentence building his judgment into a wipe, the tied pair
+after it, freed by one's third orb, the line passing on at a fall, one more arbiter late, the rounds repeating.
+What it changed here: Static Condensation's time (above), and a second look at when Causality's 600 comes (a
+cast's start: the server took it as the cast landed.) Where they differ, the captures stand:
+
+| The guide | The captures |
+|---|---|
+| Surge Protection "will greatly reduce damage of Ramuh's electric abilities, like the tankbuster" | Nothing of his was less on a bearer (some 40 hits on five; 2274 on a tank under it 1949 to 2217, tanks' median 2067.) It ends Causality. |
+| Either debuff "lasts for a full minute" | Surge Protection 54.96 to 54.97 s (eight times); Static Condensation not timed. |
+| The arbiters' lines go "between themselves" | 2282 goes at one of the party: 53 of 59 casts faced a member to 0.00 rad. |
+| Increased Sentence "will shorten the time that Ramuh goes for his Ultimate"; the arbiters alive then, a wipe | His judgment came as the last arbiter fell in all four pulls (the wipe's too: its last fell to the party at 254.2 s, after the thirteenth 2283, and the judgment was 32752.) One he begins himself with arbiters standing was never seen; here he waits for the last to fall ([Known issues](known-issues.md)). |
+| The tether "is a DoT tick" | 600 with each action its bearers begin, none between (120.) Standing idle costs nothing. |
+| One more arbiter "at about 20%" | Below 30 % (29.89 % the highest it came at; later when he was mid-cast.) |
+
+"Do not stand with the tank": the party's bots don't. In a boss fight each holds a spot 70 to 160 degrees round him
+from where he faces (`BOSS_ANGLES_*`, `party_bot.rs`), and a tank bot stands across him from the party
+(`Placement::opposite`): with his 4 yalm hitbox, more than the 5 yalms of 2446 and 2274 from whoever he fights.
+
 **The party's bots.** They leave the circles being cast as ever. The arbiters are theirs first (`focus_bnpc`). A bot
 marked for 2278 is sent beside whoever has Terror, so the hit ends it (as retail's parties did it: 15 of 20.) A bot
 of a tied pair uses no action and walks from orb to orb until its third.
@@ -2779,7 +2806,7 @@ of a tied pair uses no action and walks from orb to orb until its third.
 wipe rehearsed in each clear); `StrikingTreeHardTest` (13: the storm's five helpers and its orbs, the orbs' three and
 the fourth under Surge Protection, Causality's cost, end and passing on, the arbiters' spots, the last one's casts,
 the judgment with none, one and two 2614, his invulnerability, his fall, the wipe);
-`causality_costs_an_action_and_his_lightning_ends_terror` and
+`causality_costs_an_action_and_his_lightning_ends_terror` (a cast pays at its start, once) and
 `a_caster_dying_cuts_its_cast_with_retails_number_for_it` (`bundle_tests.rs`); `npc-audit 374 --script cfc_77.lua`:
 nothing.
 
