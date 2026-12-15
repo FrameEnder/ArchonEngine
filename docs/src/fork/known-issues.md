@@ -80,41 +80,40 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
 
 ## The Striking Tree (Hard) and Levin an Impression (2026-12-15, unplayed)
 
-Built from one retail run of two pulls, a wipe and a clear (Bob's Chronofoil capture a36714ff;
-[Dungeons](dungeons.md#the-striking-tree-hard)). Connor's twelve captures stop at its door (looked at again on
-2026-12-15, his two unfinished ones too, which no sweep had read: 64 runs of duty 1095, nothing the server has).
-Bob's capture of the Extreme (61a9a4f3) was read beside it. Not played on the server. What
-one run can't settle, and what isn't built:
+Built from three retail runs, four pulls: a wipe and three clears (Bob's Chronofoil captures a36714ff, 13db7328 and
+c121cda7; [Dungeons](dungeons.md#the-striking-tree-hard)). Connor's twelve captures stop at its door. Not played on
+the server. What the runs don't settle, and what isn't built:
 
-* **His judgment between four rounds and seven.** It goes by the most 2283 one arbiter has landed on him
-  ([Dungeons](dungeons.md#the-striking-tree-hard): the clear's four, the wipe's seven, and the Extreme's four, which
-  rules out the count in all and his being invulnerable). Five and six rounds were never seen: the curve through the
-  two stands in (2.73 times a round: 4400 and 12000 to a damage dealer.) Fewer than four do what four did. Whether
-  the Extreme's rule is this duty's is taken on trust: its 2283 is the same action.
-* **Invulnerable at 50 %** only with an arbiter standing, as the one pull that reached it showed; the Extreme's Ramuh
-  was invulnerable from the arbiters' coming (at 51.7 %). Whether this one would be at 50 % with none left isn't known.
-* **Surge Protection** (517) is given for the third orb and ends Causality, as seen twice. The Status sheet says it
-  "nullifies the electrical charge of lightning attacks"; nobody had it when anything else of his landed, so nothing
-  else is changed by it here.
-* **His rounds past what was seen** repeat on the one repeat each showed: round 1 every 20.6 s (two of its three
-  actions came twice), round 2 every 46.33 s, round 3 every 62.2 s (one pull), rounds 4 and 5 every 49.63 s.
-* **When he's free** is worked out in the script from his casts and their locks (retail's rounds waited for them);
-  the server doesn't tell a director whether an NPC is mid-cast.
-* **Which spots 2277 lands on** is at random among those with no orb; retail's choice isn't known (21 of the 28 seen,
-  none on an orb). One volley of nineteen had a single 2277.
-* **The arbiters' places** differed by 0.9 yalms between the two pulls, all three the same way; they stand at the
-  means. Their 2282 is cast here at one of the party (retail's ActorCast named the arbiter itself, which had turned to
-  them by ActorMove.)
-* **Causality** has no end here but Surge Protection, a fall, or his: retail's never ended otherwise, in 15 to 24 s.
-  Whom 2281 names is any two of the party.
+* **His judgment past two 2614.** Its size goes by his helper's 2614 (none, one after the ninth 2283 landed on him,
+  two after the thirteenth: 997, 1616, 32752). One pull each had one and two, so the ninth and the thirteenth are
+  one sighting each beyond the first (the ninth came twice); a third 2614 (a seventeenth 2283?) was never seen and
+  changes nothing here.
+* **Invulnerable at 50 %** only with an arbiter standing (two pulls; the other two's arbiters fell first.) Whether he
+  would be with none left isn't known.
+* **Surge Protection** (517) ends Causality and lessens nothing of his that landed on its bearers. **Static
+  Condensation** (513), for an orb taken under it, was seen once: how long it lasts isn't known (no timer here), and
+  the healing it lessens by the Status sheet isn't lessened.
+* **His rounds past what was seen** repeat on the one repeat each showed: round 1 every 20.6 s, round 2 every 46.33
+  s, round 3 every 62.2 s, rounds 4 and 5 every 49.63 s (seen twice).
+* **When he's free** is worked out in the script from his casts and their locks (retail's rounds waited for them,
+  eight times of 17); the server doesn't tell a director whether an NPC is mid-cast.
+* **Which spots 2277 lands on** is at random among those with no orb; retail's choice isn't known. One volley of 37
+  had a single 2277.
+* **Which of the arbiters' two sets of spots**, and which of three for the one at 30 %, is at random; retail's first
+  set came three times in four. Their 2282 is cast here at one of the party (retail's ActorCast named the arbiter
+  itself, which had turned to them by ActorMove.)
+* **Causality** has no end here but Surge Protection, a fall, or his, as on retail (seven pairs). Whom 2281 names is
+  any two of the party.
 * **A bot sent to free someone of Terror** is sent by the cast that gave it: the script isn't told when a hit ended
   it sooner, and may send one beside a member already free.
-* **The helpers' 2614**, three times with no effect (one helper on another; 199.3, 222.3 and 417.8 s into the visit):
-  not played. `npc-audit 374 --script cfc_77.lua` names it; the whole-repository audit doesn't (other scripts use
-  the number), so it isn't in `npc_audit_known.json`.
+* **`stop_cast`'s CancelCast** for his helpers at his fall ends in 0 where retail's ended in 1 (`[541, 1, action,
+  1]`). **Which CancelCast a dying caster sends** is by BNpcBase (`cast_cut_codes.json`); five bases in the captures
+  sent both 540 and 541, so the true rule is the action's, and isn't known.
+* **The duty's exit** is one spot (191.17, -31.44, -220.12); retail's three were within a yalm of each other
+  (190.84 to 191.39, -219.14 to -220.12), facing -1.098 each time.
 * **Levin an Impression (3885):** what the lieutenant and the three Scions say while the quest waits on someone else
-  was never seen on retail: the client script's scenes in its own order, with a plain line's flags.
-* **What Little Gods Are Made Of (1453)**, the next quest, isn't scripted: the capture ends as its offer opens.
+  was never seen on retail (four runs): the client script's scenes in its own order, with a plain line's flags.
+* **What Little Gods Are Made Of (1453)**, the next quest, isn't scripted.
 * kawari-diagnostics' fact tables and `notes/captures.json` weren't remade with the captures of 2026-12-14 and 15.
 
 ## The Whorleater (Hard) (2026-12-09, unplayed)

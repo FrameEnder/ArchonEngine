@@ -4704,3 +4704,17 @@ fn causality_costs_an_action_and_his_lightning_ends_terror() {
     end_statuses_a_hit_ends(&mut world.instance, player, 2278);
     assert_eq!(losing_terror(&world), 1, "on its bearer only");
 }
+
+/// As an NPC dies mid-cast retail sends CancelCast `[540, 1, action, 1]` for most and `[541, ...]` for some
+/// (`cast_cut_codes.json`): The Striking Tree (Hard)'s Ramuh (2987), fallen mid-storm in Bob's Chronofoil capture
+/// c121cda7 of 2026-12-15, his five helpers casting with him (2988) and ten of his arbiters (2989) sent 541; the
+/// Copperbell Mines' second boss (the 540 the server always sent) didn't.
+#[test]
+fn a_caster_dying_cuts_its_cast_with_retails_number_for_it() {
+    use crate::server::actor::cast_cut_at_death;
+    for base in [2987, 2988, 2989] {
+        assert_eq!(cast_cut_at_death(base), 541, "base {base}");
+    }
+    assert_eq!(cast_cut_at_death(1038), 540);
+    assert_eq!(cast_cut_at_death(0), 540);
+}

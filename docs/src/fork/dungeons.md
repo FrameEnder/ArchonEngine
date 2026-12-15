@@ -2647,106 +2647,141 @@ The tests of 2026-12-10 checked the timelines' fields (`fixed`, the clock), neve
 
 ContentFinderCondition 77, territory 374, InstanceContent 20022 (director 0x80034E36), level 50, **a full party of
 eight**. Levin an Impression (3885) sends the player there; its clear lets out in the East Shroud (`set_duty_exit`.)
-Built on 2026-12-15 from **one** retail run, Bob's Chronofoil capture a36714ff (visit 0.3: a wipe after 196 s, then a
-clear in 273 s; two pulls), `questkit chronofoil --battle`, the ledger and the visit's packets, with the game's
-Action, Status, EObj, BNpcBase and InstanceContent rows read through the ControlPanel's harness for what each action
-and status is. **Connor has no run of it**: his `CaptureState.json` lists twelve captures, all twelve are in the
-zip (the two unfinished ones, 137de9a1 and 707068e6, read too on 2026-12-15: 64 runs of duty 1095 and a few field
-zones), and the last, af05916c, ends in the East Shroud at 04:46 UTC on 2026-11-09 with this quest at sequence 5,
-the trial just unlocked. The one other capture of Ramuh is Bob's 61a9a4f3 of the **Extreme** (duty 78, territory
-375, alone at level 87, 2.5 minutes): other actions and numbers, but the same talk (6200 to 6205), the same
-arbiters' 2283, 775 off 2.86 s after its judgment (2.84 here) and talk 6202 10.05 s after it (10.02): it's what the
-judgment's size is read against below. With two pulls, what varies between runs isn't known
-([Building a Duty from Captures](duty-procedure.md)): everything below that one pull alone showed says so.
+Built on 2026-12-15 from **three retail runs, four pulls**, all Bob's Chronofoil captures of that day:
+
+| Capture | Visit | Pulls |
+|---|---|---|
+| a36714ff | 0.3 | a wipe after 196 s (his judgment), then a clear in 273 s |
+| 13db7328 | 0.2 | a clear in 200 s |
+| c121cda7 | 0.1 | a clear in 201 s (he fell mid-cast) |
+
+Read with `questkit chronofoil --battle`, the ledger, `npc-audit 374` and the visits' packets, with the game's
+Action, Status, EObj, BNpcBase and InstanceContent rows through the ControlPanel's harness for what each action and
+status is. **Connor has no run of it**: his `CaptureState.json` lists twelve captures, all twelve are in the zip (the
+two unfinished ones, 137de9a1 and 707068e6, read too: 64 runs of duty 1095 and a few field zones), and the last,
+af05916c, ends in the East Shroud at 04:46 UTC on 2026-11-09 with this quest at sequence 5. Bob's 61a9a4f3 is the
+**Extreme** (duty 78, alone at level 87): other actions, not this duty's rules (its seventeen 2283 brought no 2614.)
 **Untested in game.** The script is `content/cfc_77.lua`, on the dungeon framework; drop-in `territory_374.json`;
 timelines `StrikingTreeHardRamuh_2987`, `StrikingTreeHardHelper_2988`, `StrikingTreeHardArbiter_2989`; action
-scripts `actions/022/StrikingTree*` and `024/StrikingTreeRamuh_02446`.
+scripts `actions/022/StrikingTree*`, `024/StrikingTreeRamuh_02446`, `026/StrikingTreeHelper_02614`.
 
 **Who's there.** Ramuh (BNpcBase 2987, 439482 HP) at the middle (0, 75.08, 0), where he stays: his attack (2446) and
 2274 reach 100 yalms by the Action sheet, and he only turns. Twelve helpers (2988) under his name at
-(4.95, 75.0, 3.83), never seen, never moving (`fixed`). The Grey Arbiters (2989, 21669 HP). Players come in at
-(-1.67, 74.7, 16.82) facing -3.1416 (`entrance_facing.json`); the entrance circle is EObj 2000182, layout 4712006
-(`entrance_circles.json`), hidden 64.6 s in.
+(4.95, 75.0, 3.83), never seen, never moving (`fixed`; 48 lives). The Grey Arbiters (2989, 21669 HP). Players come in
+at (-0.79, 74.7, 16.62) facing -3.1416 (`entrance_facing.json`); the entrance circle is EObj 2000182,
+layout 4712006 (`entrance_circles.json`.)
 
 **His rounds** are his timeline's, by his health; the director begins each (`restart_timeline`) once his health is
-there *and he's free of his cast and its lock*. Retail's 60 % came 2.7 s after his health did in the pull where he
-was casting 2280 then, and his 85 % round's first action 7.0 s after in the pull where he was casting 2275 (3.17 s
-after in the other, as after every round's start: 3.16 to 3.18, six times).
+there *and he's free of his cast and its lock*. Every round's first action came 3.12 to 3.18 s after its start (17
+round starts), and every wait is accounted for by what he was casting:
 
-| Round | Begins | What he does (seconds from its start) |
+| Round's start | His health crossed | It began | He was |
+|---|---|---|---|
+| 85 %, a36714ff's wipe | 30.69 s | 30.69 | free |
+| 85 %, a36714ff's clear | 33.25 | 37.06 | casting 2275 (to 35.03, its lock to 37.13) |
+| 85 %, 13db7328 | 21.75 | 21.74 | free |
+| 85 %, c121cda7 | 23.95 | 29.81 | casting 2276 (begun 23.77) |
+| 60 %, a36714ff's wipe | 86.67 | 89.39 | casting 2280 |
+| 60 %, 13db7328 | 60.98 | 62.90 | in 2274's lock |
+| 30 %, 13db7328 | 153.22 | 157.19 | casting 2276 |
+| 30 %, c121cda7 | 145.44 | 146.55 | in 2275's lock |
+
+(The others began as his health crossed.) The rounds, seconds from each one's start; the four pulls agree to 0.15 s
+on every entry more than one of them reached:
+
+| Round | Begins | What he does |
 |---|---|---|
-| 1 | the pull (talk 6200) | 2276 at 3.2, 2275 at 11.35, 2274 at 18.57, every 20.6 s (2276 and 2275 came twice; no pull stayed above 85 % for a third) |
-| 2 | below 85 % (84.88, 84.79) | 2274 3.17, 2280 7.33, 2276 12.5, 2275 18.7, 2274 24.9, 2276 33.05, 2274 39.2, 2275 41.35, every 46.33 s (the second round's 2274 and 2280 in one pull) |
+| 1 | the pull (talk 6200) | 2276 at 3.2, 2275 at 11.35, 2274 at 18.57, every 20.6 s (2276 again at 23.73 to 23.79, three pulls; 2275 at 32.05, one; no pull stayed above 85 % longer) |
+| 2 | below 85 % | 2274 3.17, 2280 7.33, 2276 12.5, 2275 18.7, 2274 24.9, 2276 33.05, 2274 39.2, 2275 41.35, every 46.33 s (the round's second 2274 and 2280, one pull) |
 | 3 | below 60 % (talk 6201, three arbiters) | 2280 3.17, 2276 8.35, 2274 14.5, 2274 32.67, 2280 39.82, 2276 45.0, 2274 51.15, every 62.2 s (one pull's second round) |
-| judgment | the last arbiter fallen (talk 6205) | 2279 as soon as he's free (0.13 and 0.54 s after), then nothing of his own |
-| 4 | 10.02 s after the judgment landed (talk 6202) | 2276 3.17, 2281 10.37, 2274 13.54, 2280 16.71, 2276 21.9, 2275 28.05, 2274 34.25, 2275 38.4, 2274 44.6, every 49.63 s |
-| 5 | below 30 % (talk 6203, one arbiter) | round 4 from its start |
+| judgment | the last arbiter fallen (talk 6205) | 2279 0.09 s after the talk (all four), which waits for his lock; then nothing of his own |
+| 4 | 10.01 to 10.05 s after the judgment landed (talk 6202; three) | 2276 3.17, 2281 10.37, 2274 13.54, 2280 16.71, 2276 21.9, 2275 28.05, 2274 34.25, 2275 38.4, 2274 44.6, every 49.63 s |
+| 5 | below 30 % (talk 6203, one arbiter) | round 4 from its start (three; 2276 again at 52.79 and 52.85) |
 
-His auto-attack is 2446, a circle of 5 yalms on his target (the sheet's), every 3.03 s.
+His auto-attack is 2446, a circle of 5 yalms on his target (the sheet's), every 3.04 s.
 
 **What each does** (the sheet's shapes; amounts are what a damage dealer or healer took, median, in the timelines'
-`recorded_amounts`):
+`recorded_amounts`; the three captures' medians are within 6 % of each other):
 
 * **2274**, no cast: his target and everyone within 5 yalms of them, 3650 (tanks 2148).
-* **2275**, 3.0 s cast: everyone within 3 yalms of him, 2059. It landed on no one in six of ten.
+* **2275**, 3.0 s cast: everyone within 3 yalms of him, 2059.
 * **2276**, 4.0 s cast, no effect of its own: as it begins three helpers cast **2278** on three of the party (a circle
   of 5 yalms round each, Lockon 21 over them, 978) and two cast **2277** on the ground (5 yalms, omen 50, 975) at two
   of 28 spots on three rings round the middle (7 yalms out at each quarter turn, 13 at each eighth from 22.5 degrees,
-  17 at each sixteenth: the 21 spots seen in 37 casts all lie on those). The same five of the twelve helpers every
-  time. One volley of nineteen had one 2277 only.
+  17 at each sixteenth: every spot of 71 casts lies on those). Three and two in 36 of 37 volleys; one had a single
+  2277. The same five of the twelve helpers through a fight.
 * **The orbs.** 0.37 s after each 2277 lands, an orb where it landed (EObj 2004106, SpawnObject flags 5, args
   0x00500003 with the lowest free number in its third byte, as the Whorleater's puddles). It lies there (one lay 162
-  s) until someone comes within reach (0.3 to 2.4 yalms by their last position, 29 of 31; 2.0 here): hidden (ActorControl 106
-  `[7]`), gone 3.25 s after, and Electroconductivity (512) on them for 10 s, param 1. A second within the 10 s makes it
-  2 for another 10. A third takes 512 off and gives **Surge Protection** (517) for 55 s (twice.)
-* **2280**, 3.0 s cast with Lockon 1 over one of the party (not his target; the main tank once, late in the clear):
-  **Terror** (66) for 40 s, which keeps them from moving or acting. It ended early seven times of eleven, each time as
-  his 2274 or a helper's 2277 or 2278 landed on its bearer (0.3 and 0.9 s after those actions' effects); an arbiter's
-  2282 on one ended nothing.
-* **The arbiters**, three at 60 % (0.26 and 0.40 s after his talk) and one at 30 % (0.44 s after), seen and targetable
-  as they spawn, standing where they came: 2282 (3.0 s cast, a line 48 yalms by 4 the way it faces one of the party,
-  741) 5.4 s after it came, **2283** on Ramuh (3.0 s, no effect) 5.5 s after that began, 2282 again 6.3 s after, and
-  so on.
-* **Half his health.** With an arbiter standing he was invulnerable from 49.86 % (status 775 on him and all twelve
-  helpers), until 2.84 s after his judgment landed. In the pull where the arbiters fell before he reached 50 % there
-  was no 775.
-* **2279**, his judgment, 3.0 s cast, 50 yalms round him: 1518 to 1719 (tanks 976 and 1043) in the clear; 31449 to
-  33573 (tanks 17385 and 21046) in the wipe: everyone fell. What differed, with the Extreme's one fight beside them:
+  s) until someone comes within reach (2.0 yalms here): hidden (ActorControl 106 `[7]`), gone 3.25 s after, and
+  Electroconductivity (512) on them for 10 s, param 1. A second within the 10 s makes it 2 for another 10 (both go
+  together.) A third takes 512 off and gives **Surge Protection** (517) for 55 s (54.96 to 54.97; eight times.) An
+  orb taken *under* Surge Protection gives **Static Condensation** (513, param 1) instead (once.)
+* **Surge Protection lessens nothing of his.** Under it his 2274, 2275, 2278, 2279, 2282 and 2446 did what they did
+  to everyone else (some 40 hits on five bearers in the two later captures), and 2280 gave its Terror (twice). All it was seen to do is end
+  Causality.
+* **2280**, 3.0 s cast with Lockon 1 over one of the party (not his target; tanks and healers too): **Terror** (66)
+  for 40 s, which keeps them from moving or acting. It ended early 15 times of 20 (four ran their 40 s, one went with his fall), each time as his 2274 or a
+  helper's 2277 or 2278 landed on its bearer (0.3 and 0.9 s after those actions' effects; most 6.47 s after the
+  2280, by the storm that follows it in every round); an arbiter's 2282 on one ended nothing.
+* **The three arbiters** at 60 % (0.27 to 0.45 s after his talk), seen and targetable as they spawn, standing where
+  they came: on one of two sets of spots, (15.48, 9.03), (0.76, -16.38), (-13.94, 8.98) in three pulls and
+  (14.12, 7.82), (-0.57, -17.62), (-15.29, 7.75) in one. Each: 2282 (3.0 s cast, a line 48 yalms by 4 the way it
+  faces one of the party, 741) 5.4 s after it came, **2283** on Ramuh (3.0 s, no effect) 5.3 s after that began,
+  2282 again 6.4 s after, and so on.
+* **The one arbiter at 30 %** (0.14 to 0.44 s after his talk) stood on the second set's western or southern spot or
+  at (-14.86, 9.14), once each, and cast **2282 only**: 5.3 s after it came and every 12.25 s (ten casts, no 2283.)
+  It was still standing as he fell in two of three, and went with his helpers.
+* **Half his health.** With an arbiter standing he was invulnerable from just under 50 % (status 775 on him and all
+  twelve helpers at 49.86 and 49.80 %), until 2.84 and 2.85 s after his judgment landed. In the two pulls where the
+  arbiters fell before he reached 50 % there was no 775.
+* **2279**, his judgment, 3.0 s cast, 50 yalms round him, and **what makes it what it is**: his eleventh helper's
+  **2614** on him (no cast, no effect in its packets), which came 3.13 to 3.17 s after the ninth 2283 landed on him
+  and after the thirteenth (three of three):
 
-  | Fight | 2283 landed in all | Most by one arbiter (rounds) | He invulnerable | Judgment, to his auto-attack |
-  |---|---|---|---|---|
-  | Hard, the clear | 9 | 4 | never | 1616 to 1599: 1.0 |
-  | Hard, the wipe | 15 | 7 | from 50 % | 32752 to 1599: 20.4 |
-  | Extreme (61a9a4f3) | 17 | 4 | throughout | 982 to 1690: 0.6 |
+  | Pull | 2283 landed | 2614 | He invulnerable | Most by one arbiter | Judgment (tanks) |
+  |---|---|---|---|---|---|
+  | c121cda7 | 5 | none | no | 2 | 926 to 1013 (557, 602) |
+  | 13db7328 | 8 | none | from 49.80 % | 4 | 966 to 1054 (509, 574) |
+  | a36714ff, the clear | 9 | one | no | 4 | 1518 to 1719 (976, 1043) |
+  | a36714ff, the wipe | 15 | two | from 49.86 % | 7 | 31449 to 33573 (17385, 21046) |
 
-  Not the count in all (the Extreme's seventeen did least), nor his being invulnerable (the Extreme's was, throughout):
-  the rounds, which is to say how long the arbiters stood (each one's 2283 lands every 11.8 s). The script counts the
-  2283 each arbiter lands and scales the judgment by the most of any (`judgmentScale`): four or fewer, as the clear;
-  seven, 20.4 times; between them, where nothing was seen, the curve through the two (2.73 times a round). Before
-  the second look the script had it by his invulnerability, which the Extreme's fight rules out.
+  Not his being invulnerable (13db7328), nor the most one arbiter landed (four, twice, 997 and 1616): the 2614s. The
+  script counts the 2283 that land, has the helper use 2614 3.15 s after the ninth and the thirteenth, and scales
+  the judgment by how many came (`judgmentScale`: 997, 1.62 times, 32.85 times). It was built twice wrong before the
+  third capture: by his invulnerability (`589ffa5`), then by the most one arbiter landed (`e009fdd`).
 * **2281**, 2.0 s cast, names two of the party with no effect; 0.04 s after, **Causality** (514, no timer) on both and
   a line from the first to the second (ActorControl 35 `[0, 21, the second, 15]` from the first). Each action either
   uses, auto-attacks too, costs them 600 (ActorControl 1541 `[514, 600, 0xE0000000, 0xFFFFFFFF]` from them in the
-  action's instant, 69 of them). It ended for both the moment one of the two had Surge Protection (ActorControl 47
-  from the first, both statuses off, then 517: twice); one of the two fallen, 47 and another of the party has the
-  status and the line in their place (twice). The third pair fell with him.
-* **His fall:** talk 6204, the closing scene 562 (params 1, 18, 0, 0; flags 0x8502403), the duty complete.
-* **A wipe:** the orbs hidden and gone, his helpers let go (417 with no one), he and they gone and back 0.4 s later.
+  action's instant, 120 of them). It ended for both the moment one of the two had Surge Protection (ActorControl 47
+  from the first, both statuses off: six of seven pairs, 7 to 24 s after); one of the two fallen, 47 and another of
+  the party has the status and the line in their place (three times). The seventh pair fell with him.
+* **His fall:** talk 6204 in the same instant; 0.05 s after, his helpers let go (417 with no one) and gone, the orbs
+  still lying hidden, a tied pair's Causality and line and anyone's Terror off, the arbiter of 30 % gone with the
+  helpers; the closing scene 562 (params 1, 18, 0, 0; flags 0x8502403), the duty complete. Fallen mid-storm
+  (c121cda7), his cast and his five helpers' were cut with ActorControl 15 `[541, 1, the action, 1]`.
+* **A wipe** (one): the orbs hidden and gone, his helpers let go, he and they gone and back 0.4 s later.
 
 **What the server needed that it hadn't** (reusable, [Quest Battles](quest-battles.md)): `director:action_toll` (a
 status whose bearer pays with each action, `Instance::action_tolls`, `action::pay_action_tolls`) and
 `director:hit_ends` (a status a hit of named actions ends, `Instance::hit_ends`, as being hit ends Sleep). Terror is
-one of `modifiers::INCAPACITATED` now, and a party bot or party NPC under Causality uses no action
-(`modifiers::holds_actions`: the capturing player's 21 and 10 actions under it felled them twice).
+one of `modifiers::INCAPACITATED`, and a party bot or party NPC under Causality uses no action
+(`modifiers::holds_actions`: the capturing player's own under it felled them three times). And **which
+CancelCast a dying caster sends**: the server always sent `[540, ...]`; retail sends 540 for some NPCs and 541 for
+others (84 and 46 of the 135 bases that died casting in every duty's facts; five sent both, so it's by the action,
+and what decides isn't known). `resources/data/cast_cut_codes.json` lists the bases that sent 541 only, this duty's
+three among them (`actor::cast_cut_at_death`.)
 
 **The party's bots.** They leave the circles being cast as ever. The arbiters are theirs first (`focus_bnpc`). A bot
-marked for 2278 is sent beside whoever has Terror, so the hit ends it (retail's players did the same). A bot of a
-tied pair uses no action and walks from orb to orb until its third.
+marked for 2278 is sent beside whoever has Terror, so the hit ends it (as retail's parties did it: 15 of 20.) A bot
+of a tied pair uses no action and walks from orb to orb until its third.
 
-**Checked:** `questkit duty-sim 77` (the run's 17 events: both pulls' talk, the arbiters, the wipe, the clear);
-`StrikingTreeHardTest` (the storm's five helpers and its orbs, the orbs' three, Causality's cost, end and passing on,
-the judgment by the arbiters' rounds, his invulnerability at half his health, the wipe); `causality_costs_an_action_and_his_lightning_ends_terror` (`bundle_tests.rs`);
-`npc-audit 374 --script cfc_77.lua`: one finding, the helpers' 2614 ([Known issues](known-issues.md)).
+**Checked:** `questkit duty-sim 77` (the three runs: 17, 11 and 11 events, the waits for his casts among them, and a
+wipe rehearsed in each clear); `StrikingTreeHardTest` (13: the storm's five helpers and its orbs, the orbs' three and
+the fourth under Surge Protection, Causality's cost, end and passing on, the arbiters' spots, the last one's casts,
+the judgment with none, one and two 2614, his invulnerability, his fall, the wipe);
+`causality_costs_an_action_and_his_lightning_ends_terror` and
+`a_caster_dying_cuts_its_cast_with_retails_number_for_it` (`bundle_tests.rs`); `npc-audit 374 --script cfc_77.lua`:
+nothing.
 
 ## At a wipe, duty by duty (2026-11-10)
 

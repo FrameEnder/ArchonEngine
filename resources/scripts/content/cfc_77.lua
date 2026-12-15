@@ -1,13 +1,12 @@
 -- The Striking Tree (Hard) (ContentFinderCondition 77, InstanceContent 20022, territory 374, director 0x80034E36): a
 -- trial for a full party of eight, level 50, with Ramuh.
 --
--- One retail run: Bob's Chronofoil capture a36714ff of 2026-12-15 (visit 0.3: a wipe, then a clear; two pulls of 196
--- and 273 s), `questkit chronofoil --battle` and the visit's packets. Numbers only. The game's Action, Status, EObj,
--- BNpcBase and InstanceContent sheets were read through the ControlPanel's harness the same day for what the
--- actions and statuses are. Connor's twelve captures (his CaptureState.json's list, the two unfinished ones read
--- too) end in the East Shroud with quest 3885 at sequence 5: none goes in. The one other capture of Ramuh is Bob's
--- 61a9a4f3 of the Extreme (duty 78, alone at level 87): other actions and numbers, the same talk, the same
--- arbiters' 2283, and what settles how his judgment grows (`JUDGMENT_*`.)
+-- Three retail runs, four pulls (Bob's Chronofoil captures of 2026-12-15): a36714ff (a wipe after 196 s, then a
+-- clear in 273 s), 13db7328 (a clear in 200 s) and c121cda7 (a clear in 201 s); `questkit chronofoil --battle`, the
+-- ledger and the visits' packets. Numbers only. The game's Action, Status, EObj, BNpcBase and InstanceContent sheets
+-- were read through the ControlPanel's harness the same day for what the actions and statuses are. Connor's twelve
+-- captures (his CaptureState.json's list, the two unfinished ones read too) end in the East Shroud with quest 3885
+-- at sequence 5: none goes in.
 --
 -- Who's there (drop-in `territory_374.json`, all the director's): Ramuh (base 2987, 439482 HP) in the middle from the
 -- start; twelve helpers (2988) that nobody sees, where they spawned; the Grey Arbiters (2989), three at 60 % and one
@@ -22,9 +21,10 @@
 --     each 2277 leaves an orb (EObj 2004106) that lies there till someone walks over it: Electroconductivity (512)
 --     for 10 s, a second within them makes it 2, a third Surge Protection (517) for 55 s.
 --   * Below 60 % talk 6201 and three arbiters, casting 2282 at the party and 2283 on him in turn. While they stand
---     he can't be brought below 50 %: there he's invulnerable (775, his helpers too). As the last falls talk 6205
---     and his judgment (2279) on everyone: 1518 to 1719 where the longest-lived arbiter had landed four 2283 on
---     him, 31449 to 33573 where one had landed seven (the wipe.) 775 goes 2.84 s after it lands.
+--     he can't be brought below 50 %: there he's invulnerable (775, his helpers too; two pulls of four). As the
+--     last falls talk 6205 and his judgment (2279) on everyone. With the ninth 2283 landed on him, and the
+--     thirteenth, a helper's 2614 on him makes it worse: about 1000 with none, 1600 with one, 32000 with two (the
+--     wipe.) 775 goes 2.84 s after it lands.
 --   * 10.0 s after the judgment talk 6202 and his last round, with 2281: Causality (514) on two of the party and a
 --     line between them; each action either uses costs them 600 (`action_toll`), until one of the two has Surge
 --     Protection. One of them fallen, another of the party takes their place.
@@ -105,6 +105,11 @@ STATE_HIDDEN = 7
 STATUS_CONDUCTIVE = 512
 CONDUCTIVE_SECONDS = 10.0
 STATUS_SURGE = 517
+-- An orb taken under Surge Protection: Static Condensation (513), param 1 (once, c121cda7; it was still on its
+-- bearer as the fight ended 21.5 s later, so how long it lasts isn't known: no timer here. The Status sheet stacks it
+-- to 3, "the fewer the HP recovered via healing magic", which the server doesn't do.)
+STATUS_STATIC = 513
+STATIC_MOST = 3
 SURGE_SECONDS = 55.0 -- 54.97 and 54.96
 SURGE_AT = 3
 
@@ -114,34 +119,44 @@ STATUS_TERROR = 66
 TERROR_SECONDS = 40.0
 TERROR_ENDED_BY = { ACTION_SHOCK, ACTION_STORM_GROUND, ACTION_STORM_ON }
 
--- The arbiters: 0.26 and 0.40 s after talk 6201 (three), 0.44 after 6203 (one, the western); seen and targetable as
--- they spawn (no Appear), facing the middle. Where: the two pulls' three, each pull's 0.9 yalms off these the same
--- way (why isn't known.) Each: 2282 5.4 s after it came (5.27 to 5.75), 2283 on Ramuh 5.5 s after that cast began
--- (5.18 to 5.71), 2282 again 6.3 s after (6.29 to 6.84), and so on while it stands.
-ARBITER_AT = { { 14.80, 74.95, 8.43 }, { 0.10, 74.95, -17.00 }, { -14.62, 74.95, 8.37 } }
-ARBITERS_AFTER_TALK = 0.3
-LAST_ARBITER_AFTER_TALK = 0.44
-LAST_ARBITER_SPOT = 3
+-- The arbiters: three 0.27 to 0.45 s after talk 6201, one 0.14 to 0.44 s after 6203; seen and targetable as they
+-- spawn (no Appear), facing the middle. Where: the three stood on one of two sets of spots, the first in three
+-- pulls and the second in one; the one at 30 % on the second set's western or southern spot, or a seventh (once
+-- each.) Which is at random here.
+-- The three, each: 2282 at one of the party 5.4 s after it came (5.27 to 5.86, twelve), 2283 on Ramuh 5.3 s after
+-- that cast began, 2282 again 6.4 s after, and so on while it stands (17.2, 22.5, 28.9, 34.1, 40.6, 46.0, 52.2 s.)
+-- The one at 30 %: 2282 only, 5.3 s after it came and every 12.25 s (three of them: no 2283 in ten casts.)
+ARBITER_SETS = {
+    { { 15.48, 74.96, 9.03 }, { 0.76, 74.95, -16.38 }, { -13.94, 74.95, 8.98 } },
+    { { 14.12, 74.95, 7.82 }, { -0.57, 74.93, -17.62 }, { -15.29, 74.96, 7.75 } },
+}
+LAST_ARBITER_AT = { { -15.29, 74.96, 7.75 }, { -0.57, 74.93, -17.62 }, { -14.86, 74.96, 9.14 } }
+ARBITERS_AFTER_TALK = 0.4
 ACTION_BOLT = 2282
 ACTION_SENTENCE = 2283
 ARBITER_FIRST = 5.4
-ARBITER_SENTENCE_AFTER = 5.5
-ARBITER_BOLT_AFTER = 6.3
+ARBITER_SENTENCE_AFTER = 5.3
+ARBITER_BOLT_AFTER = 6.4
+LAST_ARBITER_FIRST = 5.3
+LAST_ARBITER_EVERY = 12.25
 SENTENCE_CAST = 2.99
 
 -- Invulnerable at half his health while an arbiter stands: status 775 on him and his twelve helpers at 49.86 %, gone
 -- 2.84 s after his judgment landed (the Extreme's: 2.86.)
 STATUS_INVULNERABLE = 775
 INVULNERABLE_OFF_AFTER = 2.84
--- How much his judgment does goes by how many 2283 one arbiter has landed on him, the most of any (the rounds of
--- them, each arbiter's 11.8 s apart). Three fights: four rounds and nine 2283 in all, he never invulnerable: 1616
--- (his auto-attack did 1599); seven rounds and fifteen, he invulnerable from 50 %: 32752, 20.4 times that; the
--- Extreme's four rounds and seventeen from six arbiters, he invulnerable throughout: 982, less than his auto-attack
--- there (1690). So not how many in all, nor his being invulnerable. Between four rounds and seven nothing was seen:
--- the curve through the two (2.73 times a round) stands in, and four or fewer do the least seen.
-JUDGMENT_ROUNDS_LEAST = 4
-JUDGMENT_ROUNDS_MOST = 7
-JUDGMENT_AT_MOST = 20.4
+-- His judgment's size. 3.13 to 3.17 s after the ninth 2283 landed on him, and after the thirteenth, his eleventh
+-- helper used 2614 on him (no cast, no effect in its packets; three of three.) The four pulls:
+--   2283 landed: 5 and 8, no 2614: 926 to 1054 to the damage dealers and healers (997; tanks 509 to 602);
+--   9, one 2614: 1518 to 1719 (1616; tanks 976 and 1043);
+--   15, two 2614: 31449 to 33573 (32752; tanks 17385 and 21046), and everyone fell.
+-- Not his being invulnerable (he was in the pull of 8 as in the pull of 15), nor the most one arbiter landed (four in
+-- the pull of 8 and in the pull of 9.) Past the second (a seventeenth 2283) nothing was seen: it stays the second's.
+ACTION_SENTENCED = 2614
+SENTENCED_AT = { 9, 13 }
+SENTENCED_AFTER = 3.15
+SENTENCED_HELPER = 11
+JUDGMENT_TIMES = { 1616 / 997, 32752 / 997 }
 LAST_ROUND_AFTER = 10.02 -- talk 6202, from the judgment's landing
 
 -- 2281: Causality on two of the party 0.04 s after it landed, a line from the first to the second (ActorControl 35
@@ -156,6 +171,8 @@ CONTROL_UNTIE = 47
 TIE_ARGS = { 0, 21, 0, 15 }
 TIE_AFTER = 0.04
 
+CAST_CUT_AT_DEATH = 541
+
 -- The closing cutscene (scene 3: 562, then 1, 18, 0, 0, as retail sent it.)
 CUTSCENE_END = 562
 CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
@@ -168,10 +185,12 @@ waiting_for_new_ramuh = false
 arbiters_left = 0
 arbiters_out = false
 invulnerable = false
-sentences = {}
+sentences = 0
+judgment_level = 0
 orbs = {}
 taken_spots = {}
 conductive = {}
+surged = {}
 pairs_tied = {}
 
 DUNGEON = Dungeon.new()
@@ -196,10 +215,12 @@ function reset()
     arbiters_left = 0
     arbiters_out = false
     invulnerable = false
-    sentences = {}
+    sentences = 0
+    judgment_level = 0
     orbs = {}
     taken_spots = {}
     conductive = {}
+    surged = {}
     pairs_tied = {}
 end
 
@@ -406,10 +427,19 @@ function takeOrb(director, orb, one)
         end
     end)
 
+    -- Under Surge Protection an orb is Static Condensation instead, one more of it each time.
+    local surge = surged[one.id]
+    if surge ~= nil and now() < surge.till then
+        surge.static = math.min((surge.static or 0) + 1, STATIC_MOST)
+        director:gain_effect(one.id, STATUS_STATIC, surge.static, 0)
+        return
+    end
+
     local had = conductive[one.id]
     local stack = ((had ~= nil and now() < had.till) and had.stack or 0) + 1
     if stack >= SURGE_AT then
         conductive[one.id] = nil
+        surged[one.id] = { till = now() + SURGE_SECONDS }
         for i = #pairs_tied, 1, -1 do
             local tied = pairs_tied[i]
             if tied.first == one.id or tied.second == one.id then
@@ -513,20 +543,19 @@ end
 
 -- ---- The arbiters ----
 
-function bringArbiters(director, spots)
+function bringArbiters(director, spots, last)
     arbiters_out = true
-    for _, n in ipairs(spots) do
-        local at = ARBITER_AT[n]
+    for _, at in ipairs(spots) do
         local facing = math.atan(-at[1], -at[3])
         local id = director:spawn_bnpc(ARBITER, at[1], at[2], at[3], facing) or ARBITER
         director:hold_bnpc(id)
         director:focus_bnpc(id)
         arbiters_left = arbiters_left + 1
-        arbiterCasts(director, id, attempt, ARBITER_FIRST, true)
+        arbiterCasts(director, id, attempt, last and LAST_ARBITER_FIRST or ARBITER_FIRST, true, last)
     end
 end
 
-function arbiterCasts(director, id, this, seconds, bolt)
+function arbiterCasts(director, id, this, seconds, bolt, last)
     D:after(seconds, function(d)
         if attempt ~= this or not alive(id) then
             return
@@ -536,18 +565,40 @@ function arbiterCasts(director, id, this, seconds, bolt)
             if at ~= nil then
                 d:actor_use_action(id, ACTION_BOLT, at.id)
             end
-            arbiterCasts(d, id, this, ARBITER_SENTENCE_AFTER, false)
+            if last then
+                arbiterCasts(d, id, this, LAST_ARBITER_EVERY, true, true)
+            else
+                arbiterCasts(d, id, this, ARBITER_SENTENCE_AFTER, false)
+            end
         else
             d:actor_use_action(id, ACTION_SENTENCE, ramuh)
-            -- (Landed, if the arbiter still stands then, it's one more of its rounds: `judgmentScale`.)
+            -- (Landed, if the arbiter still stands then: `sentenced`.)
             D:after(SENTENCE_CAST, function(d2)
                 if attempt == this and alive(id) then
-                    sentences[id] = (sentences[id] or 0) + 1
+                    sentenced(d2)
                 end
             end)
             arbiterCasts(d, id, this, ARBITER_BOLT_AFTER, true)
         end
     end)
+end
+
+-- One more 2283 landed on him: with the ninth and the thirteenth his helper's 2614, and his judgment the worse.
+function sentenced(director)
+    sentences = sentences + 1
+    for _, count in ipairs(SENTENCED_AT) do
+        if sentences == count then
+            local this = attempt
+            D:after(SENTENCED_AFTER, function(d)
+                local helper = (D.helpers_of[RAMUH_BOSS.id] or {})[SENTENCED_HELPER]
+                if attempt ~= this or round ~= 3 or helper == nil then
+                    return
+                end
+                d:actor_use_action(helper, ACTION_SENTENCED, ramuh)
+                judgment_level = judgment_level + 1
+            end)
+        end
+    end
 end
 
 function shield(director, on)
@@ -566,17 +617,9 @@ function shield(director, on)
     end
 end
 
--- How much of his judgment's recorded amount it does now (`JUDGMENT_*`.)
+-- How much of his judgment's recorded amount it does now (`JUDGMENT_TIMES`.)
 function judgmentScale()
-    local rounds = 0
-    for _, landed in pairs(sentences) do
-        rounds = math.max(rounds, landed)
-    end
-    if rounds <= JUDGMENT_ROUNDS_LEAST then
-        return 1
-    end
-    local a_round = JUDGMENT_AT_MOST ^ (1 / (JUDGMENT_ROUNDS_MOST - JUDGMENT_ROUNDS_LEAST))
-    return a_round ^ (rounds - JUDGMENT_ROUNDS_LEAST)
+    return JUDGMENT_TIMES[math.min(judgment_level, #JUDGMENT_TIMES)] or 1
 end
 
 -- His judgment begun: his shield goes after it lands, and his last round begins with his line.
@@ -628,7 +671,7 @@ function rounds(director)
         local this = attempt
         D:after(ARBITERS_AFTER_TALK, function(d)
             if attempt == this then
-                bringArbiters(d, { 1, 2, 3 })
+                bringArbiters(d, ARBITER_SETS[math.random(#ARBITER_SETS)])
             end
         end)
     end
@@ -648,9 +691,9 @@ function rounds(director)
         talk(director, TALK_LAST_ARBITER)
         director:restart_timeline(RAMUH, ROUND_LAST_AGAIN)
         local this = attempt
-        D:after(LAST_ARBITER_AFTER_TALK, function(d)
+        D:after(ARBITERS_AFTER_TALK, function(d)
             if attempt == this then
-                bringArbiters(d, { LAST_ARBITER_SPOT })
+                bringArbiters(d, { LAST_ARBITER_AT[math.random(#LAST_ARBITER_AT)] }, true)
             end
         end)
     end
@@ -676,17 +719,36 @@ function onActorDeath(director, layout_id, position)
     if layout_id == ARBITER then
         arbiters_left = arbiters_left - 1
     else
+        -- He fell mid-storm once (c121cda7): his helpers' five casts were cut with his own (ActorControl 15
+        -- `[541, 1, the action, 1]` from each, 0.05 s after his), before they were let go.
+        if layout_id == RAMUH then
+            for _, helper in ipairs(D.helpers_of[RAMUH_BOSS.id] or {}) do
+                director:stop_cast(helper, CAST_CUT_AT_DEATH)
+            end
+        end
         D:died(director, layout_id, position)
     end
 end
 
--- He falls: talk 6204, the lines between the party gone, the closing scene, done.
+-- He falls (three clears): talk 6204 in the same instant; 0.05 s after, his helpers let go (the framework's), the
+-- orbs still lying hidden (106 `[7]`; three, none and one of them), a tied pair's line and Causality gone and Terror
+-- off whoever had it (a36714ff's last pair and its last 2280); the arbiter of 30 % still standing went with the
+-- helpers (twice). Surge Protection stays its time. Then the closing scene, done.
 function theEnd(director)
     talk(director, TALK_DEATH)
+    director:eobj_control(EOBJ_ORB, CONTROL_STATE, { STATE_HIDDEN }, true)
+    director:delete_eobj(EOBJ_ORB, true)
+    orbs = {}
     for _, tied in ipairs(pairs_tied) do
         untie(director, tied)
     end
     pairs_tied = {}
+    for id, till in pairs(frightened) do
+        if now() < till then
+            director:lose_effect(id, STATUS_TERROR)
+        end
+    end
+    frightened = {}
     director:despawn_bnpc(ARBITER)
     director:scale_action(ACTION_JUDGMENT)
     ramuh = nil

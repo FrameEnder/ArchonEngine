@@ -14,7 +14,7 @@
             "players": 2059
         },
         "2279": {
-            "players": 1616
+            "players": 997
         }
     },
     "timeline_always_plays": false,
@@ -416,7 +416,7 @@
             }
         }
     ],
-    "comment": "Ramuh (BNpcBase 2987, BNpcName 2832, 439482 HP) at the arena's middle, where he stays: his attack (2446) and his 2274 reach 100 yalms by the Action sheet (`attack_range`; his tank stood 3.0 to 14.3 yalms off), so he only turns to whom he fights. His rounds are by his health, each begun by the director once he's free (content/cfc_77.lua, `restart_timeline`): from the pull, below 85 %, below 60 % (his arbiters), his judgment as they fall, after it, and below 30 %. `players` is what a damage dealer or healer took (median): 2446 1599 (tanks 961), 2274 3650 (tanks 2148), 2275 2059, 2279 1616 (1518 to 1719; the two tanks 976 and 1043) in the pull where the longest-lived arbiter had landed four 2283 on him, and 20.4 times that where one had landed seven (31449 to 33573: the director's `scale_action`, by those rounds). The animation locks are his ActionEffects' (2.1; his judgment's 5.1, twice; 2281's 0.1, the default) `hitbox_radius` is from 2275 (3 yalms round him by the sheet): it landed on those 6.1 to 6.9 yalms from his middle and on none of those 7.5 and more (one at 8.7, by a position half a second old); not recorded otherwise. Bob's Chronofoil capture a36714ff of 2026-12-15 (The Striking Tree (Hard), a wipe and a clear: two pulls), `questkit chronofoil --battle` and the visit's packets.",
+    "comment": "Ramuh (BNpcBase 2987, BNpcName 2832, 439482 HP) at the arena's middle, where he stays: his attack (2446) and his 2274 reach 100 yalms by the Action sheet (`attack_range`; his tank stood 3.0 to 14.3 yalms off), so he only turns to whom he fights. His rounds are by his health, each begun by the director once he's free (content/cfc_77.lua, `restart_timeline`): from the pull, below 85 %, below 60 % (his arbiters), his judgment as they fall, after it, and below 30 %. `players` is what a damage dealer or healer took (median): 2446 1599 (tanks 961), 2274 3650 (tanks 2148), 2275 2059, 2279 997 (926 to 1054; tanks 509 to 602) in the two pulls where no helper's 2614 had come, 1.62 times that after one and 32.85 times after two (the director's `scale_action`). The animation locks are his ActionEffects' (2.1; his judgment's 5.1, twice; 2281's 0.1, the default) `hitbox_radius` is from 2275 (3 yalms round him by the sheet): it landed on those 6.1 to 6.9 yalms from his middle and on none of those 7.5 and more (one at 8.7, by a position half a second old); not recorded otherwise. Bob's Chronofoil capture a36714ff of 2026-12-15 (The Striking Tree (Hard), a wipe and a clear; 13db7328 and c121cda7, a clear each: four pulls in all, whose rounds agree to 0.15 s), `questkit chronofoil --battle` and the visit's packets.",
     "animation_locks": {
         "2274": 2.1,
         "2275": 2.1,

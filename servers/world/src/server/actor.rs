@@ -477,6 +477,10 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
     } else {
         Vec::new()
     };
+    let cast_cut = match instance.find_actor(actor_id) {
+        Some(NetworkedActor::Npc { spawn, .. }) => cast_cut_at_death(spawn.common.base_id),
+        _ => CAST_CUT_AT_DEATH,
+    };
     if let Some(NetworkedActor::Npc { cast, .. }) = instance.find_actor_mut(actor_id) {
         *cast = None;
     }
@@ -498,7 +502,7 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
             instance,
             actor_id,
             ActorControlCategory::CancelCast {
-                unk1: 540,
+                unk1: cast_cut,
                 unk2: 1,
                 action_id,
                 unk3: 1,
@@ -975,6 +979,36 @@ pub fn capture_battle_npc(
 }
 
 /// How long after an actor dies everyone is told who defeated it (retail: 2.0-2.09 s.)
+/// CancelCast's first number as an NPC dies mid-cast: 540 for most.
+const CAST_CUT_AT_DEATH: u32 = 540;
+/// And 541 for the bases retail sent that for (`resources/data/cast_cut_codes.json`: 46 of the captures' 135 that
+/// died casting, The Striking Tree (Hard)'s Ramuh, helpers and arbiters among them.)
+const CAST_CUT_AT_DEATH_OTHER: u32 = 541;
+
+#[derive(serde::Deserialize)]
+struct CastCutCodes {
+    cut_541: Vec<u32>,
+}
+
+/// Which CancelCast an NPC of this BNpcBase dying mid-cast sends.
+pub(crate) fn cast_cut_at_death(base_id: u32) -> u32 {
+    static CODES: std::sync::OnceLock<std::collections::HashSet<u32>> = std::sync::OnceLock::new();
+    let other = CODES.get_or_init(|| {
+        serde_json::from_str::<CastCutCodes>(include_str!(
+            "../../../../resources/data/cast_cut_codes.json"
+        ))
+        .expect("resources/data/cast_cut_codes.json doesn't read")
+        .cut_541
+        .into_iter()
+        .collect()
+    });
+    if other.contains(&base_id) {
+        CAST_CUT_AT_DEATH_OTHER
+    } else {
+        CAST_CUT_AT_DEATH
+    }
+}
+
 const DEFEATED_DELAY: Duration = Duration::from_millis(2000);
 
 /// Informs the players that defeated a battle NPC, so their quests can count it.

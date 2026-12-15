@@ -144,4 +144,8 @@ For every new duty, and for every change to one:
 * 2026-12-15: The Striking Tree (Hard) (374), from one capture's two pulls (a36714ff). Its facts made, its timelines
   written from them (`--write --aims`: the locks, seven aims; no clock, his being the default's 3 s), every action
   and control in them built but the helpers' 2614 ([Known issues](known-issues.md)). Fewer than three pulls: the
-  duty's page says which things one pull alone showed.
+  duty's page says which things one pull alone showed. The same day, two more captures (13db7328, c121cda7: four
+  pulls): the facts remade, and what the first run alone had wrong put right: the arbiters' spots (two sets, not the
+  two pulls' mean), the last arbiter's casts (no 2283), and what his judgment goes by (the helpers' 2614, which the
+  first build had left unplayed as an action with no effect.) An action nothing explains is a finding to run down,
+  not a known issue.

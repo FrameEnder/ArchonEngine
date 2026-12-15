@@ -1811,18 +1811,71 @@ class StrikingTreeHardTest(FrameworkScriptTest):
         self.tick(3.0, hp=55.0)
         return [args for args in self.named("scale_action") if args[0] == 2279][-1][1]
 
-    def test_his_judgment_grows_with_the_rounds_an_arbiter_has_landed_on_him(self):
-        # Retail's two pulls: four 2283 from the longest-lived arbiter, 1616; seven, 20.4 times that. (And the
-        # Extreme's four rounds of six arbiters, seventeen in all with him invulnerable throughout: no more than his
-        # auto-attack. So neither the count in all nor his being invulnerable.) An arbiter's 2283 lands 13.9 s after
-        # it came and every 11.8 s after.
-        self.assertEqual(self.judgment_after(51.0), 1)
+    def sentenced(self):
+        return [args for args in self.named("actor_use_action") if args[1] == 2614]
 
-    def test_five_rounds_do_more_and_seven_fell_everyone(self):
-        self.assertAlmostEqual(self.judgment_after(63.0), 20.4 ** (1 / 3), places=3)
+    # Retail's four pulls: five and eight 2283 landed on him and no 2614, 997; nine and one 2614 (3.15 s after the
+    # ninth), 1616; fifteen and two (the second after the thirteenth), 32752, with everyone down. Here three arbiters
+    # land theirs 13.7 s after they came and every 11.7 s after: six by 36 s, nine by 45, fifteen by 66.
 
-    def test_seven_rounds_fell_everyone(self):
-        self.assertAlmostEqual(self.judgment_after(87.0), 20.4, places=3)
+    def test_his_judgment_with_fewer_than_nine_sentences(self):
+        self.assertEqual(self.judgment_after(36.0), 1)
+        self.assertEqual(self.sentenced(), [])
+
+    def test_the_ninth_sentence_brings_his_helpers_2614_and_a_harder_judgment(self):
+        self.assertAlmostEqual(self.judgment_after(45.0), 1616 / 997, places=4)
+        # (The eleventh of his twelve helpers, on him.)
+        self.assertEqual(self.sentenced(), [[1012, 2614, 1001]])
+
+    def test_the_thirteenth_brings_another_and_fells_everyone(self):
+        self.assertAlmostEqual(self.judgment_after(66.0), 32752 / 997, places=4)
+        self.assertEqual(len(self.sentenced()), 2)
+
+    def test_the_arbiters_stand_on_one_of_retails_two_sets_of_spots(self):
+        self.rounds_to_the_arbiters()
+        spots = sorted((args[1], args[3]) for args in self.named("spawn_bnpc") if args[0] == self.ARBITER)
+        self.assertIn(spots, (sorted([(15.48, 9.03), (0.76, -16.38), (-13.94, 8.98)]),
+                              sorted([(14.12, 7.82), (-0.57, -17.62), (-15.29, 7.75)])))
+
+    def test_the_arbiter_at_30_percent_only_casts_2282(self):
+        self.rounds_to_the_arbiters()
+        self.fall()
+        self.tick(0.5, hp=52.0)
+        self.cast(2279)
+        self.tick(14.0, hp=46.0)
+        self.tick(1.5, hp=29.0)
+        last = [args for args in self.named("spawn_bnpc") if args[0] == self.ARBITER][3]
+        self.assertIn((last[1], last[3]), ((-15.29, 7.75), (-0.57, -17.62), (-14.86, 9.14)))
+        self.arbiters = [1017]
+        self.calls.clear()
+        self.tick(32.0, hp=29.0)
+        casts = [args[1] for args in self.named("actor_use_action") if args[0] == 1017]
+        self.assertEqual(casts, [2282, 2282, 2282])
+
+    def test_an_orb_under_surge_protection_is_static_condensation(self):
+        self.tick(1.0)
+        spots = self.orbs_for(4)
+        self.assertEqual(len(spots), 4)
+        self.calls.clear()
+        for spot in spots:
+            self.at["party3"] = list(spot)
+            self.tick(1.0)
+        self.assertEqual(self.named("gain_effect"),
+                         [[3, 512, 1, 10.0], [3, 512, 2, 10.0], [3, 517, 0, 55.0], [3, 513, 1, 0]])
+
+    def test_his_fall_hides_the_orbs_and_cuts_his_helpers_casts(self):
+        self.tick(1.0)
+        self.orbs_for(2)
+        self.cast(2280, 2)
+        self.tick(4.0)
+        self.calls.clear()
+        g = self.lua.globals()
+        g.onActorDeath(self.director, self.RAMUH, None)
+        self.assertEqual(len([args for args in self.named("stop_cast") if args[1] == 541]), 12)
+        self.assertEqual([args[:2] for args in self.named("eobj_control")], [[self.ORB, 106]])
+        self.assertEqual([args[0] for args in self.named("delete_eobj")], [self.ORB])
+        self.assertIn([2, 66], self.named("lose_effect"))
+        self.assertEqual(self.named("play_cutscene")[0][0], 562)
 
     def test_a_wipe_takes_the_orbs_and_brings_him_back(self):
         self.tick(1.0)
