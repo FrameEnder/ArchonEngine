@@ -262,7 +262,7 @@ every key Bob's and Connor's captures name, ahead of the quests being played. Th
 96536 from 1192 at sequence 2 (Urianger's cutscene: the ActorSetPos carries it, and the server warps the player where
 they stand when a key changes within a visit). The Rising Stones: 96654 at the first visit (3878 at 255), 98263 as
 3879 is accepted, 98264 with 3882 at 3, 98265 as it reaches 255, 98267 when 1355 is completed, 98268 with 1363 at
-255, 100185 as 1448 is accepted. From there (Bob's capture 440a1109, 2026-12-15): 100184 as 1453 is finished,
+255, 100185 as 1448 is accepted. From there (Bob's captures 440a1109, 7e2f73f6 and 77411363 of 2026-12-15, the same in all three; each ActorSetPos warp type 18 at the spot and facing the client last reported, twelve of twelve): 100184 as 1453 is finished,
 100182 as 1456 is accepted and 100183 at its sequence 2, 100813 with it at 255, 100184 again as 1457 is accepted,
 100813 with 1457 at 255 and until 1460 reaches 255, which is 100186. 1355 is never played: retail finishes it, with 1353 and 1354, as All Due Respect
 (3882) is finished. Until 2026-12-10 the server didn't, so the Rising Stones stayed on 3882's people (Yugiri,

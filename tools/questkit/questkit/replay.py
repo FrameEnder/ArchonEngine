@@ -179,7 +179,10 @@ def _layer_entries(harness: Harness, quest: int) -> list[int]:
     for index, entry in enumerate(entries):
         if entry.get("quest") != quest:
             continue
-        if state.get("completed") or ("sequence" in state and state["sequence"] >= entry.get("sequence", 0)):
+        # (An entry that asks for the quest's completion doesn't apply while it's only open: 1453's 100184 in the
+        # Rising Stones came as it was finished, 2026-12-15.)
+        if state.get("completed") or (not entry.get("completed") and "sequence" in state
+                                      and state["sequence"] >= entry.get("sequence", 0)):
             applying.append(index)
     return applying
 

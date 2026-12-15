@@ -271,6 +271,18 @@ only when nothing else moved, so those kills came out as one branch each with no
 kill replayed as the first; the nibbles that go up with the counter are kept with it now (`along`). Four of the 22
 quests of Bob's capture 0088d0dc were of this kind (31, 157, 158, 197).
 
+**A move within the same territory that the layer filter makes is left to the server** (2026-12-15). Where a step
+ends with retail's ActorSetPos in the territory it happened in, and `layer_filters.json` has that step as one the
+territory's key changes at (the quest accepted, at an entry's sequence, or completed), the script gets a comment and
+no `change_territory`: the server's own warp does it (`refresh_layer_filter`, [Travel](travel.md)). Bob's three
+captures of quests 1453 to 1460 had twelve such ActorSetPos in the Rising Stones, each warp type 18 at the spot and
+facing the client last reported (a cutscene's last spot four times out of five, within 0.05 yalms run to run; where
+the player stood otherwise, up to a yalm apart.) A script from one run sent every player to that run's spot. Quests
+transcribed before keep their spots, which were a cutscene's in every case looked at (3882, 1448). `replay` counts
+the server's warp as the fixture's zone change (`_layer_filter_warp`), and since the same day an entry that asks for
+a quest's completion doesn't count while the quest is only open (1453's 100184). Test `LayerFilterWarpTest`.
+
+
 ## compare
 
 ```shell

@@ -5,25 +5,85 @@
         "141": {
             "players": 322
         },
+        "142": {
+            "players": 278
+        },
+        "147": {
+            "players": 135
+        },
+        "152": {
+            "players": 499
+        },
+        "153": {
+            "players": 205
+        },
+        "1304": {
+            "players": 325
+        },
         "190": {
-            "npcs": 743
+            "npcs": 726
         }
     },
     "timeline_always_plays": false,
     "rotation": {
-        "pace": 7.5,
+        "pace": 5.6,
         "actions": [
             {
                 "action": 190,
-                "ally_hp_below": 50,
-                "comment": "a 1.2 s cast on the first of them at 45 % of his health (743), 6.65 s after it came out: its one heal. Below half is a guess (he was at 52.6 % 1.8 s before and it hadn't begun)"
+                "ally_hp_below": 60,
+                "comment": "a 1.2 s cast on the first of them: 12 heals in the three runs (710 to 748), he at 45 to 60 % as each began; with him at 61 % and 66 % it attacked instead, and it never healed him standing down or under his status 82"
+            },
+            {
+                "action": 1304,
+                "slot": "attack",
+                "weight": 3,
+                "comment": "its attacks, one each turn: 1304 three times (310 to 329 and status 13, 5 s)",
+                "every": 5.6
             },
             {
                 "action": 141,
-                "comment": "a 1.7 s cast on the player (322), 14.3 s after it came out and 7.7 s after its heal began: its one attack in the 17.3 s it lived"
+                "slot": "attack",
+                "weight": 2,
+                "comment": "141 twice (322)",
+                "every": 5.6
+            },
+            {
+                "action": 142,
+                "slot": "attack",
+                "comment": "142 once (278)",
+                "every": 5.6
+            },
+            {
+                "action": 147,
+                "slot": "attack",
+                "comment": "147 once (135, a 2.7 s cast)",
+                "every": 5.6
+            },
+            {
+                "action": 152,
+                "slot": "attack",
+                "comment": "152 once (499, a 3.2 s cast)",
+                "every": 5.6
+            },
+            {
+                "action": 153,
+                "slot": "attack",
+                "comment": "153 once (205 and status 163, 27 s)",
+                "every": 5.6
+            },
+            {
+                "action": 151,
+                "slot": "attack",
+                "every": 5.6,
+                "comment": "151 once (no cast: statuses 9 and 14 on the player for 12 s)"
+            },
+            {
+                "action": 157,
+                "every": 60,
+                "comment": "157 on itself once (no cast: status 168, 20 s), 28.5 s after it came out in the 92 s it lived that run; how often is a guess"
             }
         ]
     },
     "timepoints": [],
-    "comment": "Quest battle 89's second (BNpcBase 3102, BNpcName 2873, layout 4755441): level 50, 3857 HP, a thaumaturge (ClassJob 25) who had stood watching (event NPC 1009436) and comes out 1.37 s after sequence 4. Bob's Chronofoil capture 440a1109 of 2026-12-15 (one run, won in 66 s by a level 50 Summoner; `questkit chronofoil --battle 0.12`). It walked 2.4 yalms and stood 12.6 from the player; it never auto-attacked. `pace` is the 7.7 s between its two casts' starts; one run."
+    "comment": "Quest battle 89's second (BNpcBase 3102, BNpcName 2873, layout 4755441): level 50, 3857 HP, a thaumaturge (ClassJob 25) who had stood watching (event NPC 1009436) and comes out 1.29 to 1.47 s after sequence 4. Bob's Chronofoil captures 440a1109, 7e2f73f6 and 77411363 of 2026-12-15 (three runs, each won: a Summoner in 66 s, a Paladin in 78 s and a White Mage in 129 s, all level 50; `questkit chronofoil --battle`). It stood 12.6 yalms from the player and never auto-attacked. Its first cast began 6.4 to 8.6 s after it came out; 21 casts in the three runs, 5.1 to 7.6 s apart for most (`pace` the median; three attacks in a row 2.6 s apart once). It fought on after the first fell (the White Mage's run: its heal on him cut with 538 as he fell, then a 141)."
 }

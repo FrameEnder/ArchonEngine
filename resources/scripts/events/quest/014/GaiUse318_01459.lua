@@ -1,6 +1,6 @@
 -- Quest: When the Cold Sets In
 --
--- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1459.json):
+-- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 77411363 (2026-12-15) (fixture tools/questkit/fixtures/1459-77411363.json) and Bob's Chronofoil capture 7e2f73f6 (2026-12-15) (fixture tools/questkit/fixtures/1459-7e2f73f6.json) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1459.json):
 -- Sequence 0:
 --   ACTOR0 (Haurchefant): scene 0 (HIDE_HOTBAR, a yield), 1 (SET_BASE | HIDE_HOTBAR) -> accepted, sequence 1
 -- Sequence 1:

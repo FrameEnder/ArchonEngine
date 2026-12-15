@@ -4,36 +4,52 @@
     "attack_range": 4.1,
     "recorded_amounts": {
         "870": {
-            "players": 115
+            "players": 113
         },
         "9": {
-            "players": 176
+            "players": 174
         },
         "11": {
             "players": 113
+        },
+        "21": {
+            "players": 137
+        },
+        "1098": {
+            "players": 350
         }
     },
     "timeline_always_plays": false,
     "timepoints": [
         {
-            "time": 2.13,
+            "time": 15.5,
+            "data": {
+                "type": "action",
+                "action_id": 9,
+                "target": "target"
+            },
+            "comment": "Before he first stands down: one 9 (269 on the White Mage) 15.58 s after the fight began, the one run that got that far above 70 % (the others stood him down at 10.4 and 11.4 s)"
+        },
+        {
+            "time": 2.1,
             "after": 4,
             "data": {
                 "type": "action",
                 "action_id": 26,
                 "target": "itself"
             },
-            "comment": "After the second of them joins him (sequence 4; the director's `restart_timeline` as he takes the fight up again 5.05 s on): 26 on himself 2.13 s after (status 381, param 100, no timer)"
+            "comment": "After the second of them is out (sequence 4; the director's `restart_timeline` as he takes the fight up again 5.05 to 5.07 s on): 26 on himself 2.13, 2.10 and 2.09 s after (status 381, param 100, no timer). The White Mage's run had 17 (status 74, 15 s) 0.59 s after it, the other two didn't: not played"
         },
         {
-            "time": 2.84,
+            "time": 3.0,
             "after": 4,
+            "restarts": true,
             "data": {
                 "type": "action",
                 "action_id": 1098,
                 "target": "itself"
             },
-            "comment": "1098, a 2.2 s cast, 2.84 s after; cut 2.0 s in as he stood down under 40 % (CancelCast 540)"
+            "comment": "1098, a 2.2 s cast, 2.84, 2.99 and 3.25 s after"
         },
         {
             "time": 0.09,
@@ -43,69 +59,106 @@
                 "action_id": 28,
                 "target": "itself"
             },
-            "comment": "Taking it up the last time (sequence 6): 28 on himself at once (status 79, no timer)"
+            "comment": "Taking it up the last time (sequence 6): 28 on himself at once (status 79, no timer; three of three)"
         },
         {
-            "time": 0.76,
-            "after": 6,
-            "data": {
-                "type": "action",
-                "action_id": 1098,
-                "target": "itself"
-            },
-            "comment": "1098 0.76 s after, a 2.2 s cast: an area (AoeEffect8) that landed on no one, the player 4.7 yalms off; lock 1.6"
-        },
-        {
-            "time": 4.84,
+            "time": 0.67,
             "after": 6,
             "data": {
                 "type": "action",
                 "action_id": 12,
                 "target": "itself"
             },
-            "comment": "12 on himself 4.84 s after (status 72, 20 s)"
+            "comment": "12 on himself 0.67 s after (status 72, 20 s) in two runs; the third had 1098 there and 12 4.75 s after"
         },
         {
-            "time": 5.5,
+            "time": 1.78,
             "after": 6,
+            "restarts": true,
+            "data": {
+                "type": "action",
+                "action_id": 1098,
+                "target": "itself"
+            },
+            "comment": "1098 0.67 (the run it came before 12), 1.78 and 3.74 s after"
+        },
+        {
+            "time": 4.1,
+            "after": 1098,
             "data": {
                 "type": "action",
                 "action_id": 9,
                 "target": "target"
             },
-            "comment": "9 on the player 5.5 s after (176)"
+            "comment": "His combo follows a 1098: 9 on whom he fights 4.06, 4.07, 4.24 and 4.74 s after its cast began (four of the five he lived through)"
         },
         {
-            "time": 8.12,
-            "after": 6,
+            "time": 7.6,
+            "after": 1098,
             "data": {
                 "type": "action",
                 "action_id": 11,
                 "target": "target"
             },
-            "comment": "11 on the player 8.12 s after (113); nothing after it but the two below in the 3.5 s he lived on"
+            "comment": "11 2.59 to 4.63 s after 9 (four times): 6.66 to 8.83 s after the 1098"
+        },
+        {
+            "time": 13.0,
+            "after": 1098,
+            "data": {
+                "type": "action",
+                "action_id": 21,
+                "target": "target"
+            },
+            "comment": "21 2.58, 4.95 and 6.61 s after 11 (three times; the fourth run of them was cut by his 30): 9.24, 13.64 and 15.44 s after the 1098"
+        },
+        {
+            "time": 16.2,
+            "after": 1098,
+            "restarts": true,
+            "data": {
+                "type": "action",
+                "action_id": 1098,
+                "target": "itself"
+            },
+            "comment": "1098 again 16.23 s after the last began (once: the Paladin's run. The White Mage's had none in the 21.6 s before he stood down, and one 40.7 s after the last, his 30 and 1056 between)"
         },
         {
             "time": 0,
-            "hp_below": 5,
+            "hp_below": 10,
+            "restarts": true,
             "data": {
                 "type": "action",
                 "action_id": 30,
                 "target": "itself"
             },
-            "comment": "30 on himself (status 82, 10 s) at 4.4 % of his health, 2.04 s after the hit that took him there from 15.7 %: under 5 % is a guess between the two",
-            "restarts": true
+            "comment": "30 on himself (status 82, 10 s: nothing took his health down in them) under 10 %: at 4.4 % from 15.7 and at 8.1 % from 13.8; the run he fell in from 11.3 % never had it"
         },
         {
-            "time": 0.57,
+            "time": 2.6,
             "after": 30,
+            "restarts": true,
             "data": {
                 "type": "action",
                 "action_id": 1056,
                 "target": "itself"
             },
-            "comment": "1056, a 3.7 s cast, 0.57 s after 30; he fell 0.31 s into it (CancelCast 541), so what it does wasn't seen"
+            "comment": "1056, a 3.7 s cast, 0.57 and 4.60 s after 30 (the middle of the two here); statuses 293 and 294 on himself for 60 s"
+        },
+        {
+            "time": 16.1,
+            "after": 1056,
+            "restarts": true,
+            "data": {
+                "type": "action",
+                "action_id": 1098,
+                "target": "itself"
+            },
+            "comment": "1098 16.1 s after that 1056 began, its cast 1.16 s under them (once)"
         }
     ],
-    "comment": "Quest battle 89's first (Guardian of Eorzea, quest 1456; BNpcBase 3101, BNpcName 2872, layout 4755440): level 50, 9009 HP, a paladin (ClassJob 19). Bob's Chronofoil capture 440a1109 of 2026-12-15 (one run, won in 66 s by a level 50 Summoner; `questkit chronofoil --battle 0.12`). He stood 4.0 yalms from the player and swung 870 every 3.0 s (4.08 s after the fight began; 82 to 121, median 115, on a caster). He stands down under 70 % and under 40 % and takes it up again at the director's word (questbattle/89.lua), each time with the points `after` that sequence; before the first there was nothing but his swings. One run: every time here is one sighting."
+    "comment": "Quest battle 89's first (Guardian of Eorzea, quest 1456; BNpcBase 3101, BNpcName 2872, layout 4755440): level 50, 9009 HP, a paladin (ClassJob 19). Bob's Chronofoil captures 440a1109, 7e2f73f6 and 77411363 of 2026-12-15 (three runs, each won: a Summoner in 66 s, a Paladin in 78 s and a White Mage in 129 s, all level 50; `questkit chronofoil --battle`). He stood 4.0 yalms from the player and swung 870 every 3.0 s (3.66 to 4.16 s after the fight began; 113 on a caster or healer, 71 on the Paladin). He stands down under 70 % and under 40 % and takes it up again at the director's word (questbattle/89.lua), each time with the points `after` that sequence; before the first there was nothing but his swings and the one 9 below. 1098 is a short line before him (3 by 3 yalms, the Action sheet's CastType 4): 217 and 218 on the Paladin, 340 and 359 on the White Mage at 1.9 and 3.0 yalms, no one at 4.7, and status 158 on himself for 20 s when it lands on someone. Times after a cast are from its start.",
+    "animation_locks": {
+        "1098": 1.6
+    }
 }

@@ -1,0 +1,114 @@
+{
+  "quest": 1456,
+  "script": "GaiUse315_01456",
+  "source": "Bob's Chronofoil capture 7e2f73f6 (2026-12-15)",
+  "params": {
+    "ACTOR0": 1008969,
+    "EVENT_ACTION_SEARCH": 1,
+    "ACTOR1": 1008980,
+    "ACTOR2": 1009282,
+    "TERRITORYTYPE0": 379,
+    "QUESTBATTLE0": 89,
+    "ACTOR3": 1009283,
+    "ACTOR4": 1009284,
+    "ACTOR5": 1009285,
+    "ACTOR6": 1009286,
+    "ACTOR7": 1009287,
+    "EOBJECT0": 2004306,
+    "ACTOR8": 1009021,
+    "ACTOR9": 1008969,
+    "ACTOR10": 1008993,
+    "ACTOR11": 1008994,
+    "ACTOR12": 1008995,
+    "ACTOR13": 1008996,
+    "ACTOR14": 1008997,
+    "ACTOR15": 1008998,
+    "ACTOR16": 1008999,
+    "ACTOR17": 1009000,
+    "ACTOR18": 1009001,
+    "ACTOR19": 1009002,
+    "ACTOR20": 1009003,
+    "ACTOR21": 1009004,
+    "ACTOR22": 1009005,
+    "ACTOR23": 1009006,
+    "ACTOR24": 1009007,
+    "BIND_ACTOR0": 4725232,
+    "BIND_ACTOR1": 4725233,
+    "BIND_ACTOR2": 4725234,
+    "BIND_ACTOR3": 4725226,
+    "BIND_ACTOR4": 4725227,
+    "ACTION_TIMELINE_FACIAL_SMILE": 605,
+    "ACTION_TIMELINE_FACIAL_LAUGH_STRONG": 609,
+    "QST_ACCEPT_CHECK_01": 66990,
+    "QST_ACCEPT_CHECK_02": 66991,
+    "LOC_ACTOR0": 1004145,
+    "QST_BANAMA005": 66757,
+    "QST_BANIXA005": 67026,
+    "QST_BANKOB005": 66860,
+    "QST_BANSAH005": 66914,
+    "QST_GAIUSD101": 66695,
+    "QST_GAIUSD203": 66737,
+    "LOC_POS_CAM1": 4891203,
+    "LOC_EOBJ1": 2004499,
+    "LOC_POS_EOBJ1": 4891195,
+    "LOC_SE1": 44,
+    "LOC_SE2": 45
+  },
+  "steps": [
+    {
+      "talk": 1008969,
+      "layout": 4725177,
+      "territory": 351,
+      "what": "ACTOR0/ACTOR9",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 351}
+      ],
+      "arrivals": [[3.31, -2.0, -43.81, -2.257]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1008980,
+      "layout": 4725231,
+      "territory": 351,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 351}
+      ],
+      "arrivals": [[6.54, 0.0, -5.82, 0.845]],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1009282,
+      "layout": 4759661,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 379}
+      ],
+      "arrivals": [[129.25, -6.33, -539.27, -2.706]],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": []}
+    },
+    {
+      "battle_won": 255,
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009021,
+      "layout": 4853161,
+      "what": "ACTOR8",
+      "scenes": [
+        {"scene": 11, "flags": "0x2000", "results": [1, 5677, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

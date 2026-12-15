@@ -2176,51 +2176,67 @@ early on and their carbuncle comes 7.3 s after the cast began (the director's `o
 ### Quest battle 89 — Guardian of Eorzea (`content/questbattle/89.lua`)
 
 Quest 1456's (GaiUse315), in territory 379 (ContentFinderCondition 380), whose level isn't known: its NPCs are in a
-drop-in of its own (`territory_379.json`, layer `QB_89`). From Bob's Chronofoil capture 440a1109 of 2026-12-15
-(`questkit chronofoil --battle 0.12`): **one run**, won 66 s after the fight began by a level 50 Summoner. Nothing
-below was seen twice. Not played on the server.
+drop-in of its own (`territory_379.json`, layer `QB_89`). From **three retail runs**, each won, all level 50 (Bob's
+Chronofoil captures of 2026-12-15, `questkit chronofoil --battle`): 440a1109 (a Summoner, 66 s), 7e2f73f6 (a
+Paladin, 78 s) and 77411363 (a White Mage, 129 s). The first build was from the first alone; what the other two
+changed is marked. Not played on the server.
 
 * **Who's there.** The first of them (4755440, BNpcBase 3101, BNpcName 2872, a paladin, level 50, 9009 HP; retail's
-  flags 1: not hostile until he takes the player on) and seven event NPCs watching (ENpcBases 1009062 to 1009067
-  and 1009436, with their layout IDs: `nonpop`, brought out in `onSetup`). The second (4755441, BNpcBase 3102,
-  BNpcName 2873, a thaumaturge, level 50, 3857 HP) is 1009436 come out to fight. The player starts at (129.25,
-  -6.33, -539.27) facing 2.836 (`entrance_facing.json`).
-* **The flow** (seconds from the fight's start, scene 60000 and sequence 2; the opening is scene 1, 0xF8412FFF):
-  his talk 159 at 3.06, NpcYell 2240 from 1009436 at 7.05.
-  **Under 70 %** (69.8 % by the hit that did it): sequence 3 in that instant, and **he stands down**: ActorControl
-  32 `[1]` and 31 `[1]` from him, untargetable (54 `[0]`), off the player's enemy list, and his health doesn't move
-  (25 s of the Summoner's damage over time took nothing.) NpcYell 2241 (1009066) 0.67 s after, his talk 160 at
-  3.06, NpcYell 2242 (1009067) at 4.66, talks 161 (1009065), 162 (1009064), 163 and 164 (1009436) at 7.05, 11.08,
-  15.07 and 19.06: 4.0 s apart, each line's own time on screen.
-  **20.08 s after sequence 3: sequence 4.** 1009436 fades (607 `[itself, 1, 0, 100]`) and goes with no DeleteActor
-  (`let_go_unseen`); 1.37 s after the sequence the second is out a yalm from there, after the player. 5.05 s after
-  the sequence the first **takes it up again**: 32 `[0]`, 31 `[0]`, 412 `[34]`, targetable, a swing in that instant.
-  **Under 40 %** (43.7 % to 36.0 % by one hit): sequence 5, and he stands down again, his cast cut (CancelCast
-  `[540, 1, 1098, 1]`.) The second fights on. Talks 165 (1009063), 166 (1009062) and 167 (his) at 3.06, 7.04 and
-  11.08; **sequence 6 at 12.05 s**, and he takes it up with no wait. The second fell 8.8 s after sequence 5 (its
-  talk 170 in that instant): sequence 6 came 3.2 s after that, but on the lines' clock, as sequence 4 did (1.0 s
-  after the last line both times), so the script times it and doesn't wait for the second.
-  His talks 168 and 169 came as hits took him from 31.4 % to 15.7 % and from there to 4.4 %: under 30 % and under
-  10 % here. **His health at 0**: 2.09 s later scene 60001 with sequence 7, then scene 7 (0xF8402EFB), the quest to
-  255, and out.
-* **What they do** (timelines `QB89Boss_3101`, `QB89Mage_3102`). He swings 870 every 3.0 s (115 on a caster, 4.08 s
-  after the start) and nothing else until the second is out. Then, from each time he takes it up
-  (`restart_timeline`, the points `after` 4 and 6): 26 on himself 2.13 s after the first (status 381, param 100, no
-  timer: new script `QB89Boss_00026`) and 1098 (a 2.2 s cast) at 2.84; after the second 28 at once (status 79),
-  1098 at 0.76 (it landed on no one, the player 4.7 yalms off), 12 at 4.84 (status 72, 20 s), 9 at 5.5 (176), 11
-  at 8.12 (113). At 4.4 % he used 30 (status 82) and began 1056 (3.7 s), and fell 0.3 s into it. The second cast
-  190 on him (743, he at 45 %) 6.65 s after it came out and 141 on the player (322) 7.7 s after that; it never
-  swung.
-* **The new pieces** are all existing ones: `hold_bnpc`, `set_invulnerable`, `bnpc_control`, `set_targetable`,
-  `stop_cast`, `restart_timeline`, `fade_out_bnpc`, `let_go_unseen`, the timeline's `hp_below` and the rotation's
-  `ally_hp_below`.
-* **Checked:** `questkit battle-sim 89` (23 events: the sequences, the eleven lines, the three yells, the second's
-  spawn, the win; all within 0.7 s but talk 168, 1.3 s early, the simulator's health samples being the capture's);
-  `npc-audit 379 --script questbattle/89.lua`: nothing (28 and 30 were aimed at others by `cast_aims.json`: self,
-  as he used them); `questkit lint` (the layer against retail's spawns, `retail_spawns.json`).
-* **Guessed or not seen** ([Known issues](known-issues.md)): 40, 30, 10 and 5 % (each between two health samples);
-  whether sequence 6 waits for the second; what 1098 and 1056 do to anyone in them; status 381's effect; a lost
-  run.
+  flags 1) and seven event NPCs watching (ENpcBases 1009062 to 1009067 and 1009436, with their layout IDs:
+  `nonpop`, brought out in `onSetup`). The second (4755441, BNpcBase 3102, BNpcName 2873, a thaumaturge, level 50,
+  3857 HP) is 1009436 come out to fight. The player starts at (129.25, -6.33, -539.27) facing 2.836
+  (`entrance_facing.json`), every run.
+* **The fight's own clock** (seconds from scene 60000 and sequence 2; the opening is scene 1, 0xF8412FFF): his talk
+  159 at 3.06 to 3.08; NpcYell 2240 (1009436) at 7.05, 2241 (1009066) at 11.06 to 11.09, 2242 (1009067) at 15.06 to
+  15.09. **Changed:** the last two were taken for part of his first standing down, which came just before them in
+  the first run (10.4 s); it came at 11.4 and 15.7 s in the others, after them.
+* **Under 70 %** (69.8, 70.2 and 69.9 % at it): sequence 3 in that instant, and **he stands down**: ActorControl 32
+  `[1]` and 31 `[1]` from him 0.09 s after, untargetable (54 `[0]`), off the player's enemy list, and his health
+  doesn't move. His talk 160 at 3.06 to 3.08 s after, 161 (1009065), 162 (1009064), 163 and 164 (1009436) at 7.05,
+  11.07, 15.07 and 19.06 (within 0.02 s, the three runs): 4.0 s apart, each line's own time on screen.
+* **20.06 to 20.08 s after sequence 3: sequence 4.** 1009436 fades (607 `[itself, 1, 0, 100]`) and goes with no
+  DeleteActor (`let_go_unseen`); 1.29 to 1.47 s after the sequence the second is out by where it stood, after the
+  player. 5.05 to 5.07 s after the sequence the first **takes it up again**: 32 `[0]`, 31 `[0]`, 412 `[34]`,
+  targetable.
+* **Under 40 %** (36.0 from 43.7, 36.3 from 41.2, 39.0 from 44.8): sequence 5, and he stands down again, his cast
+  cut if he had one (CancelCast `[540, 1, 1098, 1]`.) The second fights on. Talks 165 (1009063), 166 (1009062) and
+  167 (his) at 3.06 to 3.08, 7.04 to 7.05 and 11.06 to 11.08; **sequence 6 at 12.05 to 12.09 s**, and he takes it up
+  0.09 s on. **Settled:** it's the lines' clock, not the second's fall, which came 3.2 s before it, 4.8 s before
+  sequence 5, and not at all by then (the second at half its health.)
+* **His lines by health:** 168 under 25 % (the hits took him from 31.4 to 15.7, 25.6 to 16.8 and 28.8 to 21.0), 169
+  under 15 % (15.7 to 4.4, 16.8 to 15.0, 19.2 to 13.8). **Changed:** 30 and 10 from the one run. The second's talk
+  170 as it falls (three of three.)
+* **Both down: the win.** 2.09, 2.05 and 2.05 s after the last of the two fell: scene 60001 with sequence 7, then
+  scene 7 (0xF8402EFB), the quest to 255, and out. **Changed:** the first build won as he fell; the White Mage felled
+  him with the second still up, it fought on 5.9 s (its heal on him cut with 538, then a 141), and the win waited.
+  **The way out** (`EXIT_AFTER_WIN`, new): Mor Dhona at (131.03, -4.05, -550.59), (131.80, -3.77, -551.44) and
+  (131.43, -3.93, -550.96) facing -2.706: a spot with half a yalm's scatter, 5.7 yalms from where they went in. The
+  server had sent them back where they entered.
+* **What he does** (timeline `QB89Boss_3101`, the director's `restart_timeline` for the points `after` 4 and 6). He
+  swings 870 every 3.0 s (first 3.66 to 4.16 s in; 113 on a caster or healer, 71 on the Paladin); one 9 at 15.6 s in
+  the run that was still above 70 % then. Taking it up after the second is out: 26 on himself 2.09 to 2.13 s after
+  (status 381, param 100, no timer: `QB89Boss_00026`), 1098 at 2.84 to 3.25. Taking it up the last time: 28 at once
+  (status 79), then 12 (status 72, 20 s) and 1098 within 3.8 s in either order. **After a 1098** (four times of
+  five): 9 4.06 to 4.74 s after its cast began, 11 2.6 to 4.6 s after that, 21 2.6 to 6.6 s after that; another
+  1098 16.2 s after the last once. **Under 10 %**: 30 (status 82, 10 s, and nothing took his health down in them),
+  then 1056 (a 3.7 s cast: statuses 293 and 294 on himself, 60 s) 0.57 and 4.6 s after; the run he fell in from
+  11.3 % had neither. One 17 (status 74, 15 s) in one run isn't played.
+* **1098** (`QB68Boss_01098`, shared with quest battle 68's boss): a line before him, 3 yalms by 3 (the Action
+  sheet's CastType 4, read through the harness), a 2.2 s cast (2.7 once; 1.16 under 293 and 294), lock 1.6. 217 and
+  218 on the Paladin, 340 and 359 on the White Mage at 1.9 and 3.0 yalms; no one the three times the player was
+  further off. Status 158 on himself for 20 s when it lands on someone (the effect's entry for its user.)
+  **Changed:** it did nothing, having landed on no one in the first run.
+* **What the second does** (`QB89Mage_3102`, a rotation): it heals him (190, a 1.2 s cast, 710 to 748) when he's
+  at 60 % or less: twelve heals, he at 45 to 60 % as each began, and it attacked with him at 61 and 66 %; never
+  while he stood down or under his status 82. Otherwise one of its attacks a turn: 1304 (three times), 141 (twice),
+  142, 147, 152, 153 and 151 (once each), and 157 on itself once. 21 casts, most 5.1 to 7.6 s apart. It never swung.
+  **Changed:** below half, and one attack, from the first run's two casts.
+* **Checked:** `questkit battle-sim 89` (the three runs, 23 events each: the sequences, the eleven lines, the three
+  yells, the second's spawn, the win; all within 0.6 s but talk 168, up to 1.2 s early on the simulator's health,
+  and the first run's 169, allowed 3 s for the same reason); `npc-audit 379` on the three captures (1098's lock and
+  1056's aim written from it, then clean); `questkit lint`.
+* **Not built or not known** ([Known issues](known-issues.md)): the second's status 3870, his 17, ActorControl 13,
+  what statuses 381, 158, 293 and 294 do, a lost run.
 
 ### Cape Westwind (InstanceContent 5060) (`content/questbattle/5060.lua`)
 

@@ -1,6 +1,6 @@
 -- Quest: Guardian of Eorzea
 --
--- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1456.json):
+-- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 77411363 (2026-12-15) (fixture tools/questkit/fixtures/1456-77411363.json) and Bob's Chronofoil capture 7e2f73f6 (2026-12-15) (fixture tools/questkit/fixtures/1456-7e2f73f6.json) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1456.json):
 -- Sequence 0:
 --   ACTOR0 (Minfilia): scene 0 (HIDE_HOTBAR, a yield), 1 (SET_BASE | HIDE_HOTBAR) -> accepted, sequence 1, zone 351
 -- Sequence 1:
@@ -66,15 +66,13 @@ function sceneFinished(scene, results, player)
         player:accept_quest(EVENT_ID)
         player:quest_sequence(EVENT_ID, 1)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(351, { x = 3.3, y = -2.0, z = -43.81 }, -2.255)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as retail.)
         return
     elseif step == 2 and scene == 2 then
         player:event_notice(EVENT_ID, 0, {})
         player:quest_sequence(EVENT_ID, 2)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(351, { x = 6.51, y = 0.0, z = -5.85 }, 0.845)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as retail.)
         return
     elseif step == 3 and scene == 4 then
         if results[1] ~= 1 then

@@ -1,6 +1,6 @@
 -- Quest: Heretical Harassment
 --
--- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1458.json):
+-- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 7e2f73f6 (2026-12-15) (fixture tools/questkit/fixtures/1458-7e2f73f6.json) and Bob's Chronofoil capture 77411363 (2026-12-15) (fixture tools/questkit/fixtures/1458-77411363.json) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1458.json):
 -- Sequence 0:
 --   ACTOR0 (Minfilia): scene 0 (HIDE_HOTBAR, a yield), 1 (HIDE_HOTBAR) -> accepted, sequence 1
 -- Sequence 1:

@@ -1,29 +1,33 @@
 -- Quest battle 89: Guardian of Eorzea's (GaiUse315_01456, quest 1456), in territory 379, whose level isn't known, so
 -- its NPCs live in a drop-in of its own (`territory_379.json`, layer QB_89). Layout IDs, levels, HP, positions,
--- looks, the start spot and every time below are retail's: Bob's Chronofoil capture 440a1109 of 2026-12-15
--- (`questkit chronofoil --battle 0.12`: one run, won 66 s after the fight began by a level 50 Summoner.) One run:
--- nothing here was seen twice, and what a second would settle is in known-issues.md.
+-- looks, the start spot and every time below are retail's: Bob's Chronofoil captures 440a1109, 7e2f73f6 and 77411363
+-- of 2026-12-15 (`questkit chronofoil --battle`: three runs, each won: a Summoner 66 s after the fight began, a
+-- Paladin in 78 s, a White Mage in 129 s, all level 50.) Each line gives the three runs' numbers in that order.
 --   * Out from the start: the first of them (4755440, BNpcBase 3101, BNpcName 2872, level 50, 9009 HP) and seven
 --     event NPCs watching (ENpcBases 1009062 to 1009067 and 1009436.) The opening scene 1 (0xF8412FFF), then scene
 --     60000 with sequence 2: he takes the player on.
---   * 3.06 s after: his battle talk 159. 7.05 s after: NpcYell 2240 from 1009436.
---   * His health under 70 % (69.8 % by the hit that did it): sequence 3 in that instant. He stands down:
---     ActorControl 32 `[1]` and 31 `[1]` from him, untargetable (54 `[0]`), off the player's enemy list, and nothing
---     takes his health down (the Summoner's damage over time had 25 s to). NpcYell 2241 (1009066) 0.67 s after, his
---     talk 160 at 3.06, NpcYell 2242 (1009067) at 4.66, talks 161 (1009065), 162 (1009064), 163 and 164 (1009436) at
---     7.05, 11.08, 15.07 and 19.06 (4.0 s apart, as long as each shows.)
---   * 20.08 s after sequence 3: sequence 4. 1009436 fades (607 `[itself, 1, 0, 100]`, 0.04 s after) and is let go
---     with no DeleteActor; 1.37 s after the sequence the second (4755441, BNpcBase 3102, BNpcName 2873, level 50,
---     3857 HP) is out a yalm from where it had stood, after the player. 5.05 s after the sequence the first takes it
---     up again: 32 `[0]`, 31 `[0]`, 412 `[34]`, targetable, and a swing in that instant.
---   * His health under 40 % (43.7 % to 36.0 % by the hit that did it): sequence 5 in that instant, and he stands
---     down as before, his cast cut (CancelCast 540.) The second fights on. Talks 165 (1009063), 166 (1009062) and
---     167 (his) 3.06, 7.04 and 11.08 s after; sequence 6 12.05 s after, and he takes it up with no wait.
---   * The second down: its talk 170 in that instant.
---   * His talk 168 as a hit took him from 31.4 % to 15.7 %, 169 as the next took him to 4.4 %: under 30 % and under
---     10 % here, a guess within those.
---   * His health at 0: 2.09 s later scene 60001 with sequence 7 ("Duty Complete"), then the battle's scene 7
---     (0xF8402EFB); the quest to sequence 255, and out.
+--   * On the fight's own clock, whatever his health: his battle talk 159 at 3.06, 3.08 and 3.08 s; NpcYell 2240
+--     (1009436) at 7.05, 7.06 and 7.05, 2241 (1009066) at 11.09, 11.06 and 11.07, 2242 (1009067) at 15.08, 15.06 and
+--     15.09: sequence 3 came between them at 10.42, 11.37 and 15.67.
+--   * His health under 70 % (69.8, 70.2 and 69.9 % at it): sequence 3 in that instant. He stands down: ActorControl
+--     32 `[1]` and 31 `[1]` from him 0.09 s after, untargetable (54 `[0]`), off the player's enemy list, and nothing
+--     takes his health down. His talk 160 3.06 to 3.08 s after, 161 (1009065), 162 (1009064), 163 and 164 (1009436)
+--     at 7.05 to 7.07, 11.07 to 11.08, 15.07 to 15.08 and 19.06 to 19.08 (4.0 s apart, as long as each shows.)
+--   * 20.08, 20.06 and 20.08 s after sequence 3: sequence 4. 1009436 fades (607 `[itself, 1, 0, 100]`, 0.04 to 0.05 s
+--     after) and is let go with no DeleteActor; 1.37, 1.47 and 1.29 s after the sequence the second (4755441,
+--     BNpcBase 3102, BNpcName 2873, level 50, 3857 HP) is out by where it had stood, after the player. 5.05 to 5.07 s
+--     after the sequence the first takes it up again: 32 `[0]`, 31 `[0]`, 412 `[34]`, targetable.
+--   * His health under 40 % (36.0 from 43.7, 36.3 from 41.2, 39.0 from 44.8): sequence 5 in that instant, and he
+--     stands down as before, his cast cut (CancelCast 540.) The second fights on. Talks 165 (1009063), 166 (1009062)
+--     and 167 (his) 3.06 to 3.08, 7.04 to 7.05 and 11.06 to 11.08 s after; sequence 6 12.05 to 12.09 s after, and he
+--     takes it up 0.09 s on. That is the lines' clock, not the second's: it had fallen 3.2 s before in one run, 4.8 s
+--     before sequence 5 in another, and stood at half its health in the third.
+--   * The second down: its talk 170 in that instant (three of three.)
+--   * His talk 168 under 25 % (the hits that brought it took him from 31.4 to 15.7, 25.6 to 16.8 and 28.8 to 21.0),
+--     169 under 15 % (15.7 to 4.4, 16.8 to 15.0, 19.2 to 13.8).
+--   * Both down: 2.09, 2.05 and 2.05 s after the last of them fell, scene 60001 with sequence 7 ("Duty Complete"),
+--     then the battle's scene 7 (0xF8402EFB); the quest to sequence 255, and out. The White Mage felled him first: the
+--     second fought on 5.9 s, and the win waited for it.
 -- Lost (no lost run recorded): your health at 0, sequence 0xFE and out 6 s later, as every quest battle.
 
 -- Where retail puts the player and which way they face: ZoneInit's spot and their SpawnPlayer.
@@ -31,6 +35,10 @@ START_POSITION = { x = 129.25, y = -6.33, z = -539.27 }
 START_ROTATION = 2.836
 -- The opening scene, as retail played it here.
 OPENING_SCENE_FLAGS = 0xF8412FFF
+-- Where the won battle lets the player out in Mor Dhona: retail's ZoneInit after it, (131.03, -4.05, -550.59),
+-- (131.80, -3.77, -551.44) and (131.43, -3.93, -550.96) facing -2.706 each time (the three runs: a spot with half a
+-- yalm's scatter, 5.7 yalms from where they had talked their way in; their middle here.)
+EXIT_AFTER_WIN = { territory = 156, x = 131.42, y = -3.92, z = -551.0, rotation = -2.706 }
 
 BNPC_FIRST = 4755440
 BNPC_SECOND = 4755441
@@ -61,8 +69,8 @@ FAIL_DELAY_UPDATES = 12
 -- His health, in percent, as he stands down and as he says his last two lines.
 FIRST_PAUSE_BELOW = 70
 SECOND_PAUSE_BELOW = 40
-TALK_168_BELOW = 30
-TALK_169_BELOW = 10
+TALK_168_BELOW = 25
+TALK_169_BELOW = 15
 
 -- Standing down and taking it up again, as retail's ActorControls from him had it.
 CONTROL_DOWN_1 = 32
@@ -72,12 +80,13 @@ CONTROL_UP_PARAM = 34
 -- CancelCast's message for the cast his standing down cut.
 CAST_CUT = 540
 
--- Timers, in updates (half a second each), from the sequence each follows.
-TALK_159_AFTER = 6
-YELL_2240_AFTER = 14
+-- Timers, in updates (half a second each), from the sequence each follows. (Those set as the fight begins are run
+-- once in that same update, so they count one more.)
+TALK_159_AFTER = 7
+-- Those watching call out on the fight's clock, whether or not he has stood down by then.
+YELLS = { { 15, ENPC_SECOND, 2240 }, { 23, ENPC_YELLS_FIRST, 2241 }, { 31, ENPC_YELLS_SECOND, 2242 } }
 -- After sequence 3.
 FIRST_PAUSE = {
-    yells = { { 1, ENPC_YELLS_FIRST, 2241 }, { 9, ENPC_YELLS_SECOND, 2242 } },
     talks = { { 6, "first", 160 }, { 14, "e161", 161 }, { 22, "e162", 162 }, { 30, "second_watching", 163 },
               { 38, "second_watching", 164 } },
     ends_after = 40,
@@ -90,7 +99,7 @@ SECOND_PAUSE = {
     talks = { { 6, "e165", 165 }, { 14, "e166", 166 }, { 22, "first", 167 } },
     ends_after = 24,
 }
--- The win, after his health reached 0 (2.09 s.)
+-- The win, after the last of the two fell (2.05 to 2.09 s.)
 WON_AFTER_DEATH = 4
 
 -- Who's talking (DirectorPopupMessage), with retail's names and portraits. Those watching aren't battle NPCs: kind
@@ -117,6 +126,7 @@ local over = false
 local fail_in = nil
 local phase = 1
 local standing_down = false
+local down = {}
 local timers = {}
 
 function after(updates, fn)
@@ -171,9 +181,6 @@ function takeUp(director)
 end
 
 function say(director, lines)
-    for _, yell in ipairs(lines.yells or {}) do
-        after(yell[1], function(d) d:yell(yell[2], yell[3]) end)
-    end
     for _, line in ipairs(lines.talks) do
         after(line[1], function(d) talk(d, line[2], line[3]) end)
     end
@@ -232,11 +239,9 @@ function onCommence(director)
     sequence(director, SEQUENCE_FIGHTING)
     BATTLE:engage(director, { BNPC_FIRST }, nil)
     after(TALK_159_AFTER, function(d) talk(d, "first", TALK_FIRST) end)
-    after(YELL_2240_AFTER, function(d)
-        if phase == SEQUENCE_FIGHTING then
-            d:yell(ENPC_SECOND, 2240)
-        end
-    end)
+    for _, yell in ipairs(YELLS) do
+        after(yell[1], function(d) d:yell(yell[2], yell[3]) end)
+    end
 end
 
 BATTLE:onHealth(BNPC_FIRST, FIRST_PAUSE_BELOW, firstPause)
@@ -275,9 +280,12 @@ function onActorDeath(director, layout_id, position)
         return
     end
     BATTLE:died(director, layout_id)
+    down[layout_id] = true
     if layout_id == BNPC_SECOND then
         talk(director, "second", TALK_SECOND_DOWN)
-    elseif layout_id == BNPC_FIRST then
+    end
+    -- Both of them: the second fights on when he falls first.
+    if down[BNPC_FIRST] and down[BNPC_SECOND] then
         timers = {}
         after(WON_AFTER_DEATH, won)
     end

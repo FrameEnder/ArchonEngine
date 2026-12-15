@@ -1,6 +1,6 @@
 -- Quest: What Little Gods Are Made Of
 --
--- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1453.json):
+-- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 7e2f73f6 (2026-12-15) (fixture tools/questkit/fixtures/1453-7e2f73f6.json) and Bob's Chronofoil capture 77411363 (2026-12-15) (fixture tools/questkit/fixtures/1453-77411363.json) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1453.json):
 -- Sequence 0:
 --   ACTOR0 (serpent lieutenant): scene 0 (HIDE_HOTBAR, a yield), 1 (HIDE_HOTBAR) -> accepted, sequence 1
 -- Sequence 1:
@@ -101,8 +101,7 @@ function sceneFinished(scene, results, player)
     elseif step == 5 and scene == 14 then
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(351, { x = 3.3, y = -2.0, z = -43.81 }, -2.255)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as retail.)
         return
     end
 

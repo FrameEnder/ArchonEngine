@@ -729,6 +729,22 @@ class Transcript:
                 lines.append(f"{indent}player:unlock({name or effect['unlock']})")
         return lines
 
+    def _layer_filter_moves_on(self, handler: Handler) -> bool:
+        """Whether this step is one the territory's layer filter changes at (resources/data/layer_filters.json): the
+        quest accepted, got to an entry's sequence, or completed."""
+        for entry in repo.layer_filters().get(int(handler.territory), []):
+            if entry.get("quest") != self.quest:
+                continue
+            if entry.get("completed"):
+                if handler.completed:
+                    return True
+            elif "sequence" in entry:
+                if handler.after_sequence == entry["sequence"] and handler.sequence != entry["sequence"]:
+                    return True
+            elif handler.accepted:
+                return True
+        return False
+
     def _zone_lines(self, handler: Handler, indent: str) -> list[str]:
         """Where retail sent the player when the step ended: into the quest battle, or to a pop range (PrepareZoning,
         then the quest's update, then EventFinish on retail: `finish_event()` then the move here.)"""
@@ -749,6 +765,13 @@ class Transcript:
             lines.append(f"{indent}player:move_to_pop_range({pop}, true)")
         elif pop:
             lines.append(f"{indent}player:change_territory_pop_range({territory}, {pop})")
+        elif zone == handler.territory and self._layer_filter_moves_on(handler):
+            # Retail's ActorSetPos here is the zone's layer filter moving on: warp type 18, at the spot and facing the
+            # client last reported, 12 of 12 in Bob's three captures of quests 1453 to 1460 (2026-12-15), whether a
+            # cutscene had left the player there or they stood where they'd talked. The server does it by itself
+            # (`ZoneConnection::refresh_layer_filter`); a spot written here was one run's, up to a yalm from another's.
+            lines.append(f"{indent}-- (The zone's layer filter moves on here: the server warps the player where they "
+                         f"stand, as retail.)")
         elif handler.arrivals:
             x, y, z, rotation = handler.arrivals[0]
             lines.append(f"{indent}-- Where retail put the player ({'ActorSetPos' if zone == handler.territory else 'ZoneInit'}; "

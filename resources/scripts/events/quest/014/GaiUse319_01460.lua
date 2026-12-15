@@ -1,6 +1,6 @@
 -- Quest: Brave New Companions
 --
--- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1460.json):
+-- Transcribed by questkit from the client's quest script (kawari-questdump) and Bob's Chronofoil capture 7e2f73f6 (2026-12-15) (fixture tools/questkit/fixtures/1460-7e2f73f6.json) and Bob's Chronofoil capture 77411363 (2026-12-15) (fixture tools/questkit/fixtures/1460-77411363.json) and Bob's Chronofoil capture 440a1109 (2026-12-15) (fixture tools/questkit/fixtures/1460.json):
 -- Sequence 0:
 --   ACTOR0 (Slafborn): scene 0 (HIDE_HOTBAR, a yield), 1 (HIDE_HOTBAR) -> accepted, sequence 1
 -- Sequence 1:
@@ -330,8 +330,7 @@ function sceneFinished(scene, results, player)
         player:event_notice(EVENT_ID, 2, {})
         player:quest_sequence(EVENT_ID, 255)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(351, { x = 0.7, y = -2.0, z = -35.5 }, 2.819)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as retail.)
         return
     elseif step == 12 and scene == 39 then
         play(player, 40, HIDE_HOTBAR)

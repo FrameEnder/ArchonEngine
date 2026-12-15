@@ -435,6 +435,25 @@ class ReplaySpawnOrderTest(unittest.TestCase):
         self.assertIn("spawned", result.steps[-1].problems[0])
 
 
+class LayerFilterWarpTest(unittest.TestCase):
+    """Bob's three captures of quests 1453 to 1460 (2026-12-15): each ActorSetPos in the Rising Stones as a quest moved
+    on was the layer filter's (warp type 18, where the client last said it stood: twelve of twelve), which the server
+    does by itself. The scripts transcribed from one run sent the player to that run's spot instead."""
+
+    def test_the_scripts_leave_the_layer_filters_warp_to_the_server(self):
+        for script in ("GaiUse312_01453", "GaiUse315_01456", "GaiUse316_01457", "GaiUse319_01460"):
+            text = (repo.ROOT / "resources/scripts/events/quest/014" / f"{script}.lua").read_text()
+            self.assertNotIn("change_territory(351", text, script)
+
+    def test_an_entry_for_a_quests_completion_waits_for_it(self):
+        # 100184 comes as 1453 is finished, not while it's open at 255: replay has the warp at its last step.
+        for name in ("1453.json", "1453-7e2f73f6.json", "1453-77411363.json"):
+            fixture = fixtures.load(repo.FIXTURES / name)
+            self.assertEqual(fixture["steps"][-1]["effects"], [{"zone": 351}], name)
+            result = replay.run(fixture)
+            self.assertTrue(result.ok, replay.format_results([result]))
+
+
 class DumpLayoutBasesTest(unittest.TestCase):
     def test_todo_locations_are_their_listeners(self):
         # Sylphic Studies' todo 0 at 2339560 is Ysabel Hawthorne (1000615), listening until todo 0; todo 1 has two

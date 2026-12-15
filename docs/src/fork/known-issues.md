@@ -80,27 +80,35 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
 
 ## Quests 1453 to 1460 and quest battle 89 (2026-12-15, unplayed)
 
-From one capture (Bob's 440a1109: a level 50 Summoner; [Quests](quests.md), [Quest Battles](quest-battles.md#quest-battle-89--guardian-of-eorzea-contentquestbattle89lua)).
-None of it has been played on the server.
+From three captures of Bob's (440a1109, 7e2f73f6, 77411363: a Summoner, a Paladin and a White Mage, level 50;
+[Quests](quests.md), [Quest Battles](quest-battles.md#quest-battle-89--guardian-of-eorzea-contentquestbattle89lua)).
+None of it has been played on the server. The second and third settled the battle's marks (70, 40, 25, 15 and 10 %),
+that sequence 6 is timed and that the win waits for both; what's left:
 
-* **Quest battle 89's marks are between two samples of one run.** He stood down at 69.8 % (under 70) and at 36.0 %
-  from 43.7 (under 40 here: he had been at 45.1 % and 43.7 % for 2.4 s without standing down, so not 50); his last two lines at 15.7 % from 31.4 (under 30 here) and
-  4.4 % from 15.7 (under 10 here); his 30 at 4.4 % (under 5 here).
-* **Sequence 6 is timed** (12.05 s after 5, a second after its third line), as sequence 4 was after 3. The second of
-  them was down by then in the one run; whether retail waits for it isn't known, and here it doesn't.
-* **His 1098 and 1056** do nothing here (`QB68Boss_01098`, `QB68Boss_01056`): the one 1098 that finished landed on
-  no one and 1056 never finished. **Status 381** from his 26 is given and does nothing more. **He fell 0.9 s after
-  his 30** (status 82) with no hit on him in the capture: a tick of damage over time took the last 392, so retail's
-  82 didn't stop it; whether the server's does wasn't checked.
-* **The second's status 3870** on itself as its 141 landed (ActorControl 20) isn't given.
+* **Quest battle 89's first, between his fixed points.** After a 1098 his 9, 11 and 21 came 2.6 to 6.6 s apart
+  (the timeline has the middle); a second 1098 came 16.2 s after the last once, not in 21.6 s another time, and
+  40.7 s after with his 30 and 1056 between. In his last stretch 12 and 1098 came in either order. His 17 (status
+  74, once in three runs, 0.6 s after his 26) isn't played. Times after a cast are measured from its start; whether
+  the timeline's `after` counts from there or from its landing (2.2 s later) wasn't checked.
+* **Statuses with nothing behind them:** 381 (his 26), 158 (on him as 1098 lands), 293 and 294 (his 1056; his next
+  1098 was a 1.16 s cast under them, which isn't played). **The second's status 3870** on itself as its first
+  attack landed (ActorControl 20, three of three) isn't given. **ActorControl 13** `[3, n]` from both (1800 once
+  from him with his 26; 2400 down to 0 from the second as it cast: its MP, by the look) isn't sent.
+* **In the first run he fell 0.9 s after his 30** with no hit on him in the capture, his status 82 0.2 s old; in
+  the White Mage's it held for its 10 s. Whether the server's 82 stops damage over time wasn't checked.
+* **The second's turns** are drawn by how often each attack was seen (nine casts); it used three in a row 2.6 s
+  apart once, which `pace` 5.6 doesn't do. It did nothing for 20.8 s once (the White Mage's run; a Repose, by the
+  look.)
 * **A lost run** wasn't captured: your health at 0, sequence 0xFE and out, as every quest battle.
-* **The quests' other answers.** Each script is one run's: a reward window closed, an offer turned down and the
-  any-order talks are transcribed as retail counted them in that order (`questkit transcribe`); 1457's and 1460's
-  talks in another order aren't recorded.
+* **The quests' other answers.** The three runs took every step in the same order with the same answers: a reward
+  window closed, an offer turned down, and 1457's and 1460's talks in another order aren't recorded
+  (`questkit transcribe` counts them as retail did in that order.)
 * **1454 and 1455** are finished with 1456 and have no script (journal genre 0; nobody plays them.)
-* **1459's caster** (BNpcBase 3119) cast once in the 13 s it lived: how often is a guess (Fire's recast.)
-* **The Rising Stones' layer keys** between these quests are one visit each (`layer_filters.json`): 100184 comes back
-  as 1457 is accepted, after 100813 with 1456 at 255, as retail sent them.
+* **1459's two enemies**: the caster's 141 came 5.2 to 8.1 s apart (`pace` 7); the other's 83 once in three
+  fights (every 60 s here, a guess.)
+* **Older transcribed scripts still send the player to a spot** where the layer filter's warp would do
+  ([questkit](questkit.md#transcribe)): the ones looked at (3882, 1448) are a cutscene's last spot, the same every
+  run.
 
 ## The Striking Tree (Hard) and Levin an Impression (2026-12-15, unplayed)
 

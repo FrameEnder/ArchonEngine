@@ -8,14 +8,14 @@
     },
     "timeline_always_plays": false,
     "rotation": {
-        "pace": 2.5,
+        "pace": 7.0,
         "actions": [
             {
                 "action": 141,
-                "comment": "a 1.7 s cast on the player (234), begun 6.0 s after it came out, the scene it comes out in still playing; its one action in the 12.9 s it lived, so how often it casts wasn't seen: `pace` is Fire's recast"
+                "comment": "a 1.7 s cast on the player (234, 234 and 247 on a caster or healer; 143 and 211 on a Paladin): seven casts in three fights, the first 5.9 to 7.7 s after it came out (the scene it comes out in still playing), then 5.2, 6.1, 8.1 and 8.1 s apart"
             }
         ]
     },
     "timepoints": [],
-    "comment": "Quest 1459 (GaiUse318)'s caster (BNpcBase 3119, BNpcName 2875, layout 4867904, drop-in layer QB_GaiUse318_001 of roc_r1f1): level 50, 1294 HP. From Bob's Chronofoil capture 440a1109 of 2026-12-15 (one fight, a level 50 Summoner): it never auto-attacked. The one beside it (3120, layout 4867905) has SubPst019Enemy_3120's timeline: here it used 75 once (147) and swung 871 once in the 8 s it lived."
+    "comment": "Quest 1459 (GaiUse318)'s caster (BNpcBase 3119, BNpcName 2875, layout 4867904, drop-in layer QB_GaiUse318_001 of roc_r1f1): level 50, 1294 HP. From Bob's Chronofoil captures 440a1109, 7e2f73f6 and 77411363 of 2026-12-15 (three fights: a Summoner, a Paladin and a White Mage, level 50): it never auto-attacked and lived 12.9, 23.3 and 24.6 s. The one beside it (3120, layout 4867905) has SubPst019Enemy_3120's timeline."
 }

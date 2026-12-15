@@ -1,0 +1,91 @@
+{
+  "quest": 1453,
+  "script": "GaiUse312_01453",
+  "source": "Bob's Chronofoil capture 7e2f73f6 (2026-12-15)",
+  "params": {
+    "ACTOR0": 1009097,
+    "EVENT_ACTION_SEARCH": 1,
+    "ACTOR1": 1003027,
+    "ACTOR2": 1009091,
+    "ACTOR3": 1009092,
+    "ACTOR4": 1009093,
+    "ACTOR5": 1009094,
+    "ACTOR6": 1000460,
+    "TERRITORYTYPE0": 205,
+    "POPRANGE0": 3877982,
+    "POPRANGE1": 3878860,
+    "ACTOR7": 1009096,
+    "ACTOR8": 1009095,
+    "ACTOR9": 1009127,
+    "ACTOR10": 1009134,
+    "ACTOR11": 1008969,
+    "CUT_SCENE_N_01": 536,
+    "CUT_SCENE_N_02": 537,
+    "CUT_SCENE_N_03": 542,
+    "BGM_NOTHING": 1
+  },
+  "steps": [
+    {
+      "talk": 1009097,
+      "layout": 4841613,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000460,
+      "layout": 3854439,
+      "what": "ACTOR6",
+      "scenes": [
+        {"scene": 8, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 205}
+      ],
+      "pop_ranges": [3877982],
+      "arrivals": [[42.68, 5.83, 39.65, -2.308]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1003027,
+      "layout": 3877984,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 133}
+      ],
+      "pop_ranges": [3878860],
+      "arrivals": [[-157.54, 4.0, -7.02, 2.909]],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009096,
+      "layout": 4867337,
+      "what": "ACTOR7",
+      "scenes": [
+        {"scene": 9, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1008969,
+      "layout": 4725177,
+      "territory": 351,
+      "what": "ACTOR11",
+      "scenes": [
+        {"scene": 13, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true},
+        {"scene": 14, "flags": "0xf8402efb", "params": [0], "results": [0, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 351}
+      ],
+      "arrivals": [[3.31, -2.0, -43.81, -2.257]],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

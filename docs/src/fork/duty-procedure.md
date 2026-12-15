@@ -153,3 +153,9 @@ For every new duty, and for every change to one:
   `--write --aims` (two aims: 28 and 30 on himself), the audit clean; every action and control in the facts is in
   the script or the timelines, or in `known-issues.md` (status 3870, what 1098 and 1056 do.) One pull: the duty's
   page says so, and every mark is one sighting.
+  The same day, two more captures (7e2f73f6, 77411363: three pulls, a Paladin and a White Mage after the Summoner).
+  What one pull had wrong: two of the three yells' clock (taken for his standing down's, which had happened to come
+  first), the win (as he fell: it waits for both), his last two lines' marks, the second's heal mark, and 1098 (it
+  had landed on no one). A mark between two samples of one pull is a guess, and was written down as one; the
+  yells' clock wasn't seen to be one. With one pull, an event that follows another by a round number may be on an
+  earlier clock: say so.
