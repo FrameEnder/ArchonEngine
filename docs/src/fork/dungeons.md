@@ -2650,7 +2650,13 @@ eight**. Levin an Impression (3885) sends the player there; its clear lets out i
 Built on 2026-12-15 from **one** retail run, Bob's Chronofoil capture a36714ff (visit 0.3: a wipe after 196 s, then a
 clear in 273 s; two pulls), `questkit chronofoil --battle`, the ledger and the visit's packets, with the game's
 Action, Status, EObj, BNpcBase and InstanceContent rows read through the ControlPanel's harness for what each action
-and status is. Connor's captures stop at the trial's door. With two pulls, what varies between runs isn't known
+and status is. **Connor has no run of it**: his `CaptureState.json` lists twelve captures, all twelve are in the
+zip (the two unfinished ones, 137de9a1 and 707068e6, read too on 2026-12-15: 64 runs of duty 1095 and a few field
+zones), and the last, af05916c, ends in the East Shroud at 04:46 UTC on 2026-11-09 with this quest at sequence 5,
+the trial just unlocked. The one other capture of Ramuh is Bob's 61a9a4f3 of the **Extreme** (duty 78, territory
+375, alone at level 87, 2.5 minutes): other actions and numbers, but the same talk (6200 to 6205), the same
+arbiters' 2283, 775 off 2.86 s after its judgment (2.84 here) and talk 6202 10.05 s after it (10.02): it's what the
+judgment's size is read against below. With two pulls, what varies between runs isn't known
 ([Building a Duty from Captures](duty-procedure.md)): everything below that one pull alone showed says so.
 **Untested in game.** The script is `content/cfc_77.lua`, on the dungeon framework; drop-in `territory_374.json`;
 timelines `StrikingTreeHardRamuh_2987`, `StrikingTreeHardHelper_2988`, `StrikingTreeHardArbiter_2989`; action
@@ -2704,9 +2710,20 @@ His auto-attack is 2446, a circle of 5 yalms on his target (the sheet's), every 
 * **Half his health.** With an arbiter standing he was invulnerable from 49.86 % (status 775 on him and all twelve
   helpers), until 2.84 s after his judgment landed. In the pull where the arbiters fell before he reached 50 % there
   was no 775.
-* **2279**, his judgment, 3.0 s cast, 50 yalms round him: 1518 to 1719 (tanks 976 and 1043) in the pull where the
-  arbiters fell in time; 31449 to 33573 (tanks 17385 and 21046) in the one where he had stood invulnerable: everyone
-  fell.
+* **2279**, his judgment, 3.0 s cast, 50 yalms round him: 1518 to 1719 (tanks 976 and 1043) in the clear; 31449 to
+  33573 (tanks 17385 and 21046) in the wipe: everyone fell. What differed, with the Extreme's one fight beside them:
+
+  | Fight | 2283 landed in all | Most by one arbiter (rounds) | He invulnerable | Judgment, to his auto-attack |
+  |---|---|---|---|---|
+  | Hard, the clear | 9 | 4 | never | 1616 to 1599: 1.0 |
+  | Hard, the wipe | 15 | 7 | from 50 % | 32752 to 1599: 20.4 |
+  | Extreme (61a9a4f3) | 17 | 4 | throughout | 982 to 1690: 0.6 |
+
+  Not the count in all (the Extreme's seventeen did least), nor his being invulnerable (the Extreme's was, throughout):
+  the rounds, which is to say how long the arbiters stood (each one's 2283 lands every 11.8 s). The script counts the
+  2283 each arbiter lands and scales the judgment by the most of any (`judgmentScale`): four or fewer, as the clear;
+  seven, 20.4 times; between them, where nothing was seen, the curve through the two (2.73 times a round). Before
+  the second look the script had it by his invulnerability, which the Extreme's fight rules out.
 * **2281**, 2.0 s cast, names two of the party with no effect; 0.04 s after, **Causality** (514, no timer) on both and
   a line from the first to the second (ActorControl 35 `[0, 21, the second, 15]` from the first). Each action either
   uses, auto-attacks too, costs them 600 (ActorControl 1541 `[514, 600, 0xE0000000, 0xFFFFFFFF]` from them in the
@@ -2728,7 +2745,7 @@ tied pair uses no action and walks from orb to orb until its third.
 
 **Checked:** `questkit duty-sim 77` (the run's 17 events: both pulls' talk, the arbiters, the wipe, the clear);
 `StrikingTreeHardTest` (the storm's five helpers and its orbs, the orbs' three, Causality's cost, end and passing on,
-the judgment either way, the wipe); `causality_costs_an_action_and_his_lightning_ends_terror` (`bundle_tests.rs`);
+the judgment by the arbiters' rounds, his invulnerability at half his health, the wipe); `causality_costs_an_action_and_his_lightning_ends_terror` (`bundle_tests.rs`);
 `npc-audit 374 --script cfc_77.lua`: one finding, the helpers' 2614 ([Known issues](known-issues.md)).
 
 ## At a wipe, duty by duty (2026-11-10)

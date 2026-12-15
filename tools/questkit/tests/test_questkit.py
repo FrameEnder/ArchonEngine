@@ -1791,7 +1791,7 @@ class StrikingTreeHardTest(FrameworkScriptTest):
         self.tick(1.0, hp=29.0)
         self.assertEqual(len([args for args in self.named("spawn_bnpc") if args[0] == self.ARBITER]), 4)
 
-    def test_at_half_his_health_with_an_arbiter_standing_he_cant_be_hurt_and_his_judgment_fells(self):
+    def test_at_half_his_health_with_an_arbiter_standing_he_cant_be_hurt(self):
         self.rounds_to_the_arbiters()
         self.tick(1.0, hp=49.8)
         self.assertEqual(self.named("set_invulnerable"), [[self.RAMUH, True]])
@@ -1799,12 +1799,30 @@ class StrikingTreeHardTest(FrameworkScriptTest):
         self.assertEqual(len(shielded), 13)
         self.fall()
         self.tick(0.5, hp=49.8)
-        scale = [args for args in self.named("scale_action") if args[0] == 2279][-1]
-        self.assertAlmostEqual(scale[1], 20.4)
         self.cast(2279)
         self.tick(6.5, hp=49.8)
         self.assertEqual(self.named("set_invulnerable")[-1], [self.RAMUH, False])
         self.assertEqual(len([args for args in self.named("lose_effect") if args[1] == 775]), 13)
+
+    def judgment_after(self, seconds):
+        self.rounds_to_the_arbiters()
+        self.tick(seconds, hp=55.0)
+        self.fall()
+        self.tick(3.0, hp=55.0)
+        return [args for args in self.named("scale_action") if args[0] == 2279][-1][1]
+
+    def test_his_judgment_grows_with_the_rounds_an_arbiter_has_landed_on_him(self):
+        # Retail's two pulls: four 2283 from the longest-lived arbiter, 1616; seven, 20.4 times that. (And the
+        # Extreme's four rounds of six arbiters, seventeen in all with him invulnerable throughout: no more than his
+        # auto-attack. So neither the count in all nor his being invulnerable.) An arbiter's 2283 lands 13.9 s after
+        # it came and every 11.8 s after.
+        self.assertEqual(self.judgment_after(51.0), 1)
+
+    def test_five_rounds_do_more_and_seven_fell_everyone(self):
+        self.assertAlmostEqual(self.judgment_after(63.0), 20.4 ** (1 / 3), places=3)
+
+    def test_seven_rounds_fell_everyone(self):
+        self.assertAlmostEqual(self.judgment_after(87.0), 20.4, places=3)
 
     def test_a_wipe_takes_the_orbs_and_brings_him_back(self):
         self.tick(1.0)

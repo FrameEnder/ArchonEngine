@@ -81,14 +81,18 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
 ## The Striking Tree (Hard) and Levin an Impression (2026-12-15, unplayed)
 
 Built from one retail run of two pulls, a wipe and a clear (Bob's Chronofoil capture a36714ff;
-[Dungeons](dungeons.md#the-striking-tree-hard)). Connor's captures stop at its door. Not played on the server. What
+[Dungeons](dungeons.md#the-striking-tree-hard)). Connor's twelve captures stop at its door (looked at again on
+2026-12-15, his two unfinished ones too, which no sweep had read: 64 runs of duty 1095, nothing the server has).
+Bob's capture of the Extreme (61a9a4f3) was read beside it. Not played on the server. What
 one run can't settle, and what isn't built:
 
-* **His judgment's two sizes.** 1616 in the pull where the arbiters fell before he reached half his health, 20.4
-  times that in the one where he reached it first and stood invulnerable until they fell. The script goes by that
-  (`scale_action` when he had 775). The arbiters' 2283 on him is the other thing that differed (fifteen casts in the
-  wipe, nine in the clear), and it carries no effect in its packets: which of the two makes the judgment what it is
-  can't be told from one pull each. Nor whether he'd be invulnerable at 50 % with no arbiter left to fall.
+* **His judgment between four rounds and seven.** It goes by the most 2283 one arbiter has landed on him
+  ([Dungeons](dungeons.md#the-striking-tree-hard): the clear's four, the wipe's seven, and the Extreme's four, which
+  rules out the count in all and his being invulnerable). Five and six rounds were never seen: the curve through the
+  two stands in (2.73 times a round: 4400 and 12000 to a damage dealer.) Fewer than four do what four did. Whether
+  the Extreme's rule is this duty's is taken on trust: its 2283 is the same action.
+* **Invulnerable at 50 %** only with an arbiter standing, as the one pull that reached it showed; the Extreme's Ramuh
+  was invulnerable from the arbiters' coming (at 51.7 %). Whether this one would be at 50 % with none left isn't known.
 * **Surge Protection** (517) is given for the third orb and ends Causality, as seen twice. The Status sheet says it
   "nullifies the electrical charge of lightning attacks"; nobody had it when anything else of his landed, so nothing
   else is changed by it here.

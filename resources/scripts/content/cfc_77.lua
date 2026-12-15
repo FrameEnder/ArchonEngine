@@ -4,7 +4,10 @@
 -- One retail run: Bob's Chronofoil capture a36714ff of 2026-12-15 (visit 0.3: a wipe, then a clear; two pulls of 196
 -- and 273 s), `questkit chronofoil --battle` and the visit's packets. Numbers only. The game's Action, Status, EObj,
 -- BNpcBase and InstanceContent sheets were read through the ControlPanel's harness the same day for what the
--- actions and statuses are. Connor's captures stop at the trial's door (af05916c, quest 3885's sequence 5.)
+-- actions and statuses are. Connor's twelve captures (his CaptureState.json's list, the two unfinished ones read
+-- too) end in the East Shroud with quest 3885 at sequence 5: none goes in. The one other capture of Ramuh is Bob's
+-- 61a9a4f3 of the Extreme (duty 78, alone at level 87): other actions and numbers, the same talk, the same
+-- arbiters' 2283, and what settles how his judgment grows (`JUDGMENT_*`.)
 --
 -- Who's there (drop-in `territory_374.json`, all the director's): Ramuh (base 2987, 439482 HP) in the middle from the
 -- start; twelve helpers (2988) that nobody sees, where they spawned; the Grey Arbiters (2989), three at 60 % and one
@@ -20,8 +23,8 @@
 --     for 10 s, a second within them makes it 2, a third Surge Protection (517) for 55 s.
 --   * Below 60 % talk 6201 and three arbiters, casting 2282 at the party and 2283 on him in turn. While they stand
 --     he can't be brought below 50 %: there he's invulnerable (775, his helpers too). As the last falls talk 6205
---     and his judgment (2279) on everyone: 1518 to 1719 where they fell before 50 %, 31449 to 33573 where he had
---     reached it first (the wipe.) 775 goes 2.84 s after it lands.
+--     and his judgment (2279) on everyone: 1518 to 1719 where the longest-lived arbiter had landed four 2283 on
+--     him, 31449 to 33573 where one had landed seven (the wipe.) 775 goes 2.84 s after it lands.
 --   * 10.0 s after the judgment talk 6202 and his last round, with 2281: Causality (514) on two of the party and a
 --     line between them; each action either uses costs them 600 (`action_toll`), until one of the two has Surge
 --     Protection. One of them fallen, another of the party takes their place.
@@ -124,14 +127,21 @@ ACTION_SENTENCE = 2283
 ARBITER_FIRST = 5.4
 ARBITER_SENTENCE_AFTER = 5.5
 ARBITER_BOLT_AFTER = 6.3
+SENTENCE_CAST = 2.99
 
 -- Invulnerable at half his health while an arbiter stands: status 775 on him and his twelve helpers at 49.86 %, gone
--- 2.84 s after his judgment landed. His judgment did 20.4 times as much in that pull (the non-tanks' medians, 32752
--- to 1616.) Whether it's his having reached 50 % or the arbiters' fifteen 2283 (nine in the other pull) that made
--- it so isn't known: known-issues.md.
+-- 2.84 s after his judgment landed (the Extreme's: 2.86.)
 STATUS_INVULNERABLE = 775
 INVULNERABLE_OFF_AFTER = 2.84
-JUDGMENT_UNCHECKED = 20.4
+-- How much his judgment does goes by how many 2283 one arbiter has landed on him, the most of any (the rounds of
+-- them, each arbiter's 11.8 s apart). Three fights: four rounds and nine 2283 in all, he never invulnerable: 1616
+-- (his auto-attack did 1599); seven rounds and fifteen, he invulnerable from 50 %: 32752, 20.4 times that; the
+-- Extreme's four rounds and seventeen from six arbiters, he invulnerable throughout: 982, less than his auto-attack
+-- there (1690). So not how many in all, nor his being invulnerable. Between four rounds and seven nothing was seen:
+-- the curve through the two (2.73 times a round) stands in, and four or fewer do the least seen.
+JUDGMENT_ROUNDS_LEAST = 4
+JUDGMENT_ROUNDS_MOST = 7
+JUDGMENT_AT_MOST = 20.4
 LAST_ROUND_AFTER = 10.02 -- talk 6202, from the judgment's landing
 
 -- 2281: Causality on two of the party 0.04 s after it landed, a line from the first to the second (ActorControl 35
@@ -158,6 +168,7 @@ waiting_for_new_ramuh = false
 arbiters_left = 0
 arbiters_out = false
 invulnerable = false
+sentences = {}
 orbs = {}
 taken_spots = {}
 conductive = {}
@@ -185,6 +196,7 @@ function reset()
     arbiters_left = 0
     arbiters_out = false
     invulnerable = false
+    sentences = {}
     orbs = {}
     taken_spots = {}
     conductive = {}
@@ -527,6 +539,12 @@ function arbiterCasts(director, id, this, seconds, bolt)
             arbiterCasts(d, id, this, ARBITER_SENTENCE_AFTER, false)
         else
             d:actor_use_action(id, ACTION_SENTENCE, ramuh)
+            -- (Landed, if the arbiter still stands then, it's one more of its rounds: `judgmentScale`.)
+            D:after(SENTENCE_CAST, function(d2)
+                if attempt == this and alive(id) then
+                    sentences[id] = (sentences[id] or 0) + 1
+                end
+            end)
             arbiterCasts(d, id, this, ARBITER_BOLT_AFTER, true)
         end
     end)
@@ -546,6 +564,19 @@ function shield(director, on)
             director:lose_effect(id, STATUS_INVULNERABLE)
         end
     end
+end
+
+-- How much of his judgment's recorded amount it does now (`JUDGMENT_*`.)
+function judgmentScale()
+    local rounds = 0
+    for _, landed in pairs(sentences) do
+        rounds = math.max(rounds, landed)
+    end
+    if rounds <= JUDGMENT_ROUNDS_LEAST then
+        return 1
+    end
+    local a_round = JUDGMENT_AT_MOST ^ (1 / (JUDGMENT_ROUNDS_MOST - JUDGMENT_ROUNDS_LEAST))
+    return a_round ^ (rounds - JUDGMENT_ROUNDS_LEAST)
 end
 
 -- His judgment begun: his shield goes after it lands, and his last round begins with his line.
@@ -608,7 +639,7 @@ function rounds(director)
         if arbiters_left <= 0 and free() then
             round = 4
             talk(director, TALK_JUDGMENT)
-            director:scale_action(ACTION_JUDGMENT, invulnerable and JUDGMENT_UNCHECKED or 1)
+            director:scale_action(ACTION_JUDGMENT, judgmentScale())
             director:restart_timeline(RAMUH, ROUND_JUDGMENT)
         end
     end
