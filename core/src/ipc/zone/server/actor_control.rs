@@ -425,6 +425,14 @@ pub enum ActorControlCategory {
     #[brw(magic = 147u32)]
     WarpStarted { warp_id: u32 },
 
+    /// The ward chosen in the residential menu at a district's zone line, sent after the menu's EventFinish: the
+    /// client then sends the line's ZoneJump with this ward in it (-1 to leave the district). Bob's Chronofoil capture
+    /// b7cee495 (2026-12-16): seven of seven such menus, `[0, ward]`, the ZoneJump 0.3 s later each time; never after a
+    /// ferry skipper's or an aetheryte's menu, where the server warps. Without it the client does nothing after the
+    /// menu (Bob's marks of 2026-12-16 on `15ad6a3` and `0b337c7`.)
+    #[brw(magic = 208u32)]
+    ResidentialWardChosen { unk: u32, ward: i32 },
+
     /// The Challenge Log's clock, the answer to client trigger 1301 as the window opens: the server's time and when
     /// the week ends, in Unix seconds (capture 7a4214b7: 1794929751 and 1795507210, Tuesday 08:00 UTC.)
     #[brw(magic = 336u32)]
@@ -1689,6 +1697,35 @@ mod tests {
         let mut written = Cursor::new(Vec::new());
         read.write_le(&mut written).unwrap();
         assert_eq!(written.into_inner(), bytes);
+    }
+
+    /// Retail's ward chosen at Mist's zone line, byte for byte (Bob's Chronofoil capture b7cee495 of 2026-12-16: ward
+    /// 29, then the client's ZoneJump with 29; and -1, leaving.)
+    #[test]
+    fn the_ward_chosen_at_a_zone_line_matches_retail() {
+        for (hex, expected) in [
+            (
+                "d0000000000000001d0000000000000000000000000000000000000000000000000000000000000000",
+                29,
+            ),
+            (
+                "d000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000",
+                -1,
+            ),
+        ] {
+            let bytes: Vec<u8> = (0..hex.len() / 2 * 2)
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            let read = ActorControlSelf::read_le(&mut Cursor::new(&bytes[..40])).unwrap();
+            assert!(matches!(
+                read.category,
+                ActorControlCategory::ResidentialWardChosen { unk: 0, ward } if ward == expected
+            ));
+            let mut written = Cursor::new(Vec::new());
+            read.write_le(&mut written).unwrap();
+            assert_eq!(written.into_inner(), &bytes[..40]);
+        }
     }
 
     /// Retail's materia extraction, byte for byte (Bob's Chronofoil capture abdc2c14 of 2026-12-05: a ring, item

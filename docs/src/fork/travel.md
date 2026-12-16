@@ -183,7 +183,7 @@ territory}`: the ward counted from 0 (30 of them), -1 to leave the district. Clo
 |---|---|---|---|
 | A ferry skipper (a Warp row) | Nested in the skipper's event (EventStart type 7) | The server warps: to the ward, or out by the Warp (-1) | Type 1, hidden; 0x08 into the district and out of it, 0 from ward to ward |
 | A city's aetheryte (its residential district entry) | Nested in the aetheryte's event | The server warps to the ward | Type 15, hidden 2, VFX 112, 0x0A |
-| A zone line (Mist from Lower La Noscea, the Goblet from Western Thanalan) | The client walks into the exit box and starts the event itself (StartWalkInEvent; EventStart type 10 with the exit box) | The server only ends the event. The client then sends the zone line's ZoneJump with the ward in its last field (`landset_index`; -1 to leave, and at every ordinary zone line) | Type 3, nothing hidden, fade 255; 0x08 in and out, 0 from ward to ward |
+| A zone line (Mist from Lower La Noscea, the Goblet from Western Thanalan) | The client walks into the exit box and starts the event itself (StartWalkInEvent; EventStart type 10 with the exit box) | The server ends the event and sends **ActorControlSelf 208** `[0, ward]` (-1 to leave; seven of seven, right after the EventFinish and the Condition). The client then sends the zone line's ZoneJump with that ward in its last field (`landset_index`; -1 too at every ordinary zone line), 0.3 s later | Type 3, nothing hidden, fade 255; 0x08 in and out, 0 from ward to ward |
 
 Where they land (ZoneInit's pop range): by a zone line, the line's own destination, and from ward to ward at that line
 the same pop range (4323020 in Mist, 4389297 in the Goblet); by the Lavender Beds' skipper 4549235; by a city's
@@ -201,14 +201,17 @@ from the start.
   turned to the safe area.
 * A ward chosen from a city aetheryte's menu goes as type 15, from a skipper's as type 1 (`ToServer::WarpHousingWard`
   carries the type; the connection tells them apart by the event the menu is nested in.)
-* **The menu's event starts as retail's**: EventStart's flags byte is 1 for it (16 of 16 in the capture, nested and
-  at a line; `event_start_flags`) and its condition is 8, Occupied33 (`CONDITION` in `ExitRange.lua`; with the
-  parent's 7 beside it when nested). Bob's first try at the lines (marks of 2026-12-16 on `15ad6a3`, capture
-  `zone-1797445017`): the menu opened at Mist's and the Goblet's, a ward was chosen (the return `{1, 0, 339}`), the
-  server ended the event with retail's bytes, and the client never sent its ZoneJump, so nothing happened and the
-  line could be walked through. The flags byte (0) and the condition (7) were the only bytes that differed from
-  retail's exchange; which of the two the client goes by isn't known. Test
+* **The ward chosen is told to the client** (`ActorControlCategory::ResidentialWardChosen`, 208; Lua's
+  `player:residential_ward_chosen(ward)`, sent by `ExitRange.lua` after the event ends). It is what makes the client
+  jump. Bob's two tries at Mist's and the Goblet's lines (marks of 2026-12-16 on `15ad6a3` and `0b337c7`, captures
+  `zone-1797445017` and `zone-1797446771`): the menu opened, a ward was chosen, the event ended, and the client sent
+  no ZoneJump. The first reading of retail's exchange had left ActorControlSelf out of the listing, so the 208 wasn't
+  seen and two other differences were put right instead: EventStart's flags byte (1 for this handler, 16 of 16;
+  `event_start_flags`) and the condition (8, Occupied33; `CONDITION` in `ExitRange.lua`). Those are retail's too and
+  stay. Tests `the_ward_chosen_at_a_zone_line_matches_retail`,
   `the_residential_menu_s_event_starts_with_retail_s_flag`.
+* Not built: retail's 64-byte packet after a ward's ZoneInit (opcode 809 on 2026.11.25: the ward's number, the
+  territory, the world and its name), which Kawari doesn't know.
 * Nothing in it is by ward or by district: the ward is the number the client's menu answers with (0 to 29), the
   district is the zone line's or the Warp's own destination, and the landing is the line's destination pop range.
   The one table is upstream's in `ExitRange.lua`, which names each district's pop range for the skipper's and the

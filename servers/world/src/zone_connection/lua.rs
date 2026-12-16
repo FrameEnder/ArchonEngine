@@ -1136,6 +1136,13 @@ impl ZoneConnection {
                 LuaTask::GoToOldLocation { warp_type } => {
                     self.go_to_old_location(*warp_type, &player.zone_data).await;
                 }
+                LuaTask::ResidentialWardChosen { ward } => {
+                    self.actor_control_self(ActorControlCategory::ResidentialWardChosen {
+                        unk: 0,
+                        ward: *ward,
+                    })
+                    .await;
+                }
             }
         }
 

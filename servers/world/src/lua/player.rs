@@ -1013,6 +1013,13 @@ impl UserData for LuaPlayer {
             }
             Ok(())
         });
+        // The ward chosen at a residential district's zone line (-1 to leave), told to the client after the menu's
+        // event ends: the client then makes the jump itself (`events/generic/ExitRange.lua`.)
+        methods.add_method_mut("residential_ward_chosen", |_, this, ward: i32| {
+            this.queued_tasks
+                .push(LuaTask::ResidentialWardChosen { ward });
+            Ok(())
+        });
         methods.add_method_mut("begin_log_out", |_, this, _: ()| {
             this.begin_log_out();
             Ok(())
