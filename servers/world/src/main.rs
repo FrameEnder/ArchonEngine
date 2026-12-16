@@ -4874,6 +4874,12 @@ async fn process_server_msg(
                 lua_player.zone_data = lua_zone;
                 // A quest escort stays behind.
                 lua_player.quest_escort = None;
+                lua_player.quest_bnpcs_out.clear();
+            }
+            FromServer::QuestEnemyGone(layout_id) => {
+                lua_player
+                    .quest_bnpcs_out
+                    .retain(|(layout, _)| *layout != layout_id);
             }
             FromServer::QuestEscortGone(layout_id) => {
                 if lua_player

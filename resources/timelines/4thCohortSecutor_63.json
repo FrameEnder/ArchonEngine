@@ -6,12 +6,12 @@
     "recorded_amounts": {
         "872": {
             "players_by_level": {
-                "50": 95
+                "50": 90
             }
         },
         "475": {
             "players_by_level": {
-                "50": 117
+                "50": 94
             }
         }
     },
@@ -25,10 +25,20 @@
             },
             {
                 "action": 475,
+                "every": 11.0,
+                "comment": "475 on whom it fights (117; lock 2.1): once, 6.2 s after it came out; a guess as above Three runs: 4.3, 8.7, 13.3 and 16.8 s apart (median 11)."
+            },
+            {
+                "action": 55,
                 "every": 30,
-                "comment": "475 on whom it fights (117; lock 2.1): once, 6.2 s after it came out; a guess as above"
+                "comment": "55: once by each of four of six in three runs, 5.4 to 28.2 s in; no amount. How often is a guess"
+            },
+            {
+                "action": 57,
+                "every": 30,
+                "comment": "57: once by each of three of six in three runs, 15.1 to 28.8 s in; no amount. How often is a guess"
             }
         ]
     },
-    "comment": "BNpcBase 63's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3178, 2589 HP; they lived 9.4 and 7.5 s, so each used one action). Their auto-attack was 872 (94 and 95), where this file had 870 unrecorded. The level 50 amounts are `players_by_level`, as BNpcBase 55's."
+    "comment": "BNpcBase 63's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3178, 2589 HP; they lived 9.4 and 7.5 s, so each used one action). Their auto-attack was 872 (94 and 95), where this file had 870 unrecorded. The level 50 amounts are `players_by_level`, as BNpcBase 55's. Gone over with two more runs of Bob's (captures afa76146 and 2eedad55 of 2026-12-16: a level 51 Paladin and a level 53 White Mage): the level 50 amounts are now the median over the three (a Summoner's pet, a Paladin and a White Mage took them). 55 (four of six, 5.4 to 28.2 s in) and 57 (three of six, 15.1 to 28.8 s in) weren't in the first run: each once by an enemy, no amount, so how often is a guess. 475 came 4.3 to 16.8 s apart (four gaps, median 11): was a guess of 30."
 }

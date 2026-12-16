@@ -866,6 +866,14 @@ pub fn quest_enemies_leave(
         }
         instance.cancel_actor_tasks(actor_id);
         instance.quest_spawned_npcs.remove(&actor_id);
+        // Their connection hears it's out no more: the range that brought it out answers again.
+        if let Some(NetworkedActor::Npc { spawn, .. }) = instance.find_actor(actor_id) {
+            network.send_to_by_actor_id(
+                owner,
+                FromServer::QuestEnemyGone(spawn.common.layout_id),
+                DestinationNetwork::ZoneClients,
+            );
+        }
         // Their escort goes with the rest, and their scripts hear of it.
         crate::server::escort::left(network, instance, actor_id);
         if let Some(NetworkedActor::Npc {
@@ -925,8 +933,16 @@ pub fn capture_battle_npc(
     let max_health = spawn.common.max_health_points;
     let class_job = spawn.common.class_job;
     let layout_id = spawn.common.layout_id;
+    let owner = spawn.common.owner_id;
     instance.cancel_actor_tasks(actor_id);
     let quest_spawned = instance.quest_spawned_npcs.remove(&actor_id);
+    if quest_spawned {
+        network.lock().send_to_by_actor_id(
+            owner,
+            FromServer::QuestEnemyGone(layout_id),
+            DestinationNetwork::ZoneClients,
+        );
+    }
     // Quietly: no defeat shown, only gone (retail's zu egg, Shocking Discoveries' ITEM0: ActorControl 607 and its
     // DeleteActor 1.11 s later, nothing between; Bob's Chronofoil capture b58bf0d5, 2026-11-23.)
     if !quietly {

@@ -6,12 +6,17 @@
     "recorded_amounts": {
         "870": {
             "players_by_level": {
-                "50": 120
+                "50": 90
             }
         },
         "717": {
             "players_by_level": {
-                "50": 117
+                "50": 68
+            }
+        },
+        "718": {
+            "players_by_level": {
+                "50": 56
             }
         }
     },
@@ -37,8 +42,13 @@
                 "action": 404,
                 "every": 30,
                 "comment": "404, a 2.2 s cast on itself (status 8, 30 s): once, 14.9 s after it came out; a guess as above"
+            },
+            {
+                "action": 718,
+                "every": 20.1,
+                "comment": "718: twice by one of six in three runs, 7.3 s in and 20.1 s later (46 and 66)"
             }
         ]
     },
-    "comment": "BNpcBase 55's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3176, 2589 HP; they lived 18.6 and 8.0 s). 870 every 3.0 s (120, 120, 121 and 92). The level 50 amounts are `players_by_level`; the 4th Cohort's soldiers of the same base in the open world (level 48) had none recorded and take the nearest."
+    "comment": "BNpcBase 55's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3176, 2589 HP; they lived 18.6 and 8.0 s). 870 every 3.0 s (120, 120, 121 and 92). The level 50 amounts are `players_by_level`; the 4th Cohort's soldiers of the same base in the open world (level 48) had none recorded and take the nearest. Gone over with two more runs of Bob's (captures afa76146 and 2eedad55 of 2026-12-16: a level 51 Paladin and a level 53 White Mage): the level 50 amounts are now the median over the three (a Summoner's pet, a Paladin and a White Mage took them). 718 came twice from one of six (7.3 s in, 20.1 s apart): added."
 }

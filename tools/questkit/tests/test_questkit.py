@@ -471,6 +471,32 @@ class FixtureFromTheMiddleTest(unittest.TestCase):
         self.assertEqual(fixture["from"], {"sequence": 1, "vars": "000000000000"})
         self.assertEqual(len(fixture["steps"]), 1)
 
+    def test_a_kill_just_after_a_range_walked_into_again_is_the_kill_s(self):
+        # Bob's Chronofoil capture afa76146 (2026-12-16, quest 53): the range walked into again while its enemies
+        # stood (EventStart and EventFinish at once, no scene), and the first of them fell 0.4 s later. The fall was
+        # filed as the range's doing.
+        Event = chronofoil_quest.Event
+        events = [Event(1.0, 156, "active", {"sequence": 3, "vars": "000000000000"}),
+                  Event(2.0, 156, "start", {"actor": 269213187, "type": 10, "flags": 0, "arg": 5045803}),
+                  Event(2.0, 156, "finish", {}),
+                  Event(2.4, 156, "update", {"sequence": 3, "vars": "010000000000", "killed": [63, 5045807]})]
+        dump = {"script": "x", "params": [{"name": "EVENTRANGE0", "value": 5045803},
+                                          {"name": "ENEMY2", "value": 5045807}]}
+        steps = fixtures.build_from_chronofoil(53, events, dump, {})["steps"]
+        self.assertEqual([("range" in s, s.get("kill")) for s in steps], [(True, None), (False, [63, 5045807])])
+        self.assertEqual(steps[0]["expect"]["vars"], "000000000000")
+
+    def test_retail_s_runs_of_53_walk_into_ranges_again_and_fell_them_in_other_orders(self):
+        # The same two captures: four ranges walked into again with the enemies out (nothing played: the server's
+        # rule, `events/lua.rs`, which the harness keeps as `bnpcs_out`), and the areas' enemies in three orders.
+        again = 0
+        for name in ("53-afa76146.json", "53-2eedad55.json"):
+            fixture = fixtures.load(repo.FIXTURES / name)
+            again += sum(1 for step in fixture["steps"] if "range" in step and not step.get("scenes"))
+            result = replay.run(fixture)
+            self.assertTrue(result.ok, replay.format_results([result]))
+        self.assertEqual(again, 4)
+
     def test_its_issuer_offers_it_and_the_second_npc_doesnt(self):
         offer = fixtures.load(repo.FIXTURES / "1210-7a4214b7.json")
         self.assertEqual(offer["steps"][0]["talk"], offer["params"]["ACTOR0"])

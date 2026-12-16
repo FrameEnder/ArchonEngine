@@ -494,7 +494,10 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
                 step["territory"] = value
         elif kind in ("update", "finish_quest"):
             # Part of the step while its event is open, or just after it finished (a zone change, then the update.)
-            if step is not None and (step.get("_open") or event.t - step.get("_finished", -1e9) <= AFTER_FINISH):
+            # A kill's isn't the aftermath of an event that had already ended (a range walked into again 0.4 s before
+            # an enemy fell: Bob's Chronofoil capture afa76146, quest 53.)
+            if step is not None and (step.get("_open") or (event.t - step.get("_finished", -1e9) <= AFTER_FINISH
+                                                           and not event.data.get("killed"))):
                 update(event)
                 step["_changed"] = True
             else:

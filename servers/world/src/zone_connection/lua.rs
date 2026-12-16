@@ -525,6 +525,16 @@ impl ZoneConnection {
                         .last()
                         .map(|(_, event)| (event.id, event.actor_id.object_id.0))
                         .unwrap_or_default();
+                    // Brought out by a range: it's that range's until it falls or leaves (`quest_bnpcs_out`.)
+                    if let Some((_, event)) = events.last()
+                        && event.event_type == EventType::WithinRange
+                        && !player
+                            .quest_bnpcs_out
+                            .iter()
+                            .any(|(layout, _)| layout == layout_id)
+                    {
+                        player.quest_bnpcs_out.push((*layout_id, event.event_arg));
+                    }
                     self.handle
                         .send(ToServer::SpawnQuestBattleNpc(
                             self.id,

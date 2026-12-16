@@ -320,6 +320,8 @@ class Harness:
         self.copy = World()
         self.tasks: list[Task] = []
         self.escort: tuple[int, set] | None = None
+        # The enemies ranges brought out that still stand: layout ID to range (the server's `LuaPlayer::quest_bnpcs_out`.)
+        self.bnpcs_out: dict[int, int] = {}
         self.territory: int | None = None  # where the current step happens, when its fixture says
         # What the fixture knows of the game's data, for `GAME_DATA` (its "game").
         self.game: dict = {}
@@ -601,8 +603,16 @@ class Harness:
     def enter_range(self, arg: int, results: dict | None = None, trace: list | None = None) -> dict:
         self._new_state(None)
         trace = trace if trace is not None else []
-        first = self._call("onEnterTrigger", self.player, arg)
-        return self._drive(first, results or {}, trace)
+        # The server's rule (`events/lua.rs`, `on_enter_trigger`): a range walked into again while what it brought
+        # out still stands ends at once and the script isn't asked (retail: quest 53, captures afa76146, 2eedad55.)
+        if int(arg) in self.bnpcs_out.values():
+            trace.append("finish_event() -- the server's: the range's enemies are still out")
+            return {"notices": [], "scenes": [], "played": [], "effects": [], "finished": True, "calls": [],
+                    "spawned": []}
+        outcome = self._drive(first := self._call("onEnterTrigger", self.player, arg), results or {}, trace)
+        for layout in outcome.get("spawned", []):
+            self.bnpcs_out.setdefault(int(layout), int(arg))
+        return outcome
 
     def enter_territory(self, results: dict | None = None, trace: list | None = None) -> dict:
         self._new_state(None)
@@ -616,11 +626,16 @@ class Harness:
         if self.escort is not None and self.escort[0] == int(layout_id):
             self.escort = None
         if self.lua.globals().onBNpcKill is None:
+            self.bnpcs_out.pop(int(layout_id), None)
             return {"notices": [], "scenes": [], "played": [], "effects": [], "finished": True, "calls": [],
                     "spawned": [], "no_handler": True}
+        range_of = self.bnpcs_out.pop(int(layout_id), None)
         first = self._call("onBNpcKill", base_id, layout_id, self.player)
         outcome = self._drive(first, {}, trace)
         outcome["finished"] = True  # kills aren't events
+        if range_of is not None:  # what its fall brings out is its range's too
+            for layout in outcome.get("spawned", []):
+                self.bnpcs_out.setdefault(int(layout), range_of)
         return outcome
 
     def duty_cleared(self, content_id: int, trace: list | None = None) -> dict:

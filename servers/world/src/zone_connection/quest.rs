@@ -903,6 +903,14 @@ impl ZoneConnection {
         // Scripts should see the latest quest state.
         self.sync_lua_player(lua_player);
 
+        // It's out no more; what its fall brings out (a second wave) is its range's as it was.
+        let range = lua_player
+            .quest_bnpcs_out
+            .iter()
+            .position(|(layout, _)| *layout == layout_id && layout_id != 0)
+            .map(|at| lua_player.quest_bnpcs_out.remove(at).1);
+        let queued_before = lua_player.queued_tasks.len();
+
         for quest_id in quest_ids {
             let handler_id = HandlerId::new(HandlerType::Quest, quest_id);
             let Some(path) = quest_script_path(&self.game_data, handler_id) else {
@@ -920,6 +928,25 @@ impl ZoneConnection {
             };
 
             handler.on_battle_npc_killed(lua_player, base_id, layout_id);
+        }
+
+        if let Some(range) = range {
+            let brought_out: Vec<u32> = lua_player.queued_tasks[queued_before..]
+                .iter()
+                .filter_map(|task| match task {
+                    LuaTask::SpawnQuestBattleNpc { layout_id } => Some(*layout_id),
+                    _ => None,
+                })
+                .collect();
+            for layout in brought_out {
+                if !lua_player
+                    .quest_bnpcs_out
+                    .iter()
+                    .any(|(out, _)| *out == layout)
+                {
+                    lua_player.quest_bnpcs_out.push((layout, range));
+                }
+            }
         }
     }
 

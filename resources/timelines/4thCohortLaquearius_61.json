@@ -6,7 +6,7 @@
     "recorded_amounts": {
         "870": {
             "players_by_level": {
-                "50": 145
+                "50": 142
             }
         },
         "720": {
@@ -30,5 +30,5 @@
             }
         ]
     },
-    "comment": "BNpcBase 61's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3181, 2589 HP; they lived 26.1 and 11.6 s). 870 every 3.0 s (149, 140 and three misses). The level 50 amounts are `players_by_level`, as BNpcBase 55's."
+    "comment": "BNpcBase 61's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3181, 2589 HP; they lived 26.1 and 11.6 s). 870 every 3.0 s (149, 140 and three misses). The level 50 amounts are `players_by_level`, as BNpcBase 55's. Gone over with two more runs of Bob's (captures afa76146 and 2eedad55 of 2026-12-16: a level 51 Paladin and a level 53 White Mage): the level 50 amounts are now the median over the three (a Summoner's pet, a Paladin and a White Mage took them)."
 }

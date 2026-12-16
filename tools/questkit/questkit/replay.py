@@ -96,6 +96,11 @@ def run(fixture: dict, script: Path | None = None) -> QuestResult:
             elif "kill" in step:
                 outcome = harness.kill(step["kill"][0], step["kill"][1], trace)
             elif "range" in step:
+                if step.get("scenes"):
+                    # Retail played the range, so what it had brought out before was gone by then (the player had
+                    # fallen and they left: 1190, 1192 and 1359's recordings; a fixture doesn't say who fell.)
+                    harness.bnpcs_out = {layout: range_of for layout, range_of in harness.bnpcs_out.items()
+                                         if range_of != int(step["range"])}
                 outcome = harness.enter_range(step["range"], results, trace)
             elif "enter_territory" in step:
                 outcome = harness.enter_territory(results, trace)

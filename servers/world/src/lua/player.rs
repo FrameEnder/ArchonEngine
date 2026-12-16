@@ -37,6 +37,11 @@ pub struct LuaPlayer {
     /// The quest escort this player has out (`spawn_quest_escort`): its layout ID, and the ambushes it has walked
     /// into since it came (`escort_ambush`). Kept by the connection between events; `None` once it falls or is gone.
     pub quest_escort: Option<(u32, Vec<u32>)>,
+    /// The enemies this player's quests brought out as they walked into a range and that still stand: each one's
+    /// layout ID and the range's. Kept by the connection between events. Retail plays nothing when a range is walked
+    /// into again while what it brought out is still there (`events/lua.rs`, `on_enter_trigger`.) Those a kill
+    /// brings out (a second wave) are their range's too.
+    pub quest_bnpcs_out: Vec<(u32, u32)>,
     /// Where that escort was last heard to be (`FromServer::QuestEscortAt`); `None` until the server has said.
     pub quest_escort_at: Option<Position>,
     /// Whether this is a player (action scripts also run for NPCs, through the same object.)

@@ -2020,6 +2020,8 @@ fn a_fallen_player_s_quest_enemies_leave() {
         if let Some(NetworkedActor::Npc { spawn, enmity, .. }) = world.instance.find_actor_mut(npc)
         {
             spawn.common.owner_id = owner;
+            // Quest 53's first (Bob's Chronofoil capture afa76146.)
+            spawn.common.layout_id = 5045807;
             enmity.insert(owner, 1);
         }
         world.instance.quest_spawned_npcs.insert(npc);
@@ -2027,6 +2029,13 @@ fn a_fallen_player_s_quest_enemies_leave() {
     world.sent(player);
 
     kill_actor(world.network.clone(), &mut world.instance, player);
+    let sent = world.sent(player);
+    // Their connection hears theirs is out no more (the range that brought it out answers again), once.
+    let gone = sent
+        .iter()
+        .filter(|message| matches!(message, FromServer::QuestEnemyGone(5045807)))
+        .count();
+    assert_eq!(gone, 1);
 
     let out_of_it = |world: &TestWorld, npc| match world.instance.find_actor(npc) {
         Some(NetworkedActor::Npc { state, .. }) => *state == NpcState::Dead,
@@ -2038,7 +2047,7 @@ fn a_fallen_player_s_quest_enemies_leave() {
     assert!(!world.instance.quest_spawned_npcs.contains(&ambusher));
     assert!(world.instance.quest_spawned_npcs.contains(&someone_elses));
     // Faded, and gone 1.06 s later with nothing to come back.
-    let faded = world.sent(player).iter().any(|message| {
+    let faded = sent.iter().any(|message| {
         control_from(message, ambusher, |category| {
             matches!(category, ActorControlCategory::FadeOut { actor, kind: 1, .. } if *actor == ambusher)
         })

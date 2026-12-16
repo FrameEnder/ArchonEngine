@@ -6,7 +6,7 @@
             "players": 35,
             "npcs": 42,
             "players_by_level": {
-                "50": 94
+                "50": 92
             }
         },
         "717": {
@@ -48,5 +48,5 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "The ambushes of The Unending War and Three for Three (quests 886 and 889; BNpcBase 724, BNpcName 1989, layouts 4289901 and 4290078): level 33 (30 in 889), 1055 HP at 33; on you. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.8, 3c56e09f 0.6, 21f967d2 0.8): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded. At level 50 in Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 74, GaiUse407: five level 50 enemies in Coerthas, drop-in layer QB_GaiUse407_001, on a level 52 Summoner; one run): two of them, 2589 HP: 870 (92 to 95), 10 once each and 717 once (117) (`players_by_level`)."
+    "comment": "The ambushes of The Unending War and Three for Three (quests 886 and 889; BNpcBase 724, BNpcName 1989, layouts 4289901 and 4290078): level 33 (30 in 889), 1055 HP at 33; on you. From Bob's Chronofoil captures of 2026-11-06 and 07 (`questkit chronofoil --battle`: 130088ec 0.8, 3c56e09f 0.6, 21f967d2 0.8): `players` is the median damage to the player, `npcs` to the other side's NPCs (a heal's on its own side), times from its pull. Hitbox not recorded. At level 50 in Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 74, GaiUse407: five level 50 enemies in Coerthas, drop-in layer QB_GaiUse407_001, on a level 52 Summoner; one run): two of them, 2589 HP: 870 (92 to 95), 10 once each and 717 once (117) (`players_by_level`). Gone over with two more runs of Bob's (captures afa76146 and 2eedad55 of 2026-12-16: a level 51 Paladin and a level 53 White Mage): the level 50 amounts are now the median over the three (a Summoner's pet, a Paladin and a White Mage took them)."
 }

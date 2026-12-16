@@ -5,12 +5,12 @@
     "recorded_amounts": {
         "870": {
             "players_by_level": {
-                "50": 248
+                "50": 253
             }
         },
         "526": {
             "players_by_level": {
-                "50": 171
+                "50": 174
             }
         }
     },
@@ -24,5 +24,5 @@
             }
         ]
     },
-    "comment": "Quest 53 (GaiUse402)'s three of BNpcBase 3566 (BNpcName 3179, level 50, 3106 HP; layouts 5045957, 5046029 and 5046030 of drop-in layer QB_GaiUse402_001). From Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): they lived 19.2, 27.3 and 29.8 s and swung 870 every 3.0 s (244 to 269, median 248; three misses)."
+    "comment": "Quest 53 (GaiUse402)'s three of BNpcBase 3566 (BNpcName 3179, level 50, 3106 HP; layouts 5045957, 5046029 and 5046030 of drop-in layer QB_GaiUse402_001). From Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): they lived 19.2, 27.3 and 29.8 s and swung 870 every 3.0 s (244 to 269, median 248; three misses). Gone over with two more runs of Bob's (captures afa76146 and 2eedad55 of 2026-12-16: a level 51 Paladin and a level 53 White Mage): the level 50 amounts are now the median over the three (a Summoner's pet, a Paladin and a White Mage took them)."
 }

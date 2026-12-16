@@ -80,26 +80,30 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
 
 ## Quests 52, 53, 54, 57, 62, 69 and 74 (2026-12-16, unplayed)
 
-The main scenario after 1460, from one capture of Bob's (d0ef9593, a level 52 Summoner; [Quests](quests.md)) and the
-client's scripts, with the community's walkthroughs (consolegameswiki, thonky) as a second reading of the steps: they
-agree on every step, and say nothing of numbers. None of it has been played on the server. What one run leaves open:
+The main scenario after 1460, from three captures of Bob's (d0ef9593, afa76146 and 2eedad55: a level 52 Summoner, a
+level 51 Paladin and a level 53 White Mage; [Quests](quests.md)) and the client's scripts, with the community's
+walkthroughs (consolegameswiki, thonky) as a second reading of the steps: they agree on every step, and say nothing
+of numbers. None of it has been played on the server. The second and third runs settled that an area's enemies count
+whichever falls (three orders, the same bytes) and what a range does when walked into again with its enemies out
+(nothing: built, [Quests](quests.md#quest-spawned-enemies)); what's left:
 
-* **53's areas in another order.** The capture cleared them first, second, third. The script takes any order from the
-  client's IsAcceptEvent (each area's counter and flag), and the bytes retail writes that way round weren't seen
-  (`53-order.json` is the script's reading, not a recording). Whether the third area's second three wait for both of
-  the first two or for one particular enemy isn't known either (they came as the second fell; the script waits for
-  both).
-* **The captive of 53 before his three guards are down.** The client lets him be talked to; retail's answer wasn't
-  recorded, and the script gives none until the three are counted.
-* **A range walked into again** (53's four, 74's one) starts its count over, as retail did for 1192's ambushes; for
-  these quests it wasn't recorded.
-* **The enemies' timelines are one run each.** BNpcBase 55 and 61 to 64 (53's, level 50) are also 125 open-world
-  level 48 spawns in Mor Dhona and Northern Thanalan: those now take the same rotations, and the level 50 amounts as
-  the nearest level's (no level 48 hit was recorded). 64 never auto-attacked (the file had 870 unrecorded); how often
-  its 403 comes is a guess. 3566 (new) and 724 to 726 (74's) have the same footing: each action's spacing is from two
-  to twelve uses on one Summoner and their pet.
+* **53's areas in another order.** All three runs cleared them first, second, third. The script takes any order
+  from the client's IsAcceptEvent (each area's counter and flag), and the bytes retail writes that way round weren't
+  seen (`53-order.json` is the script's reading, not a recording). Whether the third area's second three wait for
+  both of the first two or for one particular enemy isn't known either: in all three runs 5046037 fell, then 5046039,
+  and they came then (the script waits for both).
+* **The captive of 53 before his three guards are down.** The client lets him be talked to; nobody tried in three
+  runs, and the script gives no answer until the three are counted.
+* **A range walked into again after its enemies left** (the player fell) starts its count over in 53 and 74, as
+  retail did for 1192's ambushes; nobody fell in these three runs.
+* **The enemies' timelines.** Three runs each now (six to nine of each kind), and the level 50 amounts are the median
+  over a Summoner's pet, a Paladin and a White Mage. BNpcBase 55 and 61 to 64 are also 125 open-world level 48
+  spawns in Mor Dhona and Northern Thanalan: those take the same rotations, and the level 50 amounts as the nearest
+  level's (no level 48 hit was recorded). Still guesses: how often 64's 403, 63's 55 and 57 and the 404s come (each
+  once by an enemy that lived 8 to 45 s). 62's and 725's 866 came 10.3 to 10.5 s apart at level 50 (three gaps)
+  against the 17.4 s of 725's level 30 ones, which the file keeps.
 * **Other answers.** Declining an offer and closing a reward window are the pattern's; nothing else in these scripts
-  asks the player anything. 74's hand-over was recorded once, accepted.
+  asks the player anything. 74's hand-over was recorded three times, accepted each time.
 
 ## Quests 1453 to 1460 and quest battle 89 (2026-12-15, unplayed)
 

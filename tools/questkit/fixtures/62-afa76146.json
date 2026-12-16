@@ -1,0 +1,39 @@
+{
+  "quest": 62,
+  "script": "GaiUse405_00062",
+  "source": "Bob's Chronofoil capture afa76146 (2026-12-16, game 2026.11.25)",
+  "params": {
+    "ACTOR0": 1009977,
+    "ACTOR1": 1006444,
+    "ACTOR2": 1009984,
+    "ACTOR3": 1009985,
+    "ACTOR4": 1010065,
+    "CUT_SCENE_N_01": 610,
+    "LOC_ACTOR0": 5033541,
+    "LOC_ACTOR1": 5033542,
+    "LOC_ACTOR2": 5033544
+  },
+  "steps": [
+    {
+      "talk": 1009977,
+      "layout": 5032467,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2001", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1006444,
+      "layout": 4261568,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0xf8402efb", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8402efb", "results": [0, 0]},
+        {"scene": 4, "flags": "0x2000", "results": [1, 5825, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

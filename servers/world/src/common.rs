@@ -161,6 +161,10 @@ pub enum FromServer {
     /// The player's quest escort (its layout ID) is gone without having fallen: they fell themselves, or it was taken
     /// away (`server/escort.rs`.)
     QuestEscortGone(u32),
+    /// An enemy one of the player's quests brought out (its layout ID) is gone without having fallen: they fell
+    /// themselves (`actor::quest_enemies_leave`), or a key item took it. Their connection keeps which are out
+    /// (`LuaPlayer::quest_bnpcs_out`.)
+    QuestEnemyGone(u32),
     /// Where the player's quest escort (its layout ID) is now, told as it comes and each half yalm it moves, for their
     /// scripts' `player:escort_within`.
     QuestEscortAt(u32, Position),

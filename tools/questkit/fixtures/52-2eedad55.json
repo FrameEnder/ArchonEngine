@@ -1,0 +1,68 @@
+{
+  "quest": 52,
+  "script": "GaiUse401_00052",
+  "source": "Bob's Chronofoil capture 2eedad55 (2026-12-16, game 2026.11.25)",
+  "params": {
+    "ACTOR0": 1008969,
+    "ACTOR1": 1010078,
+    "ACTOR2": 1009959,
+    "ACTOR3": 1009960,
+    "ACTOR4": 1008700,
+    "ACTOR5": 1010709,
+    "CUT_SCENE_N_01": 606,
+    "CUT_SCENE_N_02": 607
+  },
+  "steps": [
+    {
+      "talk": 1008969,
+      "layout": 4725177,
+      "territory": 351,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 351}
+      ],
+      "arrivals": [[1.21, -2.0, -42.19, -3.08]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009959,
+      "layout": 5041518,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1010078,
+      "layout": 5033980,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1009959,
+      "layout": 5041518,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 6, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1008700,
+      "layout": 4620906,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 9, "flags": "0xf8402efb", "results": [1, 5825, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

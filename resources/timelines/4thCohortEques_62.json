@@ -9,12 +9,12 @@
     "recorded_amounts": {
         "871": {
             "players_by_level": {
-                "50": 116
+                "50": 113
             }
         },
         "722": {
             "players_by_level": {
-                "50": 151
+                "50": 138
             }
         }
     },
@@ -35,8 +35,13 @@
                 "action": 866,
                 "every": 17.4,
                 "comment": "866, a 2.2 s cast: begun once, 18.6 s after it came out, as it fell; `every` is BNpcBase 725's"
+            },
+            {
+                "action": 76,
+                "every": 25.8,
+                "comment": "76 on whom it fights: once by one of six in three runs, 25.5 s in (76 damage); `every` is BNpcBase 725's"
             }
         ]
     },
-    "comment": "BNpcBase 62's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3177, 2589 HP; they lived 18.8 and 20.2 s). 871 every 3.0 s (116, 116, 174, 178 and two misses). The level 50 amounts are `players_by_level`, as BNpcBase 55's."
+    "comment": "BNpcBase 62's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3177, 2589 HP; they lived 18.8 and 20.2 s). 871 every 3.0 s (116, 116, 174, 178 and two misses). The level 50 amounts are `players_by_level`, as BNpcBase 55's. Gone over with two more runs of Bob's (captures afa76146 and 2eedad55 of 2026-12-16: a level 51 Paladin and a level 53 White Mage): the level 50 amounts are now the median over the three (a Summoner's pet, a Paladin and a White Mage took them). 76 came once in the three (25.5 s in, one of six): added at BNpcBase 725's spacing. 866 came 10.3 to 10.5 s apart at this level (three gaps, here and on 725); the 17.4 s is the level 30 ones' and was left."
 }

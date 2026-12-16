@@ -211,6 +211,17 @@ impl EventHandler for LuaEventHandler {
     }
 
     async fn on_enter_trigger(&self, _event: &Event, player: &mut LuaPlayer, arg: u32) {
+        // A range walked into again while the enemies it brought out still stand: retail ends the event at once,
+        // no scene and nothing brought out or counted again (Bob's Chronofoil captures afa76146 and 2eedad55 of
+        // 2026-12-16, quest 53: four of four, EventStart and EventFinish in the same frame.) The script isn't asked.
+        if player
+            .quest_bnpcs_out
+            .iter()
+            .any(|(_, range)| *range == arg)
+        {
+            player.finish_event(Vec::new());
+            return;
+        }
         let mut run_script = || {
             self.lua.0.scope(|scope| {
                 let player = scope.create_userdata_ref_mut(player)?;
