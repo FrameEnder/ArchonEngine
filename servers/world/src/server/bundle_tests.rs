@@ -4748,3 +4748,91 @@ fn a_caster_dying_cuts_its_cast_with_retails_number_for_it() {
     assert_eq!(cast_cut_at_death(1038), 540);
     assert_eq!(cast_cut_at_death(0), 540);
 }
+
+/// Retail's PrepareZoning by the warp's type (every one in Bob's Chronofoil captures, counted with the housing capture
+/// b7cee495 of 2026-12-16): a ferry or a quest's move hides the character, a zone line doesn't and never fades, the
+/// aethernet fades out with VFX 112, and 0x08 is there whenever the territory changes. Until then every warp but
+/// Teleport, Return, a ticket and a porter's ride went out with nothing hidden and no flags.
+#[test]
+fn prepare_zoning_looks_as_retail_s_for_its_warp_type() {
+    use crate::server::zone::{ZoningLook, zoning_look};
+    use kawari::common::WarpType;
+    use kawari::ipc::zone::PrepareZoningFlag as Flag;
+
+    let look = |hide_character, fade_out_delay, flags: u8, vfx_id| ZoningLook {
+        hide_character,
+        fade_out_delay,
+        flags: Flag::from_bits_retain(flags),
+        vfx_id,
+    };
+    // A ferry skipper into a ward (0x08), and from ward to ward (the same territory: 0).
+    assert_eq!(zoning_look(WarpType::Normal, false), look(1, 1, 0x08, 0));
+    assert_eq!(zoning_look(WarpType::Normal, true), look(1, 1, 0x00, 0));
+    // A zone line into a ward, and the zone line's menu to another ward.
+    assert_eq!(
+        zoning_look(WarpType::Translate, false),
+        look(0, 255, 0x08, 0)
+    );
+    assert_eq!(
+        zoning_look(WarpType::Translate, true),
+        look(0, 255, 0x00, 0)
+    );
+    // A city's aetheryte to its residential district, and an aethernet shard within a city.
+    assert_eq!(
+        zoning_look(WarpType::TownTranslate, false),
+        look(2, 1, 0x0A, 112)
+    );
+    assert_eq!(
+        zoning_look(WarpType::TownTranslate, true),
+        look(2, 1, 0x02, 112)
+    );
+    // Teleport and Return, as before.
+    assert_eq!(zoning_look(WarpType::Teleport, true), look(1, 1, 0x02, 0));
+    assert_eq!(zoning_look(WarpType::Return, false), look(1, 1, 0x0A, 0));
+    // Into a duty and out of it.
+    assert_eq!(
+        zoning_look(WarpType::EnterInstanceContent, false),
+        look(1, 1, 0x09, 0)
+    );
+    assert_eq!(
+        zoning_look(WarpType::LeaveInstanceContent, false),
+        look(1, 1, 0x0B, 0)
+    );
+}
+
+/// Retail sends a PrepareZoning into and out of a duty or quest battle (253 of each in Bob's captures); the server
+/// sent none.
+#[test]
+fn a_duty_s_entry_and_exit_are_prepared() {
+    use crate::server::zone::send_content_prepare_zoning;
+    use kawari::common::WarpType;
+
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    world.sent(player);
+    send_content_prepare_zoning(&mut world.network.lock(), player, 379, true);
+    send_content_prepare_zoning(&mut world.network.lock(), player, 156, false);
+    let sent: Vec<(u16, u8, u8)> = world
+        .sent(player)
+        .iter()
+        .filter_map(|message| match message {
+            FromServer::PacketSegment(segment, _) => match &segment.data {
+                ServerZoneIpcData::PrepareZoning(zoning) => Some((
+                    zoning.territory_type_id,
+                    zoning.warp_type as u8,
+                    zoning.hide_character,
+                )),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    // Quest battle 89's, in Bob's capture 440a1109: 379 on the way in, 156 with 0x8000 on the way out.
+    assert_eq!(
+        sent,
+        vec![
+            (379, WarpType::EnterInstanceContent as u8, 1),
+            (156 | 0x8000, WarpType::LeaveInstanceContent as u8, 1)
+        ]
+    );
+}

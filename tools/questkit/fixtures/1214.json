@@ -1,0 +1,60 @@
+{
+  "quest": 1214,
+  "script": "SubCts805_01214",
+  "source": "Bob's Chronofoil capture b7cee495 (2026-12-16, game 2026.11.25)",
+  "params": {
+    "ACTOR0": 1002579,
+    "ACTOR1": 1005529,
+    "TERRITORYTYPE0": 339,
+    "ACTOR2": 1005881,
+    "CUT_SCENE_01": 414,
+    "UNLOCK_IMAGE_HOUSING_LIMSA": 159,
+    "LOG_HOUSINGAREA_WARP_UNLOCK": 3706
+  },
+  "steps": [
+    {
+      "talk": 1002579,
+      "layout": 3882427,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1005529,
+      "layout": 4505904,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "enter_territory": 339,
+      "scenes": [
+        {"scene": 3, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1005881,
+      "layout": 4575561,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 5, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1002579,
+      "layout": 3882427,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -2580,7 +2580,9 @@ async fn process_packet(
                             tracing::info!("GM Command Test: {data}");
                         }
                         ClientZoneIpcData::ZoneJump {
-                            exit_box, position, ..
+                            exit_box,
+                            position,
+                            landset_index,
                         } => {
                             tracing::info!(
                                 "Character entered exit box {exit_box} with a position of {position:#?}!"
@@ -2591,8 +2593,9 @@ async fn process_packet(
                                 .send(ToServer::EnterZoneJump(
                                     connection.player_data.character.actor_id,
                                     *exit_box,
-                                    WarpType::Normal,
+                                    WarpType::Translate,
                                     0,
+                                    *landset_index,
                                 ))
                                 .await;
                         }
@@ -4373,6 +4376,7 @@ async fn process_packet(
                                             *param1,
                                             WarpType::Event,
                                             526,
+                                            -1,
                                         ))
                                         .await;
                                 }

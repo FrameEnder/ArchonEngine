@@ -1106,6 +1106,28 @@ impl ZoneConnection {
                     }
                     self.respawn_player(false).await;
                 }
+                // A ward chosen in a city aetheryte's residential menu goes as the aethernet does (retail's type 15;
+                // a ferry skipper's is 1: Bob's Chronofoil capture b7cee495.)
+                LuaTask::ToServer(ToServer::WarpHousingWard(
+                    actor,
+                    territory,
+                    pop_range,
+                    ward,
+                    _,
+                )) if events.iter().any(|(_, event)| {
+                    event.id.handler_type() == kawari::common::HandlerType::Aetheryte
+                }) =>
+                {
+                    self.handle
+                        .send(ToServer::WarpHousingWard(
+                            *actor,
+                            *territory,
+                            *pop_range,
+                            *ward,
+                            WarpType::TownTranslate,
+                        ))
+                        .await;
+                }
                 LuaTask::ToServer(msg) => {
                     self.handle.send(msg.clone()).await;
                 }

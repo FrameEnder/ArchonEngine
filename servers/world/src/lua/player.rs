@@ -870,6 +870,8 @@ impl LuaPlayer {
                 territory_id,
                 pop_range_id,
                 ward,
+                // A city aetheryte's menu makes it 15 as the task goes out (`zone_connection/lua.rs`.)
+                WarpType::Normal,
             )));
     }
 

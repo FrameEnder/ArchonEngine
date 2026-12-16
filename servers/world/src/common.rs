@@ -500,7 +500,9 @@ pub enum ToServer {
     /// The connection wants to enter a new zone.
     ChangeZone(ObjectId, u16, Option<Position>, Option<f32>, WarpType, u16),
     /// The player walks through a zone change line or passes through an underwater portal (e.g. in Ruby Sea).
-    EnterZoneJump(ObjectId, u32, WarpType, u16),
+    /// The last is the ward the client named with the jump (ZoneJump's `landset_index`: a residential district's zone
+    /// line, after its menu), -1 for none.
+    EnterZoneJump(ObjectId, u32, WarpType, u16, i32),
     /// The connection disconnected.
     Disconnected(ClientId, ObjectId),
     /// Request to perform an action
@@ -762,7 +764,8 @@ pub enum ToServer {
     /// For the SpawnBatteNpc custom IPC.
     SpawnBattleNpc(u32),
     /// Warp to a specified pop range in the housing ward.
-    WarpHousingWard(ObjectId, u16, u32, u16),
+    /// The last is the warp's type: a ferry skipper's (1) or a city aetheryte's (15, `TownTranslate`), as retail.
+    WarpHousingWard(ObjectId, u16, u32, u16, WarpType),
     /// Forcefully change the weather for this player's instance.
     ChangeWeather(ObjectId, u8),
     /// Warp to a house.

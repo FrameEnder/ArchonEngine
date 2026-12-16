@@ -3832,6 +3832,12 @@ pub async fn server_main_loop(
 
                         for actor_id in &actor_ids {
                             target_instance.insert_empty_actor(*actor_id);
+                            zone::send_content_prepare_zoning(
+                                &mut network,
+                                *actor_id,
+                                zone_id,
+                                true,
+                            );
 
                             change_zone_warp_to_entrance(
                                 &mut network,
@@ -3868,6 +3874,7 @@ pub async fn server_main_loop(
                     );
                     target_instance.insert_empty_actor(from_actor_id);
                     target_instance.quest_battle_echo = echo;
+                    zone::send_content_prepare_zoning(&mut network, from_actor_id, zone_id, true);
 
                     let start = target_instance.quest_battle_start;
                     if start.is_some() {
@@ -3933,6 +3940,8 @@ pub async fn server_main_loop(
                     }
 
                     instance.insert_empty_actor(from_actor_id);
+                    let left_for = instance.zone.id;
+                    zone::send_content_prepare_zoning(&mut network, from_actor_id, left_for, false);
 
                     let msg = FromServer::ChangeZone(
                         old_location.position,
