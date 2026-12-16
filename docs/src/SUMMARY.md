@@ -35,6 +35,7 @@
   - [Timing, Casting and Tasks](fork/timing.md)
   - [Saving and Connections](fork/saving.md)
   - [Travel](fork/travel.md)
+  - [Housing](fork/housing.md)
   - [Achievements, Portraits and Recommendations](fork/character-windows.md)
   - [Hunting Log](fork/hunting-log.md)
   - [Levequests](fork/levequests.md)

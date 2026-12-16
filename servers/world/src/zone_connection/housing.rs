@@ -15,6 +15,60 @@ use kawari::{
 };
 
 impl ZoneConnection {
+    /// The house whose furnishings the player may change where they are, and whether it is its interior: their own
+    /// plot's garden in its ward, or the inside of a house or apartment that is theirs.
+    pub fn furnishing_house(&self, zone: &crate::lua::LuaZone) -> Option<(HouseId, bool)> {
+        use kawari::common::TerritoryIntendedUse;
+
+        let content_id = self.player_data.character.content_id;
+        let mut database = self.database.lock();
+        match (zone.intended_use, zone.query) {
+            (TerritoryIntendedUse::HousingIndoor, InstanceQuery::House { house_id }) => database
+                .find_house(house_id)
+                .is_some_and(|house| house.owner_id == content_id)
+                .then_some((house_id, true)),
+            (TerritoryIntendedUse::HousingOutdoor, InstanceQuery::Ward { ward }) => {
+                let personal = database
+                    .find_owned_housing(content_id as u64, false)
+                    .personal;
+                (!personal.is_empty()
+                    && personal.id.territory_type_id == zone.zone_id
+                    && personal.id.ward_index as u16 == ward)
+                    .then_some((personal.id, false))
+            }
+            _ => None,
+        }
+    }
+
+    /// Takes up the furnishings of the house the player has come to (its garden's in the ward, its interior's
+    /// inside), as they were saved; none anywhere else, or at a house that isn't theirs.
+    pub fn load_house_furnishings(&mut self, zone: &crate::lua::LuaZone) {
+        self.player_data.house_inventory = Default::default();
+        if let Some((house_id, interior)) = self.furnishing_house(zone) {
+            let (stored, storeroom) = self
+                .database
+                .lock()
+                .find_house_furnishings(house_id, interior);
+            self.player_data
+                .house_inventory
+                .restore(interior, stored, storeroom);
+        }
+    }
+
+    /// Saves the furnishings of the house the player is at, after any change to them.
+    pub fn save_house_furnishings(&mut self, house_id: HouseId, interior: bool) {
+        let (stored, storeroom) = self.player_data.house_inventory.stored(interior);
+        if !self
+            .database
+            .lock()
+            .set_house_furnishings(house_id, interior, &stored, &storeroom)
+        {
+            tracing::warn!(
+                "{house_id:?} has no row to keep its furnishings in; they weren't saved!"
+            );
+        }
+    }
+
     pub async fn send_estateprofile(&mut self, zone_id: u32, plot_index: u8, ward_index: u8) {
         let house_id = HouseId {
             unit: HouseUnit {

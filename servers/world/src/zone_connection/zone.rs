@@ -390,6 +390,9 @@ impl ZoneConnection {
         .await;
         self.send_gold_saucer_flags().await;
 
+        // The furnishings of the player's own house here, if this is it (none otherwise.)
+        self.load_house_furnishings(lua_zone);
+
         if lua_zone.intended_use == TerritoryIntendedUse::HousingOutdoor
             && let InstanceQuery::Ward { ward } = lua_zone.query
         {
@@ -402,12 +405,13 @@ impl ZoneConnection {
             && let InstanceQuery::House { house_id } = lua_zone.query
         {
             let interior_details;
-            let mut interior_furniture;
+            let interior_furniture;
             let estate_type;
             {
                 let mut db = self.database.lock();
+                let mut game_data = self.game_data.lock();
                 interior_details = db.find_house_interior_details(house_id);
-                interior_furniture = db.find_house_furniture(house_id, true, false);
+                interior_furniture = db.find_house_furniture(&mut game_data, house_id, true);
                 estate_type = db.find_estate_type(house_id);
             }
 
@@ -420,12 +424,17 @@ impl ZoneConnection {
             if !house_id.is_apartment_lobby() {
                 // TODO: Limit this by interior size soon...
                 for index in 0..6 {
-                    let mut furniture: Vec<Furniture> = Vec::new();
-                    // Take up to 100 items.
-                    furniture.extend(
-                        interior_furniture
-                            .drain(0..std::cmp::min(interior_furniture.len(), Furniture::COUNT)),
-                    );
+                    // Each furnishing at its slot (counted through the interior's containers), 100 to a list.
+                    let first = index as usize * Furniture::COUNT;
+                    let mut furniture = vec![Furniture::default(); Furniture::COUNT];
+                    for (slot, entry) in &interior_furniture {
+                        if let Some(place) = (*slot as usize)
+                            .checked_sub(first)
+                            .and_then(|place| furniture.get_mut(place))
+                        {
+                            *place = *entry;
+                        }
+                    }
 
                     self.send_ipc_self(ServerZoneIpcSegment::new(
                         ServerZoneIpcData::FurnitureList(FurnitureList {
@@ -541,8 +550,8 @@ impl ZoneConnection {
             let mut database = self.database.lock();
             let mut gamedata = self.game_data.lock();
             let all_houses = database.find_houses_in_ward(&mut gamedata, zone_id, ward_id);
-            // TODO: Furniture is always empty for now, see database/housing.rs
-            furniture = database.find_furniture_in_ward(zone_id, ward_id, ward_division);
+            furniture =
+                database.find_furniture_in_ward(&mut gamedata, zone_id, ward_id, ward_division);
             (main_apt_state, sub_apt_state) = database
                 .find_apartment_building_states(zone_id, ward_id as u8)
                 .unwrap_or_default();
@@ -624,15 +633,16 @@ impl ZoneConnection {
         ))
         .await;
 
-        // Finally, populate the exterior furniture.
-        // TODO: Actually send some real furniture, once we can do that!
-        for index in 0..15 {
+        // Finally, the gardens' furnishings: the division's 1,500 entries, 100 to a list.
+        for (index, entries) in furniture.chunks(Furniture::COUNT).enumerate() {
             self.send_ipc_self(ServerZoneIpcSegment::new(ServerZoneIpcData::FurnitureList(
                 FurnitureList {
+                    // Retail's ward lists name no house (all ones.)
+                    id: HouseId::from(-1i64),
                     estate_type: EstateType::Ward,
                     count: 15,
-                    index,
-                    furniture: furniture.clone(),
+                    index: index as u8,
+                    furniture: entries.to_vec(),
                     ..Default::default()
                 },
             )))

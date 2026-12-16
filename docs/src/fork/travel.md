@@ -224,7 +224,7 @@ On `upstream-sync` the same sits on upstream's warps ([Upstream Merges](upstream
 
 None of it has been played.
 
-### Building an estate hall (`upstream-sync`)
+### Building an estate hall
 
 Upstream's: the placard (`events/placard.rs`, CustomTalk 135) sells the plot, the housing menu's permit choice opens
 shop 526 as a UI event, and `BuildHousePreset {permit, plot, name}` starts CustomTalk 149 (`events/build_house.rs`),

@@ -2011,6 +2011,12 @@ async fn process_packet(
                                         continue;
                                     }
 
+                                    let Some((furnished_house, furnished_interior)) =
+                                        connection.furnishing_house(&lua_player.zone_data)
+                                    else {
+                                        continue;
+                                    };
+
                                     tracing::info!(
                                         "Client is moving housing item to inventory! {:#?} {:#?} {:#?}",
                                         to_storeroom,
@@ -2061,6 +2067,16 @@ async fn process_packet(
                                         .unwrap(); // This unwrap should be fine since the check was performed above.
 
                                     *transfer_item = Item::default();
+
+                                    // It stands nowhere now; the house's containers are saved without it.
+                                    connection
+                                        .player_data
+                                        .house_inventory
+                                        .clear_placed(storage_id, slot);
+                                    connection.save_house_furnishings(
+                                        furnished_house,
+                                        furnished_interior,
+                                    );
 
                                     // Next, update the client's inventory.
                                     let src_container_type = storage_id;
@@ -4732,6 +4748,26 @@ async fn process_packet(
                                 continue;
                             }
 
+                            // Only at a house that is theirs, and in the garden only on their own plot. (A
+                            // furnishing put in the storeroom names no plot.)
+                            let Some((furnished_house, furnished_interior)) =
+                                connection.furnishing_house(&lua_player.zone_data)
+                            else {
+                                tracing::warn!(
+                                    "The player tried to place a furnishing at a house that isn't theirs! Rejecting request!"
+                                );
+                                continue;
+                            };
+                            if *spawn_furniture
+                                && !furnished_interior
+                                && *plot_index != furnished_house.unit.apartment_division_plot_index
+                            {
+                                tracing::warn!(
+                                    "The player tried to place a furnishing on plot {plot_index}, which isn't theirs! Rejecting request!"
+                                );
+                                continue;
+                            }
+
                             tracing::info!(
                                 "Client placed furniture! {:#?} {:#?} {:#?} {:#?} {:#?}",
                                 container,
@@ -4818,6 +4854,22 @@ async fn process_packet(
                             connection
                                 .send_affected_containers(*src_container_type, dst_container_type)
                                 .await;
+
+                            // The furnishing is the house's from here on, and has to outlast the session: where it
+                            // stands (if it does) and the house's containers are saved with every change.
+                            connection
+                                .player_data
+                                .house_inventory
+                                .clear_placed(*container, *slot);
+                            if *spawn_furniture {
+                                connection.player_data.house_inventory.set_placed(
+                                    result.container,
+                                    result.slot,
+                                    *position,
+                                    *rotation,
+                                );
+                            }
+                            connection.save_house_furnishings(furnished_house, furnished_interior);
 
                             // If the client opted to move furniture to the storeroom, there's nothing further to do here.
                             if !spawn_furniture {
@@ -4922,6 +4974,24 @@ async fn process_packet(
                                     continue;
                                 }
                             };
+
+                            // Where it stands now is kept: the slot is counted through an interior's containers,
+                            // 50 to each.
+                            let Some((furnished_house, furnished_interior)) =
+                                connection.furnishing_house(&lua_player.zone_data)
+                            else {
+                                tracing::warn!(
+                                    "The player tried to move a furnishing at a house that isn't theirs! Rejecting request!"
+                                );
+                                continue;
+                            };
+                            connection.player_data.house_inventory.set_placed(
+                                storage_id,
+                                *slot % 50,
+                                *position,
+                                *rotation,
+                            );
+                            connection.save_house_furnishings(furnished_house, furnished_interior);
 
                             connection
                                 .handle

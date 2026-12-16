@@ -9,7 +9,7 @@ use diesel::{
 use icarus::ClassJob::ClassJobSheet;
 use kawari::{
     common::{
-        ContainerType, ItemOperationKind, LegacyEquipmentModelId, TerritoryIntendedUse,
+        ContainerType, ItemOperationKind, LegacyEquipmentModelId, Position, TerritoryIntendedUse,
         WeaponModelId,
     },
     config::get_config,
@@ -1127,6 +1127,55 @@ pub struct HousingInventory {
     pub exterior_storeroom: Vec<GenericStorage<MAX_LARGE_STORAGE>>,
     // TODO: Unclear if we need to emulate this
     pub exterior_appearance: Vec<GenericStorage<MAX_LARGE_STORAGE>>,
+    /// Where each placed furnishing stands (the fork's: upstream kept neither this nor the inventory past the session.)
+    #[serde(default)]
+    pub placed: Vec<PlacedFurnishing>,
+}
+
+/// Where a furnishing in one of a house's placed-items containers stands.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
+pub struct PlacedFurnishing {
+    pub container: ContainerType,
+    pub slot: u16,
+    pub position: Position,
+    pub rotation: f32,
+}
+
+/// What a house's `inventory` column holds (`house_exterior` for the garden, `house_interior` for indoors): the
+/// placed-items containers as they are in play, and where each furnishing in them stands. The `storeroom` column holds
+/// the storeroom's containers alone.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct StoredFurnishings {
+    pub pages: Vec<GenericStorage<MAX_LARGE_STORAGE>>,
+    pub placed: Vec<PlacedFurnishing>,
+}
+
+impl StoredFurnishings {
+    /// A column's text read back; nothing for a house that has never had a furnishing (an empty column, or
+    /// upstream's placeholder.)
+    pub fn from_column(text: &str) -> Self {
+        serde_json::from_str(text).unwrap_or_default()
+    }
+
+    /// The furnishings that stand somewhere: the slot counted through the containers in order (50 to each, as the
+    /// client counts an interior's), the item and where it stands.
+    pub fn standing(&self) -> Vec<(u16, Item, PlacedFurnishing)> {
+        let mut standing = Vec::new();
+        for (page_index, page) in self.pages.iter().enumerate() {
+            for (slot_index, item) in page.slots.iter().enumerate() {
+                if item.quantity == 0 {
+                    continue;
+                }
+                if let Some(placed) = self.placed.iter().find(|placed| {
+                    placed.container == page.kind && placed.slot == slot_index as u16
+                }) {
+                    let slot = (page_index * MAX_LARGE_STORAGE + slot_index) as u16;
+                    standing.push((slot, *item, *placed));
+                }
+            }
+        }
+        standing
+    }
 }
 
 impl HousingInventory {
@@ -1184,17 +1233,109 @@ impl Default for HousingInventory {
             exterior: vec![GenericStorage::<MAX_LARGE_STORAGE>::new(
                 ContainerType::HousingExteriorPlacedItems,
             )],
+            // Its own container (27000). Upstream gave it the placed items' (25001), so a furnishing put in the
+            // garden's storeroom was reported to the client in the placed items' container, and looked up there.
             exterior_storeroom: vec![GenericStorage::<MAX_LARGE_STORAGE>::new(
-                ContainerType::HousingExteriorPlacedItems,
+                ContainerType::HousingExteriorStoreroom,
             )],
             exterior_appearance: vec![GenericStorage::<MAX_LARGE_STORAGE>::new(
                 ContainerType::HousingExteriorAppearance,
             )],
+            placed: Vec::new(),
         }
     }
 }
 
 impl HousingInventory {
+    /// Notes where the furnishing in a slot stands (placed, or moved.)
+    pub fn set_placed(
+        &mut self,
+        container: ContainerType,
+        slot: u16,
+        position: Position,
+        rotation: f32,
+    ) {
+        self.clear_placed(container, slot);
+        self.placed.push(PlacedFurnishing {
+            container,
+            slot,
+            position,
+            rotation,
+        });
+    }
+
+    /// The furnishing in a slot stands nowhere any more (taken back, or put in the storeroom.)
+    pub fn clear_placed(&mut self, container: ContainerType, slot: u16) {
+        self.placed
+            .retain(|placed| !(placed.container == container && placed.slot == slot));
+    }
+
+    /// What goes in a house's columns: the garden's (or the interior's) placed items with where they stand, and its
+    /// storeroom.
+    pub fn stored(
+        &self,
+        interior: bool,
+    ) -> (StoredFurnishings, Vec<GenericStorage<MAX_LARGE_STORAGE>>) {
+        let (pages, storeroom) = if interior {
+            (&self.interior, &self.interior_storeroom)
+        } else {
+            (&self.exterior, &self.exterior_storeroom)
+        };
+        let placed = self
+            .placed
+            .iter()
+            .filter(|placed| pages.iter().any(|page| page.kind == placed.container))
+            .copied()
+            .collect();
+        (
+            StoredFurnishings {
+                pages: pages.clone(),
+                placed,
+            },
+            storeroom.clone(),
+        )
+    }
+
+    /// Takes a house's columns back in. Containers the columns don't have (a house never furnished) stay empty.
+    pub fn restore(
+        &mut self,
+        interior: bool,
+        stored: StoredFurnishings,
+        stored_storeroom: Vec<GenericStorage<MAX_LARGE_STORAGE>>,
+    ) {
+        let fresh = Self::default();
+        let (pages, storeroom, fresh_pages, fresh_storeroom) = if interior {
+            (
+                &mut self.interior,
+                &mut self.interior_storeroom,
+                fresh.interior,
+                fresh.interior_storeroom,
+            )
+        } else {
+            (
+                &mut self.exterior,
+                &mut self.exterior_storeroom,
+                fresh.exterior,
+                fresh.exterior_storeroom,
+            )
+        };
+        self.placed
+            .retain(|placed| !fresh_pages.iter().any(|page| page.kind == placed.container));
+        *pages = fresh_pages;
+        *storeroom = fresh_storeroom;
+        for (page, kept) in pages.iter_mut().zip(stored.pages) {
+            if kept.kind == page.kind && kept.slots.len() == page.slots.len() {
+                *page = kept;
+            }
+        }
+        for (page, kept) in storeroom.iter_mut().zip(stored_storeroom) {
+            if kept.kind == page.kind && kept.slots.len() == page.slots.len() {
+                *page = kept;
+            }
+        }
+        self.placed.extend(stored.placed);
+    }
+
     pub fn add_in_empty_slot(
         &mut self,
         item: Item,

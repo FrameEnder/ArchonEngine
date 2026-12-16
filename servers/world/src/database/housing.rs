@@ -4,11 +4,33 @@ use physis::layer::WardDivision;
 use super::{WorldDatabase, models, schema};
 use crate::GameData;
 use crate::database::House;
+use crate::inventory::{GenericStorage, MAX_LARGE_STORAGE, StoredFurnishings};
 use kawari::common::{
     EstateType, HouseId, HousingFlag, LandData, LandFlag, PlotState, internal_housing_row,
     internal_interior_style,
 };
+use kawari::ipc::zone::PlotSize;
 use kawari::ipc::zone::{ApartmentBuildingState, HousingAppealTag, OwnedHousing};
+
+/// The plots in each division of a ward.
+const PLOTS_IN_A_DIVISION: u32 = 30;
+/// The entries FurnitureList carries for a division: 15 lists of 100.
+pub const WARD_FURNITURE: usize = 1500;
+
+/// Where a plot's garden furnishings lie among a division's 1,500 entries, and how many entries it has: 40 for a
+/// small plot, 60 for a medium one and 80 for a large one, the plots one after another. From retail's lists for the
+/// Lavender Beds (Bob's Chronofoil capture b7cee495: the blocks of the plots whose entrances were in sight began at
+/// 480, 520, 700, 740 and 800 for the tenth, eleventh, fifteenth, sixteenth and seventeenth plots, every block in the 15 lists began at a multiple of
+/// 20, and a division's 18 small, 9 medium and 3 large plots come to 1,500.)
+pub fn garden_block(sizes: &[PlotSize], plot: usize) -> (usize, usize) {
+    let length = |size: &PlotSize| match size {
+        PlotSize::Small => 40,
+        PlotSize::Medium => 60,
+        PlotSize::Large => 80,
+    };
+    let start = sizes.iter().take(plot).map(length).sum();
+    (start, sizes.get(plot).map_or(0, length))
+}
 
 impl WorldDatabase {
     pub fn find_house(&mut self, the_house_id: HouseId) -> Option<House> {
@@ -126,58 +148,142 @@ impl WorldDatabase {
         None
     }
 
-    /// Returns the furniture for a house's exterior or interior from its inventory or storeroom as full Items (...eventually).
-    // TODO: kawari::ipc::zone::Furniture is not the correct type for this, it needs to be stored as full Items with extra position/rotation & model data. The inventory and storerooms in-game store actual Items, and the player can retrieve them back.
-    pub fn find_house_furniture(
+    /// A house's furnishings as they were last saved: the garden's (or the interior's) placed items with where they
+    /// stand, and its storeroom. Upstream left the columns unused and kept the furnishings in the session alone, so a
+    /// furnishing placed was gone at the next login, item and all (Bob's mark of 2026-12-16.)
+    pub fn find_house_furnishings(
         &mut self,
         the_house_id: HouseId,
-        want_interior: bool,
-        want_storeroom: bool,
-    ) -> Vec<kawari::ipc::zone::Furniture> {
-        use schema::house_exterior::dsl::*;
-        use schema::house_interior::dsl::*;
-
+        interior: bool,
+    ) -> (StoredFurnishings, Vec<GenericStorage<MAX_LARGE_STORAGE>>) {
         let the_id = i64::from(the_house_id);
-        let mut the_furniture: Vec<kawari::ipc::zone::Furniture> = Vec::new();
-
-        if want_interior {
-            if let Ok(the_interior) = house_interior
-                .filter(schema::house_interior::dsl::house_id.eq(the_id))
+        let columns = if interior {
+            use schema::house_interior::dsl::*;
+            house_interior
+                .filter(house_id.eq(the_id))
                 .first::<models::HouseInterior>(&mut self.connection)
-            {
-                let selected_inventory = if !want_storeroom {
-                    the_interior.inventory
-                } else {
-                    the_interior.storeroom
-                };
-                the_furniture = serde_json::from_str(&selected_inventory).unwrap_or_default();
-            }
+                .ok()
+                .map(|row| (row.inventory, row.storeroom))
         } else {
-            if let Ok(the_exterior) = house_exterior
-                .filter(schema::house_exterior::dsl::house_id.eq(the_id))
+            use schema::house_exterior::dsl::*;
+            house_exterior
+                .filter(house_id.eq(the_id))
                 .first::<models::HouseExterior>(&mut self.connection)
+                .ok()
+                .map(|row| (row.inventory, row.storeroom))
+        };
+        let Some((the_inventory, the_storeroom)) = columns else {
+            return Default::default();
+        };
+        (
+            StoredFurnishings::from_column(&the_inventory),
+            serde_json::from_str(&the_storeroom).unwrap_or_default(),
+        )
+    }
+
+    /// Saves a house's furnishings (see `find_house_furnishings`.) False if the house has no row to hold them.
+    pub fn set_house_furnishings(
+        &mut self,
+        the_house_id: HouseId,
+        interior: bool,
+        stored: &StoredFurnishings,
+        stored_storeroom: &[GenericStorage<MAX_LARGE_STORAGE>],
+    ) -> bool {
+        let the_id = i64::from(the_house_id);
+        let the_inventory = serde_json::to_string(stored).unwrap_or_default();
+        let the_storeroom = serde_json::to_string(stored_storeroom).unwrap_or_default();
+        let changed = if interior {
+            use schema::house_interior::dsl::*;
+            diesel::update(house_interior)
+                .filter(house_id.eq(the_id))
+                .set((inventory.eq(the_inventory), storeroom.eq(the_storeroom)))
+                .execute(&mut self.connection)
+        } else {
+            use schema::house_exterior::dsl::*;
+            diesel::update(house_exterior)
+                .filter(house_id.eq(the_id))
+                .set((inventory.eq(the_inventory), storeroom.eq(the_storeroom)))
+                .execute(&mut self.connection)
+        };
+        matches!(changed, Ok(rows) if rows > 0)
+    }
+
+    /// A house's standing furnishings as the client is told them: by slot (an interior's counted through its
+    /// containers, 50 to each), each with the catalogue number its item has.
+    pub fn find_house_furniture(
+        &mut self,
+        game_data: &mut GameData,
+        the_house_id: HouseId,
+        want_interior: bool,
+    ) -> Vec<(u16, kawari::ipc::zone::Furniture)> {
+        let (stored, _) = self.find_house_furnishings(the_house_id, want_interior);
+        stored
+            .standing()
+            .into_iter()
+            .filter_map(|(slot, item, placed)| {
+                Some((
+                    slot,
+                    kawari::ipc::zone::Furniture {
+                        id: game_data.get_furniture_item_id(item.item_id)?,
+                        id2: 0,
+                        stain: 0,
+                        rotation: placed.rotation,
+                        position: placed.position,
+                    },
+                ))
+            })
+            .collect()
+    }
+
+    /// The garden furnishings of every plot in one division of a ward, as FurnitureList carries them: 1,500 entries
+    /// (15 lists of 100), each plot's in a block of its own, the blocks in the plots' order and as long as the plot
+    /// is big (`garden_block`), a furnishing at its slot within its plot's block.
+    pub fn find_furniture_in_ward(
+        &mut self,
+        game_data: &mut GameData,
+        zone_id: u16,
+        ward_number: u16,
+        ward_division: WardDivision,
+    ) -> Vec<kawari::ipc::zone::Furniture> {
+        let first_plot = if ward_division == WardDivision::SubDivision {
+            PLOTS_IN_A_DIVISION
+        } else {
+            0
+        };
+        let sizes: Vec<PlotSize> = (first_plot..first_plot + PLOTS_IN_A_DIVISION)
+            .map(|plot| game_data.get_plot_size(zone_id, plot).unwrap_or_default())
+            .collect();
+        let mut furniture = vec![kawari::ipc::zone::Furniture::default(); WARD_FURNITURE];
+
+        let owned: Vec<HouseId> = {
+            use schema::house::dsl::*;
+            house
+                .select(models::House::as_select())
+                .load(&mut self.connection)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|the_house| the_house.house_type != 0)
+                .map(|the_house| HouseId::from(the_house.house_id))
+                .collect()
+        };
+        for the_house_id in owned {
+            let plot = the_house_id.unit.apartment_division_plot_index as u32;
+            if the_house_id.territory_type_id != zone_id
+                || the_house_id.ward_index as u16 != ward_number
+                || the_house_id.unit.apartment_flag
+                || !(first_plot..first_plot + PLOTS_IN_A_DIVISION).contains(&plot)
             {
-                let selected_inventory = if !want_storeroom {
-                    the_exterior.inventory
-                } else {
-                    the_exterior.storeroom
-                };
-                the_furniture = serde_json::from_str(&selected_inventory).unwrap_or_default();
+                continue;
+            }
+            let (start, length) = garden_block(&sizes, (plot - first_plot) as usize);
+            for (slot, entry) in self.find_house_furniture(game_data, the_house_id, false) {
+                if (slot as usize) < length && start + (slot as usize) < furniture.len() {
+                    furniture[start + slot as usize] = entry;
+                }
             }
         }
 
-        the_furniture
-    }
-
-    // Returns the furniture for every house in the ward.
-    // TODO: This is dummy code temporarily. Once the Item type is decided on, this function will call `find_house_furniture` in a loop and convert the Item type to kawari::ipc::zone::Furniture.
-    pub fn find_furniture_in_ward(
-        &mut self,
-        _zone_id: u16,
-        _ward_number: u16,
-        _ward_division: WardDivision,
-    ) -> Vec<kawari::ipc::zone::Furniture> {
-        Vec::new()
+        furniture
     }
 
     // Adds a new estate to the database.

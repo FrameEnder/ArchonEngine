@@ -100,12 +100,17 @@ Quests 1212 to 1214 and the districts' travel ([Travel](travel.md#residential-di
 * **Teleport to an estate** (retail: type 4 with hidden 2 and VFX 112) isn't told from an ordinary Teleport.
 * **Housing itself** (plots, houses, apartments) is upstream Kawari's, as far as it goes; the quests only open the way
   in.
-* **Building an estate hall** (`upstream-sync`): the answer the client waits for after the build (ActorControlSelf
+* **Building an estate hall**: the answer the client waits for after the build (ActorControlSelf
   1005) and the entrance's spot from the HousingMapMarkerInfo sheet are unplayed. No retail capture has a hall being
   built, so the answer's place among the build's packets is Sapphire's, not retail's; that the sheet holds the spots
   retail stood its entrances at isn't checked against the sheet (no game data in a session), which is why a row
   outside its range's footprint is refused and logged. Upstream spawns an entrance at every plot; retail only where
   a hall stands (two to five in sight in capture b7cee495).
+* **Furnishings** ([Housing](housing.md)) are kept from 2026-12-16 on, unplayed: what was placed before is lost
+  (the items too; `//gm item <id>` gives one back). Dyes aren't kept or shown (upstream sends 0). An interior's lists
+  and the slots past a plot's size (upstream's garden container has 50 slots for retail's 40, 60 or 80 entries) have
+  no retail capture of an owner's to check against, nor has the garden block's size been read against the plots'
+  sizes in the sheet. Tenants and free companies can't furnish (the owner alone).
 * **The lottery** lets the only bidder win at once (upstream's; Bob, 2026-12-16: for a later date).
 ## Upstream through `0fe3f2e` (merged on `upstream-sync` on 2026-12-16, unplayed)
 

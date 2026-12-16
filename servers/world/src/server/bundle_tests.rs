@@ -4921,3 +4921,86 @@ fn a_plot_s_entrance_stands_where_the_sheet_says() {
     assert_eq!(plot_entrance(range, None), range);
     assert_eq!(plot_entrance(range, Some([0.0, 0.0, 0.0])), range);
 }
+
+/// Bob's mark of 2026-12-16: a garden furnishing bought and placed an hour before was gone after a restart, from the
+/// plot and from his bags. Upstream kept a house's furnishings in the session alone. What is saved for a house (its
+/// placed items, where each stands, its storeroom) has to come back as it was, and a furnishing taken back or put in
+/// the storeroom has to stand nowhere.
+#[test]
+fn a_house_s_furnishings_outlast_the_session() {
+    use crate::inventory::{HousingInventory, Item, StoredFurnishings};
+    use kawari::common::{ContainerType, Position};
+
+    let lantern = Item {
+        quantity: 1,
+        item_id: 6594,
+        ..Default::default()
+    };
+    let spot = Position(glam::Vec3A::new(52.5, 10.0, 121.0));
+
+    let mut house = HousingInventory::default();
+    house.exterior[0].slots[3] = lantern;
+    house.set_placed(ContainerType::HousingExteriorPlacedItems, 3, spot, 1.5);
+    house.exterior_storeroom[0].slots[0] = lantern;
+    house.interior[1].slots[7] = lantern;
+    house.set_placed(ContainerType::HousingInteriorPlacedItems2, 7, spot, 0.0);
+
+    // The garden's column holds the garden's alone, and reads back from its text.
+    let (garden, storeroom) = house.stored(false);
+    assert_eq!(garden.placed.len(), 1);
+    let garden = StoredFurnishings::from_column(&serde_json::to_string(&garden).unwrap());
+    let standing = garden.standing();
+    assert_eq!(standing.len(), 1);
+    assert_eq!(standing[0].0, 3);
+    assert_eq!(standing[0].1.item_id, 6594);
+    assert_eq!(standing[0].2.position, spot);
+    assert_eq!(standing[0].2.rotation, 1.5);
+
+    // The interior's slot is counted through its containers, 50 to each.
+    let (interior, interior_storeroom) = house.stored(true);
+    assert_eq!(interior.standing()[0].0, 57);
+
+    // A new session takes both up again.
+    let mut next = HousingInventory::default();
+    next.restore(false, garden, storeroom);
+    next.restore(true, interior, interior_storeroom);
+    assert_eq!(next.exterior[0].slots[3].item_id, 6594);
+    assert_eq!(next.exterior_storeroom[0].slots[0].item_id, 6594);
+    assert_eq!(next.interior[1].slots[7].item_id, 6594);
+    assert_eq!(next.placed.len(), 2);
+
+    // Moved: one place for it, the new one. Taken back: none.
+    next.set_placed(
+        ContainerType::HousingExteriorPlacedItems,
+        3,
+        Position::default(),
+        0.0,
+    );
+    assert_eq!(next.stored(false).0.placed.len(), 1);
+    next.clear_placed(ContainerType::HousingExteriorPlacedItems, 3);
+    assert!(next.stored(false).0.standing().is_empty());
+
+    // A house never furnished (upstream's empty column) has nothing, and its containers are whole.
+    let mut empty = HousingInventory::default();
+    empty.restore(false, StoredFurnishings::from_column("[]"), Vec::new());
+    assert_eq!(empty.exterior[0].slots.len(), 50);
+    assert!(empty.placed.is_empty());
+}
+
+/// Where each plot's garden lies among a division's 1,500 FurnitureList entries, as retail's lists for the Lavender
+/// Beds had them (capture b7cee495): 40 entries to a small plot, 60 to a medium one, 80 to a large one.
+#[test]
+fn a_ward_s_garden_furnishings_lie_plot_by_plot() {
+    use crate::database::garden_block;
+    use kawari::ipc::zone::PlotSize::{Large, Medium, Small};
+
+    let sizes = [Large, Small, Medium, Small];
+    assert_eq!(garden_block(&sizes, 0), (0, 80));
+    assert_eq!(garden_block(&sizes, 1), (80, 40));
+    assert_eq!(garden_block(&sizes, 2), (120, 60));
+    assert_eq!(garden_block(&sizes, 3), (180, 40));
+    // A division's 18 small, 9 medium and 3 large plots fill the 15 lists.
+    let division: Vec<_> = [vec![Small; 18], vec![Medium; 9], vec![Large; 3]].concat();
+    let (start, length) = garden_block(&division, 29);
+    assert_eq!(start + length, crate::database::WARD_FURNITURE);
+}

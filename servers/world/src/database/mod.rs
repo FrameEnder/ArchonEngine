@@ -7,6 +7,7 @@ mod marketboard;
 mod retainer;
 
 mod housing;
+pub use housing::{WARD_FURNITURE, garden_block};
 mod models;
 
 pub use models::{
