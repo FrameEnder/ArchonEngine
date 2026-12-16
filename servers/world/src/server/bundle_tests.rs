@@ -4896,3 +4896,28 @@ fn the_residential_menu_s_event_starts_with_retail_s_flag() {
     assert_eq!(event_start_flags(quest, EventType::WithinRange), 0);
     assert_eq!(event_start_flags(quest, EventType::Talk), 0);
 }
+
+/// Bob's mark of 2026-12-16 (Shirogane, his plot): the estate hall's entrance couldn't be used. The server stood it at
+/// the centre of the plot's range, 21.3 yalms over the door; retail's stand on the ground (the Goblet's first plot at
+/// (-72, 40, -108), its range's centre at (-72.24, 47.59, -107.70): capture b7cee495 and Bob's server's spawns.)
+#[test]
+fn a_plot_s_entrance_stands_where_the_sheet_says() {
+    use super::zone::plot_entrance;
+    use glam::Vec3A;
+
+    // The Goblet's first plot and Shirogane's seventh: the sheet's spot under the range's centre.
+    let goblet = plot_entrance(
+        Vec3A::new(-72.24, 47.59, -107.70),
+        Some([-72.0, 40.0, -108.0]),
+    );
+    assert_eq!(goblet, Vec3A::new(-72.0, 40.0, -108.0));
+    let shirogane = plot_entrance(Vec3A::new(49.97, 31.30, 143.95), Some([50.0, 10.0, 144.0]));
+    assert_eq!(shirogane.y, 10.0);
+    // The Lavender Beds' eleventh, where the two agree.
+    let beds = plot_entrance(Vec3A::new(52.0, 5.0, 132.0), Some([52.0, 5.0, 132.0]));
+    assert_eq!(beds, Vec3A::new(52.0, 5.0, 132.0));
+    // No row, or a row that isn't this range's spot: the range.
+    let range = Vec3A::new(52.0, 5.0, 132.0);
+    assert_eq!(plot_entrance(range, None), range);
+    assert_eq!(plot_entrance(range, Some([0.0, 0.0, 0.0])), range);
+}

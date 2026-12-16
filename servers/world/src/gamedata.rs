@@ -51,6 +51,7 @@ use icarus::GoldSaucerContent::GoldSaucerContentSheet;
 use icarus::HalloweenNpcSelect::HalloweenNpcSelectSheet;
 use icarus::HousingAethernet::HousingAethernetSheet;
 use icarus::HousingLandSet::{HousingLandSetSheet, LandSetElement};
+use icarus::HousingMapMarkerInfo::HousingMapMarkerInfoSheet;
 use icarus::HousingPreset::HousingPresetSheet;
 use icarus::HousingRenovation::HousingRenovationSheet;
 use icarus::IKDRoute::IKDRouteSheet;
@@ -233,6 +234,7 @@ pub struct GameData {
     pub trait_sheet: TraitSheet,
     pub gfate_sheet: GFATESheet,
     pub housing_land_set_sheet: HousingLandSetSheet,
+    pub housing_map_marker_info_sheet: HousingMapMarkerInfoSheet,
     pub npc_yell_sheet: NpcYellSheet,
     pub mount_sheet: MountSheet,
     pub emote_sheet: EmoteSheet,
@@ -1048,6 +1050,7 @@ impl GameData {
         load_sheet!(TraitSheet, trait_sheet);
         load_sheet!(GFATESheet, gfate_sheet);
         load_sheet!(HousingLandSetSheet, housing_land_set_sheet);
+        load_sheet!(HousingMapMarkerInfoSheet, housing_map_marker_info_sheet);
         load_sheet!(NpcYellSheet, npc_yell_sheet);
         load_sheet!(MountSheet, mount_sheet);
         load_sheet!(EmoteSheet, emote_sheet);
@@ -4730,6 +4733,21 @@ impl GameData {
                 .LandSet
                 .to_vec(),
         )
+    }
+
+    /// Where a plot's estate hall is entered, from the HousingMapMarkerInfo sheet (a row per district territory, a
+    /// subrow per plot). Retail's entrance objects stand at whole and half yalms on the ground ((52, 5, 132) for the
+    /// Lavender Beds' eleventh plot, (-72, 40, -108) for the Goblet's first: Bob's Chronofoil capture b7cee495), which
+    /// the layout's ranges don't always give.
+    pub fn get_plot_entrance(
+        &mut self,
+        territory_type_id: u16,
+        plot_index: u16,
+    ) -> Option<[f32; 3]> {
+        let row = self
+            .housing_map_marker_info_sheet
+            .subrow(territory_type_id as u32, plot_index)?;
+        Some([row.X, row.Y, row.Z])
     }
 
     /// Returns the price of a given plot in a housing district.

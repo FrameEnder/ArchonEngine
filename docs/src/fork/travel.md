@@ -224,6 +224,28 @@ On `upstream-sync` the same sits on upstream's warps ([Upstream Merges](upstream
 
 None of it has been played.
 
+### Building an estate hall (`upstream-sync`)
+
+Upstream's: the placard (`events/placard.rs`, CustomTalk 135) sells the plot, the housing menu's permit choice opens
+shop 526 as a UI event, and `BuildHousePreset {permit, plot, name}` starts CustomTalk 149 (`events/build_house.rs`),
+which takes the permit, stores the exterior from the permit's HousingPreset row, sends UpdateHouse and UpdateLandData
+and plays scene 0. Two things were wrong when Bob built his in Shirogane (marks of 2026-12-16):
+
+* **The client waits for ActorControlSelf 1005 `{plot}` after the build.** It sends ClientTrigger 1104 (the plot it is
+  working on, -1 for none) after BuildHousePreset, and until 1005 comes it starts no talk with anything in the ward:
+  his client set the placard, the entrance, a shard and a vendor as its target and sent no StartTalkEvent for any.
+  Upstream sends 1005 as the answer to 1104, and only when the plot named differs from the last; opening the permit
+  menu and going to the shop had named the plot already, so the build's 1104s went unanswered. The build sends it now
+  (and notes the plot, so the 1104 after it isn't answered a second time). Sapphire calls 1005 BuildPresetResponse
+  and sends it from the build. Retail's client sends 1104 `{0}` at every login and 1104 `{-1}` elsewhere without any
+  1005 coming back (230 captures), so it isn't an answer to every 1104.
+* **Where the entrance stands.** EObj 2002737, one a plot, the plot in `args2`'s second byte. Upstream stood it at the
+  translation of the plot's range (HousingLandSet's MapRange): retail's spots in the Lavender Beds ((52, 5, 132) for
+  plot index 10), but 5.7 to 7.6 yalms over them in the Goblet (retail (-72, 40, -108) for plot 0, the range at
+  (-72.24, 47.59, -107.70)) and 21.3 over the ground in Shirogane, out of the client's reach. `plot_entrance`
+  (`server/zone.rs`) takes the HousingMapMarkerInfo sheet's spot (row: the territory, subrow: the plot) when it lies
+  within 3 yalms of the range on the ground, and the range otherwise.
+
 ## Chocobo porters
 
 A chocobo porter (a ChocoboTaxiStand, handler type 18: events `0x0012xxxx`, the stand being the low 16 bits) takes the

@@ -554,8 +554,10 @@ impl Zone {
                     .iter()
                     .find(|x| x.instance_id == land_set.MapRange)
                 {
+                    let sheet =
+                        game_data.get_plot_entrance(id, zone.cached_housing_plots.len() as u16);
                     zone.cached_housing_plots.push(HousingPlot {
-                        entrance_position: map_range.position,
+                        entrance_position: plot_entrance(map_range.position, sheet),
                     });
                 } else {
                     tracing::warn!(
@@ -1598,6 +1600,25 @@ pub fn change_zone_to_player(
         from_actor_id,
         &WarpInfo::default(),
     );
+}
+
+/// Where a plot's entrance object stands: the sheet's spot when it is the range's own (within the range's footprint),
+/// the range's centre otherwise. The Lavender Beds' ranges sit on retail's spots; the Goblet's are 5.7 to 7.6 yalms
+/// above them and Shirogane's 21.3 (the eighth plot's centre at 31.3 over ground at 10: Bob's mark of 2026-12-16,
+/// where the client had the door out of reach), the ranges there being boxes centred above the ground.
+pub(crate) fn plot_entrance(range: Vec3A, sheet: Option<[f32; 3]>) -> Vec3A {
+    // How far the two may lie apart on the ground and still be one spot (retail's were within 0.4).
+    const SAME_SPOT: f32 = 3.0;
+    match sheet {
+        Some([x, y, z]) if (x - range.x).hypot(z - range.z) <= SAME_SPOT => Vec3A::new(x, y, z),
+        Some(sheet) => {
+            tracing::warn!(
+                "A plot's entrance in the sheet {sheet:?} isn't at its range {range:?}; the range is used"
+            );
+            range
+        }
+        None => range,
+    }
 }
 
 /// Sends the needed information to ZoneConnection for a zone change.

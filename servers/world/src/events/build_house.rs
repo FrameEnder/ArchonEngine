@@ -205,6 +205,18 @@ impl EventHandler for BuildHouseEventHandler {
 
             connection.send_ipc_self(ipc).await;
 
+            // The client waits for this before it lets go of the plot: it names the plot in PlotEditingNotification
+            // after BuildHousePreset, and with no answer talks to nothing in the ward again, the placard and the new
+            // hall's door included. The answer to the notification is only sent when the plot named changes, so a
+            // player who had opened the permit menu before (to buy the permit there) never got one (Bob's mark of
+            // 2026-12-16). Sapphire sends it from the build too (its BuildPresetResponse.)
+            connection.editing_plot_index = plot_index as i8;
+            connection
+                .actor_control_self(ActorControlCategory::PlotEditingNotificationResponse {
+                    plot_index: plot_index as i8,
+                })
+                .await;
+
             // Finally, play the cutscene.
             player.play_scene(
                 Self::SCENE_HOUSE_COMPLETED,

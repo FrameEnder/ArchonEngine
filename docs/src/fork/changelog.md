@@ -7,7 +7,8 @@ commit, under today's date. A commit can't contain its own hash, so write `—` 
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-16 | — | (merge of `b74c4a2` into `upstream-sync`) |
+| 2026-12-16 | — | Travel (building an estate hall; where a plot's entrance stands), Known Issues |
+| 2026-12-16 | `e784309` | (merge of `b74c4a2` into `upstream-sync`) |
 | 2026-12-16 | `b74c4a2` | Travel (ActorControlSelf 208, the ward chosen at a district's zone line), Known Issues |
 | 2026-12-16 | `0b337c7` | (merge of `0d3d559` into `upstream-sync`) |
 | 2026-12-16 | `0d3d559` | Travel (the residential menu's EventStart flags and condition), Known Issues |
@@ -773,7 +774,8 @@ Commits on `Latest-Quest` (and, since 2026-11-03, `test-pending`) since the fork
 
 | Commit | Change |
 |---|---|
-| — | `test-pending` (`b74c4a2`, ActorControlSelf 208 at a district's zone line) merged into `upstream-sync`. |
+| — | **After building an estate hall nothing in the ward could be used; the hall's entrance stood above the door** (Bob's marks of 2026-12-16 in Shirogane, on `e784309`, `upstream-sync` only). The client names the plot in PlotEditingNotification after BuildHousePreset and waits for ActorControlSelf 1005; upstream answers only when the plot named changes, and Bob had opened the permit menu once already to buy the permit, so no answer came and the client talked to nothing afterwards (no StartTalkEvent for the placard, the entrance, an aethernet shard or a vendor). The build now sends it itself, as Sapphire does. The entrance object was stood at the centre of the plot's range, 21.3 yalms over the ground in Shirogane and 5.7 to 7.6 in the Goblet against retail's spots (capture b7cee495); it now takes the HousingMapMarkerInfo sheet's spot when that lies in the range's footprint. `Cargo.toml`, `servers/world/src/events/build_house.rs`, `gamedata.rs`, `server/zone.rs`, `server/bundle_tests.rs`. Unplayed. |
+| `e784309` | `test-pending` (`b74c4a2`, ActorControlSelf 208 at a district's zone line) merged into `upstream-sync`. |
 | `b74c4a2` | **ActorControlSelf 208: the ward chosen at a district's zone line** (Bob, 2026-12-16, on `0b337c7`: "the mist, and the goblet are still displaying the same issues as before"). His capture `zone-1797446771`: the server's side of the exchange was now retail's byte for byte as far as it had been read, and still no ZoneJump. Retail's exchange read again with nothing left out of the listing: after the menu's EventFinish the server sends ActorControlSelf 208 `[0, ward]` (seven of seven at a line, -1 to leave; never after a skipper's or an aetheryte's menu), and the client's ZoneJump follows 0.3 s later. The listing used for the first reading skipped ActorControlSelf. Built: `ActorControlCategory::ResidentialWardChosen`, `player:residential_ward_chosen(ward)`, sent by `ExitRange.lua`. Test `the_ward_chosen_at_a_zone_line_matches_retail` (retail's bytes). |
 | `0b337c7` | `test-pending` (`0d3d559`, the residential menu's EventStart flags and condition) merged into `upstream-sync`. |
 | `0d3d559` | **A district's zone line: the menu's event as retail starts it** (Bob's marks of 2026-12-16 on `15ad6a3`: "the goblet entrance half works it opens the residential district window but when selecting any ward it refuses to send me to it", the same at Mist's; the Lavender Beds' skipper worked). His capture `zone-1797445017`: StartWalkInEvent, the menu, the answer `{1, 0, 339}`, EventFinish, and no ZoneJump from the client. Set against retail's exchange byte for byte, two things differed: EventStart's flags (0; retail 1 for this handler, 16 of 16) and the condition (7; retail 8). Both are retail's now (`event_start_flags`, `CONDITION = 8` in `ExitRange.lua`). Nothing in the travel goes by a ward or a district he visited: the skipper's route takes the ward from the menu's answer, and worked for that reason. Test `the_residential_menu_s_event_starts_with_retail_s_flag`. |

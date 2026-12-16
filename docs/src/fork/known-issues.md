@@ -100,6 +100,13 @@ Quests 1212 to 1214 and the districts' travel ([Travel](travel.md#residential-di
 * **Teleport to an estate** (retail: type 4 with hidden 2 and VFX 112) isn't told from an ordinary Teleport.
 * **Housing itself** (plots, houses, apartments) is upstream Kawari's, as far as it goes; the quests only open the way
   in.
+* **Building an estate hall** (`upstream-sync`): the answer the client waits for after the build (ActorControlSelf
+  1005) and the entrance's spot from the HousingMapMarkerInfo sheet are unplayed. No retail capture has a hall being
+  built, so the answer's place among the build's packets is Sapphire's, not retail's; that the sheet holds the spots
+  retail stood its entrances at isn't checked against the sheet (no game data in a session), which is why a row
+  outside its range's footprint is refused and logged. Upstream spawns an entrance at every plot; retail only where
+  a hall stands (two to five in sight in capture b7cee495).
+* **The lottery** lets the only bidder win at once (upstream's; Bob, 2026-12-16: for a later date).
 ## Upstream through `0fe3f2e` (merged on `upstream-sync` on 2026-12-16, unplayed)
 
 On `upstream-sync` only; `master` and `test-pending` are at `bbfdc78` until Bob has played it
