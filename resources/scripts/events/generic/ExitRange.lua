@@ -14,6 +14,10 @@
 -- * At a zone line the server only ends the event: the client then sends the zone line's ZoneJump with the ward in it
 --   (`landset_index`), and that goes to the ward, to another ward, or out (`ToServer::EnterZoneJump`.)
 
+-- Retail's condition for the menu is 8 (Occupied33), alone at a zone line and beside the skipper's or aetheryte's 7
+-- when nested (16 of 16 in the same capture); the default, 7, went out here before.
+CONDITION = 8
+
 -- The exit box walked into, when the menu was opened by a zone line.
 walked_into = nil
 

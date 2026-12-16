@@ -384,12 +384,18 @@ pub const DISMOUNT_YIELD: u8 = 232;
 /// captures of 2026-10-21 and the release captures: 228 such events, none otherwise). What it does isn't known; a
 /// quest battle's opening scene came without the UI hidden or a skip button while it was 0 (along with its scene
 /// flags, see `QUEST_BATTLE_OPENING_FLAGS`.)
-fn event_start_flags(event_id: HandlerId, event_type: EventType) -> u8 {
+///
+/// The residential districts' menu (HousingExitRange, handler type 20) has it too, however it is opened: nested in a
+/// ferry skipper's or an aetheryte's event (8 of 8) and at a district's zone line (8 of 8; Bob's Chronofoil capture
+/// b7cee495 of 2026-12-16). With 0 there, the client showed the menu at Mist's and the Goblet's lines and then never
+/// sent the ZoneJump that takes it to the ward chosen (Bob's marks of 2026-12-16 on `15ad6a3`.)
+pub(crate) fn event_start_flags(event_id: HandlerId, event_type: EventType) -> u8 {
     let entering = event_type == EventType::EnterTerritory;
     let progress = event_type == EventType::GameProgress;
     let handler = event_id.handler_type();
     if (handler.is_content_director() && (entering || progress))
         || (handler == HandlerType::Quest && entering)
+        || handler == HandlerType::ExitRange
     {
         1
     } else {

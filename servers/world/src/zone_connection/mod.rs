@@ -47,6 +47,7 @@ mod chocobo_taxi;
 mod companion;
 mod effect;
 mod event;
+pub(crate) use event::event_start_flags;
 mod friends;
 mod gate;
 mod gathering;
