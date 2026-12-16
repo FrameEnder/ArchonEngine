@@ -59,7 +59,7 @@
       "layout": 4721278,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0x2000", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -254,7 +254,7 @@
       "what": "EOBJECT22",
       "scenes": [
         {"scene": 70, "flags": "0x2001", "results": [0, 0]},
-        {"scene": 71, "flags": "0xf8406fff", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 71, "flags": "0xf8406fff", "results": [1, 0, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

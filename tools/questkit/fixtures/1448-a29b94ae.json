@@ -37,7 +37,7 @@
       "territory": 351,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
       ],
       "effects": [
@@ -60,7 +60,7 @@
       "layout": 3854439,
       "what": "ACTOR10",
       "scenes": [
-        {"scene": 13, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 13, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 205}
@@ -88,7 +88,7 @@
       "layout": 4841613,
       "what": "ACTOR11",
       "scenes": [
-        {"scene": 14, "flags": "0x2000", "results": [1, 5825, 0, 0], "yield": true}
+        {"scene": 14, "flags": "0x2000", "results": [1, 5825, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

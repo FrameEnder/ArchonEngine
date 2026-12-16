@@ -200,9 +200,13 @@ impl ZoneConnection {
                     self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
                         .await;
                     self.send_inventory().await;
-                    self.actor_control_self(ActorControlCategory::LogMessage {
+                    self.actor_control_self(ActorControlCategory::LogMessagePlayer {
                         log_message: LOG_MESSAGE_ITEM_POP_UP,
-                        id: item,
+                        param1: item,
+                        param2: 0,
+                        param3: 0,
+                        param4: 0,
+                        param5: 0,
                     })
                     .await;
                     given = true;

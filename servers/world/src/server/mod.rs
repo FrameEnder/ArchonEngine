@@ -10,7 +10,7 @@ use std::{
 use tokio::sync::mpsc::Receiver;
 
 use crate::{
-    GameData, Navmesh, WorldDatabase,
+    GameData, Navmesh, WarpInfo, WorldDatabase,
     lua::KawariLua,
     server::{
         action::{
@@ -50,17 +50,17 @@ use crate::{
 };
 use kawari::{
     common::{
-        CharacterMode, DEAD_DESPAWN_TIME, HandlerId, HandlerType, MAX_SPAWNED_ACTORS,
-        MAX_SPAWNED_OBJECTS, MOB_RESPAWN_TIME, ObjectId, ObjectTypeId, ObjectTypeKind, Position,
-        WarpType, determine_initial_pop_range, euler_to_direction, mob_respawn_time,
-        timestamp_secs,
+        CharacterMode, DEAD_DESPAWN_TIME, HandlerId, HandlerType, LogMessageType,
+        MAX_SPAWNED_ACTORS, MAX_SPAWNED_OBJECTS, MOB_RESPAWN_TIME, ObjectId, ObjectTypeId,
+        ObjectTypeKind, Position, WarpType, determine_initial_pop_range, euler_to_direction,
+        mob_respawn_time, timestamp_secs,
     },
     config::get_config,
     ipc::zone::{
         ActionRequest, ActionType, ActorControlCategory, BattleNpcSubKind, ClientTriggerCommand,
         ClientTriggerTarget, Condition, Conditions, DutyFinderSetting, EnmityList, Hater,
-        HaterList, ObjectKind, PlayerEnmity, PrepareZoning, PrepareZoningFlag, ServerNoticeMessage,
-        ServerZoneIpcData, ServerZoneIpcSegment, WaymarkPreset, WeatherChange,
+        HaterList, ObjectKind, PlayerEnmity, PlayerVisibility, PrepareZoning, PrepareZoningFlag,
+        ServerNoticeMessage, ServerZoneIpcData, ServerZoneIpcSegment, WaymarkPreset, WeatherChange,
     },
 };
 
@@ -685,7 +685,10 @@ fn return_to_start(
             Some(position),
             Some(rotation),
             actor_id,
-            warp_type,
+            &WarpInfo {
+                warp_type,
+                ..Default::default()
+            },
         );
         return;
     }
@@ -695,7 +698,10 @@ fn return_to_start(
         instance,
         false,
         actor_id,
-        warp_type,
+        &WarpInfo {
+            warp_type,
+            ..Default::default()
+        },
     );
 }
 
@@ -753,10 +759,10 @@ fn revive_in_place(
     let mut network = network.lock();
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
         territory_type_id: instance.zone.id,
-        warp_type: WarpType::Unk5,
+        warp_type: WarpType::Revive,
         vfx_id: 181,
-        hide_character: 2,
-        fade_out_delay: 3,
+        player_visibility: PlayerVisibility::FadeOut,
+        fade_out_length: 3,
         flags: PrepareZoningFlag::UNK2,
         ..Default::default()
     }));
@@ -772,7 +778,10 @@ fn revive_in_place(
         Some(position),
         Some(rotation),
         actor_id,
-        WarpType::Unk5,
+        &WarpInfo {
+            warp_type: WarpType::Revive,
+            ..Default::default()
+        },
     );
 }
 
@@ -1095,15 +1104,20 @@ fn server_logic_tick(
                     // Send log message
                     {
                         let log_message = if is_in_duel_area {
-                            2692 // Duels permitted in current area.
+                            LogMessageType::DuelsPermittedInCurrentArea as u32
                         } else {
-                            2693 // Duels not permitted in current area.
+                            LogMessageType::DuelsNotPermittedInCurrentArea as u32
                         };
 
-                        let msg = FromServer::ActorControlSelf(ActorControlCategory::LogMessage {
-                            log_message,
-                            id: 0,
-                        });
+                        let msg =
+                            FromServer::ActorControlSelf(ActorControlCategory::LogMessagePlayer {
+                                log_message,
+                                param1: 0,
+                                param2: 0,
+                                param3: 0,
+                                param4: 0,
+                                param5: 0,
+                            });
                         if handle.send(msg).is_err() {
                             // TODO: remove as needed
                             //self.to_remove.push(id);
@@ -1427,7 +1441,7 @@ fn server_logic_tick(
                     } = actor
                         && spawn.common.health_points > 0
                     {
-                        let lilies = spawn.common.class_job == CLASSJOB_WHITE_MAGE
+                        let lilies = spawn.common.classjob_id == CLASSJOB_WHITE_MAGE
                             && job_gauge.tick_white_mage(
                                 SERVER_TICK_MILLISECONDS,
                                 haters.contains_key(id),
@@ -1436,11 +1450,11 @@ fn server_logic_tick(
                         // Life of the Dragon, Polyglot (`JobGauge::tick`.)
                         let timed = job_gauge.tick(
                             SERVER_TICK_MILLISECONDS,
-                            spawn.common.class_job,
+                            spawn.common.classjob_id,
                             spawn.common.level,
                         );
                         if lilies || timed {
-                            gauge_updates.push((*id, job_gauge.to_ipc(spawn.common.class_job)));
+                            gauge_updates.push((*id, job_gauge.to_ipc(spawn.common.classjob_id)));
                         }
                     }
                 }
@@ -1451,7 +1465,7 @@ fn server_logic_tick(
                     .filter_map(|id| {
                         instance.find_actor(*id).map(|actor| {
                             let common = actor.get_common_spawn();
-                            (*id, common.class_job, common.level)
+                            (*id, common.classjob_id, common.level)
                         })
                     })
                     .collect();
@@ -1622,7 +1636,7 @@ fn server_logic_tick(
                         && !busy
                         && !astral_fire
                     {
-                        let amount = if crate::common::is_gatherer(spawn.common.class_job) {
+                        let amount = if crate::common::is_gatherer(spawn.common.classjob_id) {
                             gp_regen(spawn.common.level)
                         } else {
                             MP_REGEN_OUT_OF_COMBAT as u16
@@ -1823,9 +1837,11 @@ fn server_logic_tick(
             zone_id,
             exit_pop_range_id,
             id,
-            WarpType::Event,
-            0,
             None,
+            &WarpInfo {
+                warp_type: WarpType::Event,
+                ..Default::default()
+            },
         );
     }
 }
@@ -2330,9 +2346,8 @@ pub async fn server_main_loop(
                                     *zone_id,
                                     *id,
                                     task.from_actor_id,
-                                    WarpType::Normal,
-                                    0,
                                     None,
+                                    &WarpInfo::default(),
                                 );
                             }
                             QueuedTaskData::ResetCombo => {
@@ -2544,6 +2559,7 @@ pub async fn server_main_loop(
             network.clone(),
             game_data.clone(),
             lua.clone(),
+            database.clone(),
             &msg,
         );
         handled |= handle_action_messages(data.clone(), game_data.clone(), network.clone(), &msg);
@@ -3588,8 +3604,8 @@ pub async fn server_main_loop(
                                         territory_type_id: instance.zone.id,
                                         warp_type: WarpType::Resurrection,
                                         vfx_id: 113,
-                                        hide_character: 2,
-                                        fade_out_delay: 1,
+                                        player_visibility: PlayerVisibility::FadeOut,
+                                        fade_out_length: 1,
                                         flags: PrepareZoningFlag::UNK2,
                                         ..Default::default()
                                     },
@@ -3839,7 +3855,13 @@ pub async fn server_main_loop(
                                 target_instance,
                                 true,
                                 *actor_id,
-                                WarpType::Normal,
+                                &WarpInfo {
+                                    warp_type: WarpType::EnterInstanceContent,
+                                    player_visibility: PlayerVisibility::Hide,
+                                    flags: PrepareZoningFlag::HIDE_TERRITORY_NAME
+                                        | PrepareZoningFlag::PRESERVE_COMPANION,
+                                    ..Default::default()
+                                },
                             );
                         }
                     } else {
@@ -3878,7 +3900,7 @@ pub async fn server_main_loop(
                             start.map(|x| x.0),
                             start.map(|x| x.1),
                             from_actor_id,
-                            WarpType::Normal,
+                            &WarpInfo::default(),
                         );
                     } else {
                         change_zone_warp_to_entrance(
@@ -3887,7 +3909,7 @@ pub async fn server_main_loop(
                             target_instance,
                             true,
                             from_actor_id,
-                            WarpType::Normal,
+                            &WarpInfo::default(),
                         );
                     }
                 }
@@ -4180,7 +4202,7 @@ pub async fn server_main_loop(
                         };
 
                         // Job gauges don't carry over between classes, and retail empties them on a level sync too.
-                        if (actor.get_common_spawn().class_job != class_job
+                        if (actor.get_common_spawn().classjob_id != class_job
                             || actor.get_common_spawn().level != level)
                             && let NetworkedActor::Player { job_gauge, .. } = actor
                         {
@@ -4197,7 +4219,7 @@ pub async fn server_main_loop(
                         common.health_points = common.health_points.min(common.max_health_points);
                         common.resource_points =
                             common.resource_points.min(common.max_resource_points);
-                        actor.get_common_spawn_mut().class_job = class_job;
+                        actor.get_common_spawn_mut().classjob_id = class_job;
 
                         if let NetworkedActor::Player { parameters, .. } = actor {
                             *parameters = new_parameters.clone();
@@ -4442,6 +4464,23 @@ pub async fn server_main_loop(
                             405,
                         );
                     }
+                }
+                ToServer::SetHomepoint(from_actor_id, new_homepoint) => {
+                    let mut data = data.lock();
+
+                    let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
+                        return;
+                    };
+
+                    let Some(actor) = instance.find_actor_mut(from_actor_id) else {
+                        return;
+                    };
+
+                    let NetworkedActor::Player { homepoint, .. } = actor else {
+                        return;
+                    };
+
+                    *homepoint = new_homepoint;
                 }
                 _ => {
                     tracing::error!("Received a ToServer message we don't handle yet: {msg:#?}");

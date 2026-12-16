@@ -123,6 +123,8 @@ pub enum NetworkedActor {
         autoattack_timing: i64,
         /// Server-side job gauge state (e.g. White Mage Lilies.)
         job_gauge: JobGauge,
+        /// Homepoint aetheryte.
+        homepoint: i32,
     },
     Npc {
         state: NpcState,
@@ -931,7 +933,7 @@ pub fn capture_battle_npc(
     *state = NpcState::Dead;
     spawn.common.health_points = 0;
     let max_health = spawn.common.max_health_points;
-    let class_job = spawn.common.class_job;
+    let class_job = spawn.common.classjob_id;
     let layout_id = spawn.common.layout_id;
     let owner = spawn.common.owner_id;
     instance.cancel_actor_tasks(actor_id);
@@ -1195,7 +1197,7 @@ pub fn update_actor_hp_mp(
 
         if unchanged {
             // Nothing new to tell anyone.
-        } else if crate::common::is_crafter(common_spawn.class_job) || is_enemy(actor) {
+        } else if crate::common::is_crafter(common_spawn.classjob_id) || is_enemy(actor) {
             // UpdateHpMpTp has no CP: the client takes it from StatusEffectList only (7.57: 0x140B383A0 writes MP and
             // GP, 0x140B38500 the class's own resource.)
             send_effects_list(network.clone(), instance, target_actor_id);
@@ -1204,7 +1206,7 @@ pub fn update_actor_hp_mp(
             let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateHpMpTp {
                 hp: common_spawn.health_points,
                 mp: common_spawn.resource_points,
-                max_mp: if crate::common::is_gatherer(common_spawn.class_job) {
+                max_mp: if crate::common::is_gatherer(common_spawn.classjob_id) {
                     common_spawn.resource_points
                 } else {
                     common_spawn.max_resource_points

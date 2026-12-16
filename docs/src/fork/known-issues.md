@@ -78,6 +78,30 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
   battle 63's boss's 1286, one use in three; the Haukke eye's 514, one in four), never mostly; the facts count it
   (`early`) and the audit says so if a duty's NPC mostly does.
 
+## Upstream through `0fe3f2e` (merged on `upstream-sync` on 2026-12-16, unplayed)
+
+On `upstream-sync` only; `master` and `test-pending` are at `bbfdc78` until Bob has played it
+([Upstream Merges](upstream.md#2026-12-16-upstream-through-0fe3f2e) has the list to play through). What's known to be
+open:
+
+* **Every warp goes through upstream's new path.** The fork's bytes for Teleport, Return, a ticket, a porter and the
+  layer filter are kept by a test, but the paths around them (the offer to the party, the landing, the cost) were
+  only compiled and unit-tested.
+* **A scene's answer of three or four results is a return now.** The fork's Rust handlers keep getting it as before
+  (`takes_returns_of_four_as_yields`); Lua scripts get it in `onReturn`. A fork script outside the quests whose
+  `onYield` did the work for such an answer would stop working: none was found by reading them (only the
+  aesthetician and the retainer vocate tell yields from returns, by yield IDs), and nothing but play shows it for
+  sure. The real yields of four and eight results (700, 120), which the server never read before, reach `onYield`
+  now: a script that was waiting on one starts answering.
+* **Aethernet** warps as upstream has it; not set against a capture of Bob's.
+* **The new event opcodes have no fingerprint** (`EventYieldHandler4`, `8`, `64`, `255`, `EventReturnHandler32`,
+  `64`, `255`, the housing ones): they're upstream's numbers for 2026.11.25 (the yields' agree with the fork's
+  reading of the executable on 2026-12-02), and the next game update finds them only once the fingerprints are
+  recorded again from Bob's executable.
+* **The retainer vocate's tax rates** (upstream's) answer scene 7's yields with their own values; retail's nine
+  numbers aren't read yet.
+* **Upstream's housing, Triple Triad and UI event scenes** are new here and untouched.
+
 ## Quests 52, 53, 54, 57, 62, 69 and 74 (2026-12-16, unplayed)
 
 The main scenario after 1460, from three captures of Bob's (d0ef9593, afa76146 and 2eedad55: a level 52 Summoner, a

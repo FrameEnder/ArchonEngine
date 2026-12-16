@@ -1041,7 +1041,7 @@ fn spawn_member(
             battalion: 0,
             model_chara: 0,
             level,
-            class_job: member.classjob,
+            classjob_id: member.classjob,
             position: Position(position),
             rotation: facing,
             look,

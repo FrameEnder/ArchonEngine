@@ -21,7 +21,7 @@
       "territory": 351,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
       ],
       "effects": [
@@ -55,7 +55,7 @@
       "scenes": [
         {"scene": 5, "flags": "0x2000", "results": [0, 0]},
         {"scene": 6, "flags": "0xf8406efb", "results": [0, 0]},
-        {"scene": 7, "flags": "0x2000", "results": [1, 6237, 0, 0], "yield": true}
+        {"scene": 7, "flags": "0x2000", "results": [1, 6237, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

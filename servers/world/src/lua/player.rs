@@ -2,16 +2,18 @@ use std::sync::Arc;
 
 use mlua::{LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 use parking_lot::Mutex;
-use physis::savedata::chardat::CustomizeData;
+use physis::{layer::WardDivision, savedata::chardat::CustomizeData};
 
 use crate::{
     GameData, PlayerData, RemakeMode, StatusEffects, ToServer,
     common::adjust_quest_id,
+    common::{TerritoryTypeLocation, WarpInfo, WarpTarget},
     inventory::{CrystalKind, CurrencyKind},
+    lua::WarpBuilder,
     zone_connection::BaseParameters,
 };
 use kawari::{
-    common::{HouseId, Position, WarpType},
+    common::{Position, WarpType},
     ipc::zone::{
         ActorControlCategory, ActorControlSelf, ActorSetPos, EventLogMessage, EventType,
         GrandCompany, OnlineStatus, SceneFlags, ServerNoticeFlags, ServerNoticeMessage,
@@ -152,25 +154,8 @@ impl LuaPlayer {
         });
     }
 
-    fn change_territory(
-        &mut self,
-        zone_id: u16,
-        exit_position: Option<Position>,
-        exit_rotation: Option<f32>,
-    ) {
-        self.queued_tasks.push(LuaTask::ChangeTerritory {
-            zone_id,
-            exit_position,
-            exit_rotation,
-        });
-    }
-
     fn set_remake_mode(&mut self, mode: RemakeMode) {
         self.queued_tasks.push(LuaTask::SetRemakeMode(mode));
-    }
-
-    fn warp(&mut self, warp_id: u32) {
-        self.queued_tasks.push(LuaTask::Warp { warp_id });
     }
 
     fn begin_log_out(&mut self) {
@@ -461,13 +446,13 @@ impl LuaPlayer {
             .push(LuaTask::ToggleAetherCurrentCompFlgSetAll {});
     }
 
+    /// The fork's, kept over upstream's warps (2026-12): a pop range of the zone the player is in, by its warp type.
     fn move_to_pop_range(&mut self, id: u32, warp_type: WarpType) {
-        self.queued_tasks
-            .push(LuaTask::ToServer(ToServer::MoveToPopRange(
-                self.player_data.character.actor_id,
-                id,
-                warp_type,
-            )));
+        self.queued_tasks.push(LuaTask::Warp(WarpInfo {
+            target: WarpTarget::PopRangeHere(id),
+            warp_type,
+            ..Default::default()
+        }));
     }
 
     fn set_hp(&mut self, hp: u32) {
@@ -696,10 +681,6 @@ impl LuaPlayer {
         create_ipc_self(self, ipc, self.player_data.character.actor_id);
     }
 
-    pub fn abandon_content(&mut self) {
-        self.queued_tasks.push(LuaTask::AbandonContent {});
-    }
-
     fn set_item_level(&mut self, item_level: u32) {
         let ipc =
             ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
@@ -751,7 +732,7 @@ impl LuaPlayer {
         self.queued_tasks.push(LuaTask::FinishCastingGlamour {});
     }
 
-    fn resume_event(&mut self, scene: u16, resume_id: u8, params: Vec<u32>) {
+    pub fn resume_event(&mut self, scene: u16, resume_id: u8, params: Vec<u32>) {
         self.queued_tasks.push(LuaTask::ResumeEvent {
             scene,
             resume_id,
@@ -767,14 +748,34 @@ impl LuaPlayer {
         });
     }
 
+    /// The fork's, kept over upstream's warps (2026-12) for the scripts that use it: a pop range of another zone.
     fn change_territory_pop_range(&mut self, territory_id: u16, pop_range_id: u32) {
-        self.queued_tasks
-            .push(LuaTask::ToServer(ToServer::WarpPopRange(
-                self.player_data.character.actor_id,
-                territory_id,
-                pop_range_id,
-                WarpType::Normal,
-            )));
+        self.queued_tasks.push(LuaTask::Warp(WarpInfo {
+            target: WarpTarget::TerritoryType {
+                territory_type_id: territory_id,
+                location: TerritoryTypeLocation::PopRange(pop_range_id),
+            },
+            warp_type: WarpType::Normal,
+            ..Default::default()
+        }));
+    }
+
+    fn warp(&mut self, warp_builder: WarpBuilder) {
+        self.queued_tasks.push(LuaTask::Warp(warp_builder.build()));
+    }
+
+    /// The fork's, kept over upstream's warps (2026-12) for the scripts that use it (`LuaTask::ChangeTerritory`.)
+    fn change_territory(
+        &mut self,
+        zone_id: u16,
+        exit_position: Option<Position>,
+        exit_rotation: Option<f32>,
+    ) {
+        self.queued_tasks.push(LuaTask::ChangeTerritory {
+            zone_id,
+            exit_position,
+            exit_rotation,
+        });
     }
 
     fn remove_cooldowns(&mut self) {
@@ -863,24 +864,6 @@ impl LuaPlayer {
         self.current_level >= level
     }
 
-    fn change_territory_housing_ward(&mut self, territory_id: u16, pop_range_id: u32, ward: u16) {
-        self.queued_tasks
-            .push(LuaTask::ToServer(ToServer::WarpHousingWard(
-                self.player_data.character.actor_id,
-                territory_id,
-                pop_range_id,
-                ward,
-            )));
-    }
-
-    fn change_territory_house(&mut self, _house_id: u32) {
-        self.queued_tasks
-            .push(LuaTask::ToServer(ToServer::WarpHouse(
-                self.player_data.character.actor_id,
-                HouseId::default(), // TODO: pass HouseId from Lua when that's actually implemented :)
-            )));
-    }
-
     fn show_screenimage(&mut self, screen_image: u32) {
         let ipc =
             ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
@@ -901,6 +884,11 @@ impl LuaPlayer {
         .package()
         .unwrap();
         create_ipc_self(self, ipc, self.player_data.character.actor_id);
+    }
+
+    pub fn go_to_old_location(&mut self, warp_type: WarpType) {
+        self.queued_tasks
+            .push(LuaTask::GoToOldLocation { warp_type });
     }
 }
 
@@ -1009,8 +997,20 @@ impl UserData for LuaPlayer {
             this.set_remake_mode(mode);
             Ok(())
         });
-        methods.add_method_mut("warp", |_, this, warp_id: u32| {
-            this.warp(warp_id);
+        // Upstream's `WarpBuilder`, or (the fork's, as before upstream's warps of 2026-12, and what upstream's own
+        // WarpInnGeneric.lua still passes) a Warp row's number: that warp as it is, nothing hidden.
+        methods.add_method_mut("warp", |lua, this, value: Value| {
+            match value {
+                Value::Integer(warp_id) => this.queued_tasks.push(LuaTask::Warp(WarpInfo {
+                    target: WarpTarget::Warp(warp_id as u32),
+                    ..Default::default()
+                })),
+                Value::Number(warp_id) => this.queued_tasks.push(LuaTask::Warp(WarpInfo {
+                    target: WarpTarget::Warp(warp_id as u32),
+                    ..Default::default()
+                })),
+                builder => this.warp(<WarpBuilder as mlua::FromLua>::from_lua(builder, lua)?),
+            }
             Ok(())
         });
         methods.add_method_mut("begin_log_out", |_, this, _: ()| {
@@ -1593,10 +1593,6 @@ impl UserData for LuaPlayer {
             this.set_online_status(online_status_id);
             Ok(())
         });
-        methods.add_method_mut("abandon_content", |_, this, _: ()| {
-            this.abandon_content();
-            Ok(())
-        });
         methods.add_method_mut("set_item_level", |_, this, item_level: u32| {
             this.set_item_level(item_level);
             Ok(())
@@ -1720,7 +1716,7 @@ impl UserData for LuaPlayer {
             Ok(())
         });
         methods.add_method_mut("set_grand_company", |_, this, company: u8| {
-            this.set_grand_company(GrandCompany::from_repr(company as usize).unwrap_or_default());
+            this.set_grand_company(GrandCompany::from_repr(company).unwrap_or_default());
             Ok(())
         });
         methods.add_method_mut("set_grand_company_rank", |_, this, rank: u8| {
@@ -1784,23 +1780,16 @@ impl UserData for LuaPlayer {
             this.queued_tasks.push(LuaTask::GiveAchievementCertificates);
             Ok(())
         });
-        methods.add_method_mut(
-            "change_territory_housing_ward",
-            |_, this, (territory_id, pop_range_id, ward): (u16, u32, u16)| {
-                this.change_territory_housing_ward(territory_id, pop_range_id, ward);
-                Ok(())
-            },
-        );
-        methods.add_method_mut("change_territory_house", |_, this, house_id: u32| {
-            this.change_territory_house(house_id);
-            Ok(())
-        });
         methods.add_method_mut("show_screenimage", |_, this, id: u32| {
             this.show_screenimage(id);
             Ok(())
         });
         methods.add_method_mut("send_eventlogmessage", |_, this, message_type: u32| {
             this.send_eventlogmessage(message_type);
+            Ok(())
+        });
+        methods.add_method_mut("go_to_old_location", |_, this, warp_type: WarpType| {
+            this.go_to_old_location(warp_type);
             Ok(())
         });
     }
@@ -1840,6 +1829,15 @@ impl UserData for LuaPlayer {
         fields.add_field_method_get("max_hp", |_, this| Ok(this.max_hp));
         fields.add_field_method_get("mp", |_, this| Ok(this.mp));
         fields.add_field_method_get("max_mp", |_, this| Ok(this.max_mp));
+        fields.add_field_method_get("homepoint", |_, this| {
+            Ok(this.player_data.aetheryte.homepoint)
+        });
+        fields.add_field_method_get("in_subdivision", |_, this| {
+            let division_type = this
+                .zone_data
+                .get_ward_division(this.player_data.volatile.position);
+            Ok(division_type == WardDivision::SubDivision)
+        });
     }
 }
 

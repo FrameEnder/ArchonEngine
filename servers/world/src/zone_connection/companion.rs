@@ -257,11 +257,17 @@ impl ZoneConnection {
         self.item_used_up(item_id).await;
         self.teleport_reason = crate::zone_connection::TeleportReason::Aetheryte;
         self.handle
-            .send(crate::ToServer::WarpPopRange(
+            .send(crate::ToServer::Warp(
                 self.player_data.character.actor_id,
-                territory_id,
-                pop_range_id,
-                kawari::common::WarpType::Ticket,
+                crate::WarpInfo {
+                    target: crate::WarpTarget::TerritoryType {
+                        territory_type_id: territory_id,
+                        location: crate::TerritoryTypeLocation::PopRange(pop_range_id),
+                    },
+                    warp_type: kawari::common::WarpType::Ticket,
+                    ..Default::default()
+                },
+                None,
             ))
             .await;
     }

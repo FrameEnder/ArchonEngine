@@ -41,7 +41,7 @@
     {
       "talk": 1002071, "layout": 3629901,
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -49,7 +49,7 @@
     {
       "talk": 1003816, "layout": 3931797,
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 273}
@@ -59,7 +59,7 @@
     {
       "talk": 1003816, "layout": 3931797,
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 273}
@@ -69,7 +69,7 @@
     {
       "talk": 1003816, "layout": 3931797,
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 273}
@@ -83,7 +83,7 @@
     {
       "talk": 1002058, "layout": 3629823,
       "scenes": [
-        {"scene": 9, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 9, "flags": "0x2000", "results": [1, 0, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

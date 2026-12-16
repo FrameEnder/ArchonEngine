@@ -420,7 +420,7 @@ impl ZoneConnection {
             unk1: [0; 26],
             world_id: self.config.world_id,
             comment: String::new(),
-            unk2: [0; 157],
+            unk2: [0; 156],
             grand_company_rank: 0,
             unk3: [0; 2],
             classjob_levels,

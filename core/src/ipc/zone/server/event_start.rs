@@ -41,6 +41,7 @@ pub enum EventType {
     UI = 21,
     Housing = 22,
     Say = 23,
+    /// Seen while playing Triple Triad.
     TableGame = 24,
     /// Desynthesis, materia extraction, aetherial reduction and self-repair (handlers 0x390000–0x390003): retail's
     /// EventStart and EventFinish for a desynthesis (Bob's Chronofoil capture of 2026-09-15) and the client's own start

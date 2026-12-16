@@ -73,8 +73,15 @@ const ARMOIRE_SOURCES: [ContainerType; 16] = [
 
 impl ZoneConnection {
     pub(crate) async fn log_message(&mut self, log_message: u32, id: u32) {
-        self.actor_control_self(ActorControlCategory::LogMessage { log_message, id })
-            .await;
+        self.actor_control_self(ActorControlCategory::LogMessagePlayer {
+            log_message,
+            param1: id,
+            param2: 0,
+            param3: 0,
+            param4: 0,
+            param5: 0,
+        })
+        .await;
     }
 
     /// The glamour dresser's two pages (ClientTrigger 2350.)

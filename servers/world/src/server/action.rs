@@ -349,7 +349,7 @@ pub fn handle_action_messages(
             // Benison and 120 s for Tetragrammaton to a white mage synced to 80, below their level 88 and 98 charge
             // traits (Chronofoil capture 0.1). Every trait in the client's tables has no quest.
             let common = actor.get_common_spawn();
-            let (class_job, level) = (common.class_job, common.level);
+            let (class_job, level) = (common.classjob_id, common.level);
             let (charges, gauge_charges, trait_ms) = {
                 let mut game_data = game_data.lock();
                 let no_quest = |_: u32| true;
@@ -613,7 +613,7 @@ pub fn use_event_item(
                 health_points: health,
                 max_health_points: max_health,
                 resource_points: spawn.common.resource_points,
-                classjob_id: spawn.common.class_job,
+                classjob_id: spawn.common.classjob_id,
                 entry_count: weakening.statuses.len().min(4) as u8,
                 statuses: entries,
                 ..Default::default()
@@ -1153,11 +1153,13 @@ pub fn execute_action(
                 teleport_query,
                 parameters,
                 spawn,
+                homepoint,
                 ..
             } => {
                 lua_player.player_data.teleport_query = teleport_query.clone();
                 lua_player.base_parameters = parameters.clone();
                 lua_player.player_data.character.content_id = spawn.content_id as i64;
+                lua_player.player_data.aetheryte.homepoint = *homepoint;
             }
             NetworkedActor::Npc { parameters, .. } => {
                 lua_player.base_parameters = parameters.clone()
@@ -1213,7 +1215,7 @@ pub fn execute_action(
             _ => (None, false),
         };
         lua_player.current_level = common_spawn.level;
-        lua_player.classjob = common_spawn.class_job;
+        lua_player.classjob = common_spawn.classjob_id;
         // Party bots play their jobs as players do (the scripts' player branch: Thunderhead, procs, combos, their
         // potencies); Duty Support members keep their own kit (`party_npc.rs`.)
         lua_player.is_player = plays_as_player(instance, from_actor_id);
@@ -1689,7 +1691,7 @@ pub fn execute_action(
             && matches!(actor, NetworkedActor::Player { .. })
             && request.action_type == ActionType::Action
             && AUTO_ATTACK_ACTIONS.contains(&request.action_id)
-            && let Some(kind) = auto_attack_damage_type(common_spawn.class_job)
+            && let Some(kind) = auto_attack_damage_type(common_spawn.classjob_id)
         {
             for effect in &mut effects_builder.effects {
                 if let TargetEffectKind::Damage { damage_type, .. } = &mut effect.0 {
@@ -1721,7 +1723,7 @@ pub fn execute_action(
                             caster_statuses: &caster_statuses,
                             target_statuses: &target_statuses,
                             target_classjob: target
-                                .map(|target| target.get_common_spawn().class_job)
+                                .map(|target| target.get_common_spawn().classjob_id)
                                 .unwrap_or_default(),
                             target_is_player: matches!(target, Some(NetworkedActor::Player { .. })),
                             level_gap: match target {
@@ -1766,7 +1768,7 @@ pub fn execute_action(
                     } else {
                         0.8
                     };
-                    if matches!(common.class_job, 2 | 20)
+                    if matches!(common.classjob_id, 2 | 20)
                         && common.level >= DEEP_MEDITATION_LEVEL
                         && fastrand::f32() < chance
                         && !AUTO_ATTACK_ACTIONS.contains(&request.action_id)
@@ -1801,7 +1803,7 @@ pub fn execute_action(
                                     effects,
                                     &caster_statuses,
                                     &status_ids(defender),
-                                    defender.get_common_spawn().class_job,
+                                    defender.get_common_spawn().classjob_id,
                                     defences_of(defender),
                                 );
                                 // Vulnerability Up, by how many they have (`modifiers::vulnerability_multiplier`.)
@@ -2880,7 +2882,7 @@ pub fn execute_action(
                         health_points: common_spawn.health_points,
                         max_health_points: common_spawn.max_health_points,
                         resource_points: common_spawn.resource_points,
-                        classjob_id: common_spawn.class_job,
+                        classjob_id: common_spawn.classjob_id,
                         shield,
                         entry_count: num_self_entries,
                         statuses: self_entries,
@@ -3070,7 +3072,7 @@ pub fn execute_action(
                         health_points: common_spawn.health_points,
                         max_health_points: common_spawn.max_health_points,
                         resource_points: common_spawn.resource_points,
-                        classjob_id: common_spawn.class_job,
+                        classjob_id: common_spawn.classjob_id,
                         shield,
                         entry_count: num_target_entries,
                         statuses: target_entries,
@@ -3845,7 +3847,7 @@ fn apply_caster_results(
             job_gauge.apply(*op, level);
         }
 
-        let ipc = job_gauge.to_ipc(spawn.common.class_job);
+        let ipc = job_gauge.to_ipc(spawn.common.classjob_id);
         let mut network = network.lock();
         network.send_to_by_actor_id(
             from_actor_id,
@@ -4165,7 +4167,7 @@ pub(crate) fn reflect_attack(
     let Some(caster) = instance.find_actor(from_actor_id) else {
         return;
     };
-    let class_job = caster.get_common_spawn().class_job;
+    let class_job = caster.get_common_spawn().classjob_id;
     // An auto-attack is from out of melee when it's a shot; anything else by its reach.
     let ranged = if AUTO_ATTACK_ACTIONS.contains(&action_id) {
         crate::server::reflect::shoots(class_job)
@@ -4477,7 +4479,7 @@ pub fn auto_attack_target(
     }
 
     in_auto_attack_reach(
-        spawn.common.class_job,
+        spawn.common.classjob_id,
         spawn.common.position.0,
         target.position().0,
         target_hitbox,

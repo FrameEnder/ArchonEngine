@@ -27,7 +27,7 @@
       "layout": 4259850,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 90, "flags": "0xf8402efb", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -37,7 +37,7 @@
       "layout": 4259892,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 307}
@@ -49,7 +49,7 @@
       "layout": 4259892,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 307}
@@ -61,7 +61,7 @@
       "layout": 4259892,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 307}
@@ -73,7 +73,7 @@
       "layout": 4259892,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 307}
@@ -85,7 +85,7 @@
       "layout": 4259892,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 307}
@@ -97,7 +97,7 @@
       "layout": 4259892,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 307}
@@ -113,7 +113,7 @@
       "layout": 4258355,
       "what": "ACTOR2",
       "scenes": [
-        {"scene": 5, "flags": "0xf8402efb", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 5, "flags": "0xf8402efb", "results": [1, 0, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

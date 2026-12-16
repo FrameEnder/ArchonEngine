@@ -15,10 +15,11 @@ use physis::{
 };
 
 use crate::{
-    FromServer, GameData, InstanceQuery, StatusEffects, TerritoryNameKind, ToServer,
+    FromServer, GameData, InstanceQuery, StatusEffects, TerritoryNameKind, ToServer, WarpInfo,
+    common::{TerritoryTypeLocation, WarpTarget},
     lua::{KawariLua, KawariLuaState, LuaZone},
     server::{
-        NetworkedActor, WorldServer,
+        NetworkedActor, WorldDatabase, WorldServer,
         actor::{create_npc_common_spawn, field_enemy_base_hp, set_character_mode},
         fate::inform_fate_spawn,
         instance::{Instance, remove_actor_from_instance},
@@ -33,15 +34,16 @@ use kawari::{
     common::{
         CharacterMode, DUEL_RANGE, DistanceRange, DropIn, DropInLayer, DropInObjectData,
         ENTRANCE_CIRCLE_IDS, EOBJ_EXIT, EOBJ_HOUSING_ENTRANCE, EOBJ_SHORTCUT,
-        EOBJ_SHORTCUT_EXPLORER_MODE, EventState, GimmickAccessorType, GimmickRectTriggerType,
-        HandlerType, ObjectId, Position, TerritoryIntendedUse, WARP_DELAY, WarpType, cylinder_test,
-        euler_to_direction, internal_housing_row,
+        EOBJ_SHORTCUT_EXPLORER_MODE, EstateType, EventState, GimmickAccessorType,
+        GimmickRectTriggerType, HandlerType, ObjectId, PlotState, Position, TerritoryIntendedUse,
+        WARP_DELAY, WarpType, cylinder_test, euler_to_direction, internal_apartment_lobby_zone_id,
+        internal_apartment_zone_id, internal_fc_chamber_zone_id, internal_housing_row,
     },
     config::get_config,
     ipc::zone::{
         ActorControlCategory, ActorSetPos, CharacterDataFlag, CommonSpawn, Conditions, DisplayFlag,
-        ObjectKind, PrepareZoning, PrepareZoningFlag, ServerZoneIpcData, ServerZoneIpcSegment,
-        SpawnNpc, SpawnObject, SpawnTreasure, WeatherChange,
+        ObjectKind, PlayerVisibility, PrepareZoning, PrepareZoningFlag, ServerZoneIpcData,
+        ServerZoneIpcSegment, SpawnNpc, SpawnObject, SpawnTreasure, WeatherChange,
     },
 };
 
@@ -758,6 +760,26 @@ impl Zone {
         self.find_pop_range(*object_id).map(|x| x.0)
     }
 
+    /// Returns a random pop range from a given layer.
+    pub fn find_pop_range_by_layer(&self, name: &str) -> Option<u32> {
+        for layer_group in &self.layer_groups {
+            for layer in &layer_group.chunks[0].layers {
+                if layer.header.name.value == name
+                    && layer.header.has_layer_set(self.layer_set as u32)
+                {
+                    for object in &layer.objects {
+                        // Return the first one for now
+                        if let LayerEntryData::PopRange(_) = &object.data {
+                            return Some(object.instance_id);
+                        }
+                    }
+                }
+            }
+        }
+
+        None
+    }
+
     /// Returns a list of event objects to spawn by default. If `explorer_mode`, replaces the shortcut object.
     ///
     /// For example, the Gold Saucer arcade machines or shortcuts in dungeons.
@@ -1108,50 +1130,68 @@ impl Zone {
 /// character, with flags 0x02 within a zone and 0x0A to another one (Bob's Chronofoil capture of 2026-10-21: all 15
 /// of them). Teleporting within a zone with warp type 1 and nothing hidden, as Kawari did, left the player in the
 /// teleport animation after landing (Bentbranch, 2026-10-16 bundle; Moraby Drydocks, 2026-10-22 bundle.)
-fn warp_appearance(warp_type: WarpType, same_zone: bool) -> (u8, PrepareZoningFlag) {
+///
+/// Since upstream's warps (2026-12) a warp says itself what it hides (`WarpInfo::player_visibility` and `flags`, set
+/// by Lua's `WarpBuilder`); this is what a warp that says nothing gets, so the fork's callers, which name only the
+/// type, keep retail's bytes.
+fn warp_appearance(warp_type: WarpType, same_zone: bool) -> (PlayerVisibility, PrepareZoningFlag) {
     match warp_type {
         WarpType::Teleport | WarpType::Return | WarpType::Ticket => {
             let mut flags = PrepareZoningFlag::UNK2;
             if !same_zone {
                 flags |= PrepareZoningFlag::PRESERVE_COMPANION;
             }
-            (1, flags)
+            (PlayerVisibility::Hide, flags)
         }
         // A chocobo porter's ride: retail's PrepareZoning hid the character, with 0x02 (Bob's Chronofoil captures,
         // nine rides; `zone_connection/chocobo_taxi.rs`.)
-        WarpType::ChocoboTaxi => (1, PrepareZoningFlag::UNK2),
+        WarpType::ChocoboTaxi => (PlayerVisibility::Hide, PrepareZoningFlag::UNK2),
         // The story moved a zone's layer filter on where the player stands (`refresh_layer_filter`): retail's
         // PrepareZoning hid the character, flags 0 (Bob's Chronofoil captures, every one of them.)
-        WarpType::Unk18 => (1, PrepareZoningFlag::default()),
-        _ => (0, PrepareZoningFlag::default()),
+        WarpType::Unk18 => (PlayerVisibility::Hide, PrepareZoningFlag::default()),
+        _ => (PlayerVisibility::Keep, PrepareZoningFlag::default()),
     }
 }
 
-fn begin_change_zone<'a>(
+/// What a warp's PrepareZoning hides: what the warp says itself, or, when it says nothing, what retail hid for a warp
+/// of its type (`warp_appearance`.)
+pub(crate) fn prepare_zoning_appearance(
+    info: &WarpInfo,
+    same_zone: bool,
+) -> (PlayerVisibility, PrepareZoningFlag) {
+    if info.player_visibility == PlayerVisibility::Keep
+        && info.flags == PrepareZoningFlag::default()
+    {
+        warp_appearance(info.warp_type, same_zone)
+    } else {
+        (info.player_visibility, info.flags)
+    }
+}
+
+pub fn begin_change_zone<'a>(
     data: &'a mut WorldServer,
     network: &mut NetworkState,
     game_data: &mut GameData,
     lua: &KawariLua,
     territory_type_id: u16,
     actor_id: ObjectId,
-    warp_type: WarpType,
-    loading_screen_vfx_id: u16,
     query: Option<InstanceQuery>,
+    info: &WarpInfo,
 ) -> (&'a mut Instance, bool) {
     let mut needs_init_zone = false;
     let same_zone = data
         .find_actor_instance(actor_id)
         .is_some_and(|instance| instance.zone.id == territory_type_id);
-    let (hide_character, flags) = warp_appearance(warp_type, same_zone);
+    let (player_visibility, flags) = prepare_zoning_appearance(info, same_zone);
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
         territory_type_id,
-        warp_type,
-        log_message: 0,
-        vfx_id: 0,
-        loading_screen_vfx_id,
-        hide_character,
-        fade_out_delay: 1,
+        warp_type: info.warp_type,
+        vfx_id: info.vfx_id,
+        loading_screen_vfx_id: info.loading_screen_vfx_id,
+        player_visibility,
+        fade_out_length: info.fade_out_length,
         flags,
+        ..Default::default()
     }));
 
     network.send_to_by_actor_id(
@@ -1170,9 +1210,7 @@ fn begin_change_zone<'a>(
     }
 
     // The ward is only populated when ToServer::ChangeZone is sent, and is generally needed for all housing I guess
-    if matches!(query, Some(InstanceQuery::House { .. }))
-        || matches!(query, Some(InstanceQuery::Ward { .. }))
-    {
+    if matches!(query, Some(InstanceQuery::Ward { .. })) {
         needs_init_zone = true;
     }
 
@@ -1238,9 +1276,8 @@ pub fn change_zone_warp_to_pop_range(
     destination_zone_id: u16,
     destination_instance_id: u32,
     from_actor_id: ObjectId,
-    warp_type: WarpType,
-    loading_screen_vfx_id: u16,
     query: Option<InstanceQuery>,
+    info: &WarpInfo,
 ) {
     let (target_instance, needs_init_zone) = begin_change_zone(
         data,
@@ -1249,9 +1286,8 @@ pub fn change_zone_warp_to_pop_range(
         lua,
         destination_zone_id,
         from_actor_id,
-        warp_type,
-        loading_screen_vfx_id,
         query,
+        info,
     );
 
     let exit_position;
@@ -1295,7 +1331,7 @@ pub fn change_zone_warp_to_pop_range(
         exit_position,
         exit_rotation,
         from_actor_id,
-        warp_type,
+        info,
     );
 }
 
@@ -1306,7 +1342,7 @@ pub fn change_zone_warp_to_entrance(
     target_instance: &mut Instance,
     needs_init_zone: bool,
     from_actor_id: ObjectId,
-    warp_type: WarpType,
+    warp_info: &WarpInfo,
 ) {
     let mut destiation_object = None;
 
@@ -1398,7 +1434,7 @@ pub fn change_zone_warp_to_entrance(
         exit_position,
         exit_rotation,
         from_actor_id,
-        warp_type,
+        warp_info,
     );
 }
 
@@ -1427,9 +1463,8 @@ pub fn change_zone_to_player(
         lua,
         destination_zone_id,
         from_actor_id,
-        WarpType::Normal,
-        0,
         None,
+        &WarpInfo::default(),
     );
 
     let Some(target_actor) = target_instance.find_actor(to_actor_id) else {
@@ -1443,7 +1478,64 @@ pub fn change_zone_to_player(
         Some(target_actor.position()),
         Some(target_actor.rotation()),
         from_actor_id,
-        WarpType::Normal,
+        &WarpInfo::default(),
+    );
+}
+
+/// Sends the needed information to ZoneConnection for a zone change.
+pub fn change_zone_warp_to_house_entrance(
+    data: &mut WorldServer,
+    network: &mut NetworkState,
+    game_data: &mut GameData,
+    lua: &KawariLua,
+    destination_zone_id: u16,
+    from_actor_id: ObjectId,
+    query: Option<InstanceQuery>,
+    info: &WarpInfo,
+) {
+    let (target_instance, needs_init_zone) = begin_change_zone(
+        data,
+        network,
+        game_data,
+        lua,
+        destination_zone_id,
+        from_actor_id,
+        query,
+        info,
+    );
+
+    // seems to be in all housing zones
+    let destination_instance_id = target_instance
+        .zone
+        .find_pop_range_by_layer("LVD_entrance_01")
+        .unwrap_or_default();
+
+    let exit_position;
+    let exit_rotation;
+    if let Some((destination_object, _)) =
+        target_instance.zone.find_pop_range(destination_instance_id)
+    {
+        let (_, rotation, _) =
+            Affine3A::from(destination_object.transform).to_scale_rotation_translation();
+        exit_position = Some(pick_point_in_pop_range(destination_object));
+        exit_rotation = Some(euler_to_direction(rotation.to_euler(EulerRot::XYZ)));
+    } else {
+        tracing::warn!(
+            "Failed to find pop range {destination_instance_id} in zone {}",
+            target_instance.zone.id
+        );
+        exit_position = None;
+        exit_rotation = None;
+    }
+
+    do_change_zone(
+        network,
+        target_instance,
+        needs_init_zone,
+        exit_position,
+        exit_rotation,
+        from_actor_id,
+        info,
     );
 }
 
@@ -1455,7 +1547,7 @@ pub fn do_change_zone(
     exit_position: Option<Position>,
     exit_rotation: Option<f32>,
     from_actor_id: ObjectId,
-    warp_type: WarpType,
+    info: &WarpInfo,
 ) {
     let from_id = network.find_by_actor(from_actor_id).unwrap();
     let state = network.get_state_mut(from_id).unwrap();
@@ -1498,7 +1590,7 @@ pub fn do_change_zone(
         let segment = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorSetPos(ActorSetPos {
             position: exit_position.unwrap_or_default(),
             rotation: exit_rotation.unwrap_or_default(),
-            warp_type,
+            warp_type: info.warp_type,
             arg,
             ..Default::default()
         }));
@@ -1517,6 +1609,7 @@ pub fn handle_zone_messages(
     network: Arc<Mutex<NetworkState>>,
     game_data: Arc<Mutex<GameData>>,
     lua: Arc<Mutex<KawariLua>>,
+    database: Arc<Mutex<WorldDatabase>>,
     msg: &ToServer,
 ) -> bool {
     match msg {
@@ -1552,6 +1645,7 @@ pub fn handle_zone_messages(
                 autoattack_target: None,
                 autoattack_timing: 0,
                 job_gauge: JobGauge::default(),
+                homepoint: 0,
             };
 
             // The bots of their party that came with them (`party_bot::pack_for_travel`) appear beside them, in the
@@ -1656,134 +1750,213 @@ pub fn handle_zone_messages(
 
             true
         }
-        ToServer::ChangeZone(
-            from_actor_id,
-            zone_id,
-            new_position,
-            new_rotation,
-            warp_type,
-            loading_screen_vfx_id,
-        ) => {
-            tracing::info!("{from_actor_id:?} is requesting to go to zone {zone_id}");
-
-            let mut data = data.lock();
-            let mut network = network.lock();
-            let mut game_data = game_data.lock();
-            let lua = lua.lock();
-
-            let (target_instance, needs_init_zone) = begin_change_zone(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                *zone_id,
-                *from_actor_id,
-                *warp_type,
-                *loading_screen_vfx_id,
-                None,
-            );
-            do_change_zone(
-                &mut network,
-                target_instance,
-                needs_init_zone,
-                *new_position,
-                *new_rotation,
-                *from_actor_id,
-                *warp_type,
-            );
-
-            true
-        }
-        ToServer::EnterZoneJump(from_actor_id, exitbox_id, warp_type, loading_screen_vfx_id) => {
-            let mut data = data.lock();
-            let mut network = network.lock();
-
-            // first, find the zone jump in the current zone
-            let mut destination_zone_id;
-            let destination_instance_id;
-            if let Some(current_instance) = data.find_actor_instance(*from_actor_id) {
-                let Some((_, new_exit_box)) = current_instance.zone.find_exit_box(*exitbox_id)
-                else {
-                    tracing::warn!("Couldn't find exit box {exitbox_id}?!");
-                    return true;
-                };
-                destination_zone_id = new_exit_box.territory_type;
-
-                // Seen when attempting to enter underwater portals in Ruby Sea
-                if new_exit_box.territory_type == 0
-                    && new_exit_box.zone_id == 0
-                    && new_exit_box.exit_type == physis::layer::ExitType::Invisible
-                {
-                    destination_zone_id = current_instance.zone.id;
-                }
-
-                destination_instance_id = new_exit_box.destination_instance_id;
-            } else {
-                tracing::warn!("Couldn't find the instance for actor {from_actor_id}?!");
-                return true;
-            }
-
-            let mut game_data = game_data.lock();
-            let lua = lua.lock();
-            change_zone_warp_to_pop_range(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                destination_zone_id,
-                destination_instance_id,
-                *from_actor_id,
-                *warp_type,
-                *loading_screen_vfx_id,
-                None,
-            );
-
-            true
-        }
-        ToServer::Warp(from_actor_id, warp_id) => {
+        ToServer::Warp(from_actor_id, warp_info, query) => {
             let mut data = data.lock();
             let mut network = network.lock();
             let mut game_data = game_data.lock();
             let lua = lua.lock();
 
             // first, find the warp and it's destination
-            let (destination_instance_id, destination_zone_id) = game_data
-                .get_warp(*warp_id)
-                .expect("Failed to find the warp!");
+            match &warp_info.target {
+                WarpTarget::None => {}
+                WarpTarget::Aetheryte(id) => {
+                    let (destination_instance_id, destination_zone_id) = game_data
+                        .get_aetheryte(*id)
+                        .expect("Failed to find the aetheryte!");
 
-            change_zone_warp_to_pop_range(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                destination_zone_id,
-                destination_instance_id,
-                *from_actor_id,
-                WarpType::Normal,
-                0,
-                None,
-            );
+                    change_zone_warp_to_pop_range(
+                        &mut data,
+                        &mut network,
+                        &mut game_data,
+                        &lua,
+                        destination_zone_id,
+                        destination_instance_id,
+                        *from_actor_id,
+                        None,
+                        warp_info,
+                    );
+                }
+                WarpTarget::HousingWard {
+                    territory_type_id,
+                    pop_range_id,
+                    ward,
+                } => {
+                    change_zone_warp_to_pop_range(
+                        &mut data,
+                        &mut network,
+                        &mut game_data,
+                        &lua,
+                        *territory_type_id,
+                        *pop_range_id,
+                        *from_actor_id,
+                        Some(InstanceQuery::Ward { ward: *ward }),
+                        warp_info,
+                    );
+                }
+                WarpTarget::TerritoryType {
+                    territory_type_id,
+                    location,
+                } => match location {
+                    TerritoryTypeLocation::PositionRotation { position, rotation } => {
+                        let (target_instance, needs_init_zone) = begin_change_zone(
+                            &mut data,
+                            &mut network,
+                            &mut game_data,
+                            &lua,
+                            *territory_type_id,
+                            *from_actor_id,
+                            *query,
+                            warp_info,
+                        );
+                        do_change_zone(
+                            &mut network,
+                            target_instance,
+                            needs_init_zone,
+                            *position,
+                            *rotation,
+                            *from_actor_id,
+                            warp_info,
+                        );
+                    }
+                    TerritoryTypeLocation::PopRange(id) => {
+                        change_zone_warp_to_pop_range(
+                            &mut data,
+                            &mut network,
+                            &mut game_data,
+                            &lua,
+                            *territory_type_id,
+                            *id,
+                            *from_actor_id,
+                            None,
+                            warp_info,
+                        );
+                    }
+                },
+                // The fork's: a pop range of the zone they're in (Lua's `move_to_pop_range`; `ToServer::MoveToPopRange`
+                // until upstream's warps of 2026-12.)
+                WarpTarget::PopRangeHere(id) => {
+                    let Some(zone_id) = data
+                        .find_actor_instance(*from_actor_id)
+                        .map(|instance| instance.zone.id)
+                    else {
+                        return true;
+                    };
+                    change_zone_warp_to_pop_range(
+                        &mut data,
+                        &mut network,
+                        &mut game_data,
+                        &lua,
+                        zone_id,
+                        *id,
+                        *from_actor_id,
+                        None,
+                        warp_info,
+                    );
+                }
+                WarpTarget::Warp(id) => {
+                    let (destination_instance_id, destination_zone_id) =
+                        game_data.get_warp(*id).expect("Failed to find the warp!");
 
-            true
-        }
-        ToServer::WarpPopRange(from_actor_id, territory_id, pop_range_id, warp_type) => {
-            let mut data = data.lock();
-            let mut network = network.lock();
-            let mut game_data = game_data.lock();
-            let lua = lua.lock();
+                    change_zone_warp_to_pop_range(
+                        &mut data,
+                        &mut network,
+                        &mut game_data,
+                        &lua,
+                        destination_zone_id,
+                        destination_instance_id,
+                        *from_actor_id,
+                        None,
+                        warp_info,
+                    );
+                }
+                WarpTarget::House(house_id) => {
+                    // The zone id we need has to be looked up.
+                    let zone_id;
+                    {
+                        let mut database = database.lock();
 
-            change_zone_warp_to_pop_range(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                *territory_id,
-                *pop_range_id,
-                *from_actor_id,
-                *warp_type,
-                0,
-                None,
-            );
+                        // Select the zone id based on the interior type. Apartments & FC chambers ask their respective functions and houses ask the database.
+                        zone_id = if house_id.is_apartment_lobby()
+                            && let Some(apt_lobby_zone_id) =
+                                internal_apartment_lobby_zone_id(house_id.territory_type_id)
+                        {
+                            Some(apt_lobby_zone_id)
+                        } else if house_id.is_apartment()
+                            && let Some(apt_zone_id) =
+                                internal_apartment_zone_id(house_id.territory_type_id)
+                        {
+                            Some(apt_zone_id)
+                        } else if house_id.is_fc_chamber()
+                            && let Some(chamber_zone_id) =
+                                internal_fc_chamber_zone_id(house_id.territory_type_id)
+                        {
+                            Some(chamber_zone_id)
+                        } else if house_id.is_house()
+                            && let Some(style) = database.find_estate_style(*house_id)
+                        {
+                            game_data.get_housing_territory_from_housingrenovation(style)
+                        } else {
+                            None
+                        };
+                    }
+
+                    if let Some(zone_id) = zone_id {
+                        change_zone_warp_to_house_entrance(
+                            &mut data,
+                            &mut network,
+                            &mut game_data,
+                            &lua,
+                            zone_id,
+                            *from_actor_id,
+                            Some(InstanceQuery::House {
+                                house_id: *house_id,
+                            }),
+                            warp_info,
+                        );
+                    } else {
+                        // TODO: How can we better handle this?
+                        tracing::warn!("Unable to find zone id for house id: {:?}!?", *house_id);
+                    }
+                }
+                WarpTarget::ExitBox(id) => {
+                    // first, find the zone jump in the current zone
+                    let mut destination_zone_id;
+                    let destination_instance_id;
+                    if let Some(current_instance) = data.find_actor_instance(*from_actor_id) {
+                        let Some((_, new_exit_box)) = current_instance.zone.find_exit_box(*id)
+                        else {
+                            tracing::warn!("Couldn't find exit box {id}?!");
+                            return true;
+                        };
+                        destination_zone_id = new_exit_box.territory_type;
+
+                        // Seen when attempting to enter underwater portals in Ruby Sea
+                        if new_exit_box.territory_type == 0
+                            && new_exit_box.zone_id == 0
+                            && new_exit_box.exit_type == physis::layer::ExitType::Invisible
+                        {
+                            destination_zone_id = current_instance.zone.id;
+                        }
+
+                        destination_instance_id = new_exit_box.destination_instance_id;
+                    } else {
+                        tracing::warn!("Couldn't find the instance for actor {from_actor_id}?!");
+                        return true;
+                    }
+
+                    change_zone_warp_to_pop_range(
+                        &mut data,
+                        &mut network,
+                        &mut game_data,
+                        &lua,
+                        destination_zone_id,
+                        destination_instance_id,
+                        *from_actor_id,
+                        None,
+                        warp_info,
+                    );
+                }
+            }
 
             true
         }
@@ -1867,36 +2040,6 @@ pub fn handle_zone_messages(
                     true,
                 );
             }
-
-            true
-        }
-        ToServer::MoveToPopRange(from_actor_id, id, warp_type) => {
-            let zone_id;
-            {
-                let data = data.lock();
-                let Some(instance) = data.find_actor_instance(*from_actor_id) else {
-                    return false;
-                };
-
-                zone_id = instance.zone.id;
-            }
-
-            let mut data = data.lock();
-            let mut network = network.lock();
-            let mut game_data = game_data.lock();
-            let lua = lua.lock();
-            change_zone_warp_to_pop_range(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                zone_id,
-                *id,
-                *from_actor_id,
-                *warp_type,
-                0,
-                None,
-            );
 
             true
         }
@@ -2007,23 +2150,21 @@ pub fn handle_zone_messages(
 
             true
         }
-        ToServer::WarpHousingWard(from_actor_id, territory_id, pop_range_id, ward) => {
-            let mut data = data.lock();
+        ToServer::UpdateHouseExterior(from_actor_id, update_house) => {
             let mut network = network.lock();
-            let mut game_data = game_data.lock();
-            let lua = lua.lock();
+            let data = data.lock();
 
-            change_zone_warp_to_pop_range(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                *territory_id,
-                *pop_range_id,
+            let Some(instance) = data.find_actor_instance(*from_actor_id) else {
+                return true;
+            };
+
+            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateHouse(*update_house));
+
+            network.send_in_range_inclusive_instance(
                 *from_actor_id,
-                WarpType::Normal,
-                0,
-                Some(InstanceQuery::Ward { ward: *ward }),
+                instance,
+                FromServer::PacketSegment(ipc, *from_actor_id),
+                DestinationNetwork::ZoneClients,
             );
 
             true
@@ -2052,28 +2193,63 @@ pub fn handle_zone_messages(
 
             true
         }
-        ToServer::WarpHouse(from_actor_id, house_id) => {
-            let mut data = data.lock();
+        ToServer::IsOkToVacateApartment(from_id, instance_query) => {
+            if !matches!(instance_query, InstanceQuery::House { .. }) {
+                return true;
+            }
+
             let mut network = network.lock();
-            let mut game_data = game_data.lock();
-            let lua = lua.lock();
+            let data = data.lock();
 
-            let zone_id = 1249; // TODO: placeholder
+            let mut okay_to_vacate = true;
 
-            change_zone_warp_to_pop_range(
-                &mut data,
-                &mut network,
-                &mut game_data,
-                &lua,
-                zone_id,
-                0,
-                *from_actor_id,
-                WarpType::Normal,
-                0,
-                Some(InstanceQuery::House {
-                    house_id: *house_id,
-                }),
-            );
+            for instance in &data.instances {
+                if instance.query == *instance_query {
+                    okay_to_vacate = false;
+                    break;
+                }
+            }
+
+            let msg = FromServer::VacateApartmentReply(okay_to_vacate);
+            network.send_to(*from_id, msg, DestinationNetwork::ZoneClients);
+
+            true
+        }
+        ToServer::ApartmentBuildingUpdated(
+            from_actor_id,
+            instance_query,
+            zone_id,
+            building_is_full,
+            is_subdivision,
+        ) => {
+            if !matches!(instance_query, InstanceQuery::Ward { .. }) {
+                return true;
+            }
+
+            let mut network = network.lock();
+            let data = data.lock();
+
+            for instance in &data.instances {
+                if (instance.zone.id == *zone_id) && (instance.query == *instance_query) {
+                    let msg =
+                        FromServer::ActorControlSelf(ActorControlCategory::UpdateWardMapIcon {
+                            plot_index: if *is_subdivision { 129 } else { 128 }, // Apartment buildings always use these plot numbers.
+                            plot_state: if *building_is_full {
+                                PlotState::UnownedLandOrApartmentsFull
+                            } else {
+                                PlotState::NoneOrApartmentsOpen
+                            },
+                            estate_type: EstateType::ApartmentBuilding,
+                        });
+                    network.send_to_instance(
+                        *from_actor_id,
+                        instance,
+                        msg,
+                        DestinationNetwork::ZoneClients,
+                    );
+                    break;
+                }
+            }
 
             true
         }
@@ -2206,7 +2382,7 @@ fn apply_appearance(spawn: &mut SpawnNpc, appearance: &kawari::common::DropInApp
             .then(|| T::read_le(&mut std::io::Cursor::new(bytes)).ok())
             .flatten()
     }
-    spawn.common.class_job = appearance.class_job;
+    spawn.common.classjob_id = appearance.class_job;
     if let Some(weapon) = read(&appearance.main_weapon, 8) {
         spawn.common.main_weapon_model = weapon;
     }
@@ -2244,7 +2420,7 @@ mod appearance_tests {
         };
         let mut spawn = SpawnNpc::default();
         apply_appearance(&mut spawn, &appearance);
-        assert_eq!(spawn.common.class_job, 6);
+        assert_eq!(spawn.common.classjob_id, 6);
         assert_eq!(spawn.common.main_weapon_model.id, 701);
         assert_eq!(spawn.common.models[0].id, 7);
         assert_eq!(spawn.common.models[0].variant, 129);

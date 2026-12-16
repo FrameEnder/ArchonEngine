@@ -322,6 +322,10 @@ impl MiniCactpotEventHandler {
 
 #[async_trait]
 impl EventHandler for MiniCactpotEventHandler {
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        true
+    }
+
     async fn on_talk_connection(
         &self,
         event: &Event,
@@ -512,6 +516,10 @@ impl JumboCactpotEventHandler {
 
 #[async_trait]
 impl EventHandler for JumboCactpotEventHandler {
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        true
+    }
+
     async fn on_talk_connection(
         &self,
         event: &Event,
@@ -634,6 +642,10 @@ impl ArcadeMachineEventHandler {
 
 #[async_trait]
 impl EventHandler for ArcadeMachineEventHandler {
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        true
+    }
+
     async fn on_talk(
         &self,
         _event: &Event,
@@ -858,6 +870,10 @@ impl GateEventHandler {
 
 #[async_trait]
 impl EventHandler for GateEventHandler {
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        true
+    }
+
     async fn on_talk_connection(
         &self,
         event: &Event,

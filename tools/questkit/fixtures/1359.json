@@ -60,7 +60,7 @@
       "layout": 4266613,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -157,7 +157,7 @@
       "layout": 4629167,
       "what": "ACTOR7",
       "scenes": [
-        {"scene": 50, "flags": "0x2000", "results": [1, 6251, 0, 0], "yield": true}
+        {"scene": 50, "flags": "0x2000", "results": [1, 6251, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

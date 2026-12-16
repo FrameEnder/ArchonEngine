@@ -3872,7 +3872,7 @@ fn leviathans_parts_turn_the_wrong_attacks_back() {
             .find_actor_mut(archer)
             .unwrap()
             .get_common_spawn_mut()
-            .class_job = job;
+            .classjob_id = job;
     };
     {
         let common = world
@@ -4747,4 +4747,57 @@ fn a_caster_dying_cuts_its_cast_with_retails_number_for_it() {
     }
     assert_eq!(cast_cut_at_death(1038), 540);
     assert_eq!(cast_cut_at_death(0), 540);
+}
+
+/// Upstream's warps (merged 2026-12-16) say themselves what PrepareZoning hides; the fork's callers name only the
+/// warp's type, and keep the bytes retail sent for it (Bob's Chronofoil capture of 2026-10-21, 15 teleports: the
+/// character hidden, flags 0x02 within a zone and 0x0A to another.)
+#[test]
+fn a_warp_that_names_only_its_type_is_hidden_as_retail_s() {
+    use crate::WarpInfo;
+    use crate::server::zone::prepare_zoning_appearance;
+    use kawari::common::WarpType;
+    use kawari::ipc::zone::{PlayerVisibility, PrepareZoningFlag};
+
+    let teleport = WarpInfo {
+        warp_type: WarpType::Teleport,
+        ..Default::default()
+    };
+    assert_eq!(
+        prepare_zoning_appearance(&teleport, true),
+        (PlayerVisibility::Hide, PrepareZoningFlag::UNK2)
+    );
+    assert_eq!(
+        prepare_zoning_appearance(&teleport, false),
+        (
+            PlayerVisibility::Hide,
+            PrepareZoningFlag::UNK2 | PrepareZoningFlag::PRESERVE_COMPANION
+        )
+    );
+    // An ordinary warp hides nothing.
+    assert_eq!(
+        prepare_zoning_appearance(&WarpInfo::default(), false),
+        (PlayerVisibility::Keep, PrepareZoningFlag::default())
+    );
+    // A warp that says what it hides (Lua's WarpBuilder: upstream's aethernet) is taken at its word.
+    let aethernet = WarpInfo {
+        warp_type: WarpType::Teleport,
+        player_visibility: PlayerVisibility::FadeOut,
+        flags: PrepareZoningFlag::UNK2,
+        ..Default::default()
+    };
+    assert_eq!(
+        prepare_zoning_appearance(&aethernet, false),
+        (PlayerVisibility::FadeOut, PrepareZoningFlag::UNK2)
+    );
+}
+
+/// A scene's return of three or four results came in as a yield until upstream's opcode fix (merged 2026-12-16):
+/// the fork's handlers written against that still get it in `on_yield`, upstream's get it in `on_return`.
+#[test]
+fn the_fork_s_handlers_take_a_return_of_four_as_the_yield_it_was() {
+    use crate::EventHandler;
+    assert!(crate::GatheringEventHandler {}.takes_returns_of_four_as_yields());
+    assert!(crate::MaterializeEventHandler.takes_returns_of_four_as_yields());
+    assert!(!crate::ShopEventHandler.takes_returns_of_four_as_yields());
 }

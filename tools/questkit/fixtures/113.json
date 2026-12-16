@@ -16,7 +16,7 @@
       "layout": 2073885,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "001000000000", "notices": []}
     },
@@ -35,7 +35,7 @@
       "layout": 2073885,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 3, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 3, "flags": "0x2000", "results": [1, 0, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

@@ -611,9 +611,13 @@ impl ZoneConnection {
                 .await;
         }
         self.send_inventory_slot(container, slot).await;
-        self.actor_control_self(ActorControlCategory::LogMessage {
+        self.actor_control_self(ActorControlCategory::LogMessagePlayer {
             log_message: OBTAINED_LOG,
-            id: item_id,
+            param1: item_id,
+            param2: 0,
+            param3: 0,
+            param4: 0,
+            param5: 0,
         })
         .await;
         self.send_reward_log(SOUL_CRYSTAL_LOG, vec![item_id]).await;

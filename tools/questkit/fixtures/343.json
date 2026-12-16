@@ -53,7 +53,7 @@
       "layout": 4170055,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0x2000", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -73,7 +73,7 @@
       "what": "EOBJECT0",
       "scenes": [
         {"scene": 7, "flags": "0x2001", "results": [0, 0]},
-        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 275}
@@ -86,7 +86,7 @@
       "what": "EOBJECT0",
       "scenes": [
         {"scene": 7, "flags": "0x2001", "results": [0, 0]},
-        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 275}
@@ -99,7 +99,7 @@
       "what": "EOBJECT0",
       "scenes": [
         {"scene": 7, "flags": "0x2001", "results": [0, 0]},
-        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 275}
@@ -112,7 +112,7 @@
       "what": "EOBJECT0",
       "scenes": [
         {"scene": 7, "flags": "0x2001", "results": [0, 0]},
-        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 8, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 275}
@@ -155,8 +155,8 @@
       "what": "ACTOR31",
       "territory": 212,
       "scenes": [
-        {"scene": 51, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true},
-        {"scene": 52, "flags": "0xf8402efb", "params": [0], "results": [0, 0, 0], "yield": true}
+        {"scene": 51, "flags": "0x2000", "results": [1, 0, 0, 0]},
+        {"scene": 52, "flags": "0xf8402efb", "params": [0], "results": [0, 0, 0]}
       ],
       "effects": [
         {"zone": 212}

@@ -93,7 +93,7 @@ pub fn after_action(
         return;
     };
     // Party bots play their jobs as players do, gauge and all.
-    if spawn.common.class_job != THAUMATURGE || instance.party_bots.contains_key(&actor_id) {
+    if spawn.common.classjob_id != THAUMATURGE || instance.party_bots.contains_key(&actor_id) {
         return;
     }
     let has = instance

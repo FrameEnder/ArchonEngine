@@ -899,7 +899,7 @@ impl WorldBots {
                 battalion: 0,
                 model_chara: 0,
                 level,
-                class_job: classjob,
+                classjob_id: classjob,
                 name: name.clone(),
                 look: look.clone(),
                 target_id: ObjectTypeId::default(),

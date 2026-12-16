@@ -341,7 +341,7 @@ impl Retainer {
                 object_kind: ObjectKind::Retainer,
                 voice: self.voice,
                 level: self.level,
-                class_job: self.classjob,
+                classjob_id: self.classjob,
                 position,
                 models,
                 second_model_stain_ids: wearing.second_model_stain_ids(),

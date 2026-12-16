@@ -107,15 +107,13 @@ impl ZoneConnection {
                         rotation: *rotation,
                     });
                 }
+                LuaTask::Warp(info) => self.warp(info.clone(), &player.zone_data, None).await,
                 LuaTask::SetRemakeMode(remake_mode) => {
                     let mut database = self.database.lock();
                     database.set_remake_mode(
                         player.player_data.character.content_id as u64,
                         *remake_mode,
                     );
-                }
-                LuaTask::Warp { warp_id } => {
-                    self.warp(*warp_id).await;
                 }
                 LuaTask::BeginLogOut => self.begin_log_out().await,
                 LuaTask::FinishEvent { nested_args } => {
@@ -359,9 +357,13 @@ impl ZoneConnection {
                     self.toggle_orchestrion(*id).await;
                 }
                 LuaTask::LogMessage { log_message, value } => {
-                    self.actor_control_self(ActorControlCategory::LogMessage {
+                    self.actor_control_self(ActorControlCategory::LogMessagePlayer {
                         log_message: *log_message,
-                        id: *value,
+                        param1: *value,
+                        param2: 0,
+                        param3: 0,
+                        param4: 0,
+                        param5: 0,
                     })
                     .await;
                 }
@@ -863,16 +865,6 @@ impl ZoneConnection {
                         self.incomplete_quest(*id).await;
                     }
                 }
-                LuaTask::AbandonContent => {
-                    // Signal to the global server to leave this content.
-                    self.handle
-                        .send(ToServer::LeaveContent(
-                            self.id,
-                            self.player_data.character.actor_id,
-                            self.leave_location(),
-                        ))
-                        .await;
-                }
                 LuaTask::SetHomepoint { homepoint } => {
                     self.player_data.aetheryte.homepoint = *homepoint as i32;
 
@@ -881,6 +873,13 @@ impl ZoneConnection {
                         id: *homepoint as u32,
                     })
                     .await;
+
+                    self.handle
+                        .send(ToServer::SetHomepoint(
+                            self.player_data.character.actor_id,
+                            *homepoint as i32,
+                        ))
+                        .await;
                 }
                 LuaTask::ReturnToHomepoint => {
                     self.warp_aetheryte(
@@ -1108,6 +1107,9 @@ impl ZoneConnection {
                 }
                 LuaTask::ToServer(msg) => {
                     self.handle.send(msg.clone()).await;
+                }
+                LuaTask::GoToOldLocation { warp_type } => {
+                    self.go_to_old_location(*warp_type, &player.zone_data).await;
                 }
             }
         }

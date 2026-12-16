@@ -785,6 +785,10 @@ impl CraftingEventHandler {
 
 #[async_trait]
 impl EventHandler for CraftingEventHandler {
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        true
+    }
+
     async fn on_yield(
         &self,
         event: &Event,

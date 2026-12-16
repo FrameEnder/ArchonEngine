@@ -119,11 +119,11 @@ over the week before, so the tab isn't empty (they change from one day to the ne
 
 ## Buying
 
-The client sends `MarketBoardPurchaseHandler` with the listing as it saw it. The server finds the listing among the
+The client sends `BuyMarketBoardItem` (the fork's `MarketBoardPurchaseHandler` until upstream named it, 2026-12-16) with the listing as it saw it. The server finds the listing among the
 item's current ones and checks it's still there at the same quantity and price, that the player has the gil (price ×
 quantity + tax) and room for it (on a copy of the inventory); then records the sale (so the same listing can't be
 bought twice), adds the item (HQ sets `item_flags` bit 1, ItemFlags.HighQuality in FFXIVClientStructs), takes the
-gil, and sends the gil slot, the item's slot and `MarketBoardPurchase`. Anything wrong is a notice in chat and nothing
+gil, and sends the gil slot, the item's slot and `BoughtMarketBoardItem` (the fork's `MarketBoardPurchase` until then). Anything wrong is a notice in chat and nothing
 changes. HQ and NQ of the same item no longer share an inventory stack (`add_in_next_free_slot` checks the flags).
 
 ## The packets
@@ -138,13 +138,13 @@ these structs, except the leftovers in the page requests, which aren't kept.
 | MarketBoardOpened (client, fork) | 683 | 8 | the next request ID u32 (0 on a new session, then one more than the last search's), u32; sent as the window opens, answered with an all-zero MarketBoardItems carrying that request ID |
 | RequestMarketBoardItems (client) | 921 | 136 | start index u32, request ID u8, kind u8 (0x0A first page, 0x0B the rest), **ItemSearchCategory** u8, flags u8 (1 on the Weapons and Armor tabs, 0 on Items and Housing), then 128 bytes: with flags 1 the level filter u8 and the Class/Job filter u8 (see above); then what the client doesn't clear (search text, old replies) |
 | MarketBoardItems (server) | 960 | 176 | 20 × (item u32, count u32), next index u32 (0 = last page), error u32 (0; 0x70000001 on an empty reply), then the request's start index u32, request ID u8, kind u8, 2 padding |
-| UnkMarketBoardRequest1 (client: open an item) | 584 | 8 | item u32, then 0x0902 (unknown) |
+| ReuqestMarketBoardItem (upstream's name, sic; UnkMarketBoardRequest1 before 2026-12-16; client: open an item) | 584 | 8 | item u32, then 0x0902 (unknown) |
 | MarketBoardHits (server) | 269 | 8 | 0, then how many listings (retail shows at most 100) |
 | MarketBoardHistory (server) | 286 | 968 | item u32, 20 × 48-byte sales (price u32, time u32, quantity u32, HQ u8, on mannequin u8, buyer name 32, 2 padding), 4 padding |
-| UnkMarketBoardRequest2 (client: a page) | 124 | 8 | start index u8, request ID u8 (counts up per item opened), 6 bytes of leftovers |
+| RequestMarketBoardOffers (UnkMarketBoardRequest2 before 2026-12-16; client: a page) | 124 | 8 | start index u8, request ID u8 (counts up per item opened), 6 bytes of leftovers |
 | MarketBoardOfferings (server) | 564 | 1448 | 10 × 144-byte listings, next index u8 (0 = last), start index u8, request ID u8, 5 padding |
-| MarketBoardPurchaseHandler (client, fork) | 258 | 40 | retainer ID u64, listing ID u64, item u32, quantity u32, price per unit u32, tax u32, 8 unknown bytes |
-| MarketBoardPurchase (server, fork) | 610 | 16 | item u32, 4 padding, quantity u32, 4 padding |
+| BuyMarketBoardItem (client; upstream's name, the fork's fields) | 258 | 40 | retainer ID u64, listing ID u64, item u32, quantity u32, price per unit u32, tax u32, 8 unknown bytes |
+| BoughtMarketBoardItem (server; upstream's name, the fork's fields) | 610 | 16 | item u32, 4 padding, quantity u32, 4 padding |
 
 A **listing** (144 bytes): listing ID u64, retainer ID u64, retainer owner u64, crafter u64, price per unit u32 @32,
 total tax u32 @36, quantity u32 @40, item u32 @44, last review u16 @48 (1–14 on retail), container u16 @50 (30000),
@@ -155,10 +155,10 @@ history entry shifted and the offerings as raw bytes; older parsers (Dalamud's) 
 
 **The flow**: opening the window sends MarketBoardOpened (retail answers with an empty search result at once); the
 client then sends a search page for a category (20 items per page, more as the list scrolls); opening an
-item sends UnkMarketBoardRequest1, answered with MarketBoardHits and MarketBoardHistory; the client then asks for
-listings 10 at a time (UnkMarketBoardRequest2 with the previous page's next index) until next index is 0. A purchase
+item sends ReuqestMarketBoardItem, answered with MarketBoardHits and MarketBoardHistory; the client then asks for
+listings 10 at a time (RequestMarketBoardOffers with the previous page's next index) until next index is 0. A purchase
 on retail was answered with the gil slot (container 2000), an inventory transaction taking the gil, the item's slot,
-then MarketBoardPurchase. Kawari sends the slots without the transaction.
+then BoughtMarketBoardItem. Kawari sends the slots without the transaction.
 
 **The purchase opcodes**: 765 and 665 on 2026.09.15; 258 and 610 on 2026.10.06 (FFXIVOpcodes' 7.57); 245 and 353 on
 2026.10.16 (7.57h1). On 7.57h1 buying did nothing until they were found: the fork's opcodes were outstanding after the

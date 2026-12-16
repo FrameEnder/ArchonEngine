@@ -92,9 +92,13 @@ impl ZoneConnection {
             }
             self.send_slot(container, slot).await;
         }
-        self.actor_control_self(ActorControlCategory::LogMessage {
+        self.actor_control_self(ActorControlCategory::LogMessagePlayer {
             log_message: LOG_REPAIRED_SOME,
-            id: repairs.len() as u32,
+            param1: repairs.len() as u32,
+            param2: 0,
+            param3: 0,
+            param4: 0,
+            param5: 0,
         })
         .await;
         self.player_data.inventory.currency.gil.quantity -= total as i32;
@@ -164,9 +168,13 @@ impl ZoneConnection {
         self.player_data.inventory.currency.gil.quantity -= cost as i32;
         self.send_slot(container, slot).await;
         self.send_slot(ContainerType::Currency, 0).await;
-        self.actor_control_self(ActorControlCategory::LogMessage {
+        self.actor_control_self(ActorControlCategory::LogMessagePlayer {
             log_message: LOG_REPAIRED_ONE,
-            id: item_id,
+            param1: item_id,
+            param2: 0,
+            param3: 0,
+            param4: 0,
+            param5: 0,
         })
         .await;
         self.send_stats().await;

@@ -25,7 +25,7 @@
       "layout": 2617212,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
     },
@@ -70,7 +70,7 @@
       "what": "EOBJECT0",
       "scenes": [
         {"scene": 4, "flags": "0x2001", "results": [0, 0]},
-        {"scene": 5, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 5, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 253}
@@ -95,7 +95,7 @@
       "layout": 2617212,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 9, "flags": "0x2000", "results": [1, 5824, 0, 0], "yield": true}
+        {"scene": 9, "flags": "0x2000", "results": [1, 5824, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

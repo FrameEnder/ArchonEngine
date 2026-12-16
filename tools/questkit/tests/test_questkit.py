@@ -1185,7 +1185,8 @@ class CaptureTools(unittest.TestCase):
         self.assertIn("> stuck", report)
         self.assertIn("**differ**", report)  # server UI8F 0x40, client 0x00
         self.assertIn("quest 9999, started", report)  # the event left open
-        self.assertIn("opcode 0 (72 bytes, the size of EventReturnHandler16", report)
+        # (EventReturnHandler16 was the fork's 72-byte opcode until upstream took it, 2026-12.)
+        self.assertIn("opcode 0 (72 bytes, the size of EventResume16", report)
         self.assertIn("Lua errors", report)
         self.assertIn("**Marks**", report)
         self.assertIn("the boss went the other way | zone 148", report)

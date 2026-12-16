@@ -192,7 +192,10 @@ mod tests {
         player.finish_event(Vec::default());
         assert!(player.event_unanswered());
         assert!(player.queued_tasks.is_empty());
-        player.queued_tasks.push(LuaTask::Warp { warp_id: 1 });
+        player.queued_tasks.push(LuaTask::Warp(crate::WarpInfo {
+            target: crate::WarpTarget::Warp(1),
+            ..Default::default()
+        }));
         player.finish_event(Vec::default());
         assert!(!player.event_unanswered());
         assert_eq!(player.queued_tasks.len(), 2);

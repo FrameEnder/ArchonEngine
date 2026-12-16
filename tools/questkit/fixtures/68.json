@@ -30,7 +30,7 @@
       "layout": 1141211,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
     },
@@ -106,7 +106,7 @@
       "what": "EOBJECT8",
       "scenes": [
         {"scene": 27, "flags": "0x2001", "results": [0, 0], "bar": 12},
-        {"scene": 28, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 28, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 228}
@@ -120,7 +120,7 @@
       "what": "EOBJECT8",
       "scenes": [
         {"scene": 27, "flags": "0x2001", "results": [0, 0], "bar": 12},
-        {"scene": 28, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 28, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 228}
@@ -146,7 +146,7 @@
       "layout": 1141211,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 31, "flags": "0xf8402efb", "results": [1, 5824, 0, 0], "yield": true}
+        {"scene": 31, "flags": "0xf8402efb", "results": [1, 5824, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

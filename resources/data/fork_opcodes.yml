@@ -72,40 +72,6 @@ ClientZoneIpcType:
       pattern: C7 44 24 38 ?? ?? ?? ?? 48 C7 44 24 40 20 00 00 00
       offset: 4
       width: 4
-- name: EventReturnHandler16
-  comment: A scene finished with up to 16 results, e.g. handing three kinds of items over in a quest's NPC trade (Surveying the Damage.)
-  # 856 on 2026.09.15, 200 on 2026.10.06, 555 on 2026.10.16 (read from the game by its finder.)
-  # 256 on 2026.11.03 (7.58): finder.
-  # 846 on 2026.11.25 (7.58h1): finder; and the function that builds the returns writes it with the 88-byte size at 0xb33879, where 2026.11.03's (0xb32709) wrote 256.
-  opcode: 846
-  size: 72
-  found_on: 2026.11.25.0000.0000
-  how_to_find: In Surveying the Damage, hand Pauline all three items in one trade (//gm quest incomplete 175, //gm quest accept 175, //gm quest sequence 175 1, then search the four spots in the cave.)
-  find:
-  # The client picks the EventReturnHandler by how many results a scene has: up to 2, 4, 8, 16... Its 16 case writes
-  # this
-  # opcode and the packet's size with its header (0x58 = 88.) The event yield sender has the same code, so only the
-  # function that also writes EventReturnHandler2's opcode counts.
-  - immediate:
-      pattern: 40 80 FF 10 77 ?? 0F 10 03 C7 44 24 20 ?? ?? ?? ?? 48 8B C8 0F 10 4B 10 48 C7 44 24 28 58 00 00 00
-      offset: 13
-      width: 4
-      with: EventReturnHandler2
-- name: EventReturnHandler128
-  comment: A scene finished with up to 128 results, e.g. the crafting event's list of the stacks a synthesis takes (77 results.)
-  # 866 on 2026.10.16 (Bob's Chronofoil capture of 2026-10-24, five syntheses; the client's event-return sender writes it
-  # for 65 to 128 results, with the packet's size 0x218.)
-  # 806 on 2026.11.03 (7.58): the function that builds it (0xb33431, the same address on 2026.10.16, where it wrote 866) writes 806; the fingerprints say so too.
-  # 842 on 2026.11.25 (7.58h1): fingerprints; the finder narrows it to 625 or 842, and the function that builds the returns writes 842 with the 536-byte size at 0xb339a1, where 2026.11.03's (0xb32831) wrote 806 (625 is the yield's, 0xb33d61).
-  opcode: 842
-  size: 520
-  found_on: 2026.11.25.0000.0000
-  how_to_find: On Kawari, start a synthesis from the Crafting Log - the 520-byte packet right after the scene that answers the materials chosen.
-  find:
-  - immediate:
-      pattern: 40 80 FF 80 77 ?? C7 44 24 20 ?? ?? ?? ?? 48 8D 4C 24 48 48 C7 44 24 28 18 02 00 00
-      offset: 10
-      width: 4
 - name: SetAdventurerPlatePortrait
   comment: The client sets its adventurer plate's portrait (Portraits window), sent back in PortraitsInformation.
   # 107 on 2026.10.06; 431 on 2026.10.16 (read from the game by its finder.)
@@ -154,24 +120,6 @@ ClientZoneIpcType:
   # = 24), then sets the window's request number. Unique in 2026.10.06 and 2026.10.16.
   - immediate:
       pattern: C7 44 24 20 ?? ?? ?? ?? 8D 4A 01 48 C7 44 24 28 18 00 00 00 88 4B 18 48 8D 54 24 20 48 8B C8 E8
-      offset: 4
-      width: 4
-- name: MarketBoardPurchaseHandler
-  comment: Buying a marketboard listing - its retainer and listing IDs, item, quantity, price and tax as the client saw them.
-  # 765 on 2026.09.15 (Bob's Chronofoil captures); 258 on 2026.10.06 is FFXIVOpcodes' (7.57), not yet seen on Kawari.
-  # 245 on 2026.10.16 (FFXIVOpcodes' (7.57h), its send function matched to 2026.10.06's in Bob's ffxiv_dx11.exe for
-  # both versions, and the 40-byte packet of Bob's purchases in his bundle of 2026-10-20.)
-  # 630 on 2026.11.03 (7.58): finder and fingerprints.
-  # 337 on 2026.11.25 (7.58h1): finder and fingerprints.
-  opcode: 337
-  size: 40
-  found_on: 2026.11.25.0000.0000
-  how_to_find: Buy anything on the marketboard. If nothing happens, the server warns about an unknown 40-byte packet - that's this one.
-  find:
-  # The function that sends it writes this opcode and the packet's size with its header (0x38 = 56), then calls the
-  # sender. Unique in 2026.10.06 and 2026.10.16.
-  - immediate:
-      pattern: C7 44 24 20 ?? ?? ?? ?? 48 C7 44 24 28 38 00 00 00 E8
       offset: 4
       width: 4
 - name: RequestPlayerRetainerInfo
@@ -341,29 +289,6 @@ ClientZoneIpcType:
       pattern: C7 45 A0 ?? ?? ?? ?? 45 33 C0 48 C7 45 A8 18 00 00 00
       offset: 3
       width: 4
-- name: EventYieldHandler16
-  comment: Correction of upstream's opcode. Their 7.58h1 opcodes.yml has 222 (their placeholder 1222 without its 1),
-    which the 2026.11.25 client writes for a 32-byte packet. The function that builds the yields writes 105 with the
-    88-byte size at 0xb33c40, where 2026.11.03's (0xb32ad0) wrote 849.
-  corrects: 222
-  opcode: 105
-  size: 72
-  found_on: 2026.11.25.0000.0000
-- name: EventYieldHandler32
-  comment: Correction of upstream's opcode. Their 362 is the yield of 64 results (written with the 280-byte size at
-    0xb33ce1); the one of 32, the 136 bytes this is, is 301 (0xb33c82, with 152; 2026.11.03's wrote 901 at 0xb32b12),
-    and the fingerprints match it to 301 as well.
-  corrects: 362
-  opcode: 301
-  size: 136
-  found_on: 2026.11.25.0000.0000
-- name: EventYieldHandler128
-  comment: Upstream doesn't know it (their placeholder 1239). The function that builds the yields writes 625 with the
-    536-byte size at 0xb33d61, where 2026.11.03's (0xb32bf1) wrote 760.
-  corrects: 1239
-  opcode: 625
-  size: 520
-  found_on: 2026.11.25.0000.0000
 - name: ApplyFieldMarkerPreset
   comment: Correction of upstream's opcode. Their 681 is written for an 8-byte packet on 2026.11.25; the function that
     builds the 120-byte one (0xc0eacd on 2026.11.03, writing 739) writes 439 at 0xc0fba9, and the fingerprints match it
@@ -629,12 +554,6 @@ ServerZoneIpcType:
   size: 8
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, use up three nodes of a group - the 8-byte packet (slot, 0-5) as the third closes, with ActorControlSelf 109 for the first.
-- name: EventScene255
-  comment: Correction of upstream's size. Retail's is 1048 bytes, the 28 before the parameters and 255 of them, with
-    none of the 4 bytes that follow the smaller ones' (three in Bob's Chronofoil capture a6893e03, 2026-12-02, each
-    with 221 parameters; the opcode is upstream's.) Kawari wrote 1052.
-  corrects_size: 1052
-  size: 1048
 - name: StatusEffectListDouble
   comment: Correction of upstream's size. Retail's is 744 bytes (1,144 in capture a6893e03, all in the eight-player
     trial, one for each party member after their StatusEffectList, every byte zero there.) Nothing sends or reads it
@@ -754,22 +673,6 @@ ServerZoneIpcType:
   # it reads 832 on 2026.10.06, which a capture or the fingerprints agree with.
   - handler:
       pattern: 40 53 56 57 41 57 48 83 EC 38 48 8B F1
-- name: MarketBoardPurchase
-  comment: A marketboard purchase went through - the item and how many, after the gil and inventory updates.
-  # 665 on 2026.09.15 (Bob's Chronofoil captures); 610 on 2026.10.06 is FFXIVOpcodes' (7.57), not yet seen working.
-  # 353 on 2026.10.16 (FFXIVOpcodes' (7.57h), and its dispatcher case matched to 2026.10.06's in Bob's
-  # ffxiv_dx11.exe for both versions.)
-  # 263 on 2026.11.03 (7.58): finder and fingerprints.
-  # 363 on 2026.11.25 (7.58h1): finder and fingerprints.
-  opcode: 363
-  size: 16
-  found_on: 2026.11.25.0000.0000
-  how_to_find: On retail with the Kawari Recorder or Chronofoil, buy something on the marketboard - the 16-byte packet after the inventory updates (item ID, then quantity.)
-  find:
-  # Written by `kawari-opcodescan <exe> suggest-finders` from 2026.10.16 (checked to read this opcode there);
-  # it reads 610 on 2026.10.06, which a capture or the fingerprints agree with.
-  - handler:
-      pattern: 40 55 56 41 56 48 8B EC 48 83 EC 70 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 F0 48 8B 0D ?? ?? ?? ?? 48 8B F2 E8 ?? ?? ?? ?? 4C 8B F0 48 85 C0 0F 84 ?? ?? ?? ?? 48 8B 10
 - name: EventNotice2
   comment: A notice from an event with up to 2 arguments, e.g. a quest's progress pop-up as an enemy is defeated.
   # 386 on 2026.10.06; 834 on 2026.10.16 (one of the five notice opcodes (467, 561, 834, 927, 928) - see below; Bob's

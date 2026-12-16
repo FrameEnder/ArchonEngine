@@ -199,9 +199,13 @@ impl ZoneConnection {
             self.send_inventory_slot(ContainerType::Equipped, slot)
                 .await;
             if let Some((_, item_id)) = bonded.iter().find(|(s, _)| *s == slot) {
-                self.actor_control_self(ActorControlCategory::LogMessage {
+                self.actor_control_self(ActorControlCategory::LogMessagePlayer {
                     log_message: LOG_SPIRITBOND_COMPLETE,
-                    id: *item_id,
+                    param1: *item_id,
+                    param2: 0,
+                    param3: 0,
+                    param4: 0,
+                    param5: 0,
                 })
                 .await;
             }

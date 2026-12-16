@@ -24,7 +24,7 @@ use kawari::{
     },
     ipc::zone::DutyFinderSetting,
     ipc::zone::{
-        ActorControlCategory, ActorControlSelf, PrepareZoning, PrepareZoningFlag,
+        ActorControlCategory, ActorControlSelf, PlayerVisibility, PrepareZoning, PrepareZoningFlag,
         ServerZoneIpcData, ServerZoneIpcSegment,
     },
 };
@@ -260,8 +260,8 @@ pub fn wipe_tick(
                 PrepareZoning {
                     territory_type_id: territory,
                     warp_type: WarpType::Event,
-                    hide_character: 1,
-                    fade_out_delay: 0,
+                    player_visibility: PlayerVisibility::Hide,
+                    fade_out_length: 0,
                     flags: PrepareZoningFlag::UNK2,
                     ..Default::default()
                 },

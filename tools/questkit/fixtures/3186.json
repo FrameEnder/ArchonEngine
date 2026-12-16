@@ -55,7 +55,7 @@
       "layout": 2654303,
       "what": "ACTOR7",
       "scenes": [
-        {"scene": 15, "flags": "0xf8406efb", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 15, "flags": "0xf8406efb", "results": [1, 0, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

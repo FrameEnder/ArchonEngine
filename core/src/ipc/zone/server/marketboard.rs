@@ -4,6 +4,8 @@ use crate::common::{CHAR_NAME_MAX_LENGTH, read_string, write_string};
 
 // The layouts below were checked byte for byte against retail (Bob's Chronofoil captures of 2026-09-15: 44 searches,
 // 40 items opened, 62 pages of listings, two purchases), see docs/src/fork/marketboard.md.
+// Upstream wrote its own in 2026-12 (`MarketBoardItems`, `MarketBoardOfferingEntry`, `MarketBoardOfferings`, a history
+// entry with a leading `unk1`); the fork's stay, being retail's bytes field by field (`docs/src/fork/upstream.md`.)
 
 /// One item in a marketboard search result.
 // TODO: what about favorites and wishlists?
@@ -117,10 +119,11 @@ impl MarketBoardListing {
 /// How many listings a page of an item's offerings holds.
 pub const MARKETBOARD_LISTINGS_PER_PAGE: usize = 10;
 
-/// The server's answer to a purchase (`MarketBoardPurchaseHandler`): what was bought.
+/// The server's answer to a purchase (`BuyMarketBoardItem`): what was bought. The fork's `MarketBoardPurchase` until
+/// upstream named the packet (2026-12); the fields are the fork's, from retail.
 #[binrw]
 #[derive(Debug, Clone, Default)]
-pub struct MarketBoardPurchase {
+pub struct BoughtMarketBoardItem {
     /// Index into the Item Excel sheet.
     #[brw(pad_after = 4)] // empty
     pub item_id: u32,
@@ -128,7 +131,7 @@ pub struct MarketBoardPurchase {
     pub quantity: u32,
 }
 
-impl MarketBoardPurchase {
+impl BoughtMarketBoardItem {
     pub const SIZE: usize = 16;
 }
 
@@ -155,6 +158,6 @@ mod tests {
 
     #[test]
     fn marketboard_purchase_size() {
-        ensure_size::<MarketBoardPurchase, { MarketBoardPurchase::SIZE }>();
+        ensure_size::<BoughtMarketBoardItem, { BoughtMarketBoardItem::SIZE }>();
     }
 }

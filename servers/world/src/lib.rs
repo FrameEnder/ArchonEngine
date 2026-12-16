@@ -66,8 +66,9 @@ pub use custom_ipc_connection::CustomIpcConnection;
 
 mod common;
 pub use common::{
-    BotPartyAction, CLIENT_QUEUE_SIZE, ClientHandle, ClientId, FromServer, MessageInfo,
-    PartyUpdateTargets, ServerHandle, ToServer,
+    BotPartyAction, CLIENT_QUEUE_SIZE, ClientHandle, ClientId, EstateMenuKind, EstateModifyDetails,
+    FromServer, MessageInfo, PartyUpdateTargets, ServerHandle, TerritoryTypeLocation, ToServer,
+    WarpInfo, WarpTarget,
 };
 
 pub mod collision;

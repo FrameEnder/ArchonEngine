@@ -42,7 +42,7 @@
       "layout": 4629181,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
       ],
       "effects": [
@@ -57,7 +57,7 @@
     },
     {
       "scenes": [
-        {"scene": 17, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 17, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 198}
@@ -72,7 +72,7 @@
     {
       "scenes": [
         {"scene": 14, "flags": "0xf8402efb", "results": [0, 0]},
-        {"scene": 15, "flags": "0x2800", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 15, "flags": "0x2800", "results": [1, 0, 0, 0]}
       ],
       "effects": [
         {"zone": 129}

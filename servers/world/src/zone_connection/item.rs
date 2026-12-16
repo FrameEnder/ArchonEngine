@@ -3,7 +3,8 @@
 use crate::{
     ItemInfoQuery, ToServer, ZoneConnection,
     inventory::{
-        DesiredHousingInventoryPages, EQUIP_RESTRICTED, Item, Storage, get_next_free_slot,
+        CurrencyKind, CurrencyStorage, DesiredHousingInventoryPages, EQUIP_RESTRICTED, Item,
+        Storage, get_next_free_slot,
     },
 };
 use kawari::ipc::zone::{InventoryActionAck, InventoryActionAckAction, TradingAction};
@@ -434,9 +435,13 @@ impl ZoneConnection {
         self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
             .await;
         self.send_inventory().await;
-        self.actor_control_self(ActorControlCategory::LogMessage {
+        self.actor_control_self(ActorControlCategory::LogMessagePlayer {
             log_message: LOG_MESSAGE_ITEM_POP_UP,
-            id,
+            param1: id,
+            param2: 0,
+            param3: 0,
+            param4: 0,
+            param5: 0,
         })
         .await;
         self.send_event_log_message(LOG_MESSAGE_ITEM_OBTAINED, vec![id])
@@ -534,9 +539,13 @@ impl ZoneConnection {
             self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
                 .await;
             self.send_inventory_slot(placed.0, placed.1).await;
-            self.actor_control_self(ActorControlCategory::LogMessage {
+            self.actor_control_self(ActorControlCategory::LogMessagePlayer {
                 log_message: LOG_MESSAGE_ITEM_POP_UP,
-                id,
+                param1: id,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                param5: 0,
             })
             .await;
         }
@@ -634,9 +643,13 @@ impl ZoneConnection {
         self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
             .await;
         self.send_inventory_slot(placed.0, placed.1).await;
-        self.actor_control_self(ActorControlCategory::LogMessage {
+        self.actor_control_self(ActorControlCategory::LogMessagePlayer {
             log_message: LOG_MESSAGE_ITEM_POP_UP,
-            id,
+            param1: id,
+            param2: 0,
+            param3: 0,
+            param4: 0,
+            param5: 0,
         })
         .await;
     }
@@ -1091,6 +1104,36 @@ impl ZoneConnection {
         .package()
         .unwrap();
         self.send_ipc_self(ipc).await;
+    }
+
+    pub async fn gil_spent_on_purchase(&mut self, cost: i32) -> bool {
+        if cost > self.player_data.inventory.currency.gil.quantity {
+            self.send_eventlogmessage(None, LogMessageType::PlotBidInsufficientGil, None)
+                .await;
+            return false;
+        }
+
+        self.player_data.inventory.currency.gil.quantity -= cost;
+        self.player_data.shop_sequence += 1;
+
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::UpdateInventorySlot(ItemInfo {
+            sequence: self.player_data.shop_sequence,
+            container: ContainerType::Currency,
+            slot: CurrencyStorage::get_slot_for_id(CurrencyKind::Gil),
+            quantity: self.player_data.inventory.currency.gil.quantity,
+            item_id: CurrencyKind::Gil as u32,
+            ..Default::default()
+        }));
+        self.send_ipc_self(ipc).await;
+
+        let ipc =
+            ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
+                action: InventoryActionAckAction::Discard,
+                ..Default::default()
+            }));
+        self.send_ipc_self(ipc).await;
+
+        true
     }
 }
 

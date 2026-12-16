@@ -65,6 +65,7 @@ impl TestWorld {
             NetworkedActor::Player {
                 spawn,
                 status_effects: Default::default(),
+                homepoint: 0,
                 teleport_query: Default::default(),
                 distance_range: kawari::common::DistanceRange::Normal,
                 conditions: Conditions::default(),

@@ -5,9 +5,9 @@
 use kawari::{
     common::ContainerType,
     ipc::zone::{
-        ItemInfo, MARKETBOARD_HISTORY_ENTRIES, MARKETBOARD_LISTINGS_PER_PAGE, MarketBoardHistory,
-        MarketBoardItem, MarketBoardListing, MarketBoardPurchase, ServerZoneIpcData,
-        ServerZoneIpcSegment,
+        BoughtMarketBoardItem, ItemInfo, MARKETBOARD_HISTORY_ENTRIES,
+        MARKETBOARD_LISTINGS_PER_PAGE, MarketBoardHistory, MarketBoardItem, MarketBoardListing,
+        ServerZoneIpcData, ServerZoneIpcSegment,
     },
 };
 
@@ -273,8 +273,8 @@ impl ZoneConnection {
             ServerZoneIpcData::UpdateInventorySlot(slot),
         ))
         .await;
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::MarketBoardPurchase(
-            MarketBoardPurchase {
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::BoughtMarketBoardItem(
+            BoughtMarketBoardItem {
                 item_id,
                 quantity: listing.quantity,
             },

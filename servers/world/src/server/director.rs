@@ -16,9 +16,9 @@ use kawari::{
     ipc::chat::ChatChannelType,
     ipc::zone::{
         ActorControlCategory, ActorControlSelf, ActorSetPos, BattleNpcSubKind, ChatMessage,
-        DisplayFlag, DutyFinderSetting, EventLogMessage, MapEffects, ObjectKind, PrepareZoning,
-        ServerZoneIpcData, ServerZoneIpcSegment, SpawnObject, TreasureKind, WalkInEvent,
-        WeatherChange,
+        DisplayFlag, DutyFinderSetting, EventLogMessage, MapEffects, ObjectKind, PlayerVisibility,
+        PrepareZoning, ServerZoneIpcData, ServerZoneIpcSegment, SpawnObject, TreasureKind,
+        WalkInEvent, WeatherChange,
     },
 };
 use mlua::{Function, LuaSerdeExt, UserData, UserDataMethods, Value};
@@ -2659,8 +2659,8 @@ pub(crate) fn warp_player_within(
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
         territory_type_id: instance.zone.id,
         warp_type: WarpType::Event,
-        hide_character: 0,
-        fade_out_delay: 1,
+        player_visibility: PlayerVisibility::Keep,
+        fade_out_length: 1,
         ..Default::default()
     }));
     network.send_to_by_actor_id(
@@ -3594,7 +3594,7 @@ fn update_director(instance: &mut Instance) {
                 NetworkedActor::Npc { spawn, .. } => spawn.common.base_id,
                 _ => 0,
             },
-            class_job: common.class_job,
+            class_job: common.classjob_id,
         };
         // Every living NPC by its actor ID too ("actor<id>"): several brought out from one layout are one entry
         // by layout (whichever comes first), and a script that spawned them has their IDs (the Praetorium's last
@@ -3628,7 +3628,7 @@ fn update_director(instance: &mut Instance) {
                 target_id: target.0,
                 second_id: 0,
                 base_id: 0,
-                class_job: common.class_job,
+                class_job: common.classjob_id,
             },
         );
     }
@@ -3659,7 +3659,7 @@ fn update_director(instance: &mut Instance) {
                 target_id: target.0,
                 second_id: 0,
                 base_id: common.base_id,
-                class_job: common.class_job,
+                class_job: common.classjob_id,
             },
         );
     }
@@ -5959,7 +5959,7 @@ fn give_quest_battle_role_status(
     let Some(NetworkedActor::Player { spawn, .. }) = instance.find_actor(player) else {
         return;
     };
-    let class_job = spawn.common.class_job;
+    let class_job = spawn.common.classjob_id;
     let Some((role, ..)) = game_data.lock().classjob_role(class_job) else {
         return;
     };

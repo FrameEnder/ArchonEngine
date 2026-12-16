@@ -21,7 +21,7 @@
       "layout": 4261568,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0x2000", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -29,14 +29,14 @@
     {
       "range": 4330074,
       "scenes": [
-        {"scene": 9, "flags": "0x2001", "results": [0, 0, 0], "yield": true}
+        {"scene": 9, "flags": "0x2001", "results": [0, 0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
     },
     {
       "range": 4330074,
       "scenes": [
-        {"scene": 9, "flags": "0x2001", "results": [0, 0, 0], "yield": true}
+        {"scene": 9, "flags": "0x2001", "results": [0, 0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
     },
@@ -45,7 +45,7 @@
       "layout": 4262315,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 302}
@@ -57,7 +57,7 @@
       "layout": 4262315,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 302}
@@ -69,7 +69,7 @@
       "layout": 4262315,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 302}
@@ -85,7 +85,7 @@
       "layout": 4261630,
       "what": "ACTOR4",
       "scenes": [
-        {"scene": 10, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 10, "flags": "0x2000", "results": [1, 0, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

@@ -1,10 +1,7 @@
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use kawari::{
-    common::{
-        DEBUG_COMMAND_TRIGGER, DirectorEvent, EventState, HandlerId, HandlerType, ObjectId,
-        WarpType,
-    },
+    common::{DEBUG_COMMAND_TRIGGER, DirectorEvent, EventState, HandlerId, HandlerType, ObjectId},
     ipc::zone::{
         ActionRequest, ActionType, ActorControlCategory, ServerNoticeMessage, ServerZoneIpcData,
         ServerZoneIpcSegment, SpawnTreasure, TreasureKind,
@@ -14,7 +11,7 @@ use parking_lot::Mutex;
 use physis::sestring::SeString;
 
 use crate::{
-    ClientId, FromServer, GameData, ToServer,
+    ClientId, FromServer, GameData, ToServer, WarpInfo,
     lua::{KawariLua, KawariLuaState},
     server::{
         WorldServer,
@@ -344,9 +341,8 @@ fn process_debug_commands(
                     zone_id,
                     shortcut_poprange_id,
                     from_actor_id,
-                    WarpType::Normal,
-                    0,
                     None,
+                    &WarpInfo::default(),
                 );
             }
 

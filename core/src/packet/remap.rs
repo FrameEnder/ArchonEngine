@@ -219,10 +219,11 @@ mod tests {
         use crate::packet::{ConnectionState, PacketSegment, SegmentData, SegmentType};
         use binrw::{BinRead, BinWrite};
 
-        // Pretend EventReturnHandler16 was read from the game as an opcode nothing else uses.
+        // Pretend RequestPlayerRetainerInfo was read from the game as an opcode nothing else uses. (EventReturnHandler16
+        // until upstream took it, 2026-12.)
         let fork = FORK_OPCODES
             .iter()
-            .find(|opcode| opcode.name == "EventReturnHandler16")
+            .find(|opcode| opcode.name == "RequestPlayerRetainerInfo")
             .unwrap();
         let real = 4321;
         assert!(!crate::opcodes::is_known_opcode("ClientZoneIpcType", real));
@@ -232,7 +233,7 @@ mod tests {
         let segment = PacketSegment {
             segment_type: SegmentType::Ipc,
             data: SegmentData::Ipc(ClientZoneIpcSegment::new(
-                ClientZoneIpcData::EventReturnHandler16(Default::default()),
+                ClientZoneIpcData::RequestPlayerRetainerInfo { unk: 0 },
             )),
             ..Default::default()
         };
@@ -258,7 +259,7 @@ mod tests {
         };
         assert!(matches!(
             ipc.data,
-            ClientZoneIpcData::EventReturnHandler16(_)
+            ClientZoneIpcData::RequestPlayerRetainerInfo { .. }
         ));
     }
 

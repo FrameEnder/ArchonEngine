@@ -28,7 +28,7 @@
       "layout": 3643460,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]},
         {
           "scene": 2,
@@ -50,8 +50,8 @@
       "territory": 212,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 3, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true},
-        {"scene": 4, "flags": "0xf8402efb", "params": [0], "results": [0, 0, 0], "yield": true}
+        {"scene": 3, "flags": "0x2000", "results": [1, 0, 0, 0]},
+        {"scene": 4, "flags": "0xf8402efb", "params": [0], "results": [0, 0, 0]}
       ],
       "effects": [
         {"zone": 212}

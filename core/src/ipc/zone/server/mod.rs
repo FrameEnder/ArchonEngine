@@ -101,8 +101,9 @@ pub use free_company::FcHierarchy;
 
 mod actor_move;
 use crate::common::{
-    DeepDungeonRoomFlag, HandlerId, ObjectTypeId, Position, read_packed_position,
-    read_quantized_rotation, write_packed_position, write_quantized_rotation,
+    DeepDungeonRoomFlag, HandlerId, LONG_COMMENT_MAX_LENGTH, ObjectTypeId, Position,
+    SHORT_COMMENT_MAX_LENGTH, read_packed_position, read_quantized_rotation, write_packed_position,
+    write_quantized_rotation,
 };
 use crate::constants::{
     ACHIEVEMENT_BITMASK_SIZE, ADVENTURER_PLATE_PORTRAIT_SIZE, AVAILABLE_CLASSJOBS,
@@ -127,7 +128,7 @@ pub use house_list::{House, HouseExterior, HouseList};
 
 mod housing_ward;
 pub use housing_ward::{
-    ApartmentBuildingState, HousingWardInfo, HousingWardSummaryItem,
+    ApartmentBuildingState, HousingWardInfo, HousingWardSummaryItem, HousingWardSummaryItemFlags,
     UpdateMapMarkersForWardDivision, WardDivisionInfo, WardMapInfo, WardMapInfoFlags,
 };
 
@@ -137,13 +138,10 @@ pub use housing_interior_furniture::{
 };
 
 mod estate_profile;
-pub use estate_profile::EstateProfile;
+pub use estate_profile::*;
 
 mod plot_acquire_info;
 pub use plot_acquire_info::PlotAcquireInfo;
-
-mod housing_estate_greeting;
-pub use housing_estate_greeting::HousingEstateGreeting;
 
 mod trust_information;
 pub use trust_information::{TrustContent, TrustInformation};
@@ -165,9 +163,9 @@ pub use map_effects::MapEffects;
 
 mod marketboard;
 pub use marketboard::{
-    MARKETBOARD_HISTORY_ENTRIES, MARKETBOARD_ITEMS_PER_PAGE, MARKETBOARD_LISTINGS_PER_PAGE,
-    MarketBoardHistory, MarketBoardHistoryEntry, MarketBoardItem, MarketBoardListing,
-    MarketBoardPurchase,
+    BoughtMarketBoardItem, MARKETBOARD_HISTORY_ENTRIES, MARKETBOARD_ITEMS_PER_PAGE,
+    MARKETBOARD_LISTINGS_PER_PAGE, MarketBoardHistory, MarketBoardHistoryEntry, MarketBoardItem,
+    MarketBoardListing,
 };
 
 mod linkshell;
@@ -193,7 +191,7 @@ mod cross_realm_listing;
 pub use cross_realm_listing::{CrossRealmListing, CrossRealmListings};
 
 mod prepare_zoning;
-pub use prepare_zoning::{PrepareZoning, PrepareZoningFlag};
+pub use prepare_zoning::{PlayerVisibility, PrepareZoning, PrepareZoningFlag};
 
 mod mail;
 pub use mail::{
@@ -223,6 +221,30 @@ pub use owned_housing::OwnedHousing;
 mod inventory_action_ack;
 pub use inventory_action_ack::{InventoryActionAck, InventoryActionAckAction, TradingAction};
 
+mod update_house;
+pub use update_house::UpdateHouse;
+
+mod housing_estate_name;
+pub use housing_estate_name::HousingEstateName;
+
+mod housing_estate_guest_access_settings;
+pub use housing_estate_guest_access_settings::HousingEstateGuestAccessSettings;
+
+mod housing_estate_tenants;
+pub use housing_estate_tenants::{EstateTenant, HousingEstateTenants};
+
+mod housing_estate_tags;
+pub use housing_estate_tags::HousingEstateTags;
+
+mod housing_estate_rightholders;
+pub use housing_estate_rightholders::HousingEstateRightsholders;
+
+mod log_message_text_parameters;
+pub use log_message_text_parameters::LogMessageTextParameters;
+
+mod log_message_target_text_parameters;
+pub use log_message_target_text_parameters::LogMessageTargetTextParameters;
+
 use crate::common::{
     CHAR_NAME_MAX_LENGTH, ContainerType, ItemOperationKind, ObjectId, read_bool_from, read_string,
     write_bool_as, write_string,
@@ -241,7 +263,9 @@ use crate::ipc::{
 };
 
 use crate::ipc::zone::social_list::{FriendGroupIconInfo, GrandCompany};
-use crate::ipc::zone::{ActionType, InviteReply, InviteType, InviteUpdateType, SearchInfo};
+use crate::ipc::zone::{
+    ActionType, HousingEstateGreeting, InviteReply, InviteType, InviteUpdateType, SearchInfo,
+};
 
 pub type ServerZoneIpcSegment =
     IpcSegment<ServerIpcSegmentHeader<ServerZoneIpcType>, ServerZoneIpcType, ServerZoneIpcData>;
@@ -526,11 +550,11 @@ pub enum ServerZoneIpcData {
     SetOnlineStatus(OnlineStatusMask),
     FreeCompanyGreeting {
         unk: u8, // TODO: What is this? Seems to commonly be 0x01 or 0x02. Could this opcode be used as a general updater? Needs more research.
-        #[brw(pad_size_to = 192)]
-        #[br(count = 192)]
+        #[brw(pad_size_to = LONG_COMMENT_MAX_LENGTH)]
+        #[br(count = LONG_COMMENT_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
-        #[brw(pad_after = 7)]
+        #[brw(pad_after = 6)]
         message: String,
     },
     CharaInfoFromContentIds {
@@ -715,9 +739,6 @@ pub enum ServerZoneIpcData {
         #[brw(pad_after = 4)]
         portrait: Vec<u8>,
     },
-    /// A marketboard purchase went through: the reply to `ClientZoneIpcData::MarketBoardPurchaseHandler`, after the gil
-    /// and the item's inventory updates.
-    MarketBoardPurchase(MarketBoardPurchase),
     /// Loot (Bob's Chronofoil captures): `kind` 3 an item obtained directly (who, item, count), 9 gil (amount), 0 a
     /// need/greed roll and 1 its winner (who, 1 need / 2 greed, roll, item, count), 7 someone cast a lot, 2 and 8
     /// can't obtain (self, item, count, reason.)
@@ -921,12 +942,9 @@ pub enum ServerZoneIpcData {
         /// Unknown, possibly a result value. Observed as 1.
         unk: u32,
     },
-    BeginStrategyBoardSession {
-        /// All of these unknowns are possibly booleans or bitflags. See zone_connection/social.rs::received_strategy_board.
-        unk1: u32,
-        unk2: u32,
-        #[brw(pad_after = 4)] // Seems to be empty/always zeroes
-        unk3: u32,
+    ContentRouletteBonuses {
+        #[brw(pad_after = 5)] // empty
+        bonuses: [u8; 11],
     },
     StrategyBoard {
         /// The content id of the sending player.
@@ -1231,12 +1249,12 @@ pub enum ServerZoneIpcData {
         /// The requested player's home world. Index into the World Excel sheet.
         world_id: u16,
         /// The requested player's search comment.
-        #[brw(pad_size_to = 60)]
-        #[br(count = 60)]
+        #[brw(pad_size_to = SHORT_COMMENT_MAX_LENGTH)]
+        #[br(count = SHORT_COMMENT_MAX_LENGTH)]
         #[br(map = read_string)]
         #[bw(map = write_string)]
         comment: String,
-        unk2: [u8; 157], // also seems empty
+        unk2: [u8; 156], // also seems empty
         /// The requested player's Grand Company rank.
         grand_company_rank: u8,
         unk3: [u8; 2], // probably also empty
@@ -1823,7 +1841,7 @@ pub enum ServerZoneIpcData {
         unk1: u8,
     },
     MarketBoardHistory(MarketBoardHistory),
-    /// A page of an item's listings (the reply to `UnkMarketBoardRequest2`.)
+    /// A page of an item's listings (the reply to `RequestMarketBoardOffers`.)
     MarketBoardOfferings {
         /// Up to `MARKETBOARD_LISTINGS_PER_PAGE`.
         #[br(count = MARKETBOARD_LISTINGS_PER_PAGE)]
@@ -1836,7 +1854,7 @@ pub enum ServerZoneIpcData {
         #[brw(pad_after = 5)] // not used, padding
         request_id: u8,
     },
-    /// Sent when an item is opened (`UnkMarketBoardRequest1`), before its history.
+    /// Sent when an item is opened (`ReuqestMarketBoardItem`), before its history.
     MarketBoardHits {
         unk1: u32,
         /// How many listings the item has (retail shows at most 100.)
@@ -1871,6 +1889,21 @@ pub enum ServerZoneIpcData {
         #[brw(pad_after = 4)]
         land_data: crate::common::LandData,
     },
+    /// A marketboard purchase went through: the reply to `ClientZoneIpcData::BuyMarketBoardItem`, after the gil and the
+    /// item's inventory updates. (The fork's `MarketBoardPurchase` until upstream named it.)
+    BoughtMarketBoardItem(BoughtMarketBoardItem),
+    UnkTripleTriad {
+        handler_id: HandlerId,
+        unk1: [u8; 36],
+    },
+    UpdateHouse(UpdateHouse),
+    HousingEstateName(HousingEstateName),
+    HousingEstateGuestAccessSettings(HousingEstateGuestAccessSettings),
+    HousingEstateTenants(HousingEstateTenants),
+    HousingEstateTags(HousingEstateTags),
+    HousingEstateRightsholders(HousingEstateRightsholders),
+    LogMessageTextParameters(LogMessageTextParameters),
+    LogMessageTargetTextParameters(LogMessageTargetTextParameters),
 }
 
 #[cfg(test)]

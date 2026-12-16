@@ -123,7 +123,7 @@ fn bot_choice(
         .collect();
     let view = crate::server::bot_rotation::BotView {
         bot_id: id.0,
-        classjob: spawn.common.class_job,
+        classjob: spawn.common.classjob_id,
         level: spawn.common.level,
         mp: spawn.common.resource_points as u32,
         max_mp: spawn.common.max_resource_points as u32,
@@ -164,7 +164,7 @@ fn bot_choice(
     };
     // Its MP has to cover the cost, but for the Thaumaturge's and Black Mage's (their gauge changes it: their script
     // checks.)
-    let gauge_costs = matches!(spawn.common.class_job, 7 | 25);
+    let gauge_costs = matches!(spawn.common.classjob_id, 7 | 25);
     if !timely || (!gauge_costs && known.mp_cost > spawn.common.resource_points as u32) {
         return None;
     }
@@ -1394,7 +1394,7 @@ pub fn npc_behavior(
         let Some(NetworkedActor::Npc { spawn, .. }) = instance.actors.get(id) else {
             continue;
         };
-        if !crate::server::bot_rotation::has(spawn.common.class_job) {
+        if !crate::server::bot_rotation::has(spawn.common.classjob_id) {
             continue;
         }
         let target = spawn.common.target_id.object_id;

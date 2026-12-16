@@ -22,6 +22,7 @@
 - [LuaPlayer API](scripting/luaplayer.md)
 - [Contributing](contributing.md)
   - [Lua Style Guide](scripting/style_guide.md)
+  - [Binrw Guidelines](binrw_guidelines.md)
 - [Quest Dumps](scripting/questdump.md)
 
 # FrameEnder fork

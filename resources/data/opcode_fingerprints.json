@@ -2930,7 +2930,7 @@
     },
     {
       "kind": "ClientZoneIpcType",
-      "name": "EventYieldHandler4",
+      "name": "EventReturnHandler4",
       "opcode": 453,
       "size": 24,
       "sites": [

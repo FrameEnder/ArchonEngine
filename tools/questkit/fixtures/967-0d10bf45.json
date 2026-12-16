@@ -23,7 +23,7 @@
       "layout": 4268612,
       "what": "ACTOR0",
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0x2000", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -52,7 +52,7 @@
       "what": "EOBJECT1",
       "scenes": [
         {"scene": 8, "flags": "0x2001", "results": [0, 0]},
-        {"scene": 9, "flags": "0x2001", "results": [1, 0, 0], "yield": true}
+        {"scene": 9, "flags": "0x2001", "results": [1, 0, 0]}
       ],
       "effects": [
         {"zone": 330}
@@ -86,8 +86,8 @@
       "layout": 4266607,
       "what": "ACTOR3",
       "scenes": [
-        {"scene": 17, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
-        {"scene": 18, "flags": "0x2000", "results": [1, 0, 0, 0], "yield": true}
+        {"scene": 17, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 18, "flags": "0x2000", "results": [1, 0, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

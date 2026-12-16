@@ -8,7 +8,7 @@
       "talk": 1001541,
       "layout": 2494901,
       "scenes": [
-        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 1, "flags": "0x2000", "results": [0, 0]}
       ],
       "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
@@ -25,7 +25,7 @@
       "talk": 1001447,
       "layout": 2464318,
       "scenes": [
-        {"scene": 3, "flags": "0x2000", "results": [1, 3008, 0, 0], "yield": true}
+        {"scene": 3, "flags": "0x2000", "results": [1, 3008, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

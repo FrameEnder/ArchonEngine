@@ -353,7 +353,7 @@
      "kawari@964cc04"
     ],
     "639": [
-     "EventYieldHandler4",
+     "EventReturnHandler4",
      24,
      "kawari@964cc04"
     ],
@@ -3397,7 +3397,7 @@
      "kawari@31bdd47"
     ],
     "607": [
-     "EventYieldHandler4",
+     "EventReturnHandler4",
      24,
      "kawari@31bdd47"
     ],
@@ -5103,7 +5103,7 @@
      "kawari"
     ],
     "408": [
-     "EventYieldHandler4",
+     "EventReturnHandler4",
      24,
      "kawari"
     ],
@@ -7079,7 +7079,7 @@
      "kawari"
     ],
     "553": [
-     "EventYieldHandler4",
+     "EventReturnHandler4",
      24,
      "kawari"
     ],
@@ -9255,7 +9255,7 @@
      "kawari"
     ],
     "735": [
-     "EventYieldHandler4",
+     "EventReturnHandler4",
      24,
      "kawari"
     ],
@@ -11176,7 +11176,7 @@
      "kawari"
     ],
     "453": [
-     "EventYieldHandler4",
+     "EventReturnHandler4",
      24,
      "kawari"
     ],

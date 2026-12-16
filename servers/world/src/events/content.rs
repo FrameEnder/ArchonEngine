@@ -264,6 +264,10 @@ impl ContentEntryEventHandler {
 
 #[async_trait]
 impl EventHandler for ContentEntryEventHandler {
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        true
+    }
+
     async fn on_talk(
         &self,
         _event: &Event,

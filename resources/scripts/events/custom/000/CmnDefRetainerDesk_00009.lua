@@ -18,6 +18,7 @@ SCENE_HIRE = 00001
 SCENE_RELEASE = 00002
 SCENE_00003 = 00003 -- You cannot hire a retainer
 SCENE_GREETING = 00004
+SCENE_TAX_RATES = 00007 -- upstream's (2026-12): the market tax rates, choice 5
 
 -- The menu's choices and the scenes retail played for them. Retail also had choice 5 (scene 7, answered with nine
 -- numbers on a resume packet Kawari doesn't know) and 8 (scenes 9 and 10); they end the visit here for now.
@@ -67,6 +68,10 @@ function onYield(scene, id, results, player)
         player:hire_retainer_at_vocate(scene, id)
     elseif id == YIELD_RELEASE and #results >= 2 then
         player:release_retainer_at_vocate(results[1], results[2], scene, id)
+    elseif scene == SCENE_TAX_RATES then
+        -- Upstream's answer: the yield's own values back. Retail answered scene 7 with nine numbers; not set against
+        -- them yet.
+        player:resume_event(scene, id, results)
     else
         player:resume_event(scene, id, {0})
     end
@@ -82,6 +87,10 @@ function onReturn(scene, results, player)
         player:play_scene(SCENE_MENU, HIDE_HOTBAR, {})
     elseif scene == SCENE_MENU then
         local choice = results[1] or 0
+        if choice == 5 then
+            player:play_scene(SCENE_TAX_RATES, HIDE_HOTBAR, {})
+            return
+        end
         local next_scene = CHOICE_SCENES[choice]
         if next_scene ~= nil then
             player:send_retainer_list_at_vocate(choice)

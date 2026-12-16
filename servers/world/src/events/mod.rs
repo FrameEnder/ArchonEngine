@@ -38,3 +38,12 @@ mod materialize;
 pub use materialize::*;
 mod placard;
 pub use placard::*;
+
+mod triple_triad;
+pub use triple_triad::*;
+
+mod build_house;
+pub use build_house::*;
+
+mod apartment_caretaker;
+pub use apartment_caretaker::*;

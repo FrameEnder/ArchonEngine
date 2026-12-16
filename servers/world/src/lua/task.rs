@@ -1,9 +1,9 @@
 use crate::{
-    RemakeMode, ToServer,
+    RemakeMode, ToServer, WarpInfo,
     inventory::{CrystalKind, CurrencyKind},
 };
 use kawari::{
-    common::Position,
+    common::{Position, WarpType},
     ipc::zone::{EventType, GrandCompany, SceneFlags, ServerZoneIpcSegment},
     packet::PacketSegment,
 };
@@ -28,10 +28,10 @@ pub enum LuaTask {
         position: Position,
         rotation: f32,
     },
+    Warp(WarpInfo),
+    /// The fork's, kept over upstream's warps (2026-12): Return (`player:return_to_homepoint()`), warp type 7.
+    ReturnToHomepoint,
     SetRemakeMode(RemakeMode),
-    Warp {
-        warp_id: u32,
-    },
     BeginLogOut,
     FinishEvent {
         nested_args: Vec<i32>,
@@ -332,11 +332,9 @@ pub enum LuaTask {
     IncompleteQuest {
         id: u32,
     },
-    AbandonContent,
     SetHomepoint {
         homepoint: u16,
     },
-    ReturnToHomepoint,
     JoinContent {
         id: u32,
     },
@@ -404,4 +402,7 @@ pub enum LuaTask {
         customize: CustomizeData,
     },
     ToServer(ToServer),
+    GoToOldLocation {
+        warp_type: WarpType,
+    },
 }

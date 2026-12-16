@@ -505,7 +505,7 @@ fn send_status_list(
 ) {
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::StatusEffectList(StatusEffectList {
         statuses: [StatusEffect::default(); 30],
-        classjob_id: spawn.common.class_job,
+        classjob_id: spawn.common.classjob_id,
         level: spawn.common.level,
         flags: spawn.common.level,
         health_points: spawn.common.health_points,
@@ -551,7 +551,7 @@ fn companion_spawn(
             owner_id,
             object_kind: ObjectKind::BattleNpc(BattleNpcSubKind::Chocobo),
             level: owner.level,
-            class_job: 0,
+            classjob_id: 0,
             position: owner.position,
             rotation: owner.rotation,
             max_health_points: hp,

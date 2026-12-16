@@ -19,6 +19,9 @@ pub use task::LuaTask;
 mod zone;
 pub use zone::LuaZone;
 
+mod warp_builder;
+pub use warp_builder::WarpBuilder;
+
 use crate::WorldDatabase;
 
 use kawari::{

@@ -10,12 +10,14 @@ use kawari::{
 };
 
 use crate::{
-    ArcadeMachineEventHandler, ContentEntryEventHandler, ContentEventHandler,
-    ContentNpcEventHandler, CraftingEventHandler, FateEventHandler, FishingEventHandler, GameData,
-    GateEventHandler, GatheringEventHandler, GimmickAccessorEventHandler, GimmickBillEventHandler,
-    GimmickRectEventHandler, GrandCompanyShopEventHandler, InclusionShopEventHandler,
-    JumboCactpotEventHandler, LuaEventHandler, MaterializeEventHandler, MiniCactpotEventHandler,
-    PlacardEventHandler, ShopEventHandler, SpecialShopEventHandler, WorldDatabase, ZoneConnection,
+    ApartmentCaretakerEventHandler, ArcadeMachineEventHandler, BuildHouseEventHandler,
+    ContentEntryEventHandler, ContentEventHandler, ContentNpcEventHandler, CraftingEventHandler,
+    FateEventHandler, FishingEventHandler, GameData, GateEventHandler, GatheringEventHandler,
+    GimmickAccessorEventHandler, GimmickBillEventHandler, GimmickRectEventHandler,
+    GrandCompanyShopEventHandler, InclusionShopEventHandler, JumboCactpotEventHandler,
+    LuaEventHandler, MaterializeEventHandler, MiniCactpotEventHandler, PlacardEventHandler,
+    ShopEventHandler, SpecialShopEventHandler, TripleTriadEventHandler, WorldDatabase,
+    ZoneConnection,
 };
 
 use super::lua::LuaPlayer;
@@ -35,6 +37,26 @@ pub struct Event {
 #[allow(unused)]
 #[async_trait]
 pub trait EventHandler: std::fmt::Debug + Send + Sync {
+    async fn on_build_house(
+        &self,
+        event: &Event,
+        target_id: &ObjectTypeId,
+        player: &mut LuaPlayer,
+        connection: &mut ZoneConnection,
+        permit_item_id: u32,
+        plot_index: u32,
+        estate_name_prefix: String,
+    ) {
+    }
+    async fn on_ui_opened(
+        &self,
+        event: &Event,
+        target_id: ObjectTypeId,
+        player: &mut LuaPlayer,
+        connection: &mut ZoneConnection,
+    ) {
+    }
+
     async fn on_enter_territory(&self, event: &Event, player: &mut LuaPlayer) {}
 
     async fn on_enter_trigger(&self, event: &Event, player: &mut LuaPlayer, arg: u32) {}
@@ -116,6 +138,15 @@ pub trait EventHandler: std::fmt::Debug + Send + Sync {
         results: &[i32],
         player: &mut LuaPlayer,
     ) {
+    }
+
+    /// The fork's. A scene's return of three or four results (EventReturnHandler4) came in as a yield until upstream's
+    /// opcode fix of 2026-12: their EventYieldHandler4 was this packet's opcode on every version (the real yield of
+    /// four was unknown.) A handler written and played against that says so here and goes on getting it in `on_yield`,
+    /// its error code as the yield's ID; everything else gets it in `on_return`, as upstream has it now
+    /// (`docs/src/fork/upstream.md`.)
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        false
     }
 
     /// The default implementation will always finish the event.
@@ -349,6 +380,10 @@ pub fn dispatch_event(
             // First check if we need to run a Rust-based CustomTalk. Otherwise, onward to Lua.
             match script_name.as_str() {
                 "CmnDefHousingSignboard_00135" => Some(Box::new(PlacardEventHandler::new())),
+                "CmnDefHousingBuildHouse_00149" => Some(Box::new(BuildHouseEventHandler::new())),
+                "HouFixMansionOfficer_00363" => {
+                    Some(Box::new(ApartmentCaretakerEventHandler::new()))
+                }
                 _ => {
                     let Ok(script_id) = extract_script_id(&script_name) else {
                         tracing::error!(
@@ -419,6 +454,7 @@ pub fn dispatch_event(
         HandlerType::Fate => Some(Box::new(FateEventHandler {
             fate_id: *connection.fate_motivation_npcs.get(&actor_id).unwrap(),
         })),
+        HandlerType::TripleTriad => Some(Box::new(TripleTriadEventHandler::new())),
         _ => None,
     }
 }
@@ -433,7 +469,7 @@ mod tests {
         // First ensure it succeeded.
         match extract_script_id("CmnDefBeginnerGuide_00327") {
             Ok(id) => assert_eq!(id, 327),
-            Err(_) => assert!(false), // We don't care about the error, anything going wrong is an automatic test failure
+            Err(_) => panic!(), // We don't care about the error, anything going wrong is an automatic test failure
         }
 
         // Next, fail intentionally with a bogus string and ensure it indeed failed.

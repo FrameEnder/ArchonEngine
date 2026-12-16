@@ -4,6 +4,7 @@ use std::time::{Instant, SystemTime};
 
 use axum::Router;
 use axum::routing::get;
+use icarus::TripleTriad::TripleTriadSheet;
 use kawari::common::{
     BasicServiceAccountData, ClientLanguage, ContainerType, DEBUG_COMMAND_TRIGGER, FestivalId,
     GimmickAccessorType, HandlerId, HandlerType, InstanceContentType, ItemOperationKind,
@@ -19,12 +20,12 @@ use physis::equipment::EquipSlot;
 use kawari::ipc::chat::ClientChatIpcData;
 
 use kawari::ipc::zone::{
-    ActorControlCategory, CWLSLeaveReason, ClientTriggerTarget, Conditions,
+    ActorControlCategory, CWLSLeaveReason, ClientTriggerTarget, Condition, Conditions,
     ContentFinderUserAction, CrossRealmListing, CrossRealmListings, DutyFinderSetting,
     DutySupportInformation, EventLogMessage, EventType, FurnitureTranslatedForObserver,
     InventoryActionAck, InventoryActionAckAction, ItemInfo, LinkshellInviteResponse, OnlineStatus,
-    OnlineStatusMask, PlayerSetup, SceneFlags, SearchInfo, SocialListRequestType, TradingAction,
-    TrustContent, TrustInformation,
+    OnlineStatusMask, PlayerSetup, PrepareZoningFlag, SceneFlags, SearchInfo,
+    SocialListRequestType, TradingAction, TrustContent, TrustInformation,
 };
 
 use kawari::ipc::zone::{
@@ -75,14 +76,16 @@ use kawari::packet::{
 use kawari_world::lua::{KawariLua, KawariLuaState, LuaPlayer};
 use kawari_world::retainer;
 use kawari_world::{
-    BotPartyAction, ChatConnectionChannels, ChatPlayerData, ClientHandle, ClientId, FromServer,
-    MessageInfo, PlayerData, ServerHandle, ToServer, WorldDatabase, server_main_loop,
+    BotPartyAction, ChatConnectionChannels, ChatPlayerData, ClientHandle, ClientId, EstateMenuKind,
+    EstateModifyDetails, FromServer, MessageInfo, PlayerData, ServerHandle, ToServer,
+    WorldDatabase, server_main_loop,
 };
 use kawari_world::{
     CLIENT_QUEUE_SIZE, ChatConnection, CustomIpcConnection, Event, EventHandler, GameData,
-    QUEST_BATTLE_SCENE_COMPLETE, QUEST_BATTLE_SCENE_FINISH, QUEST_BATTLE_SCENE_FINISH_FLAGS,
-    QUEST_BATTLE_SCENE_FLAGS, RIDE_SHOOTING_OPENING_FLAGS, RIDE_SHOOTING_OPENING_VALUE, Roulette,
-    TeleportReason, ZoneConnection,
+    InstanceQuery, QUEST_BATTLE_SCENE_COMPLETE, QUEST_BATTLE_SCENE_FINISH,
+    QUEST_BATTLE_SCENE_FINISH_FLAGS, QUEST_BATTLE_SCENE_FLAGS, RIDE_SHOOTING_OPENING_FLAGS,
+    RIDE_SHOOTING_OPENING_VALUE, Roulette, TeleportReason, TerritoryTypeLocation, WarpInfo,
+    WarpTarget, ZoneConnection,
 };
 
 use mlua::Function;
@@ -274,6 +277,7 @@ async fn initial_setup(
                     quest_battle_finish_flags: QUEST_BATTLE_SCENE_FINISH_FLAGS,
                     cached_eobj_base_ids: HashMap::new(),
                     cached_eobj_args2: HashMap::new(),
+                    editing_plot_index: -1,
                     exp_chain: (0, None),
                     called_retainer: None,
                     pending_retainer_appearance: None,
@@ -883,10 +887,7 @@ async fn process_packet(
                                             .chara_make
                                             .guardian
                                             as u8,
-                                        current_classjob_id: connection
-                                            .player_data
-                                            .classjob
-                                            .current_class
+                                        classjob_id: connection.player_data.classjob.current_class
                                             as u8,
                                         first_class: connection.player_data.classjob.first_class
                                             as u8,
@@ -1538,12 +1539,10 @@ async fn process_packet(
                                     }
                                     // Remove ourselves from this instance.
                                     connection
-                                        .handle
-                                        .send(ToServer::LeaveContent(
-                                            connection.id,
-                                            connection.player_data.character.actor_id,
-                                            connection.leave_location(),
-                                        ))
+                                        .go_to_old_location(
+                                            WarpType::LeaveInstanceContent,
+                                            &lua_player.zone_data,
+                                        )
                                         .await;
                                 }
                                 // A materia extraction's gear, for action 2469 (retail's flow.)
@@ -1939,33 +1938,27 @@ async fn process_packet(
                                 ClientTriggerCommand::RequestApartmentList { starting_index } => {
                                     connection.send_apartment_list(starting_index).await;
                                 }
-                                ClientTriggerCommand::SetInteriorLightLevel { level, unk } => {
-                                    // TODO: Also reject if they're not the owner/shared tenant
-                                    let intended_use = lua_player.zone_data.intended_use;
-                                    if !in_housing_area(intended_use) {
-                                        continue;
+                                ClientTriggerCommand::SetInteriorSettings {
+                                    level,
+                                    enable_ssao,
+                                } => {
+                                    if let InstanceQuery::House { house_id } =
+                                        lua_player.zone_data.query
+                                    {
+                                        let details = EstateModifyDetails {
+                                            light_level: Some((level, enable_ssao)),
+                                            ..Default::default()
+                                        };
+                                        connection.modify_estate(house_id, details).await;
+                                    } else {
+                                        tracing::warn!(
+                                            "Player {} attempted to adjust an interior light level while not in a housing interior!?",
+                                            connection.player_data.character.content_id
+                                        );
                                     }
-
-                                    connection
-                                        .actor_control_self(
-                                            ActorControlCategory::InteriorLightLevel {
-                                                unk1: 0,
-                                                level,
-                                                unk2: unk,
-                                            },
-                                        )
-                                        .await;
-
-                                    connection
-                                        .broadcast_actor_control(
-                                            ActorControlCategory::InteriorLightLevelForObserver {
-                                                level,
-                                                unk1: unk,
-                                            },
-                                        )
-                                        .await;
                                 }
-                                ClientTriggerCommand::FurnitureMenuToggled { closed } => {
+                                ClientTriggerCommand::FurnitureMenuToggled { closed, .. } => {
+                                    // TODO: Use plot_index for Outside furnishing
                                     // TODO: Also reject if they're not the owner/shared tenant
                                     let intended_use = lua_player.zone_data.intended_use;
                                     if !in_housing_area(intended_use) {
@@ -1973,21 +1966,23 @@ async fn process_packet(
                                     }
 
                                     if !closed {
-                                        connection.conditions.set_condition(
-                                            kawari::ipc::zone::Condition::UsingHousingFunctions,
-                                        );
+                                        connection
+                                            .conditions
+                                            .set_condition(Condition::UsingHousingFunctions);
 
                                         connection
                                             .actor_control_self(ActorControlCategory::FurnitureMenu)
                                             .await;
                                     } else {
-                                        connection.conditions.remove_condition(
-                                            kawari::ipc::zone::Condition::UsingHousingFunctions,
-                                        );
+                                        connection
+                                            .conditions
+                                            .remove_condition(Condition::UsingHousingFunctions);
                                     }
                                     connection.send_conditions().await;
                                 }
-                                ClientTriggerCommand::RequestHousingInventory { storeroom } => {
+                                ClientTriggerCommand::RequestIndoorFurnishingsInventory {
+                                    storeroom,
+                                } => {
                                     // TODO: Also reject if they're not the owner/shared tenant
                                     let intended_use = lua_player.zone_data.intended_use;
                                     if !in_housing_area(intended_use) {
@@ -2080,14 +2075,20 @@ async fn process_packet(
 
                                     // Inform the player via a log message where their item went.
                                     connection
-                                        .actor_control_self(ActorControlCategory::LogMessage {
-                                            log_message: if to_storeroom {
-                                                LogMessageType::FurnitureMovedToStoreroom as u32
-                                            } else {
-                                                LogMessageType::FurnitureMovedToInventory as u32
+                                        .actor_control_self(
+                                            ActorControlCategory::LogMessagePlayer {
+                                                log_message: if to_storeroom {
+                                                    LogMessageType::FurnitureMovedToStoreroom as u32
+                                                } else {
+                                                    LogMessageType::FurnitureMovedToInventory as u32
+                                                },
+                                                param1: item_id,
+                                                param2: 0,
+                                                param3: 0,
+                                                param4: 0,
+                                                param5: 0,
                                             },
-                                            id: item_id,
-                                        })
+                                        )
                                         .await;
 
                                     // TODO: This probably needs to be networked only if the source furniture was placed in the world, and this is not a transfer from the storeroom to the player's inventory
@@ -2215,11 +2216,17 @@ async fn process_packet(
                                             &connection.offered_teleport.take()
                                     {
                                         connection
-                                            .warp_aetheryte(
-                                                offered_teleport.aetheryte_id as u32,
-                                                true,
-                                                WarpType::Teleport,
+                                            .warp(
+                                                WarpInfo {
+                                                    target: WarpTarget::Aetheryte(
+                                                        offered_teleport.aetheryte_id as u32,
+                                                    ),
+                                                    // The fork's: the Teleport spell's type, as the offer's own.
+                                                    warp_type: WarpType::Teleport,
+                                                    ..Default::default()
+                                                },
                                                 &lua_player.zone_data,
+                                                None,
                                             )
                                             .await;
                                     } else {
@@ -2329,6 +2336,95 @@ async fn process_packet(
                                             aetheryte_id,
                                         })
                                         .await;
+                                }
+                                ClientTriggerCommand::RequestEstateGreeting {
+                                    zone_id,
+                                    plot_index,
+                                    ward_index,
+                                } => {
+                                    connection
+                                        .send_estate_greeting(zone_id, plot_index, ward_index)
+                                        .await;
+                                }
+                                ClientTriggerCommand::RequestHousingWardInfo {
+                                    zone_id,
+                                    ward_index,
+                                } => {
+                                    connection.send_housing_ward_info(zone_id, ward_index).await;
+                                }
+                                ClientTriggerCommand::TripleTriadChallenge { triple_triad_id } => {
+                                    let handler_id = HandlerId::new(
+                                        HandlerType::TripleTriad,
+                                        (triple_triad_id - TripleTriadSheet::STARTING_ROW) as u16,
+                                    );
+                                    connection
+                                        .start_event(
+                                            ObjectTypeId {
+                                                object_id: connection
+                                                    .player_data
+                                                    .character
+                                                    .actor_id,
+                                                object_type: ObjectTypeKind::None,
+                                            },
+                                            handler_id,
+                                            EventType::TableGame,
+                                            0,
+                                            events,
+                                            lua_player,
+                                        )
+                                        .await;
+
+                                    let event = &events.last().unwrap().1;
+
+                                    // TODO: play greeting
+
+                                    connection
+                                        .event_scene(
+                                            event,
+                                            0,
+                                            SceneFlags::HIDE_HOTBAR
+                                                | SceneFlags::INVINCIBLE
+                                                | SceneFlags::LOCK_HUD
+                                                | SceneFlags::LOCK_HOTBAR,
+                                            vec![1, 1090519040, 1, 2257767, 4128768],
+                                        )
+                                        .await;
+                                }
+                                ClientTriggerCommand::OpenConstructionPermitSelectionMenu {
+                                    plot_index,
+                                } => {
+                                    connection.actor_control_self(ActorControlCategory::ShowConstructionPermitSelectionMenu {
+                                        plot_index: plot_index as u32,
+                                    }).await;
+                                }
+                                ClientTriggerCommand::PlotEditingNotification { plot_index } => {
+                                    // If they're still editing the same plot, there's nothing to update.
+                                    if connection.editing_plot_index == plot_index {
+                                        continue;
+                                    }
+
+                                    // Otherwise, make note of which plot they're editing and respond.
+                                    connection.editing_plot_index = plot_index;
+                                    connection
+                                        .actor_control_self(
+                                            ActorControlCategory::PlotEditingNotificationResponse {
+                                                plot_index,
+                                            },
+                                        )
+                                        .await;
+                                }
+                                ClientTriggerCommand::OpenEditGreetingMenu { house_id } => {
+                                    connection
+                                        .send_estate_editor_menu(house_id, EstateMenuKind::Greeting)
+                                        .await;
+                                }
+                                ClientTriggerCommand::OpenRenameEstateMenu { house_id } => {
+                                    connection
+                                        .send_estate_editor_menu(house_id, EstateMenuKind::Name)
+                                        .await;
+                                }
+                                ClientTriggerCommand::VacateApartment => {
+                                    connection.begin_apartment_removal().await;
                                 }
                                 _ => {
                                     // inform the server of our trigger, it will handle sending it to other clients
@@ -2579,21 +2675,19 @@ async fn process_packet(
                         ClientZoneIpcData::GMCommandName2 { data, .. } => {
                             tracing::info!("GM Command Test: {data}");
                         }
-                        ClientZoneIpcData::ZoneJump {
-                            exit_box, position, ..
-                        } => {
-                            tracing::info!(
-                                "Character entered exit box {exit_box} with a position of {position:#?}!"
-                            );
-
+                        ClientZoneIpcData::ZoneJump { exit_box, .. } => {
                             connection
-                                .handle
-                                .send(ToServer::EnterZoneJump(
-                                    connection.player_data.character.actor_id,
-                                    *exit_box,
-                                    WarpType::Normal,
-                                    0,
-                                ))
+                                .warp(
+                                    WarpInfo {
+                                        target: WarpTarget::ExitBox(*exit_box),
+                                        warp_type: WarpType::Translate,
+                                        fade_out_length: 255,
+                                        flags: PrepareZoningFlag::PRESERVE_COMPANION,
+                                        ..Default::default()
+                                    },
+                                    &lua_player.zone_data,
+                                    None,
+                                )
                                 .await;
                         }
                         ClientZoneIpcData::ActionRequest(request) => {
@@ -2968,6 +3062,40 @@ async fn process_packet(
                                 tracing::warn!("There's no current event to return from!");
                             }
                         }
+                        ClientZoneIpcData::EventReturnHandler4(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = handler.error_code;
+
+                            if let Some(event) = events.last()
+                                && event.0.takes_returns_of_four_as_yields()
+                            {
+                                // The fork's handlers that were written when this packet came in as a yield.
+                                event
+                                    .0
+                                    .on_yield(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        handler.error_code,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
                         ClientZoneIpcData::EventReturnHandler8(handler) => {
                             tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
                             lua_player.scene_error_code = handler.error_code;
@@ -3025,6 +3153,63 @@ async fn process_packet(
                                 tracing::warn!("There's no current event to return from!");
                             }
                         }
+                        ClientZoneIpcData::EventReturnHandler32(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = handler.error_code;
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventReturnHandler64(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = handler.error_code;
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventReturnHandler255(handler) => {
+                            tracing::info!(message = "Event returned", handler_id = %handler.handler_id, error_code = handler.error_code, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = handler.error_code;
+
+                            if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_return(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to return from!");
+                            }
+                        }
                         ClientZoneIpcData::EventYieldHandler2(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
@@ -3054,6 +3239,34 @@ async fn process_packet(
                             }
                         }
                         ClientZoneIpcData::EventYieldHandler4(handler) => {
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+
+                            // A yield the server answers itself (the client asking to be taken off its mount.)
+                            if connection
+                                .answer_dismount_yield(
+                                    handler.handler_id,
+                                    handler.scene,
+                                    handler.yield_id,
+                                )
+                                .await
+                            {
+                            } else if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_yield(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        handler.yield_id,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to yield from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventYieldHandler8(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
@@ -3137,7 +3350,63 @@ async fn process_packet(
                                 tracing::warn!("There's no current event to yield from!");
                             }
                         }
+                        ClientZoneIpcData::EventYieldHandler64(handler) => {
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+
+                            // A yield the server answers itself (the client asking to be taken off its mount.)
+                            if connection
+                                .answer_dismount_yield(
+                                    handler.handler_id,
+                                    handler.scene,
+                                    handler.yield_id,
+                                )
+                                .await
+                            {
+                            } else if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_yield(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        handler.yield_id,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to yield from!");
+                            }
+                        }
                         ClientZoneIpcData::EventYieldHandler128(handler) => {
+                            tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+
+                            // A yield the server answers itself (the client asking to be taken off its mount.)
+                            if connection
+                                .answer_dismount_yield(
+                                    handler.handler_id,
+                                    handler.scene,
+                                    handler.yield_id,
+                                )
+                                .await
+                            {
+                            } else if let Some(event) = events.last() {
+                                event
+                                    .0
+                                    .on_yield(
+                                        &event.1,
+                                        connection,
+                                        handler.scene,
+                                        handler.yield_id,
+                                        &handler.params,
+                                        lua_player,
+                                    )
+                                    .await;
+                            } else {
+                                tracing::warn!("There's no current event to yield from!");
+                            }
+                        }
+                        ClientZoneIpcData::EventYieldHandler255(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
@@ -4346,12 +4615,26 @@ async fn process_packet(
                             ..
                         } => {
                             connection
-                                .change_zone(
-                                    connection.player_data.volatile.zone_id as u16,
-                                    Some(*target_position),
-                                    Some(*rotation),
-                                    WarpType::Dive,
-                                    474,
+                                .warp(
+                                    WarpInfo {
+                                        target: WarpTarget::TerritoryType {
+                                            territory_type_id: connection
+                                                .player_data
+                                                .volatile
+                                                .zone_id
+                                                as u16,
+                                            location: TerritoryTypeLocation::PositionRotation {
+                                                position: Some(*target_position),
+                                                rotation: Some(*rotation),
+                                            },
+                                        },
+                                        warp_type: WarpType::Dive,
+                                        loading_screen_vfx_id: 474,
+                                        flags: PrepareZoningFlag::UNK2 | PrepareZoningFlag::UNK4,
+                                        ..Default::default()
+                                    },
+                                    &lua_player.zone_data,
+                                    None,
                                 )
                                 .await;
                         }
@@ -4367,24 +4650,50 @@ async fn process_packet(
                                 0xD1 => {
                                     // Underwater portal
                                     connection
-                                        .handle
-                                        .send(ToServer::EnterZoneJump(
-                                            connection.player_data.character.actor_id,
-                                            *param1,
-                                            WarpType::Event,
-                                            526,
-                                        ))
+                                        .warp(
+                                            WarpInfo {
+                                                target: WarpTarget::ExitBox(*param1),
+                                                warp_type: WarpType::Event,
+                                                loading_screen_vfx_id: 526,
+                                                flags: PrepareZoningFlag::UNK4,
+                                                ..Default::default()
+                                            },
+                                            &lua_player.zone_data,
+                                            None,
+                                        )
                                         .await;
                                 }
                                 0x25F => {
                                     // Surfacing from diving
                                     connection
-                                        .change_zone(
-                                            connection.player_data.volatile.zone_id as u16,
-                                            Some(*position),
-                                            Some(connection.player_data.volatile.rotation as f32),
-                                            WarpType::Dive,
-                                            483,
+                                        .warp(
+                                            WarpInfo {
+                                                target: WarpTarget::TerritoryType {
+                                                    territory_type_id: connection
+                                                        .player_data
+                                                        .volatile
+                                                        .zone_id
+                                                        as u16,
+                                                    location:
+                                                        TerritoryTypeLocation::PositionRotation {
+                                                            position: Some(*position),
+                                                            rotation: Some(
+                                                                connection
+                                                                    .player_data
+                                                                    .volatile
+                                                                    .rotation
+                                                                    as f32,
+                                                            ),
+                                                        },
+                                                },
+                                                warp_type: WarpType::Dive,
+                                                loading_screen_vfx_id: 483,
+                                                flags: PrepareZoningFlag::UNK2
+                                                    | PrepareZoningFlag::UNK4,
+                                                ..Default::default()
+                                            },
+                                            &lua_player.zone_data,
+                                            None,
                                         )
                                         .await;
                                 }
@@ -4685,16 +4994,16 @@ async fn process_packet(
                             );
                             connection.send_ipc_self(ipc).await;
                         }
-                        ClientZoneIpcData::UnkMarketBoardRequest1 { item_id, .. } => {
+                        ClientZoneIpcData::ReuqestMarketBoardItem { item_id, .. } => {
                             connection.marketboard_open(*item_id).await;
                         }
-                        ClientZoneIpcData::UnkMarketBoardRequest2 {
+                        ClientZoneIpcData::RequestMarketBoardOffers {
                             start_index,
                             request_id,
                         } => {
                             connection.marketboard_page(*start_index, *request_id).await;
                         }
-                        ClientZoneIpcData::MarketBoardPurchaseHandler {
+                        ClientZoneIpcData::BuyMarketBoardItem {
                             listing_id,
                             item_id,
                             quantity,
@@ -4732,11 +5041,116 @@ async fn process_packet(
 
                             connection.send_ipc_self(ipc).await;
                         }
+                        ClientZoneIpcData::StartUIEvent {
+                            handler_id,
+                            event_arg,
+                        } => {
+                            // The player is the target of this event.
+                            let actor_id = ObjectTypeId {
+                                object_id: connection.player_data.character.actor_id,
+                                object_type: ObjectTypeKind::None,
+                            };
+
+                            if connection
+                                .start_event(
+                                    actor_id,
+                                    *handler_id,
+                                    EventType::UI,
+                                    *event_arg,
+                                    events,
+                                    lua_player,
+                                )
+                                .await
+                            {
+                                // begin on_ui_opened function if it exists
+                                if let Some(event) = events.last_mut() {
+                                    event
+                                        .0
+                                        .on_ui_opened(
+                                            &event.1,
+                                            actor_id,
+                                            lua_player,
+                                            &mut *connection,
+                                        )
+                                        .await;
+                                }
+                            }
+                        }
+                        ClientZoneIpcData::BuildHousePreset {
+                            permit_item_id,
+                            plot_index,
+                            estate_name_prefix,
+                        } => {
+                            let actor_id = ObjectTypeId {
+                                object_id: connection.player_data.character.actor_id,
+                                object_type: ObjectTypeKind::None,
+                            };
+
+                            // This EventScene happens in an unorthodox manner compared to most other events, so we (for now at least) hardcode the intended handler id.
+                            let handler_id =
+                                HandlerId(kawari_world::BuildHouseEventHandler::HANDLER_ID);
+
+                            connection
+                                .start_event(
+                                    actor_id,
+                                    handler_id,
+                                    EventType::Housing,
+                                    1,
+                                    events,
+                                    lua_player,
+                                )
+                                .await;
+
+                            if let Some(event) = events.last_mut() {
+                                event
+                                    .0
+                                    .on_build_house(
+                                        &event.1,
+                                        &actor_id,
+                                        lua_player,
+                                        &mut *connection,
+                                        *permit_item_id,
+                                        *plot_index as u32,
+                                        estate_name_prefix.clone(),
+                                    )
+                                    .await;
+                            }
+                        }
+                        ClientZoneIpcData::SetHousingEstateGreeting(greeting_info) => {
+                            let details = EstateModifyDetails {
+                                greeting: Some(greeting_info.greeting.clone()),
+                                ..Default::default()
+                            };
+
+                            connection.modify_estate(greeting_info.id, details).await;
+                        }
+                        ClientZoneIpcData::RequestEstateRightsholders { .. } => {}
+                        ClientZoneIpcData::UpdateEstateRightsholders { .. } => {}
+                        ClientZoneIpcData::UpdateSharedEstateTenantsPermissions { .. } => {}
+                        ClientZoneIpcData::RenameEstate { house_id, new_name } => {
+                            let details = EstateModifyDetails {
+                                name: Some(new_name.clone()),
+                                ..Default::default()
+                            };
+
+                            connection.modify_estate(*house_id, details).await;
+                        }
+                        ClientZoneIpcData::RemodelExterior { .. } => {}
+                        ClientZoneIpcData::RemodelInterior { .. } => {}
+                        ClientZoneIpcData::PurchaseApartment {
+                            estate_name_prefix, ..
+                        } => {
+                            connection
+                                .apartment_purchased(estate_name_prefix.clone())
+                                .await;
+                            // We have to finish the event manually, because the server doesn't resume it again.
+                            connection.event_finish(events).await;
+                        }
                         ClientZoneIpcData::Unknown { unk } => {
                             tracing::warn!(
                                 "Unknown Zone packet {:?} recieved ({} bytes)",
                                 data.header.op_code,
-                                unk.len()
+                                unk.len(),
                             );
                             kawari_world::fork_opcodes::hint_unknown_packet(
                                 "ClientZoneIpcType",
@@ -5132,12 +5546,7 @@ async fn process_server_msg(
                         .await;
                 }
                 connection
-                    .handle
-                    .send(ToServer::LeaveContent(
-                        connection.id,
-                        connection.player_data.character.actor_id,
-                        connection.leave_location(),
-                    ))
+                    .go_to_old_location(WarpType::LeaveInstanceContent, &lua_player.zone_data)
                     .await;
             }
             FromServer::FinishEvent => {
@@ -5886,6 +6295,9 @@ async fn process_server_msg(
                 connection
                     .dice_roll_received(from_actor_id, from_actor_position, roll_data)
                     .await;
+            }
+            FromServer::VacateApartmentReply(ok_to_destroy) => {
+                connection.continue_apartment_removal(ok_to_destroy).await;
             }
             _ => {
                 tracing::error!(

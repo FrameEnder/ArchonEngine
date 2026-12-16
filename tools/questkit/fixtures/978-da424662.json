@@ -21,9 +21,9 @@
       "layout": 4260908,
       "what": "ACTOR1",
       "scenes": [
-        {"scene": 2, "flags": "0x2000", "results": [1, 5826, 0, 0], "yield": true},
-        {"scene": 3, "flags": "0xf8402efb", "params": [5826], "results": [5826, 0, 0], "yield": true},
-        {"scene": 4, "flags": "0xf8402efb", "params": [5826], "results": [5826, 0, 0], "yield": true}
+        {"scene": 2, "flags": "0x2000", "results": [1, 5826, 0, 0]},
+        {"scene": 3, "flags": "0xf8402efb", "params": [5826], "results": [5826, 0, 0]},
+        {"scene": 4, "flags": "0xf8402efb", "params": [5826], "results": [5826, 0, 0]}
       ],
       "expect": {"completed": true, "notices": []}
     }

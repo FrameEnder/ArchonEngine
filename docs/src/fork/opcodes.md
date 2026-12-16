@@ -54,7 +54,6 @@ u32 was 0 in all nine rides.
 | RideShootingEnd | server → client | 781 | 318 (10.16), 138 (11.03) | 40 | Sent as Air Force One ends, before its result: the same 40 bytes both times, meaning unknown (the same captures). Finder. |
 | ForcedMoveTowards | server → client | 433 | 132 (10.16), 304 (11.03) | 8 | Walks the player towards an actor whatever they do (a Seduced status): the speed (a byte, the client keeps it as a float), then the actor; until ForcedMoveEnd. Retail's `[4, the boss]` to each player Lady Amandine's Beguiling Mist hit (Bob's Chronofoil captures of Haukke Manor, 2026-11-02 and -03). Its handler (0xB4E260 on 10.16) sets the client's movement controller (0x631B80). Finder. See [Combat](combat.md). |
 | ForcedMoveEnd | server → client | 280 | 166 (10.16), 835 (11.03) | 8 | Ends ForcedMoveTowards (8 bytes of 0, 3.0 s after it on retail); its handler (0xB4E320) resets the movement controller and gives the player back their controls. Finder. |
-| EventReturnHandler16 | client → server | 846 | 856 (09.15), 200 (10.06), 555 (10.16), 256 (11.03) | 72 | A scene finished with up to 16 results, e.g. a three-item NPC trade returns 12 (Surveying the Damage). Finder. |
 | EventNotice2 | server → client | 440 | 386 (10.06), 834 (10.16), 633 (11.03) | 16 | A quest/event notice with 0–2 arguments: the progress pop-up. Finder (confirms only, see below); 10.16's from a retail capture; 11.03's 633 retail's too (Bob's Kawari Recorder export of 2026-11-12, 108 notices). 7.58h1's 440 is retail's (Bob's Chronofoil capture 94c18fec, 2026-12-02: 49 notices of 0 to 2 arguments); the fork's pick before it was 239, of the five (239, 440, 446, 576, 876). |
 | EventNotice4 | server → client | 446 | 210 (10.06), 467 (10.16), 921 (11.03) | 24 | The same with 3–4 arguments. Finder (confirms only); 10.16's from a retail capture; 11.03's 921 retail's too (the same export, 10 notices of 3 arguments). 7.58h1's 446 is retail's (capture 94c18fec: 4 notices of 3 arguments); the pick before it was 440, retail's EventNotice2. |
 | KeyboundGauge | server → client | 385 | 330 (10.16), 436 (11.03) | 24 | Keybound Brawler's bonus gauge: whether it's held, its value, the server's time in ms (Connor's Chronofoil captures of 7.57, 223 runs). 7.58's 436 by its place in the client's second dispatcher (below), 7.58h1's by the fingerprints recorded with it; no finder. See [Events](events.md#the-duty). |
@@ -64,8 +63,6 @@ u32 was 0 in all nine rides.
 | SetAdventurerPlatePortrait | client → server | 687 | 107 (10.06), 431 (10.16), 557 (11.03) | 56 | The client sets its adventurer plate's portrait. Finder: the sender writing the opcode and the 72-byte size. |
 | UpdateAdventurerPlate | client → server | 502 | 795 (10.06), 350 (10.16), 448 (11.03) | 200 | The client saves its adventurer plate (CharaCardData). Finder: the sender writing the opcode, then the 216-byte size. See [Adventurer Plate](character-windows.md#adventurer-plate). |
 | MarketBoardOpened | client → server | 400 | 156 (09.15), 683 (10.06), 319 (10.16), 839 (11.03) | 8 | The marketboard window opened; answered with an empty search result. Seen in Bob's 2026-10-20 bundle as the window opened. Finder. |
-| MarketBoardPurchaseHandler | client → server | 337 | 765 (09.15), 258 (10.06), 245 (10.16), 630 (11.03) | 40 | Buying a marketboard listing. Seen in Bob's 2026-10-20 bundle (his purchases); FFXIVOpcodes' 7.57h agrees. Finder. See [Marketboard](marketboard.md). |
-| MarketBoardPurchase | server → client | 363 | 665 (09.15), 610 (10.06), 353 (10.16), 263 (11.03) | 16 | A purchase went through: item and quantity. Finder (written by `suggest-finders`; it reads 610 on 10.06). |
 | RequestPlayerRetainerInfo | client → server | 271 | 580 (09.15), 818 (10.06), 348 (10.16), 650 (11.03) | 8 | Asks for the character's retainers as a retainer's sale list opens. See [Retainers](retainers.md). |
 | RequestRetainerSaleHistory | client → server | 360 | 243 (09.15), 274 (10.06), 372 (10.16), 594 (11.03) | 8 | Asks for a retainer's sale history (their ID). Finder (written by `suggest-finders`; it reads 274 on 10.06). |
 | SetRetainerAppearance | client → server | 869 | 670 (10.06), 463 (10.16), 652 (11.03) | 32 | The new retainer's voice and CustomizeData from the vocate's editor. Finder. |
@@ -93,7 +90,6 @@ u32 was 0 in all nine rides.
 | EquipGearsetGlamour | client → server | 489 | 605 (10.16), 755 (11.03) | 128 | Equipping a gearset: EquipGearset's layout with the linked plate's number (from 1, 0 for none) at byte 60, then 56 bytes; the plain EquipGearset (upstream's) carries the plate at byte 60 too. From Bob's Chronofoil captures of 2026-10-24. Finder (written by `suggest-finders`; it reads 265 on 10.06). See [Glamour](glamour.md#applying-a-plate). |
 | ArmoireContents | server → client | 770 | 772 (10.16), 860 (11.03) | 136 | The armoire's bitmask (ClientTrigger 423). Same capture (vtable entry 0xEB8). Finder (written by `suggest-finders`; it reads 681 on 10.06). |
 | ArmoireInfo | server → client | 694 | 445 (10.16), 833 (11.03) | 504 | Sent with it (ClientTrigger 427); 1 and zeros, meaning unknown. Same capture (vtable entry 0xEC0). Finder (written by `suggest-finders`; it reads 948 on 10.06). |
-| EventReturnHandler128 | client → server | 842 | 866 (10.16), 806 (11.03) | 520 | A scene's return of up to 128 results (the craft's materials list). Same capture. Finder: the size it's sent with. See [Crafting](crafting.md#the-flow). |
 | LootResult | server → client | 782 | 807 (10.16), 439 (11.03) | 16 | Who won a coffer's item, with what roll (0xE0000000 when everyone passed). Same capture. Finder (written by `suggest-finders`; it reads 521 on 10.06). |
 | ActionRequestGroundTargeted | client → server | 607 | 891 (09.15), 846 (10.06), 492 (10.16), 623 (11.03) | 24 | A ground-targeted action (Asylum...): the action, its type, the sequence, the rotation, where on the ground. Not yet seen on Kawari; the layout is from Bob's captures. Handled as an action on oneself for now. Finder. |
 | Achievements | server → client | 921 | 991 (10.06), 985 (10.16), 994 (11.03) | 552 | The completed achievements and the last five, the reply to client trigger 1001. Finder: its handler (HandleAchievementsPacket). See [Achievements](character-windows.md). |
@@ -180,6 +176,28 @@ From Bob's 2026.11.25 `ffxiv_dx11.exe` (built 2026-11-24; sent 2026-12-02) and h
   0x1d030d6).
 * **`clientlogic.py`** reads the same rules from 11.25 as from 11.03 (`client_rules.rs` unchanged). The item operations
   count from ItemOperation's opcode + 1 by themselves (615 now); the scrambler's tables are upstream's.
+
+### Taken over by upstream (2026-12-16)
+
+Upstream's update of 2026-12-07 to 2026-12-14 (merged on `upstream-sync` on 2026-12-16, [Upstream Merges](upstream.md))
+has these itself now, at the fork's numbers for 2026.11.25, so their entries are gone from `fork_opcodes.yml` (the
+build said each could go) and their rows from the table above:
+
+| Fork's entry | Upstream's | 2026.11.25 |
+|---|---|---|
+| EventReturnHandler16 | the same name | 846 |
+| EventReturnHandler128 | the same name | 842 |
+| MarketBoardPurchaseHandler | BuyMarketBoardItem (the fork's fields) | 337 |
+| MarketBoardPurchase | BoughtMarketBoardItem (the fork's fields) | 363 |
+| the corrections of EventYieldHandler16, 32 and 128 | upstream has 105, 301 and 625 | |
+| the size correction of EventScene255 | upstream has 1048 | |
+
+Their finders went with the entries; the fingerprints still know EventReturnHandler16 and 128. Upstream also found
+that its **EventYieldHandler4 was the return of four** (453): the yield of four is 700 and of eight 120, as the fork
+read them from the executable's yield function on 2026-12-02 without seeing that 453 was misnamed (both packets are
+24 bytes, so the size check passed). The fingerprint of the code writing 453 is named EventReturnHandler4 now.
+UnkMarketBoardRequest1 and 2 are upstream's ReuqestMarketBoardItem (sic) and RequestMarketBoardOffers.
+
 
 ### Sizes upstream has wrong (`corrects_size`)
 

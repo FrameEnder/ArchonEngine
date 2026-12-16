@@ -137,6 +137,10 @@ impl GrandCompanyShopEventHandler {
 
 #[async_trait]
 impl EventHandler for GrandCompanyShopEventHandler {
+    fn takes_returns_of_four_as_yields(&self) -> bool {
+        true
+    }
+
     /// Retail sent ActorControlSelf 138 with the shop's event after the EventStart, before scene 0 (the Twin
     /// Adders' quartermaster, 1441794: Bob's Chronofoil capture 7a4214b7, 2026-11-17.)
     fn disable_event_pos_rollback(&self) -> bool {

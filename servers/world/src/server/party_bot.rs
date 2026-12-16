@@ -1624,7 +1624,7 @@ pub fn examine_bytes(
 
     first[0] = 4;
     first[1] = 1;
-    first[2] = common.class_job;
+    first[2] = common.classjob_id;
     first[3] = common.level;
     put(&mut first, 32, &le_bytes(&common.main_weapon_model), 8);
     put(&mut first, 40, &le_bytes(&common.sec_weapon_model), 8);
@@ -2340,7 +2340,7 @@ fn spawn_bot(
             battalion: 0,
             model_chara: 0,
             level,
-            class_job: classjob,
+            classjob_id: classjob,
             position: Position(position.0),
             rotation: rotation_facing,
             name: name.clone(),
@@ -2598,7 +2598,7 @@ pub fn fill_duty_party(
     let Some(player_classjob) = data
         .find_actor_instance(leader)
         .and_then(|instance| instance.find_actor(leader))
-        .map(|actor| actor.get_common_spawn().class_job)
+        .map(|actor| actor.get_common_spawn().classjob_id)
     else {
         return Vec::new();
     };
@@ -2678,7 +2678,7 @@ pub fn pack_for_travel(
             saved: bot_friends::SavedBot {
                 content_id: bot.content_id,
                 name: common.name.clone(),
-                classjob: common.class_job,
+                classjob: common.classjob_id,
                 look: look_to_hex(&common.look),
                 glamour: bot.glamour_name.clone(),
                 added: 0,
@@ -2789,7 +2789,7 @@ pub fn party_list(instance: &Instance, leader: ObjectId) -> Option<Vec<PartyMemb
             home_world_id: player.home_world_id,
             current_zone_id: instance.zone.id,
             sync_positions: 1,
-            classjob_id: common.class_job,
+            classjob_id: common.classjob_id,
             unk2: 1,
             classjob_level: common.level,
             ..Default::default()
@@ -3206,7 +3206,7 @@ pub fn handle_bot_party_messages(
                     let saved = bot_friends::SavedBot {
                         content_id: party_bot.content_id,
                         name: common.name.clone(),
-                        classjob: common.class_job,
+                        classjob: common.classjob_id,
                         look: look_to_hex(&common.look),
                         glamour: party_bot.glamour_name.clone(),
                         added: std::time::SystemTime::now()
@@ -3983,7 +3983,7 @@ fn place_in_the_diamond(instance: &mut Instance, game_data: &mut GameData, leade
         return;
     };
     let player_role = game_data
-        .classjob_role(player.common.class_job)
+        .classjob_role(player.common.classjob_id)
         .map(|(role, _, _)| role)
         .unwrap_or(ROLE_MELEE);
     let mut bots: Vec<(ObjectId, u32, u8)> = instance
@@ -4151,7 +4151,7 @@ fn update_party(
     // Who the party follows: its tank (the player, if they're one; else a tank bot), or the player.
     let leader_classjob = instance
         .find_actor(leader)
-        .map(|actor| actor.get_common_spawn().class_job)
+        .map(|actor| actor.get_common_spawn().classjob_id)
         .unwrap_or(0);
     let leader_is_tank = game_data
         .lock()
@@ -4390,7 +4390,7 @@ fn update_party(
             let Some(actor) = instance.find_actor(id) else {
                 continue;
             };
-            let classjob = actor.get_common_spawn().class_job;
+            let classjob = actor.get_common_spawn().classjob_id;
             let role = game_data
                 .lock()
                 .classjob_role(classjob)
@@ -4679,7 +4679,7 @@ fn update_party(
                         threats.iter().any(|danger| danger.catches(*position, 0.0))
                     })
                     .collect();
-                let classjob = spawn.common.class_job;
+                let classjob = spawn.common.classjob_id;
                 let level = spawn.common.level;
                 let ready: Vec<(u32, dodge::Brace, f32)> = game_data
                     .lock()
@@ -5163,7 +5163,8 @@ fn update_party(
                 // Not one that turns its attacks back on it while another doesn't (`reflect.rs`: Leviathan's head
                 // turns back shots, his tail spells; The Scrub's guide: "the magic DPS can only attack the head. The
                 // ranged DPS can only attack the tail").
-                chosen.map(|chosen| away_from_reflection(&engaged, chosen, spawn.common.class_job))
+                chosen
+                    .map(|chosen| away_from_reflection(&engaged, chosen, spawn.common.classjob_id))
             }
         };
         let Some(target) = target else {
@@ -5921,7 +5922,7 @@ mod tests {
     #[test]
     fn examine_laid_out_as_retail() {
         let common = CommonSpawn {
-            class_job: 38,
+            classjob_id: 38,
             level: 60,
             glasses_ids: [460, 0],
             max_health_points: 8863,
@@ -5984,7 +5985,7 @@ mod tests {
                 owner_id: ObjectId(0x1000_0001),
                 name: "Rana Velis".to_string(),
                 level: 18,
-                class_job: 1,
+                classjob_id: 1,
                 health_points: 400,
                 max_health_points: 450,
                 battalion: 0,
@@ -6019,7 +6020,7 @@ mod tests {
             (spawn.common.health_points, spawn.common.max_health_points),
             (400, 450)
         );
-        assert_eq!((spawn.common.level, spawn.common.class_job), (18, 1));
+        assert_eq!((spawn.common.level, spawn.common.classjob_id), (18, 1));
         for word in ["player", "chocobo", "partymember"] {
             assert_eq!(BotLook::from_word(word).map(BotLook::word), Some(word));
         }

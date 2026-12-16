@@ -104,3 +104,85 @@ discard, `ObsfucationData` and `is_party_leader` removed, documentation. Seven f
 
 Kept differently: nothing new. Untested in game: all of it, with the list above; 7.58h1 itself has not been logged
 into.
+
+## 2026-12-16: upstream through `0fe3f2e`
+
+86 commits of 2026-12-02 to 2026-12-14, no new game version: **warps reworked** (one `ToServer::Warp` carrying a
+`WarpInfo`, built in Lua with `WarpBuilder`), **the event yields' and returns' opcodes put right** (and those of 4,
+8, 32, 64 and 255 results added), UI event scenes, housing (estate halls built and kept, apartments made and given
+up, interiors, greetings, names, rightsholders, exiting a house), `LogMessage` renamed, a first marketboard, the
+retainer vocate's tax rates, Triple Triad's first packets, Clippy, newer dependencies. 110 conflicts in 39 files.
+`master`, `test-pending` and `upstream-sync` were level at `bbfdc78` before it.
+
+### Taken as upstream has it
+
+| Upstream's change | What it meant for the fork |
+|---|---|
+| **`ToServer::Warp(actor, WarpInfo, query)`** replaces `ChangeZone`, `EnterZoneJump`, `WarpPopRange`, `MoveToPopRange`, `WarpHousingWard`, `WarpHouse` and the old `Warp(actor, id)`; `WarpInfo` holds the target (`WarpTarget`), the warp's type, its VFX, what PrepareZoning hides (`player_visibility`, `flags`) and the fade. `begin_change_zone`, `do_change_zone` and the `change_zone_warp_to_…` functions take it. | The fork's senders build a `WarpInfo`: `ZoneConnection::change_zone` (kept as a helper: a territory and a position by its type), `warp_aetheryte` (kept: an aetheryte by its type), the aetheryte ticket (`teleport_by_ticket`), the server's own (`return_to_start`, the revive, a quest battle's start). `ZoneConnection::warp` is upstream's single way in and keeps the fork's bookkeeping: `teleport_reason` for an aetheryte, `warp_started` for a Warp row. |
+| **`PrepareZoning`**: `hide_character` is `player_visibility` (`PlayerVisibility`: Keep, Hide, FadeOut), `fade_out_delay` is `fade_out_length`. `WarpType` 5 is `Revive`. | Followed (the wipe's, the director's move, the revive). `WarpType::Ticket` (6, the fork's name for upstream's `Unk6`) stays. |
+| **Lua**: `player:warp(WarpBuilder)`, `player:go_to_old_location(type)`; `change_territory`, `move_to_pop_range`, `warp_aetheryte`, `return_to_homepoint`, `change_territory_pop_range`, `abandon_content` and the housing ones removed. | See below: the fork's five stay, on `WarpInfo`. `abandon_content` and the housing two are gone (no fork script used them; leaving a duty is `go_to_old_location`.) |
+| **Event opcodes**: their `EventYieldHandler4` was the *return* of four (453 on 2026.11.25); the yield of four is 700. `EventReturnHandler4/16/32/64/128/255` and `EventYieldHandler8/64/255` added, `EventYieldHandler16/32/128` put right, EventScene255 1048 bytes. | The numbers are the ones the fork read from the executable on 2026-12-02 ([Fork Opcodes](opcodes.md)), so the fork's entries for `EventReturnHandler16` and `128`, its three yield corrections and its size correction are removed from `fork_opcodes.yml` (the build said so). **A scene's answer of three or four results now reaches `on_return`/`onReturn`, not `on_yield`/`onYield`**: see below. |
+| **`ActorControlCategory::LogMessage`** (517, one value) is `LogMessagePlayer` with five parameters; `LogMessage2` (533) is `LogMessage` with five. | The fork's eleven uses of the old `LogMessage { log_message, id }` are `LogMessagePlayer` with `param1` (the same bytes). |
+| **Marketboard names**: `ReuqestMarketBoardItem` (sic), `RequestMarketBoardOffers`, `BuyMarketBoardItem`, `BoughtMarketBoardItem`. | The fork's `UnkMarketBoardRequest1` and `2`, `MarketBoardPurchaseHandler` and `MarketBoardPurchase` take upstream's names (the same opcodes: 337 and 363 on 2026.11.25), with the fork's fields; the two fork opcode entries are removed. |
+| `CommonSpawn::class_job` is `classjob_id`; `NetworkedActor::Player` has `homepoint`; `OtherSearchInfo`'s padding. | Followed (48 uses.) |
+| Housing, UI event scenes (`StartUIEvent`), Triple Triad, the estate menus, `house_interior.house_style` in the database. | New here, untouched by the fork. The column is added to a database made before it by `catch_up_with_current_world`, as before. |
+
+### Kept differently from upstream, and why
+
+* **The fork's Lua warps stay** (`player:change_territory`, `move_to_pop_range`, `change_territory_pop_range`,
+  `warp_aetheryte`, `return_to_homepoint`): some nine hundred fork scripts use them. Each makes a `WarpInfo` that names
+  only the target and the warp's type. `player:warp` takes upstream's builder, or a Warp row's number as before (which
+  upstream's own `WarpInnGeneric.lua` still passes, and would fail on.)
+* **What PrepareZoning hides for a warp that doesn't say** (`server/zone.rs`, `prepare_zoning_appearance`): retail's
+  bytes by the warp's type, as the fork had them (`warp_appearance`: Teleport, Return and a ticket hidden with 0x02
+  within a zone and 0x0A to another; a porter's ride; the layer filter's warp). A warp that sets its visibility or
+  flags (upstream's builder) is taken at its word. Test `a_warp_that_names_only_its_type_is_hidden_as_retail_s`.
+* **Teleport and Return** keep the fork's scripts (`warp_aetheryte(id, true)`, `return_to_homepoint()`): upstream's
+  builders set 0x0A for a teleport within a zone too, where retail sent 0x02. Teleport's housing branch is upstream's.
+* **`WarpTarget::PopRangeHere`** (the fork's): a pop range of the zone the player is in, which `move_to_pop_range`
+  needs and upstream's targets don't have.
+* **Leaving a duty or a quest battle** is still `ToServer::LeaveContent` (which upstream removed): the party's bots
+  and Duty Support's members are seen to, Keybound Brawler's status taken off, the old zone made sure of
+  (`ensure_exists`), and no PrepareZoning sent. Upstream's `go_to_old_location` sends it when the player is in such
+  an instance, and warps as upstream does otherwise (out of a house.)
+* **The fork's handlers written when the return of four came in as a yield** still get it in `on_yield`, its error
+  code as the yield's ID (`EventHandler::takes_returns_of_four_as_yields`: gathering, crafting, materia extraction,
+  the Gold Saucer's four, the Grand Company shop, `ContentEntry`, `ContentNpc`). They were built and played against
+  that; each can be moved to `on_return` when it's next worked on. Upstream's handlers (the gil shop, which upstream
+  rewrote for it) and every Lua script get it in `on_return`. The fork's quest scripts answer both the same way
+  (`sceneFinished`), and of the fork's other scripts only two tell the two apart (the aesthetician, the retainer
+  vocate), both by real yield IDs. Test `the_fork_s_handlers_take_a_return_of_four_as_the_yield_it_was`.
+* **`scene_error_code`** is set at every return (upstream's new arms didn't), and the dismount yield (232) is answered
+  at every yield size.
+* **The marketboard** is the fork's (`zone_connection/marketboard.rs`, the layouts in
+  `core/src/ipc/zone/server/marketboard.rs`, each field from retail): upstream's first one (dummy listings,
+  `MarketBoardItems`, `MarketBoardOfferingEntry`) is left out.
+* **Gathering and crafting** are the fork's; upstream's small changes there (the log message's name) had nothing to
+  land on.
+* **The opening quests after the first** (85, 107 to 109, 123, 124, 568 to 570) are the fork's scripts; upstream's
+  first ones (39, 594, 107's upstream part) took upstream's change. The retainer vocate is the fork's with upstream's
+  tax rates added (choice 5, scene 7; its yields answered with their own values, as upstream does: retail answered
+  with nine numbers, not set against them.)
+* **Aethernet shards and aetherytes' aethernet** now warp as upstream has it (VFX 112, type `TownTranslate`, faded
+  out, 0x02): the fork had only kept type 1 there, without a retail reading of its own.
+* **`CmnDefHousingPersonalRoomExit`**: upstream's bare `return` before two statements doesn't compile and left the
+  script unloaded; written `do return end`.
+
+### questkit and the data
+
+* `chronofoil_opcodes.json`: `EventYieldHandler4` is `EventReturnHandler4` on the six versions that have it.
+* 2,429 scene answers in 873 fixtures lose `"yield": true`: each had three or four results and no resume, which is
+  what the return of four is (the 19 real yields in the fixtures have none to two results and a resume.) `replay`
+  then calls `onReturn` for them, as the server does now; all 890 pass.
+* `opcode_fingerprints.json`: the fingerprint of the code that writes 453 is named `EventReturnHandler4`. The new
+  opcodes (700, 120 and the rest) have no fingerprint until the executable is read again
+  (`kawari-opcodescan <exe> fingerprint`).
+
+### Untested in game
+
+All of it. First: Teleport, Return, an aethernet shard, an aetheryte ticket, a lift and a ferry (`Warp.lua`), an inn's
+door; a zone line; a quest's `change_territory` and `move_to_pop_range`; a duty alone, its exit and Abandon Duty; a
+quest battle lost, won and left; dying and returning; a quest offer accepted and declined (the return of four);
+gathering, a synthesis, a materia extraction, the Grand Company shop, Mini Cactpot, an arcade machine, a GATE; the gil
+shop's purchase, sale and buyback (upstream's rewrite); the marketboard; the retainer vocate's tax rates.
+
