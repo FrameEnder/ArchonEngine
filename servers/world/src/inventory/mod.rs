@@ -614,26 +614,31 @@ impl Inventory {
         ])
     }
 
-    /// Gil to or from the called retainer (`ItemOperationKind::RetainerGil`): retail's entrust carried the amount in
-    /// `src_stack` (and `dst_stack`), its "withdraw everything" all zeros (Bob's 2026-10-18 capture; a partial
-    /// withdrawal wasn't captured.) Returns false if there's no retainer or not enough gil.
+    /// Gil to or from the called retainer (`ItemOperationKind::RetainerGil`): `src_stack` (and `dst_stack`) is the
+    /// gil the retainer is to hold afterwards, not the amount moved. Retail's entrust of 20 to a retainer with none
+    /// carried 20 and its "withdraw everything" zeros (Bob's 2026-10-18 capture), which either reading fits; Bob's
+    /// client, entrusting 20,000,000 to a retainer it knew to hold 20,000,000, sent 40,000,000 (2026-12-16.) So a
+    /// part withdrawn is the total going down. Returns false if there's no retainer or not enough gil.
     pub fn transfer_gil_with_retainer(&mut self, action: &ItemOperation) -> bool {
         let Some(retainer) = self.retainer.as_mut() else {
             return false;
         };
         let retainer_gil = &mut retainer.gil.slots[0];
         let player_gil = &mut self.currency.gil;
-        let amount = action.src_stack as i32;
-        if amount > 0 {
-            if player_gil.quantity < amount {
-                return false;
-            }
-            player_gil.quantity -= amount;
-            retainer_gil.quantity += amount;
-        } else {
-            player_gil.quantity += retainer_gil.quantity;
-            retainer_gil.quantity = 0;
+        let Ok(total) = i32::try_from(action.src_stack) else {
+            return false;
+        };
+        // What leaves the player (negative when the retainer gives gil back.)
+        let moved = i64::from(total) - i64::from(retainer_gil.quantity);
+        let left = i64::from(player_gil.quantity) - moved;
+        let Ok(left) = i32::try_from(left) else {
+            return false;
+        };
+        if left < 0 {
+            return false;
         }
+        player_gil.quantity = left;
+        retainer_gil.quantity = total;
         retainer_gil.item_id = player_gil.item_id;
         true
     }
@@ -1572,18 +1577,26 @@ mod tests {
             9
         );
 
-        // Gil: entrust 20, then take it all back.
+        // Gil: the number sent is what the retainer is to hold. 20, then 20 more (40, as Bob's client asked on
+        // 2026-12-16), part of it back, more than there is, and all of it back.
         inventory.currency.gil.quantity = 100;
-        let gil = |amount| ItemOperation {
+        let gil = |total| ItemOperation {
             operation_type: ItemOperationKind::RetainerGil,
-            src_stack: amount,
-            dst_stack: amount,
+            src_stack: total,
+            dst_stack: total,
             ..Default::default()
         };
         assert!(inventory.transfer_gil_with_retainer(&gil(20)));
         assert_eq!(inventory.currency.gil.quantity, 80);
         assert_eq!(inventory.retainer.as_ref().unwrap().gil(), 20);
+        assert!(inventory.transfer_gil_with_retainer(&gil(40)));
+        assert_eq!(inventory.currency.gil.quantity, 60);
+        assert_eq!(inventory.retainer.as_ref().unwrap().gil(), 40);
+        assert!(inventory.transfer_gil_with_retainer(&gil(15)));
+        assert_eq!(inventory.currency.gil.quantity, 85);
+        assert_eq!(inventory.retainer.as_ref().unwrap().gil(), 15);
         assert!(!inventory.transfer_gil_with_retainer(&gil(500)));
+        assert_eq!(inventory.currency.gil.quantity, 85);
         assert!(inventory.transfer_gil_with_retainer(&gil(0)));
         assert_eq!(inventory.currency.gil.quantity, 100);
         assert_eq!(inventory.retainer.as_ref().unwrap().gil(), 0);

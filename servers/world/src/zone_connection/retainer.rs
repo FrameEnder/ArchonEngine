@@ -5,9 +5,10 @@ use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
     common::{ContainerType, ItemOperationKind, ObjectId},
     ipc::zone::{
-        ActorControlCategory, CurrencyInfo, ItemInfo, ItemMarketBoardInfo, ItemMarketBoardSummary,
-        ItemOperation, RETAINER_STATE_DISMISSED, RETAINER_STATE_HIRED, RETAINER_STATE_SUMMONED,
-        RetainerSaleHistory, RetainerState, SceneFlags, ServerZoneIpcData, ServerZoneIpcSegment,
+        ActorControlCategory, ContainerInfo, CurrencyInfo, ItemInfo, ItemMarketBoardInfo,
+        ItemMarketBoardSummary, ItemOperation, RETAINER_STATE_DISMISSED, RETAINER_STATE_HIRED,
+        RETAINER_STATE_SUMMONED, RetainerSaleHistory, RetainerState, SceneFlags, ServerZoneIpcData,
+        ServerZoneIpcSegment,
     },
 };
 
@@ -293,8 +294,13 @@ impl ZoneConnection {
     }
 
     /// Entrusting, withdrawing or gil from the retainer's menu (ItemOperation types BASE+22/23/24.) Retail's replies
-    /// (Bob's 2026-10-18 capture): UpdateInventorySlot for the source and the destination, then the ack; for gil both
-    /// gil totals (CurrencyCrystalInfo), then the ack.
+    /// (Bob's 2026-10-18 capture, 4bbe4bae): UpdateInventorySlot for the source and the destination, then the ack; for
+    /// gil each gil total as a listing of its container (CurrencyCrystalInfo and the ContainerInfo that closes it, a
+    /// sequence each), the ack, then an Update InventoryTransaction for the player's gil and its finish.
+    ///
+    /// The two totals went out without their ContainerInfo, and no transaction, and the client kept showing its old
+    /// gil (Bob's mark of 2026-12-16: 20,000,000 entrusted, his gil still reading 20,264,966, and a second
+    /// 20,000,000 asked for as a retainer's total of 40,000,000.)
     pub async fn retainer_item_operation(&mut self, action: &ItemOperation) {
         if action.operation_type == ItemOperationKind::RetainerGil {
             if self
@@ -324,7 +330,40 @@ impl ZoneConnection {
                         },
                     ));
                     self.send_ipc_self(ipc).await;
+                    let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ContainerInfo(
+                        ContainerInfo {
+                            container,
+                            num_items: 1,
+                            sequence: self.player_data.item_sequence,
+                            ..Default::default()
+                        },
+                    ));
+                    self.send_ipc_self(ipc).await;
+                    self.player_data.item_sequence += 1;
                 }
+                self.send_inventory_ack(action.context_id, InventoryActionAckAction::General, 0)
+                    .await;
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryTransaction {
+                    sequence: self.player_data.item_sequence,
+                    operation_type: ItemOperationKind::Update,
+                    src_actor_id: self.player_data.character.actor_id,
+                    src_storage_id: ContainerType::Currency,
+                    src_container_index: 0,
+                    src_stack: player_gil.quantity as u32,
+                    src_item_id: player_gil.item_id,
+                    dst_actor_id: Default::default(),
+                    dst_storage_id: ContainerType::DiscardingItemSentinel,
+                    dst_storage_high: 0xFFFF,
+                    dst_container_index: u16::MAX,
+                    dst_stack: 0,
+                    dst_item_id: 0,
+                });
+                self.send_ipc_self(ipc).await;
+                // Retail's finish counted 2 for the one transaction.
+                self.send_inventory_transaction_finish(ItemOperationKind::Update, 2)
+                    .await;
+                self.save_called_retainer();
+                return;
             }
         } else if let Some(slots) = self.player_data.inventory.transfer_with_retainer(action) {
             if action.src_storage_id == ContainerType::RetainerMarket {

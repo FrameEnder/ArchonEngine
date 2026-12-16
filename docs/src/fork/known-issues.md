@@ -1723,8 +1723,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   also wants An Ill-Conceived Venture finished first (the vocate's own quest, which Kawari doesn't have) isn't
   recorded: no capture has a bell or vocate between the two. The vocate's answer before it (scene 3) is a guess from
   its scene's name.
-* Partial gil withdrawals weren't captured: Kawari treats a 0 amount as "everything" and any other amount as an
-  entrust.
+* A partial gil withdrawal has no retail capture: the number is taken as the retainer's new total (Bob's client's
+  40,000,000 for 20,000,000 more, 2026-12-16), so a part withdrawn is the total going down; unplayed, as are the
+  gil replies' ContainerInfo and transaction (`retainers.md`).
 * Retail sends a retainer's containers two or three times with an Equip in between, and ActorControlSelf 570/574 before
   their menu; Kawari sends the containers once. Scene 2's third number is guessed (5 − retainers hired).
 * A retainer called at a bell that isn't in the zone's layout (one a player set down in a house) stands in front of
