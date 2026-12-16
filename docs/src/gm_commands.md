@@ -48,7 +48,7 @@ These are commands already built-in into the FFXIV client. Normally only availab
 | `//gm getrest` | Returns the current amount of rested EXP. |
 | `//gm sex <id>` | Sets your player's sex (0 is male, 1 is female.) |
 | `//gm speed <multiplier>` | Increases your movement speed by `multiplier`. |
-| `//gm teri <id>` | Changes to the specified territory. |
+| `//gm teri <id> <ward>` | Changes to the specified territory. For a residential district (339, 340, 341, 641, 979) the ward (1 to 30) is the second number; the first ward without it. |
 | `//gm terri <id>` | Identical to `//gm teri`. |
 | `//gm teri_info` | Displays information about the current zone. Currently displays zone id, weather, internal zone name, parent region name, and place/display name. |
 | `//gm tribe <id>` | Sets your player's tribe. |

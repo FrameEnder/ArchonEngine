@@ -5065,6 +5065,15 @@ impl mlua::UserData for GameData {
                 Ok(this.get_fate_special_shop(fate_shop_id, index))
             },
         );
+        // One of AetheryteSystemDefine's values by its name, for a script that isn't an aetheryte's or the
+        // residential menu's (those have them all as globals): `//gm teri` to a district needs its pop range.
+        methods.add_method_mut("aetheryte_define", |_, this, name: String| {
+            Ok(this
+                .get_aetheryte_variables()
+                .into_iter()
+                .find(|(n, _)| *n == name)
+                .map(|(_, value)| value))
+        });
         methods.add_method_mut("lookup_ikd_route_content", |_, this, id: u32| {
             Ok(this.lookup_ikd_route_content(id))
         });
