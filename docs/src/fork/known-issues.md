@@ -83,9 +83,9 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
 Quests 1212 to 1214 and the districts' travel ([Travel](travel.md#residential-districts)), from one capture of Bob's
 (b7cee495). Open:
 
-* **A district's zone line: the client's ZoneJump** didn't come on `15ad6a3` (Bob's marks of 2026-12-16; the menu's
-  EventStart flags and condition are retail's since). If it still doesn't come, the capture of that try shows what
-  else differs: nothing but the client's own jump takes it through, as on retail.
+* **A district's zone line** failed twice in play (no ZoneJump from the client) for want of ActorControlSelf 208,
+  which is sent since `test-pending`'s next commit; not played again yet. What the server does with the ZoneJump's
+  ward once it comes has never run in game.
 * **Little of it has been played** (the Lavender Beds' skipper took Bob to a ward on `15ad6a3`), and the zone line's part (the menu at the line, the ward in ZoneJump, the landing
   from ward to ward) has no test: the test world has no zone layout to walk into.
 * **Every Warp row, quest move and zone line now hides the character as retail does** (type 1: hidden; a zone line:

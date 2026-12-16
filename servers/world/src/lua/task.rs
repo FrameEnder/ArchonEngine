@@ -404,4 +404,9 @@ pub enum LuaTask {
         customize: CustomizeData,
     },
     ToServer(ToServer),
+    /// The ward chosen at a residential district's zone line (`ActorControlCategory::ResidentialWardChosen`), after
+    /// the menu's event has ended.
+    ResidentialWardChosen {
+        ward: i32,
+    },
 }

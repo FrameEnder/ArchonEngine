@@ -1131,6 +1131,13 @@ impl ZoneConnection {
                 LuaTask::ToServer(msg) => {
                     self.handle.send(msg.clone()).await;
                 }
+                LuaTask::ResidentialWardChosen { ward } => {
+                    self.actor_control_self(ActorControlCategory::ResidentialWardChosen {
+                        unk: 0,
+                        ward: *ward,
+                    })
+                    .await;
+                }
             }
         }
 

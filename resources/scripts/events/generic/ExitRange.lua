@@ -11,8 +11,9 @@
 -- * From a ferry skipper or an aetheryte the server warps: to the ward (PrepareZoning of type 1 from a skipper, 15
 --   from an aetheryte, which the server tells apart by the event the menu was nested in), or out by the skipper's
 --   Warp (-1, passed to the parent).
--- * At a zone line the server only ends the event: the client then sends the zone line's ZoneJump with the ward in it
---   (`landset_index`), and that goes to the ward, to another ward, or out (`ToServer::EnterZoneJump`.)
+-- * At a zone line the server ends the event and sends ActorControlSelf 208 with the ward (`{0, ward}`; seven of
+--   seven): the client then sends the zone line's ZoneJump with that ward in it (`landset_index`), and that goes to
+--   the ward, to another ward, or out (`ToServer::EnterZoneJump`.) Without the 208 the client does nothing.
 
 -- Retail's condition for the menu is 8 (Occupied33), alone at a zone line and beside the skipper's or aetheryte's 7
 -- when nested (16 of 16 in the same capture); the default, 7, went out here before.
@@ -47,8 +48,10 @@ function answered(results, player)
         return
     end
     if walked_into ~= nil then
-        -- The client's ZoneJump does the rest.
+        -- The event ends, and the client is told the ward chosen (ActorControlSelf 208, after the EventFinish as
+        -- retail): its ZoneJump with that ward does the rest.
         player:finish_event()
+        player:residential_ward_chosen(results[2])
         return
     end
 
