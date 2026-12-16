@@ -4749,46 +4749,122 @@ fn a_caster_dying_cuts_its_cast_with_retails_number_for_it() {
     assert_eq!(cast_cut_at_death(0), 540);
 }
 
-/// Upstream's warps (merged 2026-12-16) say themselves what PrepareZoning hides; the fork's callers name only the
-/// warp's type, and keep the bytes retail sent for it (Bob's Chronofoil capture of 2026-10-21, 15 teleports: the
-/// character hidden, flags 0x02 within a zone and 0x0A to another.)
+/// Retail's PrepareZoning by the warp's type (every one in Bob's Chronofoil captures, counted with the housing capture
+/// b7cee495 of 2026-12-16): a ferry or a quest's move hides the character, a zone line doesn't and never fades, the
+/// aethernet fades out with VFX 112, and 0x08 is there whenever the territory changes. Until then every warp but
+/// Teleport, Return, a ticket and a porter's ride went out with nothing hidden and no flags.
 #[test]
-fn a_warp_that_names_only_its_type_is_hidden_as_retail_s() {
+fn prepare_zoning_looks_as_retail_s_for_its_warp_type() {
     use crate::WarpInfo;
-    use crate::server::zone::prepare_zoning_appearance;
+    use crate::server::zone::{ZoningLook, prepare_zoning_look, zoning_look};
     use kawari::common::WarpType;
-    use kawari::ipc::zone::{PlayerVisibility, PrepareZoningFlag};
+    use kawari::ipc::zone::{PlayerVisibility, PrepareZoningFlag as Flag};
 
+    let look = |hidden: u8, fade_out_length, flags: u8, vfx_id| ZoningLook {
+        player_visibility: PlayerVisibility::from_repr(hidden).unwrap(),
+        fade_out_length,
+        flags: Flag::from_bits_retain(flags),
+        vfx_id,
+    };
+    let zoning_look = |warp_type, same_zone| zoning_look(warp_type, same_zone).unwrap();
+    // A ferry skipper into a ward (0x08), and from ward to ward (the same territory: 0).
+    assert_eq!(zoning_look(WarpType::Normal, false), look(1, 1, 0x08, 0));
+    assert_eq!(zoning_look(WarpType::Normal, true), look(1, 1, 0x00, 0));
+    // A zone line into a ward, and the zone line's menu to another ward.
+    assert_eq!(
+        zoning_look(WarpType::Translate, false),
+        look(0, 255, 0x08, 0)
+    );
+    assert_eq!(
+        zoning_look(WarpType::Translate, true),
+        look(0, 255, 0x00, 0)
+    );
+    // A city's aetheryte to its residential district, and an aethernet shard within a city.
+    assert_eq!(
+        zoning_look(WarpType::TownTranslate, false),
+        look(2, 1, 0x0A, 112)
+    );
+    assert_eq!(
+        zoning_look(WarpType::TownTranslate, true),
+        look(2, 1, 0x02, 112)
+    );
+    // Teleport and Return, as before.
+    assert_eq!(zoning_look(WarpType::Teleport, true), look(1, 1, 0x02, 0));
+    assert_eq!(zoning_look(WarpType::Return, false), look(1, 1, 0x0A, 0));
+    // Into a duty and out of it.
+    assert_eq!(
+        zoning_look(WarpType::EnterInstanceContent, false),
+        look(1, 1, 0x09, 0)
+    );
+    assert_eq!(
+        zoning_look(WarpType::LeaveInstanceContent, false),
+        look(1, 1, 0x0B, 0)
+    );
+
+    // Upstream's warps say their look themselves (Lua's WarpBuilder): taken at their word, but 0x08 still goes by the
+    // territory. Upstream's aethernet says 0x02 whatever the destination; retail's had 0x0A to another territory.
+    let aethernet = WarpInfo {
+        warp_type: WarpType::TownTranslate,
+        vfx_id: 112,
+        player_visibility: PlayerVisibility::FadeOut,
+        flags: Flag::UNK2,
+        ..Default::default()
+    };
+    assert_eq!(
+        prepare_zoning_look(&aethernet, false),
+        look(2, 1, 0x0A, 112)
+    );
+    assert_eq!(prepare_zoning_look(&aethernet, true), look(2, 1, 0x02, 112));
+    // Upstream's zone line says 0x08 always; from ward to ward it isn't there.
+    let zone_line = WarpInfo {
+        warp_type: WarpType::Translate,
+        fade_out_length: 255,
+        flags: Flag::PRESERVE_COMPANION,
+        ..Default::default()
+    };
+    assert_eq!(prepare_zoning_look(&zone_line, true), look(0, 255, 0x00, 0));
+    // A warp that names only its type gets the type's look.
     let teleport = WarpInfo {
         warp_type: WarpType::Teleport,
         ..Default::default()
     };
+    assert_eq!(prepare_zoning_look(&teleport, false), look(1, 1, 0x0A, 0));
+}
+
+/// Retail sends a PrepareZoning into and out of a duty or quest battle (253 of each in Bob's captures); the server
+/// sent none.
+#[test]
+fn a_duty_s_entry_and_exit_are_prepared() {
+    use crate::server::zone::send_content_prepare_zoning;
+    use kawari::common::WarpType;
+
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    world.sent(player);
+    send_content_prepare_zoning(&mut world.network.lock(), player, 379, true);
+    send_content_prepare_zoning(&mut world.network.lock(), player, 156, false);
+    let sent: Vec<(u16, u8, u8)> = world
+        .sent(player)
+        .iter()
+        .filter_map(|message| match message {
+            FromServer::PacketSegment(segment, _) => match &segment.data {
+                ServerZoneIpcData::PrepareZoning(zoning) => Some((
+                    zoning.territory_type_id,
+                    zoning.warp_type as u8,
+                    zoning.player_visibility as u8,
+                )),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    // Quest battle 89's, in Bob's capture 440a1109: 379 on the way in, 156 with 0x8000 on the way out.
     assert_eq!(
-        prepare_zoning_appearance(&teleport, true),
-        (PlayerVisibility::Hide, PrepareZoningFlag::UNK2)
-    );
-    assert_eq!(
-        prepare_zoning_appearance(&teleport, false),
-        (
-            PlayerVisibility::Hide,
-            PrepareZoningFlag::UNK2 | PrepareZoningFlag::PRESERVE_COMPANION
-        )
-    );
-    // An ordinary warp hides nothing.
-    assert_eq!(
-        prepare_zoning_appearance(&WarpInfo::default(), false),
-        (PlayerVisibility::Keep, PrepareZoningFlag::default())
-    );
-    // A warp that says what it hides (Lua's WarpBuilder: upstream's aethernet) is taken at its word.
-    let aethernet = WarpInfo {
-        warp_type: WarpType::Teleport,
-        player_visibility: PlayerVisibility::FadeOut,
-        flags: PrepareZoningFlag::UNK2,
-        ..Default::default()
-    };
-    assert_eq!(
-        prepare_zoning_appearance(&aethernet, false),
-        (PlayerVisibility::FadeOut, PrepareZoningFlag::UNK2)
+        sent,
+        vec![
+            (379, WarpType::EnterInstanceContent as u8, 1),
+            (156 | 0x8000, WarpType::LeaveInstanceContent as u8, 1)
+        ]
     );
 }
 

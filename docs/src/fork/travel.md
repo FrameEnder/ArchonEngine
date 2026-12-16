@@ -136,6 +136,79 @@ sent the monsters he walked past: the invisible city's nine zombies (bases 18 an
 instance had them. `remove_actor_from_instance` now also takes a player out of
 every instance they're in.
 
+## What PrepareZoning says, by the warp's type
+
+Every PrepareZoning in Bob's Chronofoil captures was counted on 2026-12-16 (3,123 of them, with the housing capture
+b7cee495): a warp's type decides how the character is hidden, the fade, the flags and the VFX, and **flag 0x08 is set
+exactly when the warp goes to another territory**, whatever the type (upstream calls it `PRESERVE_COMPANION`.)
+
+| Type | Hidden | Fade | Flags (plus 0x08 to another territory) | VFX | Seen |
+|---|---|---|---|---|---|
+| 1 Normal: a Warp row (ferries, lifts, doors), a quest's move | 1 | 1 | 0 | | 588 (79 of them with 0x01 too; when isn't known) |
+| 2 | 1 | 1 | 0 | | 16 |
+| 3 Translate: a zone line | 0 | 255 | 0 | | 156 |
+| 4 Teleport | 1 | 1 | 0x02 | | 816 (14 more to an estate: hidden 2, VFX 112) |
+| 5 Revive | 2 | 3 | 0x02 | 181 | 33 |
+| 6 an aetheryte ticket, 7 Return | 1 | 1 | 0x02 | | 62, 42 |
+| 8 back to the start | 2 | 1 | 0x02 | 113 | 57 |
+| 10 a porter's ride | 1 | 1 | 0x02 | | 17 |
+| 12 into a duty or a quest battle | 1 | 1 | 0x01 | | 253 |
+| 13 out of one | 1 | 1 | 0x03 | | 253 |
+| 15 TownTranslate: the aethernet, a city aetheryte's residential menu | 2 | 1 | 0x02 | 112 | 396 |
+| 18 the layer filter's | 1 | 1 | 0 | | 68 |
+| 25 an event's move | 0 or 1 | 1 or 0 | 0 or 0x02 | | 175 |
+
+`server/zone.rs`, `zoning_look` (test `prepare_zoning_looks_as_retail_s_for_its_warp_type`). Until 2026-12-16 only
+Teleport, Return, a ticket, a porter and the layer filter had retail's look: every Warp row, quest move and zone line
+went out with nothing hidden and no flags, and a zone line as type 1 (it is type 3 now, `ZoneJump`.)
+
+**Into and out of a duty or quest battle** retail sends a PrepareZoning too (type 12 with the duty's territory, type
+13 with the territory gone back to; 253 of each), 1.0 to 1.8 s before the new zone. The server sent none; it does now
+(`send_content_prepare_zoning`, test `a_duty_s_entry_and_exit_are_prepared`). On the way out the territory has 0x8000
+set in 42 exits of 52 looked at; what the bit says isn't known, and the server sets it.
+
+## Residential districts
+
+From Bob's Chronofoil capture b7cee495 (2026-12-16): the three Where the Heart Is quests (1212 to 1214), each district
+entered by its ferry skipper or zone line and by its city's aetheryte, ward to ward several times, and left by
+teleport and by the menu.
+
+**The menu** is the HousingExitRange event (handler 0x140001), scene 0 with flags 0x2001 and one parameter, the
+territory on the other side: the district's from outside (339, 340, 341), the outside zone's from inside a ward (148
+at the Lavender Beds' skipper, 135 and 140 at Mist's and the Goblet's zone lines). The client asks for each ward it
+shows (ClientTrigger 0x453, answered with HousingWardInfo). Its answer is a return of three results, `{1, ward,
+territory}`: the ward counted from 0 (30 of them), -1 to leave the district. Closing it is a return of `{0}`.
+
+| Opened by | How | After the answer | PrepareZoning |
+|---|---|---|---|
+| A ferry skipper (a Warp row) | Nested in the skipper's event (EventStart type 7) | The server warps: to the ward, or out by the Warp (-1) | Type 1, hidden; 0x08 into the district and out of it, 0 from ward to ward |
+| A city's aetheryte (its residential district entry) | Nested in the aetheryte's event | The server warps to the ward | Type 15, hidden 2, VFX 112, 0x0A |
+| A zone line (Mist from Lower La Noscea, the Goblet from Western Thanalan) | The client walks into the exit box and starts the event itself (StartWalkInEvent; EventStart type 10 with the exit box) | The server only ends the event. The client then sends the zone line's ZoneJump with the ward in its last field (`landset_index`; -1 to leave, and at every ordinary zone line) | Type 3, nothing hidden, fade 255; 0x08 in and out, 0 from ward to ward |
+
+Where they land (ZoneInit's pop range): by a zone line, the line's own destination, and from ward to ward at that line
+the same pop range (4323020 in Mist, 4389297 in the Goblet); by the Lavender Beds' skipper 4549235; by a city's
+aetheryte 4575564 (Mist), 4549235 (the Lavender Beds), 4575567 (the Goblet). Every ward's aethernet shards are open
+from the start.
+
+**What the server does** (2026-12-16; the menu and the wards themselves are upstream Kawari's):
+
+* `events/generic/ExitRange.lua` plays the menu at a zone line (`onEnterTrigger`, with `player.zone:exit_territory(id)`
+  for the other side, new) and ends the event at its answer; before, nothing answered the client walking in, so a
+  district couldn't be entered on foot.
+* `ZoneJump`'s `landset_index` goes with `ToServer::EnterZoneJump`: a ward's number at a line into a district makes it
+  that ward's instance; inside a district it stays in the district, in that ward, at the pop range nearest the line
+  (`Zone::nearest_pop_range`: retail's own landing there). Before, a zone line into a district had no ward and was
+  turned to the safe area.
+* A ward chosen from a city aetheryte's menu goes as type 15, from a skipper's as type 1 (`ToServer::WarpHousingWard`
+  carries the type; the connection tells them apart by the event the menu is nested in.)
+* The landing by a skipper or an aetheryte is upstream's one pop range for the district (`HOUSING_POP_RANGE_…`), not
+  told apart as retail's are.
+
+On `upstream-sync` the same sits on upstream's warps ([Upstream Merges](upstream.md)): the ward goes as the query of
+`ToServer::Warp` to the `ExitBox` target, and the menu's ward names only its target for the connection to type.
+
+None of it has been played.
+
 ## Chocobo porters
 
 A chocobo porter (a ChocoboTaxiStand, handler type 18: events `0x0012xxxx`, the stand being the low 16 bits) takes the

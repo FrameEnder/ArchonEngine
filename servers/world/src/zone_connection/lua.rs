@@ -107,7 +107,32 @@ impl ZoneConnection {
                         rotation: *rotation,
                     });
                 }
-                LuaTask::Warp(info) => self.warp(info.clone(), &player.zone_data, None).await,
+                LuaTask::Warp(info) => {
+                    let mut info = info.clone();
+                    // The fork's. A ward chosen in the residential menu (`ExitRange.lua`) goes as retail's: type 1
+                    // from a ferry skipper, type 15 (as the aethernet) from a city's aetheryte, told apart by the
+                    // event the menu is nested in; the look is the type's (`server/zone.rs`, `zoning_look`.) Bob's
+                    // Chronofoil capture b7cee495.
+                    let nested_in = |handler_type| {
+                        events
+                            .iter()
+                            .any(|(_, event)| event.id.handler_type() == handler_type)
+                    };
+                    if matches!(info.target, crate::WarpTarget::HousingWard { .. })
+                        && nested_in(kawari::common::HandlerType::ExitRange)
+                    {
+                        info = crate::WarpInfo {
+                            target: info.target,
+                            warp_type: if nested_in(kawari::common::HandlerType::Aetheryte) {
+                                WarpType::TownTranslate
+                            } else {
+                                WarpType::Normal
+                            },
+                            ..Default::default()
+                        };
+                    }
+                    self.warp(info, &player.zone_data, None).await
+                }
                 LuaTask::SetRemakeMode(remake_mode) => {
                     let mut database = self.database.lock();
                     database.set_remake_mode(

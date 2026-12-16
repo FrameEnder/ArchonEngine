@@ -34,6 +34,9 @@ pub struct LuaZone {
     /// own too (`Instance::lua_zone`.)
     pub content_finder_condition_id: u16,
     pub cached_pop_ranges: HashMap<u32, (Position, f32)>,
+    /// Where each of the zone's exit boxes leads (the territory): a residential district's zone line opens its menu
+    /// with it (`events/generic/ExitRange.lua`.)
+    pub exit_territories: HashMap<u32, u16>,
     pub housing_subdivision_map_range: Option<MapRange>,
 }
 
@@ -50,6 +53,12 @@ impl LuaZone {
 }
 
 impl UserData for LuaZone {
+    fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+        methods.add_method("exit_territory", |_, this, exit_box_id: u32| {
+            Ok(this.exit_territory(exit_box_id))
+        });
+    }
+
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("id", |_, this| {
             // For now, we interpret asking for the zone id as the ward's zone id if we're in an interior.
@@ -80,6 +89,12 @@ impl UserData for LuaZone {
                 Ok(false)
             }
         });
+    }
+}
+
+impl LuaZone {
+    fn exit_territory(&self, exit_box_id: u32) -> Option<u16> {
+        self.exit_territories.get(&exit_box_id).copied()
     }
 }
 

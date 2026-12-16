@@ -78,6 +78,25 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
   battle 63's boss's 1286, one use in three; the Haukke eye's 514, one in four), never mostly; the facts count it
   (`early`) and the audit says so if a duty's NPC mostly does.
 
+## Residential districts and Where the Heart Is (2026-12-16, unplayed)
+
+Quests 1212 to 1214 and the districts' travel ([Travel](travel.md#residential-districts)), from one capture of Bob's
+(b7cee495). Open:
+
+* **Nothing of it has been played**, and the zone line's part (the menu at the line, the ward in ZoneJump, the landing
+  from ward to ward) has no test: the test world has no zone layout to walk into.
+* **Every Warp row, quest move and zone line now hides the character as retail does** (type 1: hidden; a zone line:
+  type 3, fade 255) and has 0x08 to another territory. 3,123 retail PrepareZonings agree, but the client's side of
+  it (that it shows the character again after a move within a zone) was only ever played for Teleport and Return.
+* **A duty's and a quest battle's entry and exit send a PrepareZoning now**, at once before the zone change; retail's
+  came 1.0 to 1.8 s before. The 0x8000 on the way out is the majority's (42 of 52), unexplained.
+* **Type 1 with flag 0x01** (79 of 588 in retail): when isn't known; never set.
+* **The aethernet** still goes as type 1 on `test-pending` (retail: 15, hidden 2, VFX 112); upstream's rework on
+  `upstream-sync` sends 15.
+* **Where a skipper or an aetheryte lands in a district** is upstream's single pop range, not retail's by route.
+* **Teleport to an estate** (retail: type 4 with hidden 2 and VFX 112) isn't told from an ordinary Teleport.
+* **Housing itself** (plots, houses, apartments) is upstream Kawari's, as far as it goes; the quests only open the way
+  in.
 ## Upstream through `0fe3f2e` (merged on `upstream-sync` on 2026-12-16, unplayed)
 
 On `upstream-sync` only; `master` and `test-pending` are at `bbfdc78` until Bob has played it

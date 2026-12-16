@@ -621,6 +621,17 @@ impl Zone {
             .find(|object| object.instance_id == instance_id)
     }
 
+    /// The pop range nearest an exit box of this zone: where those who come in by that zone line land.
+    pub fn nearest_pop_range(&self, exit_box_id: u32) -> Option<u32> {
+        let (exit_box, _) = self.find_exit_box(exit_box_id)?;
+        let at = glam::Vec3::from_array(exit_box.transform.translation);
+        self.cached_pop_ranges
+            .iter()
+            .map(|(id, (position, _))| (*id, (glam::Vec3::from(position.0) - at).length()))
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(id, _)| id)
+    }
+
     pub fn find_pop_range(
         &self,
         instance_id: u32,
@@ -644,6 +655,24 @@ impl Zone {
         None
     }
 
+    /// Where each of this zone's exit boxes leads (the territory), for scripts (`player.zone:exit_territory(id)`.)
+    fn exit_territories(&self) -> HashMap<u32, u16> {
+        let mut exits = HashMap::new();
+        for layer_group in &self.layer_groups {
+            for layer in &layer_group.chunks[0].layers {
+                if !layer.header.has_layer_set(self.layer_set as u32) {
+                    continue;
+                }
+                for object in &layer.objects {
+                    if let LayerEntryData::ExitRange(exit_range) = &object.data {
+                        exits.insert(object.instance_id, exit_range.territory_type);
+                    }
+                }
+            }
+        }
+        exits
+    }
+
     pub fn to_lua_zone(&self, weather_id: u8, query: InstanceQuery) -> LuaZone {
         LuaZone {
             zone_id: self.id,
@@ -655,6 +684,7 @@ impl Zone {
             cached_npc_base_ids: self.cached_npc_base_ids.clone(),
             cached_eobj_base_ids: self.cached_eobj_base_ids.clone(),
             cached_pop_ranges: self.cached_pop_ranges.clone(),
+            exit_territories: self.exit_territories(),
             query,
             housing_subdivision_map_range: self
                 .map_ranges
@@ -1126,46 +1156,134 @@ impl Zone {
     }
 }
 
-/// How PrepareZoning hides the character for a warp. Retail's Teleport and Return (warp types 4 and 7) hide the
-/// character, with flags 0x02 within a zone and 0x0A to another one (Bob's Chronofoil capture of 2026-10-21: all 15
-/// of them). Teleporting within a zone with warp type 1 and nothing hidden, as Kawari did, left the player in the
-/// teleport animation after landing (Bentbranch, 2026-10-16 bundle; Moraby Drydocks, 2026-10-22 bundle.)
+/// What retail's PrepareZoning says for a warp of each type: how the character is hidden, the fade, the flags and the
+/// VFX. From every PrepareZoning in Bob's Chronofoil captures (3,123 of them, counted 2026-12-16 with the housing
+/// capture b7cee495): each type had one look, and **flag 0x08 was set exactly when the warp went to another
+/// territory**, whatever the type (upstream's name for it is `PRESERVE_COMPANION`.)
 ///
-/// Since upstream's warps (2026-12) a warp says itself what it hides (`WarpInfo::player_visibility` and `flags`, set
-/// by Lua's `WarpBuilder`); this is what a warp that says nothing gets, so the fork's callers, which name only the
-/// type, keep retail's bytes.
-fn warp_appearance(warp_type: WarpType, same_zone: bool) -> (PlayerVisibility, PrepareZoningFlag) {
-    match warp_type {
-        WarpType::Teleport | WarpType::Return | WarpType::Ticket => {
-            let mut flags = PrepareZoningFlag::UNK2;
-            if !same_zone {
-                flags |= PrepareZoningFlag::PRESERVE_COMPANION;
-            }
-            (PlayerVisibility::Hide, flags)
-        }
-        // A chocobo porter's ride: retail's PrepareZoning hid the character, with 0x02 (Bob's Chronofoil captures,
-        // nine rides; `zone_connection/chocobo_taxi.rs`.)
-        WarpType::ChocoboTaxi => (PlayerVisibility::Hide, PrepareZoningFlag::UNK2),
-        // The story moved a zone's layer filter on where the player stands (`refresh_layer_filter`): retail's
-        // PrepareZoning hid the character, flags 0 (Bob's Chronofoil captures, every one of them.)
-        WarpType::Unk18 => (PlayerVisibility::Hide, PrepareZoningFlag::default()),
-        _ => (PlayerVisibility::Keep, PrepareZoningFlag::default()),
-    }
+/// | Type | Hidden | Fade | Flags | VFX | Seen |
+/// |---|---|---|---|---|---|
+/// | 1 Normal (a Warp row: ferries, lifts, doors; a quest's move) | 1 | 1 | 0 | | 588 (79 with 0x01 too, when isn't known) |
+/// | 2 | 1 | 1 | 0 | | 16 |
+/// | 3 Translate (a zone line; a ward's zone line menu) | 0 | 255 | 0 | | 156 |
+/// | 4 Teleport, 6 a ticket, 7 Return | 1 | 1 | 0x02 | | 816, 62, 42 |
+/// | 10 a porter's ride, 14, 20, 23 | 1 | 1 | 0x02 | | 17, 1, 1, 12 |
+/// | 12 into a duty or quest battle | 1 | 1 | 0x01 | | 253 |
+/// | 13 out of one | 1 | 1 | 0x03 | | 253 |
+/// | 15 TownTranslate (aethernet, a city's residential aethernet) | 2 | 1 | 0x02 | 112 | 396 |
+/// | 18 the layer filter's | 1 | 1 | 0 | | 68 |
+/// | 22 | 1 | 1 | 0 | | 7 |
+///
+/// The revive (5: 2, 3, 0x02, VFX 181), the return to a start (8: 2, 1, 0x02, VFX 113) and an event's move (25) are
+/// sent by their own code. Teleporting within a zone with warp type 1 and nothing hidden, as Kawari did, left the
+/// player in the teleport animation after landing (Bentbranch, 2026-10-16 bundle; Moraby Drydocks, 2026-10-22
+/// bundle); until 2026-12-16 only Teleport, Return, a ticket, a porter and the layer filter had retail's look, and
+/// every other warp went out with nothing hidden and no 0x08.
+///
+/// Since upstream's warps (merged 2026-12-16) a warp can say its look itself (`WarpInfo`, Lua's `WarpBuilder`):
+/// `prepare_zoning_look` takes it at its word, and still sets 0x08 by the territory for the types in this table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ZoningLook {
+    pub player_visibility: PlayerVisibility,
+    pub fade_out_length: u8,
+    pub flags: PrepareZoningFlag,
+    pub vfx_id: u16,
 }
 
-/// What a warp's PrepareZoning hides: what the warp says itself, or, when it says nothing, what retail hid for a warp
-/// of its type (`warp_appearance`.)
-pub(crate) fn prepare_zoning_appearance(
-    info: &WarpInfo,
-    same_zone: bool,
-) -> (PlayerVisibility, PrepareZoningFlag) {
-    if info.player_visibility == PlayerVisibility::Keep
-        && info.flags == PrepareZoningFlag::default()
-    {
-        warp_appearance(info.warp_type, same_zone)
-    } else {
-        (info.player_visibility, info.flags)
+/// Retail's look for a warp of this type, `None` for a type that wasn't seen or whose sender says it itself.
+pub(crate) fn zoning_look(warp_type: WarpType, same_zone: bool) -> Option<ZoningLook> {
+    let unk2 = PrepareZoningFlag::UNK2;
+    let none = PrepareZoningFlag::default();
+    let hide = PlayerVisibility::Hide;
+    let (player_visibility, fade_out_length, mut flags, vfx_id) = match warp_type {
+        WarpType::Normal | WarpType::Unk2 | WarpType::Unk18 | WarpType::Unk22 => (hide, 1, none, 0),
+        WarpType::Translate => (PlayerVisibility::Keep, 255, none, 0),
+        WarpType::Teleport
+        | WarpType::Ticket
+        | WarpType::Return
+        | WarpType::ChocoboTaxi
+        | WarpType::Unk14
+        | WarpType::HousingTeleport
+        | WarpType::Unk23 => (hide, 1, unk2, 0),
+        WarpType::EnterInstanceContent => (hide, 1, PrepareZoningFlag::HIDE_TERRITORY_NAME, 0),
+        WarpType::LeaveInstanceContent => {
+            (hide, 1, PrepareZoningFlag::HIDE_TERRITORY_NAME | unk2, 0)
+        }
+        WarpType::TownTranslate => (PlayerVisibility::FadeOut, 1, unk2, 112),
+        _ => return None,
+    };
+    if !same_zone {
+        flags |= PrepareZoningFlag::PRESERVE_COMPANION;
     }
+    Some(ZoningLook {
+        player_visibility,
+        fade_out_length,
+        flags,
+        vfx_id,
+    })
+}
+
+/// What a warp's PrepareZoning says: what the warp says itself (upstream's `WarpBuilder`), or, when it names only its
+/// type, retail's look for the type. Either way 0x08 goes by whether the territory changes, for the types retail's
+/// captures cover: upstream's scripts set it or leave it out whatever the destination.
+pub(crate) fn prepare_zoning_look(info: &WarpInfo, same_zone: bool) -> ZoningLook {
+    let by_type = zoning_look(info.warp_type, same_zone);
+    let says_itself = info.player_visibility != PlayerVisibility::Keep
+        || info.flags != PrepareZoningFlag::default()
+        || info.vfx_id != 0
+        || info.fade_out_length != 1;
+    let mut look = match by_type {
+        Some(look) if !says_itself => look,
+        _ => ZoningLook {
+            player_visibility: info.player_visibility,
+            fade_out_length: info.fade_out_length,
+            flags: info.flags,
+            vfx_id: info.vfx_id,
+        },
+    };
+    if by_type.is_some() {
+        look.flags
+            .set(PrepareZoningFlag::PRESERVE_COMPANION, !same_zone);
+    }
+    look
+}
+
+/// Retail's PrepareZoning into and out of a duty or a quest battle, which the server's own zone changes there didn't
+/// send (253 entries and 253 exits in Bob's captures: type 12 with flags 0x09 on the way in, the duty's territory;
+/// type 13 with 0x0B on the way out, the territory gone back to, with 0x8000 set in 42 exits of 52 looked at; what
+/// the bit says isn't known.)
+pub(crate) fn send_content_prepare_zoning(
+    network: &mut NetworkState,
+    actor_id: ObjectId,
+    territory_type_id: u16,
+    entering: bool,
+) {
+    let warp_type = if entering {
+        WarpType::EnterInstanceContent
+    } else {
+        WarpType::LeaveInstanceContent
+    };
+    let Some(look) = zoning_look(warp_type, false) else {
+        return;
+    };
+    let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
+        territory_type_id: if entering {
+            territory_type_id
+        } else {
+            territory_type_id | 0x8000
+        },
+        warp_type,
+        vfx_id: look.vfx_id,
+        player_visibility: look.player_visibility,
+        fade_out_length: look.fade_out_length,
+        flags: look.flags,
+        ..Default::default()
+    }));
+    network.send_to_by_actor_id(
+        actor_id,
+        FromServer::PacketSegment(ipc, actor_id),
+        DestinationNetwork::ZoneClients,
+    );
 }
 
 pub fn begin_change_zone<'a>(
@@ -1182,15 +1300,15 @@ pub fn begin_change_zone<'a>(
     let same_zone = data
         .find_actor_instance(actor_id)
         .is_some_and(|instance| instance.zone.id == territory_type_id);
-    let (player_visibility, flags) = prepare_zoning_appearance(info, same_zone);
+    let look = prepare_zoning_look(info, same_zone);
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::PrepareZoning(PrepareZoning {
         territory_type_id,
         warp_type: info.warp_type,
-        vfx_id: info.vfx_id,
+        vfx_id: look.vfx_id,
         loading_screen_vfx_id: info.loading_screen_vfx_id,
-        player_visibility,
-        fade_out_length: info.fade_out_length,
-        flags,
+        player_visibility: look.player_visibility,
+        fade_out_length: look.fade_out_length,
+        flags: look.flags,
         ..Default::default()
     }));
 
@@ -1921,7 +2039,8 @@ pub fn handle_zone_messages(
                 WarpTarget::ExitBox(id) => {
                     // first, find the zone jump in the current zone
                     let mut destination_zone_id;
-                    let destination_instance_id;
+                    let mut destination_instance_id;
+                    let mut ward_query = None;
                     if let Some(current_instance) = data.find_actor_instance(*from_actor_id) {
                         let Some((_, new_exit_box)) = current_instance.zone.find_exit_box(*id)
                         else {
@@ -1939,6 +2058,26 @@ pub fn handle_zone_messages(
                         }
 
                         destination_instance_id = new_exit_box.destination_instance_id;
+
+                        // The fork's. A residential district's zone line: the client names the ward its menu chose
+                        // with the jump (ZoneJump's `landset_index`, which comes here as the warp's query; retail,
+                        // Bob's Chronofoil capture b7cee495: Mist's line from Lower La Noscea with 1, 15 and 29, the
+                        // Goblet's with 12; -1 to leave, and at every other zone line.)
+                        if let Some(InstanceQuery::Ward { ward }) = query {
+                            if internal_housing_row(destination_zone_id).is_some() {
+                                // In from outside: the line's own landing, in that ward.
+                                ward_query = Some(InstanceQuery::Ward { ward: *ward });
+                            } else if internal_housing_row(current_instance.zone.id).is_some()
+                                && let Some(landing) = current_instance.zone.nearest_pop_range(*id)
+                            {
+                                // From ward to ward at the line that leads out: the same district, where that
+                                // line's arrivals land (retail landed on the pop range it came in by: 4323020 in
+                                // Mist, 4389297 in the Goblet), which is the pop range nearest the line.
+                                destination_zone_id = current_instance.zone.id;
+                                destination_instance_id = landing;
+                                ward_query = Some(InstanceQuery::Ward { ward: *ward });
+                            }
+                        }
                     } else {
                         tracing::warn!("Couldn't find the instance for actor {from_actor_id}?!");
                         return true;
@@ -1952,7 +2091,7 @@ pub fn handle_zone_messages(
                         destination_zone_id,
                         destination_instance_id,
                         *from_actor_id,
-                        None,
+                        ward_query,
                         warp_info,
                     );
                 }

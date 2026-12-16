@@ -208,11 +208,13 @@ function doHousingTeleport(player, id, which_type)
             local division_plot_index <const> = selected_estate.id.unit.apartment_division_plot_index
             local territory_id <const>, pop_range_id <const> = fetchIds(id, division_plot_index)
 
+            -- Fork: retail's Teleport to an estate is type 4 with the aethernet's fade and VFX and 0x02 (14 in Bob's
+            -- Chronofoil captures; the server adds 0x08 to another territory). Upstream had type 15 with 0x08.
             local builder = WarpBuilder()
             builder:with_vfx(112)
-            builder:with_type(WARP_TYPE_TOWN_TRANSLATE)
+            builder:with_type(WARP_TYPE_TELEPORT)
             builder:with_visibility(PLAYER_VISIBILITY_FADE_OUT)
-            builder:with_flags(PREPARE_ZONING_FLAG_PRESERVE_COMPANION)
+            builder:with_flags(PREPARE_ZONING_FLAG_UNK2)
             builder:to_housing_ward(territory_id, pop_range_id, ward)
 
             player:warp(builder)

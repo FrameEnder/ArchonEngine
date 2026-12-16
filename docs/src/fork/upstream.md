@@ -133,10 +133,11 @@ retainer vocate's tax rates, Triple Triad's first packets, Clippy, newer depende
   `warp_aetheryte`, `return_to_homepoint`): some nine hundred fork scripts use them. Each makes a `WarpInfo` that names
   only the target and the warp's type. `player:warp` takes upstream's builder, or a Warp row's number as before (which
   upstream's own `WarpInnGeneric.lua` still passes, and would fail on.)
-* **What PrepareZoning hides for a warp that doesn't say** (`server/zone.rs`, `prepare_zoning_appearance`): retail's
-  bytes by the warp's type, as the fork had them (`warp_appearance`: Teleport, Return and a ticket hidden with 0x02
-  within a zone and 0x0A to another; a porter's ride; the layer filter's warp). A warp that sets its visibility or
-  flags (upstream's builder) is taken at its word. Test `a_warp_that_names_only_its_type_is_hidden_as_retail_s`.
+* **What PrepareZoning says** (`server/zone.rs`, `prepare_zoning_look`): a warp that names only its type gets
+  retail's look for the type (`zoning_look`, the table in [Travel](travel.md#what-preparezoning-says-by-the-warps-type));
+  a warp that says its look itself (upstream's builder) is taken at its word, except that 0x08 goes by whether the
+  territory changes, as it did in every one of retail's (upstream's aethernet and zone line said it, or left it out,
+  whatever the destination). Test `prepare_zoning_looks_as_retail_s_for_its_warp_type`.
 * **Teleport and Return** keep the fork's scripts (`warp_aetheryte(id, true)`, `return_to_homepoint()`): upstream's
   builders set 0x0A for a teleport within a zone too, where retail sent 0x02. Teleport's housing branch is upstream's.
 * **`WarpTarget::PopRangeHere`** (the fork's): a pop range of the zone the player is in, which `move_to_pop_range`
@@ -185,4 +186,20 @@ door; a zone line; a quest's `change_territory` and `move_to_pop_range`; a duty 
 quest battle lost, won and left; dying and returning; a quest offer accepted and declined (the return of four);
 gathering, a synthesis, a materia extraction, the Grand Company shop, Mini Cactpot, an arcade machine, a GATE; the gil
 shop's purchase, sale and buyback (upstream's rewrite); the marketboard; the retainer vocate's tax rates.
+
+### The residential districts on upstream's warps (2026-12-16, `test-pending`'s `c5b8eb6` merged in)
+
+[Travel](travel.md#residential-districts) has retail's logic. On this branch it sits on upstream's structure:
+
+* ZoneJump's ward (`landset_index`) goes as the warp's `query` (`InstanceQuery::Ward`) to the `ExitBox` target, which
+  makes it the ward's instance from outside, and from ward to ward keeps the district and lands by the line
+  (`Zone::nearest_pop_range`). `ToServer::EnterZoneJump` is gone with upstream's rework.
+* `ExitRange.lua` is upstream's with the fork's zone line (`onEnterTrigger`, the event only ended at the answer) and a
+  builder that names only the ward: the connection gives it type 1 or 15 by the event the menu is nested in
+  (`zone_connection/lua.rs`, `LuaTask::Warp`). Upstream's said type 15 with 0x08 for skipper and aetheryte alike, and
+  finished the event at any yield.
+* Teleport to an estate (upstream's branch of `Teleport_00005.lua`) is type 4 with the aethernet's fade and VFX and
+  0x02, as retail's fourteen; upstream had type 15.
+* A duty's entry and exit send retail's PrepareZoning (`send_content_prepare_zoning`), the exit from the fork's
+  `ToServer::LeaveContent`.
 

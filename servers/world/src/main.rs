@@ -2675,7 +2675,16 @@ async fn process_packet(
                         ClientZoneIpcData::GMCommandName2 { data, .. } => {
                             tracing::info!("GM Command Test: {data}");
                         }
-                        ClientZoneIpcData::ZoneJump { exit_box, .. } => {
+                        ClientZoneIpcData::ZoneJump {
+                            exit_box,
+                            landset_index,
+                            ..
+                        } => {
+                            // A residential district's zone line names the ward its menu chose (the fork's, from
+                            // retail: `server/zone.rs`, the ExitBox target.)
+                            let ward = (*landset_index >= 0).then_some(InstanceQuery::Ward {
+                                ward: *landset_index as u16,
+                            });
                             connection
                                 .warp(
                                     WarpInfo {
@@ -2686,7 +2695,7 @@ async fn process_packet(
                                         ..Default::default()
                                     },
                                     &lua_player.zone_data,
-                                    None,
+                                    ward,
                                 )
                                 .await;
                         }

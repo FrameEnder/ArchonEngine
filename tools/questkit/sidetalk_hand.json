@@ -58,5 +58,11 @@
  "69": {"why": "Sequence 1's rows in order: the first destination's 2 to 4, then five onlookers 5 to 9 (1006444's is 9, as read) and 1006453's 10: his line, with his own actor bound for the turn. His next are 15, 20 and 24, each the last of its sequence the same way.",
   "lines": {"1006453": {"1": 10}}},
  "74": {"why": "Sequence 1's rows: the range (scene 2, which the capture has), then the five enemies. 2 isn't a line of 1009992's.",
-  "lines": {"1009992": {"1": null}}}
+  "lines": {"1009992": {"1": null}}},
+ "1212": {"why": "Sequence 2's rows: the ward's cutscene as the player comes in (scene 3, which the capture has), then the skipper's own line, 4 (LookAt, a talk, a system line). 3 isn't theirs.",
+  "lines": {"1005530": {"2": 4}}},
+ "1213": {"why": "Sequence 2's rows: the ward's cutscene as the player comes in (scene 3, which the capture has), then the skipper's own line, 4 (LookAt, a talk, a system line). 3 isn't theirs.",
+  "lines": {"1005531": {"2": 4}}},
+ "1214": {"why": "Sequence 2's rows: the ward's cutscene as the player comes in (scene 3, which the capture has), then the skipper's own line, 4 (LookAt, a talk, a system line). 3 isn't theirs.",
+  "lines": {"1005529": {"2": 4}}}
 }
