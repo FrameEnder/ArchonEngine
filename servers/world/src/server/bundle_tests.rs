@@ -4877,3 +4877,22 @@ fn the_fork_s_handlers_take_a_return_of_four_as_the_yield_it_was() {
     assert!(crate::MaterializeEventHandler.takes_returns_of_four_as_yields());
     assert!(!crate::ShopEventHandler.takes_returns_of_four_as_yields());
 }
+
+/// Bob's marks of 2026-12-16 on `15ad6a3`: at Mist's and the Goblet's zone lines the residential menu opened, and
+/// choosing a ward did nothing. Everything the server sent was retail's but EventStart's flags (0 for retail's 1) and
+/// the condition; the client never sent its ZoneJump.
+#[test]
+fn the_residential_menu_s_event_starts_with_retail_s_flag() {
+    use crate::zone_connection::event_start_flags;
+    use kawari::common::{HandlerId, HandlerType};
+    use kawari::ipc::zone::EventType;
+
+    let menu = HandlerId::new(HandlerType::ExitRange, 1);
+    // At a zone line (the client walks in) and nested in a ferry skipper's or an aetheryte's event.
+    assert_eq!(event_start_flags(menu, EventType::WithinRange), 1);
+    assert_eq!(event_start_flags(menu, EventType::Nest), 1);
+    // A quest's range and a talk keep 0.
+    let quest = HandlerId::new(HandlerType::Quest, 53);
+    assert_eq!(event_start_flags(quest, EventType::WithinRange), 0);
+    assert_eq!(event_start_flags(quest, EventType::Talk), 0);
+}

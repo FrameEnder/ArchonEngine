@@ -201,6 +201,18 @@ from the start.
   turned to the safe area.
 * A ward chosen from a city aetheryte's menu goes as type 15, from a skipper's as type 1 (`ToServer::WarpHousingWard`
   carries the type; the connection tells them apart by the event the menu is nested in.)
+* **The menu's event starts as retail's**: EventStart's flags byte is 1 for it (16 of 16 in the capture, nested and
+  at a line; `event_start_flags`) and its condition is 8, Occupied33 (`CONDITION` in `ExitRange.lua`; with the
+  parent's 7 beside it when nested). Bob's first try at the lines (marks of 2026-12-16 on `15ad6a3`, capture
+  `zone-1797445017`): the menu opened at Mist's and the Goblet's, a ward was chosen (the return `{1, 0, 339}`), the
+  server ended the event with retail's bytes, and the client never sent its ZoneJump, so nothing happened and the
+  line could be walked through. The flags byte (0) and the condition (7) were the only bytes that differed from
+  retail's exchange; which of the two the client goes by isn't known. Test
+  `the_residential_menu_s_event_starts_with_retail_s_flag`.
+* Nothing in it is by ward or by district: the ward is the number the client's menu answers with (0 to 29), the
+  district is the zone line's or the Warp's own destination, and the landing is the line's destination pop range.
+  The one table is upstream's in `ExitRange.lua`, which names each district's pop range for the skipper's and the
+  aetheryte's landing from the game's own AetheryteSystemDefine values.
 * The landing by a skipper or an aetheryte is upstream's one pop range for the district (`HOUSING_POP_RANGE_…`), not
   told apart as retail's are.
 
