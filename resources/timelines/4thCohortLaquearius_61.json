@@ -2,5 +2,33 @@
     "hitbox_radius": 0.5,
     "autoattack_action_id": 870,
     "timeline_always_plays": false,
-    "timepoints": []
+    "timepoints": [],
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "50": 145
+            }
+        },
+        "720": {
+            "players_by_level": {
+                "50": 99
+            }
+        }
+    },
+    "rotation": {
+        "pace": 5.0,
+        "actions": [
+            {
+                "action": 720,
+                "every": 9.3,
+                "comment": "720, a 2.2 s cast on whom it fights (152 and 93 on the pet, 99; lock 2.1): three casts by two, the first 5.3 and 7.2 s after they came out, the next 9.3 s after"
+            },
+            {
+                "action": 403,
+                "every": 60,
+                "comment": "403, a 2.2 s cast on itself (status 61, 15 s): begun once, 5.2 s after a 720, as it fell; how often is a guess"
+            }
+        ]
+    },
+    "comment": "BNpcBase 61's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3181, 2589 HP; they lived 26.1 and 11.6 s). 870 every 3.0 s (149, 140 and three misses). The level 50 amounts are `players_by_level`, as BNpcBase 55's."
 }

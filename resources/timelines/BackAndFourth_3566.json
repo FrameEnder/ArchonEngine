@@ -1,0 +1,28 @@
+{
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "50": 248
+            }
+        },
+        "526": {
+            "players_by_level": {
+                "50": 171
+            }
+        }
+    },
+    "rotation": {
+        "pace": 5.0,
+        "actions": [
+            {
+                "action": 526,
+                "every": 9.4,
+                "comment": "526, a 2.2 s cast on whom it fights (167 to 179, median 171; lock 2.4): seven casts by three, the first 6.2 to 7.3 s after they came out, then 9.1, 9.4, 9.8 and 11.6 s apart"
+            }
+        ]
+    },
+    "comment": "Quest 53 (GaiUse402)'s three of BNpcBase 3566 (BNpcName 3179, level 50, 3106 HP; layouts 5045957, 5046029 and 5046030 of drop-in layer QB_GaiUse402_001). From Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): they lived 19.2, 27.3 and 29.8 s and swung 870 every 3.0 s (244 to 269, median 248; three misses)."
+}

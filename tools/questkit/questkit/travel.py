@@ -77,8 +77,8 @@ def read_client_script(text: str) -> ClientScript:
         if block is None:
             return
         if isinstance(block, int):
-            methods = next((l.split(None, 1)[1] for l in lines if l.strip().startswith("methods")), "")
-            fields = next((l.split(None, 1)[1] for l in lines if l.strip().startswith("fields")), "")
+            methods = next(((l.split(None, 1) + [""])[1] for l in lines if l.strip().startswith("methods")), "")
+            fields = next(((l.split(None, 1) + [""])[1] for l in lines if l.strip().startswith("fields")), "")
             script.scenes[block] = (tuple(m.strip() for m in methods.split(",") if m.strip()),
                                     tuple(f.strip() for f in fields.split(",") if f.strip()))
         elif block == "IsAcceptEvent":

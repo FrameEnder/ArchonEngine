@@ -2,5 +2,43 @@
     "hitbox_radius": 0.5,
     "autoattack_action_id": 870,
     "timeline_always_plays": false,
-    "timepoints": []
+    "timepoints": [],
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "50": 120
+            }
+        },
+        "717": {
+            "players_by_level": {
+                "50": 117
+            }
+        }
+    },
+    "rotation": {
+        "pace": 4.0,
+        "actions": [
+            {
+                "action": 10,
+                "every": 30,
+                "comment": "10 on itself (status 71, 20 s): once each by the two of quest 53, 5.5 and 12.3 s after they came out; how often is a guess"
+            },
+            {
+                "action": 20,
+                "every": 30,
+                "comment": "20 on itself (status 76, 20 s): once by one of the two, its first action 5.7 s after it came out; a guess as above"
+            },
+            {
+                "action": 717,
+                "every": 8.6,
+                "comment": "717 on whom it fights: once (a miss); `every` is the same kind's in The Unending War (BNpcBase 724, the same actions)"
+            },
+            {
+                "action": 404,
+                "every": 30,
+                "comment": "404, a 2.2 s cast on itself (status 8, 30 s): once, 14.9 s after it came out; a guess as above"
+            }
+        ]
+    },
+    "comment": "BNpcBase 55's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3176, 2589 HP; they lived 18.6 and 8.0 s). 870 every 3.0 s (120, 120, 121 and 92). The level 50 amounts are `players_by_level`; the 4th Cohort's soldiers of the same base in the open world (level 48) had none recorded and take the nearest."
 }

@@ -52,5 +52,11 @@
  "1459": {"why": "Sequence 3's rows in order: the range (scene 6, which the capture has), the two enemies (7 and 8, empty), the five onlookers 1009082 to 1009086 (9 to 13, each one instruction: empty), the object (14, empty), then Lancefer's 15, Ourdilic's 16 and the merchant's 17. The knight's step in sequence 4 is 18, as recorded, which pins the count.",
   "lines": {"1009082": {"3": null}}},
  "3885": {"why": "Sequence 4's rows in order: the range (scenes 11 and 12, both played at it in the captures), then 1009124, 1009125 and 1009126 at the trial's door (13 to 15, each one instruction: empty), then the lieutenant's 16.",
-  "lines": {"1009124": {"4": null}, "1009125": {"4": null}}}
+  "lines": {"1009124": {"4": null}, "1009125": {"4": null}}},
+ "53": {"why": "Sequence 3's rows: the range (scene 10, which the capture has), then the captive's 11 and 12 (the step). 10 isn't a line of his.",
+  "lines": {"1009966": {"3": null}}},
+ "69": {"why": "Sequence 1's rows in order: the first destination's 2 to 4, then five onlookers 5 to 9 (1006444's is 9, as read) and 1006453's 10: his line, with his own actor bound for the turn. His next are 15, 20 and 24, each the last of its sequence the same way.",
+  "lines": {"1006453": {"1": 10}}},
+ "74": {"why": "Sequence 1's rows: the range (scene 2, which the capture has), then the five enemies. 2 isn't a line of 1009992's.",
+  "lines": {"1009992": {"1": null}}}
 }

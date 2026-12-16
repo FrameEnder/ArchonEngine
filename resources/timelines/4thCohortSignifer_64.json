@@ -1,6 +1,35 @@
 {
     "hitbox_radius": 0.5,
-    "autoattack_action_id": 870,
+    "autoattack_action_id": 0,
     "timeline_always_plays": false,
-    "timepoints": []
+    "timepoints": [],
+    "recorded_amounts": {
+        "968": {
+            "players_by_level": {
+                "50": 137
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.1,
+        "actions": [
+            {
+                "action": 968,
+                "every": 3.1,
+                "comment": "968, a 0.7 s cast on whom it fights: twelve casts by three (124 to 204, median 137), 2.1 to 4.4 s apart, most 3.1"
+            },
+            {
+                "action": 308,
+                "every": 24.6,
+                "comment": "308, a 3.7 s cast on the player (status 17, 15 s): once by each of three, 8.4 to 11.8 s after they came out; `every` is the same kind's in Three for Three (BNpcBase 726)"
+            },
+            {
+                "action": 403,
+                "every": 60,
+                "comment": "403, a 2.2 s cast on itself (status 61, 15 s): once by one of three, its first action; how often is a guess"
+            }
+        ]
+    },
+    "attack_range": 25.0,
+    "comment": "BNpcBase 64's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): three of them (BNpcName 3180, 2589 HP; they lived 28.8, 12.9 and 22.7 s). A caster: it never auto-attacked (this file had 870 unrecorded) and stood off. The level 50 amounts are `players_by_level`, as BNpcBase 55's."
 }

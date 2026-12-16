@@ -78,6 +78,29 @@ What it didn't write is listed in `tools/questkit/npc_audit_known.json`:
   battle 63's boss's 1286, one use in three; the Haukke eye's 514, one in four), never mostly; the facts count it
   (`early`) and the audit says so if a duty's NPC mostly does.
 
+## Quests 52, 53, 54, 57, 62, 69 and 74 (2026-12-16, unplayed)
+
+The main scenario after 1460, from one capture of Bob's (d0ef9593, a level 52 Summoner; [Quests](quests.md)) and the
+client's scripts, with the community's walkthroughs (consolegameswiki, thonky) as a second reading of the steps: they
+agree on every step, and say nothing of numbers. None of it has been played on the server. What one run leaves open:
+
+* **53's areas in another order.** The capture cleared them first, second, third. The script takes any order from the
+  client's IsAcceptEvent (each area's counter and flag), and the bytes retail writes that way round weren't seen
+  (`53-order.json` is the script's reading, not a recording). Whether the third area's second three wait for both of
+  the first two or for one particular enemy isn't known either (they came as the second fell; the script waits for
+  both).
+* **The captive of 53 before his three guards are down.** The client lets him be talked to; retail's answer wasn't
+  recorded, and the script gives none until the three are counted.
+* **A range walked into again** (53's four, 74's one) starts its count over, as retail did for 1192's ambushes; for
+  these quests it wasn't recorded.
+* **The enemies' timelines are one run each.** BNpcBase 55 and 61 to 64 (53's, level 50) are also 125 open-world
+  level 48 spawns in Mor Dhona and Northern Thanalan: those now take the same rotations, and the level 50 amounts as
+  the nearest level's (no level 48 hit was recorded). 64 never auto-attacked (the file had 870 unrecorded); how often
+  its 403 comes is a guess. 3566 (new) and 724 to 726 (74's) have the same footing: each action's spacing is from two
+  to twelve uses on one Summoner and their pet.
+* **Other answers.** Declining an offer and closing a reward window are the pattern's; nothing else in these scripts
+  asks the player anything. 74's hand-over was recorded once, accepted.
+
 ## Quests 1453 to 1460 and quest battle 89 (2026-12-15, unplayed)
 
 From three captures of Bob's (440a1109, 7e2f73f6, 77411363: a Summoner, a Paladin and a White Mage, level 50;

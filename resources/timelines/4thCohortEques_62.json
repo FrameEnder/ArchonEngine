@@ -5,5 +5,38 @@
     "timepoints": [],
     "damage_to_players": {
         "48": 163
-    }
+    },
+    "recorded_amounts": {
+        "871": {
+            "players_by_level": {
+                "50": 116
+            }
+        },
+        "722": {
+            "players_by_level": {
+                "50": 151
+            }
+        }
+    },
+    "rotation": {
+        "pace": 5.0,
+        "actions": [
+            {
+                "action": 722,
+                "every": 19.6,
+                "comment": "722 on whom it fights (154 and 148): once by each of two, 7.2 and 7.3 s after they came out; `every` is the same kind's in The Unending War (BNpcBase 725)"
+            },
+            {
+                "action": 403,
+                "every": 30,
+                "comment": "403, a 2.2 s cast on itself (status 61, 15 s): once by each, 12.0 and 7.9 s after they came out; how often is a guess"
+            },
+            {
+                "action": 866,
+                "every": 17.4,
+                "comment": "866, a 2.2 s cast: begun once, 18.6 s after it came out, as it fell; `every` is BNpcBase 725's"
+            }
+        ]
+    },
+    "comment": "BNpcBase 62's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3177, 2589 HP; they lived 18.8 and 20.2 s). 871 every 3.0 s (116, 116, 174, 178 and two misses). The level 50 amounts are `players_by_level`, as BNpcBase 55's."
 }

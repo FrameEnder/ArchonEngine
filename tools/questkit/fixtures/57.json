@@ -1,0 +1,155 @@
+{
+  "quest": 57,
+  "script": "GaiUse404_00057",
+  "source": "Bob's Chronofoil capture d0ef9593 (2026-12-16)",
+  "params": {
+    "ACTOR0": 1009976,
+    "ACTOR1": 1009978,
+    "ACTOR2": 1006384,
+    "ACTOR3": 1009977,
+    "ACTOR4": 1006401,
+    "ACTOR5": 1009979,
+    "ACTOR6": 1009980,
+    "ACTOR7": 1009981,
+    "EOBJECT0": 2004647,
+    "EOBJECT1": 2004648,
+    "ACTOR8": 1009982,
+    "ACTOR9": 1009983,
+    "LOC_ACTOR0": 5032467,
+    "LOC_ACTOR1": 5032468,
+    "LOC_ACTOR2": 4261335,
+    "LOC_MUSIC_NO": 1,
+    "LOC_MUSIC_0": 78,
+    "LOC_ACTOR3": 1014660
+  },
+  "steps": [
+    {
+      "talk": 1009976,
+      "layout": 5032850,
+      "territory": 155,
+      "what": "ACTOR0",
+      "scenes": [
+        {
+          "scene": 0,
+          "flags": "0x2001",
+          "results": [
+            1,
+            0,
+            0
+          ],
+          "yield": true
+        },
+        {
+          "scene": 1,
+          "flags": "0x2001",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 1,
+        "vars": "000000000000",
+        "notices": []
+      }
+    },
+    {
+      "talk": 1006384,
+      "layout": 4261335,
+      "what": "ACTOR2",
+      "scenes": [
+        {
+          "scene": 3,
+          "flags": "0xf8402efb",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 2,
+        "vars": "000000000000",
+        "notices": [
+          [
+            0,
+            []
+          ]
+        ]
+      }
+    },
+    {
+      "talk": 1009979,
+      "layout": 5032836,
+      "what": "ACTOR5",
+      "scenes": [
+        {
+          "scene": 7,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 3,
+        "vars": "000000000000",
+        "notices": [
+          [
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    {
+      "talk": 1009982,
+      "layout": 5032852,
+      "what": "ACTOR8",
+      "scenes": [
+        {
+          "scene": 16,
+          "flags": "0x2000",
+          "results": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expect": {
+        "sequence": 255,
+        "vars": "000000000000",
+        "notices": [
+          [
+            2,
+            []
+          ]
+        ]
+      }
+    },
+    {
+      "talk": 1009977,
+      "layout": 5032467,
+      "what": "ACTOR3",
+      "scenes": [
+        {
+          "scene": 27,
+          "flags": "0xf8402efb",
+          "results": [
+            1,
+            5825,
+            0,
+            0
+          ],
+          "yield": true
+        }
+      ],
+      "expect": {
+        "completed": true,
+        "notices": []
+      }
+    }
+  ]
+}

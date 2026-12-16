@@ -5026,6 +5026,14 @@ class SideTalkTest(unittest.TestCase):
     PLAIN = "TurnTo, WaitForTurn, PlayActionTimeline, Talk"
     OFFER = [{"talk": 1000001, "scenes": [{"scene": 0}, {"scene": 1}], "expect": {"sequence": 1}}]
 
+    def test_a_scene_whose_fields_line_is_empty(self):
+        # The harness's listings of quests 52 and 54 (2026-12-16) had "fields" with nothing after it, and sidetalk
+        # stopped there.
+        from questkit import travel
+        client = travel.read_client_script("== MadeUp000:OnScene00003  [function 0.0.3, 3 params]\n"
+                                           "   methods  LookAt\n   fields   \n")
+        self.assertEqual(client.scenes[3], (("LookAt",), ()))
+
     def test_lining_up(self):
         from questkit import sidetalk
         blocks = [{"base": None}, {"base": 1000002}, {"base": 5000000}, {"base": 1000003}]

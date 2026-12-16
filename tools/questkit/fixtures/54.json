@@ -1,0 +1,68 @@
+{
+  "quest": 54,
+  "script": "GaiUse403_00054",
+  "source": "Bob's Chronofoil capture d0ef9593 (2026-12-16)",
+  "params": {
+    "ACTOR0": 1010078,
+    "ACTOR1": 1008969,
+    "ACTOR2": 1006384,
+    "ACTOR3": 1007603,
+    "ACTOR4": 1009977,
+    "POPRANGE0": 5036025,
+    "CUT_SCENE_N_01": 608,
+    "CUT_SCENE_N_02": 609,
+    "LOC_ACTOR0": 1008181,
+    "ACTION_TIMELINE_EVENT_SPECIAL_JOY": 1059
+  },
+  "steps": [
+    {
+      "talk": 1010078,
+      "layout": 5033980,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0], "yield": true},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1008969,
+      "layout": 4725177,
+      "territory": 351,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 351}
+      ],
+      "arrivals": [[3.33, -2.0, -45.09, -1.824]],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1006384,
+      "layout": 4261335,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 5, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1007603,
+      "layout": 5419594,
+      "territory": 155,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 7, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 8, "flags": "0xf8402efb", "results": [1, 5825, 0, 0], "yield": true}
+      ],
+      "effects": [
+        {"zone": 155}
+      ],
+      "arrivals": [[263.08, 302.15, -220.57, -1.396]],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

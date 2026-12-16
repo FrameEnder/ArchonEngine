@@ -1,6 +1,34 @@
 {
     "hitbox_radius": 0.5,
-    "autoattack_action_id": 870,
+    "autoattack_action_id": 872,
     "timeline_always_plays": false,
-    "timepoints": []
+    "timepoints": [],
+    "recorded_amounts": {
+        "872": {
+            "players_by_level": {
+                "50": 95
+            }
+        },
+        "475": {
+            "players_by_level": {
+                "50": 117
+            }
+        }
+    },
+    "rotation": {
+        "pace": 5.0,
+        "actions": [
+            {
+                "action": 404,
+                "every": 30,
+                "comment": "404, a 2.2 s cast on itself (status 8, 30 s): once, 6.4 s after it came out; how often is a guess"
+            },
+            {
+                "action": 475,
+                "every": 30,
+                "comment": "475 on whom it fights (117; lock 2.1): once, 6.2 s after it came out; a guess as above"
+            }
+        ]
+    },
+    "comment": "BNpcBase 63's actions, from Bob's Chronofoil capture d0ef9593 of 2026-12-16 (quest 53, GaiUse402: fourteen level 50 enemies in Mor Dhona, drop-in layer QB_GaiUse402_001, on a level 52 Summoner and their pet; one run): two of them (BNpcName 3178, 2589 HP; they lived 9.4 and 7.5 s, so each used one action). Their auto-attack was 872 (94 and 95), where this file had 870 unrecorded. The level 50 amounts are `players_by_level`, as BNpcBase 55's."
 }
