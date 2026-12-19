@@ -102,6 +102,14 @@ pub enum QueuedTaskData {
     RespawnMob { layout_id: u32 },
     /// Ends a FATE.
     EndFate { fate_id: u32 },
+    /// Brings out one of a horde FATE's enemies (`fate::bring_out`): its first, or one for a defeated one.
+    FateBringOut { fate_id: u32, layout_id: u32 },
+    /// One of a horde FATE's enemies has been defeated (`fate::horde_defeat`), as its Defeated goes out.
+    FateDefeat { fate_id: u32, layout_id: u32 },
+    /// A failed FATE's enemies still standing leave (`fate::FAILED_ENEMIES_LEAVE_AFTER`.)
+    FateEnemiesLeave { fate_id: u32 },
+    /// A FATE that failed begins again (`fate:returns_after_failing`), unless it already runs.
+    ReturnFate { fate_id: u32 },
     /// Tells everyone here a FATE's state (FateInit): a boss FATE's 5 as its boss falls and 0 after it's over
     /// (`fate::BOSS_ENDING_AFTER`.)
     FateState {

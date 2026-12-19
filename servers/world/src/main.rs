@@ -6363,6 +6363,11 @@ async fn process_server_msg(
             FromServer::PlayerDied => {
                 connection.wear_gear_on_death().await;
             }
+            FromServer::FateCompletedBy(fate_id) => {
+                connection
+                    .on_fate_completed(lua_player, events, fate_id)
+                    .await;
+            }
             FromServer::FateReward(fate_id) => {
                 connection.give_fate_rewards(fate_id).await;
                 connection.wear_gear_for_fate(fate_id).await;

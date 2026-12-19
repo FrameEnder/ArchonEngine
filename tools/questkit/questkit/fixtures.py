@@ -16,6 +16,7 @@ A fixture (tools/questkit/fixtures/<quest>.json) is made from a Kawari Recorder 
         {"enter_territory": 148, "expect": {...}},  # zoning in (quests that play a scene on arrival)
         {"battle_won": 4, "expect": {...}},         # a quest battle's director winning it
         {"duty_cleared": 4, "expect": {...}},       # leaving a cleared duty (its InstanceContent ID)
+        {"fate": 555, "expect": {...}},             # a FATE completed with the player among those who fought in it
         {"talk": 1000470, "results": {"24": [1, 0]}, "expect": {"completed": true}},
         {"talk": 1003987, "layout": 3969639, "expect": {...}}  # its layout ID too: the script's target.object_id
       ]
@@ -70,7 +71,8 @@ EVENT_EMOTE = 2
 EVENT_ITEM = 8
 EVENT_ACTION_RESULT = 18  # one of the player's actions used on an NPC or object the quest listens on
 AFTER_FINISH = 1.0  # seconds after its event finished that a quest update still belongs to the step
-ACTIONS = ("talk", "event_item", "emote", "action", "kill", "range", "enter_territory", "battle_won", "duty_cleared")
+ACTIONS = ("talk", "event_item", "emote", "action", "kill", "range", "enter_territory", "battle_won", "duty_cleared",
+           "fate")
 NOTICE_LEAD = 0.5  # notices arrive just before the quest change they go with
 
 
@@ -539,7 +541,8 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
         if what:
             s["what"] = what
     # The order a step's keys read in.
-    order = ["talk", "event_item", "emote", "action", "layout", "territory", "kill", "range", "enter_territory", "battle_won", "duty_cleared", "todo", "what", "scenes", "effects",
+    order = ["talk", "event_item", "emote", "action", "layout", "territory", "kill", "range", "enter_territory", "battle_won", "duty_cleared", "fate", "todo", "what", "scenes",
+             "effects",
              "pop_ranges", "arrivals", "spawns", "expect"]
     steps = [{k: s[k] for k in order if k in s} | {k: v for k, v in s.items() if k not in order} for s in steps]
     fixture = {

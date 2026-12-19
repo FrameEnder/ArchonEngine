@@ -165,6 +165,27 @@ impl LuaEventHandler {
 }
 
 impl LuaEventHandler {
+    /// Tells a quest script a FATE was completed with the player among those who fought in it, if it cares (by
+    /// defining `onFateCompleted`). It gets the Fate row, what a quest's FATE parameters are.
+    pub fn on_fate_completed(&self, player: &mut LuaPlayer, fate_id: u32) {
+        let Ok(func) = self.lua.0.globals().get::<Function>("onFateCompleted") else {
+            return;
+        };
+
+        let result = self.lua.0.scope(|scope| {
+            let player = scope.create_userdata_ref_mut(player)?;
+            func.call::<()>((fate_id, player))?;
+            Ok(())
+        });
+        if let Err(err) = result {
+            tracing::warn!(
+                "Error while calling onFateCompleted in {}: {:?}",
+                self.file_name,
+                err
+            );
+        }
+    }
+
     /// Tells a quest script the player is leaving a duty they cleared, if it cares (by defining `onDutyCleared`). It
     /// gets the InstanceContent ID, what a quest's INSTANCEDUNGEON parameters are (Sastasha is 4.)
     pub fn on_duty_cleared(&self, player: &mut LuaPlayer, content_id: u16) {

@@ -661,6 +661,19 @@ class Harness:
         outcome["finished"] = True  # a leve isn't the quest's event
         return outcome
 
+    def fate_completed(self, fate: int, trace: list | None = None) -> dict:
+        """A FATE completed with the player among those who fought in it (its Fate row): the server calls
+        `onFateCompleted` (retail moved The Rise and Fall of Gentlemen, 1204, on with FATE 555's state 7, ahead of
+        the FATE's rewards: Bob's capture 76e7c0c8)."""
+        self._new_state(None)
+        trace = trace if trace is not None else []
+        if self.lua.globals().onFateCompleted is None:
+            raise HarnessError("the script has no onFateCompleted for the completed FATE")
+        first = self._call("onFateCompleted", fate, self.player)
+        outcome = self._drive(first, {}, trace)
+        outcome["finished"] = True  # a FATE isn't the quest's event
+        return outcome
+
     def battle_won(self, sequence: int) -> dict:
         """What a quest battle's director does when it's won: the quest moves to its sequence."""
         if self.world.battle is None:

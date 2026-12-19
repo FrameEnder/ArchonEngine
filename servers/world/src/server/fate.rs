@@ -48,7 +48,75 @@ pub struct FateInstance {
     pub boss_seen: bool,
     /// When the boss's progress is next told.
     pub next_boss_progress: Option<Instant>,
+    /// A FATE of enemies to defeat (`fate:defeat_enemies`).
+    pub horde: Option<FateHorde>,
+    /// How long after it fails the FATE begins again (`fate:returns_after_failing`.)
+    pub returns_after_failing: Option<Duration>,
 }
+
+/// A FATE of enemies to defeat (`fate:defeat_enemies(total, standing, scatter)`): some stand at once, each of its own
+/// layout ID, and as one is defeated another of its layout comes for it, until `total` have come in all; the FATE is
+/// completed when all of them have been defeated.
+///
+/// FATE 555 (Southern Thanalan) in Bob's Chronofoil capture 76e7c0c8 (2026-12-19), once failed and once completed:
+/// five stood at once (two of layout 4492735, two of 4492739, one of 4492745), 3.1 s after the FATE began; each one
+/// defeated was followed 5.1 to 5.5 s after its Defeated by another of the same layout, somewhere within nine yalms
+/// of the others of that layout, until fifteen had come (ten followers) both times; after that the dead weren't
+/// followed. The FATE's progress went 6, 13, 20 ... 93, 100: the share of the fifteen defeated, rounded down.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FateHorde {
+    /// How many come in all.
+    pub total: u32,
+    /// The layout IDs of those that stand at once (one for each; a layout named twice has two standing.)
+    pub standing: Vec<u32>,
+    /// How far from its layout's spot one may come, across the ground.
+    pub scatter: f32,
+    /// How many have come (or are on their way.)
+    pub brought_out: u32,
+    /// How many have been defeated.
+    pub defeated: u32,
+    /// Its 100 has been told.
+    pub told_done: bool,
+}
+
+impl FateHorde {
+    /// The FATE's progress: the share defeated, in whole percent, rounded down.
+    pub fn progress(&self) -> u32 {
+        if self.total == 0 {
+            return 0;
+        }
+        (self.defeated.min(self.total) as u64 * 100 / self.total as u64) as u32
+    }
+
+    /// One of them was defeated. Whether another comes for it (not once `total` have come.)
+    pub fn defeat(&mut self) -> bool {
+        self.defeated += 1;
+        if self.brought_out < self.total {
+            self.brought_out += 1;
+            return true;
+        }
+        false
+    }
+
+    /// All of them have been defeated.
+    pub fn done(&self) -> bool {
+        self.defeated >= self.total
+    }
+}
+
+/// A horde's first enemies come this long after the FATE begins (its state 4 at 939.93 s, their SpawnNpc at 943.04.)
+pub const HORDE_COMES_AFTER: Duration = Duration::from_millis(3100);
+/// One comes for a defeated one this long after its Defeated (20 of them: 5.09 to 5.49 s, most 5.1 to 5.3.)
+pub const HORDE_REPLACED_AFTER: Duration = Duration::from_millis(5200);
+/// After the last one's Defeated: the FATE's state 5 0.08 s later, 7 and 10 1.15 s later (and 0 `FATE_GONE_AFTER`
+/// after that.) The same moments as a boss FATE's, which are counted from its boss's fall, 2.0 s before its Defeated.
+pub const HORDE_ENDING_AFTER: Duration = Duration::from_millis(100);
+pub const HORDE_ENDED_AFTER: Duration = Duration::from_millis(1100);
+/// A FATE that ran out of time: its state 6, 8 and 10 at once (eleven FATEs in the capture), 0 1.2 s later and its
+/// enemies gone 1.5 s after it failed (FATE 555: failed at 552.95 s, 0 at 554.24, its last enemy deleted at 554.46.
+/// The other ten's 0 came 1.1 to 30 s after; nobody was at them.)
+pub const FAILED_GONE_AFTER: Duration = Duration::from_millis(1200);
+pub const FAILED_ENEMIES_LEAVE_AFTER: Duration = Duration::from_millis(1500);
 
 /// A boss FATE's FateUpdate comes every 1.33 s while it runs, changed or not (FATE 586 in Bob's Chronofoil capture
 /// 651981e7 of 2026-11-16: 229 of them over the 306 s its enemy lived, 1.3 to 1.4 s apart.)
@@ -151,6 +219,16 @@ pub enum LuaFateTask {
     SpawnBoss {
         id: u32,
     },
+    /// Enemies to defeat (`fate:defeat_enemies`, `FateHorde`.)
+    DefeatEnemies {
+        total: u32,
+        standing: Vec<u32>,
+        scatter: f32,
+    },
+    /// The FATE begins again this many seconds after it fails (`fate:returns_after_failing`.)
+    ReturnsAfterFailing {
+        seconds: u32,
+    },
 }
 
 // TODO: Maybe collapse into FateData?
@@ -173,6 +251,26 @@ impl UserData for LuaFate {
         // the enemy falls.
         methods.add_method_mut("spawn_boss", |_, this, id: u32| {
             this.tasks.push(LuaFateTask::SpawnBoss { id });
+            Ok(())
+        });
+        // Enemies to defeat: `total` in all, those of `standing` (layout IDs, one for each that stands at once) first,
+        // each defeated one followed by another of its layout until `total` have come, each within `scatter` yalms
+        // of its layout's spot. The FATE's progress is the share defeated; it's completed when all are.
+        methods.add_method_mut(
+            "defeat_enemies",
+            |_, this, (total, standing, scatter): (u32, Vec<u32>, Option<f32>)| {
+                this.tasks.push(LuaFateTask::DefeatEnemies {
+                    total,
+                    standing,
+                    scatter: scatter.unwrap_or(0.0),
+                });
+                Ok(())
+            },
+        );
+        // A FATE that comes again by itself once it has failed, so many seconds after.
+        methods.add_method_mut("returns_after_failing", |_, this, seconds: u32| {
+            this.tasks
+                .push(LuaFateTask::ReturnsAfterFailing { seconds });
             Ok(())
         });
         methods.add_method_mut("set_progress", |_, this, progress: u32| {
@@ -339,6 +437,33 @@ pub fn fate_tick(
                     fate.progress = *progress;
                     fates_that_updated.push((fate_id, *progress));
                 }
+                LuaFateTask::DefeatEnemies {
+                    total,
+                    standing,
+                    scatter,
+                } => {
+                    fate.horde = Some(FateHorde {
+                        total: *total,
+                        standing: standing.clone(),
+                        scatter: *scatter,
+                        brought_out: (standing.len() as u32).min(*total),
+                        ..Default::default()
+                    });
+                    for layout_id in standing.iter().take(*total as usize) {
+                        instance.insert_task(
+                            ClientId::default(),
+                            ObjectId::default(),
+                            HORDE_COMES_AFTER,
+                            QueuedTaskData::FateBringOut {
+                                fate_id,
+                                layout_id: *layout_id,
+                            },
+                        );
+                    }
+                }
+                LuaFateTask::ReturnsAfterFailing { seconds } => {
+                    fate.returns_after_failing = Some(Duration::from_secs(*seconds as u64));
+                }
             }
         }
     }
@@ -348,8 +473,15 @@ pub fn fate_tick(
         fate.motivation_npc = new_fate.motivation_npc;
         fate.progress = new_fate.progress;
         fate.boss = new_fate.boss;
+        if fate.horde.is_none() {
+            fate.horde = new_fate.horde;
+        }
+        if new_fate.returns_after_failing.is_some() {
+            fate.returns_after_failing = new_fate.returns_after_failing;
+        }
     }
     fates_that_updated.extend(boss_tick(instance, Instant::now()));
+    fates_that_updated.extend(horde_tick(instance, Instant::now()));
 
     send_fate_updates(&mut network.lock(), instance, fates_that_updated);
 }
@@ -395,6 +527,132 @@ pub fn boss_tick(instance: &mut Instance, now: Instant) -> Vec<(u32, u32)> {
     updates
 }
 
+/// Horde FATEs (`fate:defeat_enemies`): each one's progress, told every `BOSS_PROGRESS_EVERY` as a boss FATE's is,
+/// changed or not (FATE 555's 552 FateUpdates in Bob's capture 76e7c0c8 were 1.3 to 1.4 s apart from its start to
+/// its end; the last, 100, came 0.5 s after its state 5, and none after it or after it failed.) Returns the FATEs to
+/// tell, with their progress.
+pub fn horde_tick(instance: &mut Instance, now: Instant) -> Vec<(u32, u32)> {
+    let mut updates = Vec::new();
+    for fate in &mut instance.fates {
+        let Some(horde) = &mut fate.horde else {
+            continue;
+        };
+        if fate.fate_state != FateState::Running || horde.told_done {
+            continue;
+        }
+        if fate.next_boss_progress.is_some_and(|at| now < at) {
+            continue;
+        }
+        fate.next_boss_progress = Some(now + BOSS_PROGRESS_EVERY);
+        fate.progress = horde.progress();
+        horde.told_done = horde.done();
+        updates.push((fate.fate_id, fate.progress));
+    }
+    updates
+}
+
+/// One of a horde FATE's enemies has been defeated (its Defeated has gone out: retail's count went up with it, not
+/// with the enemy's fall 2.0 s before.) Another of its layout comes for it while there are more to come; with the
+/// last of them the FATE ends as retail's did.
+pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) {
+    let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
+        return;
+    };
+    if fate.fate_state != FateState::Running {
+        return;
+    }
+    let Some(horde) = &mut fate.horde else {
+        return;
+    };
+    if horde.done() {
+        return;
+    }
+    let another = horde.defeat();
+    let done = horde.done();
+    fate.progress = horde.progress();
+    if another {
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            HORDE_REPLACED_AFTER,
+            QueuedTaskData::FateBringOut { fate_id, layout_id },
+        );
+    }
+    if done {
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            HORDE_ENDING_AFTER,
+            QueuedTaskData::FateState {
+                fate_id,
+                state: FateState::Ending,
+            },
+        );
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            HORDE_ENDED_AFTER,
+            QueuedTaskData::EndFate { fate_id },
+        );
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            HORDE_ENDED_AFTER + FATE_GONE_AFTER,
+            QueuedTaskData::FateState {
+                fate_id,
+                state: FateState::Unk0,
+            },
+        );
+    }
+}
+
+/// Where one of a horde's enemies comes: somewhere within `scatter` of its layout's spot across the ground (evenly
+/// over the disc), on the floor there. `roll` gives two numbers from 0 to 1.
+pub fn scattered(
+    spot: Position,
+    scatter: f32,
+    roll: (f32, f32),
+    collision: Option<&crate::collision::Collision>,
+) -> Position {
+    if scatter <= 0.0 {
+        return spot;
+    }
+    let distance = scatter * roll.0.clamp(0.0, 1.0).sqrt();
+    let angle = roll.1 * std::f32::consts::TAU;
+    let mut at = spot.0;
+    at.x += distance * angle.cos();
+    at.z += distance * angle.sin();
+    Position(match collision {
+        Some(collision) => collision.settle(at),
+        None => at,
+    })
+}
+
+/// Brings out one of a horde FATE's enemies (`QueuedTaskData::FateBringOut`), if the FATE still runs.
+pub fn bring_out(instance: &mut Instance, game_data: &mut GameData, fate_id: u32, layout_id: u32) {
+    let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
+        return;
+    };
+    if fate.fate_state != FateState::Running {
+        return;
+    }
+    let scatter = fate.horde.as_ref().map_or(0.0, |horde| horde.scatter);
+    let Some(mut npc) = instance.zone.get_battle_npc(layout_id) else {
+        tracing::warn!("Failed to find bnpc {layout_id} for FATE {fate_id}, it won't spawn!");
+        return;
+    };
+    npc.common.fate_id = fate_id as u16;
+    npc.common.handler_id = HandlerId::new(HandlerType::Fate, 65535);
+    npc.common.position = scattered(
+        npc.common.position,
+        scatter,
+        (fastrand::f32(), fastrand::f32()),
+        instance.collision.as_deref(),
+    );
+    let config = get_config();
+    instance.insert_npc(Instance::generate_actor_id(), npc, &config, game_data);
+}
+
 /// Tells everyone in the instance these FATEs' progress, and queues the end of those at 100.
 pub fn send_fate_updates(
     network: &mut NetworkState,
@@ -419,6 +677,14 @@ pub fn send_fate_updates(
                 .fates
                 .iter()
                 .any(|fate| fate.fate_id == fate_id && fate.boss.is_some());
+            // A horde FATE's end was queued with its last enemy's Defeated (`horde_defeat`.)
+            if instance
+                .fates
+                .iter()
+                .any(|fate| fate.fate_id == fate_id && fate.horde.is_some())
+            {
+                continue;
+            }
             if is_boss {
                 instance.insert_task(
                     ClientId::default(),

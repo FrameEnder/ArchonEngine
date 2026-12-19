@@ -633,6 +633,25 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         fate.data.on_actor_death();
     }
 
+    // One of a horde FATE's enemies (`fate:defeat_enemies`) counts as its Defeated goes out, as retail's did.
+    if let Some(fate_id) = fate_id
+        && let Some(layout_id) = npc_id
+        && instance
+            .find_fate_by_id_mut(fate_id as u32)
+            .and_then(|fate| fate.horde.as_ref())
+            .is_some_and(|horde| horde.standing.contains(&layout_id))
+    {
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            DEFEATED_DELAY,
+            QueuedTaskData::FateDefeat {
+                fate_id: fate_id as u32,
+                layout_id,
+            },
+        );
+    }
+
     // Cancel existing tasks, but not the ends of the statuses it keeps (Weakness): they stay on it while it lies, so
     // they must still go when they end. With their ends cancelled and the statuses left on, a bot that died under Regen
     // got up with it for good, shown at 0 s and never ticking (Bob's mark of 2026-11-26: "regen is staying on in rare

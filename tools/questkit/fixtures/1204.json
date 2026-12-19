@@ -1,0 +1,84 @@
+{
+  "quest": 1204,
+  "script": "ChrHdb101_01204",
+  "source": "Bob's Chronofoil capture 76e7c0c8 (2026-12-19)",
+  "params": {
+    "ACTOR0": 1001285,
+    "ACTOR1": 1005709,
+    "ITEM0": 2001125,
+    "FATE0": 555,
+    "ACTOR3": 1005710,
+    "EVENT_BASE_READ_LETTER": 996,
+    "NCUT_EVENT_CHRHDB101_1": 441,
+    "NCUT_EVENT_CHRHDB101_2": 442,
+    "NCUT_EVENT_CHRHDB101_3": 443,
+    "NCUT_EVENT_CHRHDB101_5": 455,
+    "LOC_ACTOR1": 1005512,
+    "LOC_MOTION1": 1025
+  },
+  "steps": [
+    {
+      "talk": 1001285,
+      "layout": 2360548,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1005709,
+      "layout": 4510905,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0xf8402efb", "results": [0, 0]},
+        {"scene": 3, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "fate": 555,
+      "expect": {"sequence": 3, "vars": "001000000000", "notices": [[1, [26151]]]}
+    },
+    {
+      "talk": 1005709,
+      "layout": 4510905,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 7, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1005710,
+      "layout": 4510964,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 8, "flags": "0x2000", "results": [0, 0], "error": 50}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1005710,
+      "layout": 4510964,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 8, "flags": "0x2000", "results": [0, 0], "error": 50}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1005710,
+      "layout": 4510964,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 8, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 9, "flags": "0xf8402efb", "results": [0, 0]},
+        {"scene": 10, "flags": "0xf8402efb", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

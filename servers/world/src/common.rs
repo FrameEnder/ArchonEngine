@@ -385,6 +385,9 @@ pub enum FromServer {
     PlayInitialCutscene(u32, u32, Option<u32>, u32),
     /// A FATE was completed. This is meant to track SHARED FATE completion and not much else yet.
     FATEComplete(u32),
+    /// A FATE this player took part in was completed: their quests hear of it (`onFateCompleted`), between the
+    /// FATE's state 7 and its rewards.
+    FateCompletedBy(u32),
     /// A FATE this player took part in was completed: give its rewards.
     FateReward(u32),
     /// This player died: their gear wears down.

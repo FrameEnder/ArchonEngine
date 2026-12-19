@@ -435,6 +435,38 @@ class ReplaySpawnOrderTest(unittest.TestCase):
         self.assertIn("spawned", result.steps[-1].problems[0])
 
 
+class FateStepTest(unittest.TestCase):
+    """Bob's capture 76e7c0c8 (2026-12-19): The Rise and Fall of Gentlemen (1204) moved on as FATE 555 was completed
+    with him in it, its key item (UI8BH), its notice and sequence 3 in the instant of the FATE's state 7. A fixture
+    names that step by its FATE (`{"fate": 555}`), and the script hears of it as the server tells it
+    (`onFateCompleted(fate_id, player)`)."""
+
+    def test_a_completed_fate_moves_the_quest_on(self):
+        fixture = fixtures.load(repo.FIXTURES / "1204.json")
+        step = next(step for step in fixture["steps"] if "fate" in step)
+        self.assertEqual(step["fate"], fixture["params"]["FATE0"])
+        self.assertEqual(step["expect"], {"sequence": 3, "vars": "001000000000", "notices": [[1, [26151]]]})
+        result = replay.run(fixture)
+        self.assertTrue(result.ok, replay.format_results([result]))
+        self.assertEqual(replay.describe(step), "fate 555")
+
+    def test_another_fate_leaves_it_where_it_is(self):
+        fixture = fixtures.load(repo.FIXTURES / "1204.json")
+        step = next(step for step in fixture["steps"] if "fate" in step)
+        step["fate"] = 554
+        result = replay.run(fixture)
+        self.assertFalse(result.ok)
+
+    def test_the_wrong_answers_end_the_last_talk(self):
+        # Scene 8's question: any answer but the right one ends the scene itself (error code 50), twice in the capture.
+        fixture = fixtures.load(repo.FIXTURES / "1204.json")
+        wrong = [step for step in fixture["steps"] if any(scene.get("error") == 50 for scene in step.get("scenes", []))]
+        self.assertEqual(len(wrong), 2)
+        for step in wrong:
+            self.assertEqual(step["expect"]["sequence"], 255)
+            self.assertNotIn("completed", step["expect"])
+
+
 class LayerFilterWarpTest(unittest.TestCase):
     """Bob's three captures of quests 1453 to 1460 (2026-12-15): each ActorSetPos in the Rising Stones as a quest moved
     on was the layer filter's (warp type 18, where the client last said it stood: twelve of twelve), which the server

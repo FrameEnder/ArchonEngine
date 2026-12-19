@@ -1057,6 +1057,49 @@ impl ZoneConnection {
         self.sync_lua_player(lua_player);
     }
 
+    /// A FATE was completed with the player among those who fought in it: every active quest hears of it
+    /// (`onFateCompleted`). Retail moved The Rise and Fall of Gentlemen (1204) on as FATE 555 was completed, its
+    /// notice and UpdateQuest in the same instant as the FATE's state 7 and ahead of the FATE's EXP, gil and seals
+    /// (Bob's Chronofoil capture 76e7c0c8, 2026-12-19.)
+    pub async fn on_fate_completed(
+        &mut self,
+        lua_player: &mut LuaPlayer,
+        events: &mut Vec<(Box<dyn EventHandler>, Event)>,
+        fate_id: u32,
+    ) {
+        let quest_ids: Vec<u16> = self
+            .player_data
+            .quest
+            .active
+            .0
+            .iter()
+            .map(|quest| quest.id)
+            .filter(|id| *id != 0)
+            .collect();
+        self.sync_lua_player(lua_player);
+
+        for quest_id in quest_ids {
+            let handler_id = HandlerId::new(HandlerType::Quest, quest_id);
+            let Some(path) = quest_script_path(&self.game_data, handler_id) else {
+                continue;
+            };
+            let Some(handler) = LuaEventHandler::new(
+                handler_id,
+                None,
+                &path,
+                self.game_data.clone(),
+                None,
+                self.database.clone(),
+            ) else {
+                continue;
+            };
+            handler.on_fate_completed(lua_player, fate_id);
+        }
+
+        self.process_lua_player(lua_player, events).await;
+        self.sync_lua_player(lua_player);
+    }
+
     /// The player is leaving a duty they cleared: every active quest hears of it (`onDutyCleared`), as retail moved
     /// It's Probably Pirates (245) along as Bob left Sastasha (Chronofoil capture of 2026-10-23).
     pub async fn on_duty_cleared(

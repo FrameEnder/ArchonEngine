@@ -107,6 +107,8 @@ def _trigger(step: dict) -> tuple | None:
         return ("kill", step["kill"][0], step["kill"][1])
     if "duty_cleared" in step:
         return ("duty", step["duty_cleared"])
+    if "fate" in step:
+        return ("fate", step["fate"])
     return None
 
 
@@ -402,6 +404,8 @@ class Transcript:
                          else f"base_id == {self.name(handler.trigger[1], ('ENEMY',))}")
         elif kind == "duty":
             parts.append(f"content_id == {self.param(handler.trigger[1], 'INSTANCEDUNGEON') or handler.trigger[1]}")
+        elif kind == "fate":
+            parts.append(f"fate_id == {self.param(handler.trigger[1], 'FATE') or handler.trigger[1]}")
         if id(handler) in getattr(self, "member", {}):
             parts.append(f"not hasFlag(player, {self.member[id(handler)][1]['flag']})")
         else:
@@ -426,6 +430,8 @@ class Transcript:
             what = "entering the zone"
         elif kind == "kill":
             what = f"defeating {self.name(handler.trigger[1], ('ENEMY',))}"
+        elif kind == "fate":
+            what = f"completing {self.param(handler.trigger[1], 'FATE') or handler.trigger[1]}"
         else:
             what = f"clearing {self.param(handler.trigger[1], 'INSTANCEDUNGEON') or handler.trigger[1]}"
         scenes = []
@@ -635,7 +641,8 @@ class Transcript:
                     f"[{count}] = {{ {', '.join(enemies)} }}" for count, enemies in waves) + " }")
             lines.append("")
         for kind, signature in (("kill", "onBNpcKill(base_id, layout_id, player)"),
-                                ("duty", "onDutyCleared(content_id, player)")):
+                                ("duty", "onDutyCleared(content_id, player)"),
+                                ("fate", "onFateCompleted(fate_id, player)")):
             handlers = [h for h in self.handlers if h.trigger[0] == kind and id(h) not in grouped]
             kind_groups = groups if kind == "kill" else []
             if not handlers and not kind_groups:

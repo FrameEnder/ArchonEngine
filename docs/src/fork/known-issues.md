@@ -2693,9 +2693,23 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 
 ## FATEs
 
-* One FATE is scripted from retail: 586, a boss FATE ([FATEs](fates.md)), from one run with one player; not played
-  on Kawari. The other FATEs a zone picks still run with nothing in them. What a boss FATE's progress does with
-  several players, and what retail sends when one runs out of time, weren't captured.
+* Two FATEs are scripted from retail ([FATEs](fates.md)): 586, a boss FATE, and 555, fifteen enemies to defeat,
+  each from one player's runs; neither played on Kawari. The other FATEs a zone picks still run with nothing in
+  them. What a FATE's progress and rewards do with several players wasn't captured.
+* **FATE 555** (2026-12-19), not from the capture or not built:
+  * Each enemy yelled once in its fight: NpcYell 1983, 1984 or 1985 (ten, seven and seven of the 24) with a number
+    from 0 to 98 after it. When isn't settled: thirteen came about a second after a hit took it under 1391 to 1392
+    of its 1891 HP (those at 1393 to 1417 hadn't yelled yet, those at 1390 and under had), nine came 8 to 12 s after
+    its first hit with it still over that, two fit neither. One capture; not built.
+  * Layout 4492745's spot is the middle of the two spawns seen of it (13 yalms apart), and the three spots are the
+    middles of their spawns, not the layout's own (FATE enemies aren't in the client's files).
+  * The enemies' timelines give each action a `first_uses` spread and an `every` from 2 to 4 gaps; 718's `every`
+    isn't retail's (no enemy lived to use it twice). 866's area and what its hit does beyond the damage weren't read.
+  * How soon it comes back once completed, and whether a quest's credit takes more than fighting in it.
+  * Kawari's packets at a FATE's start are its own order (retail's first 2353 and its `[fate, 4]` go to everyone as
+    ActorControl, and a FateUpdate 0 comes between the two UnkFates).
+* A FATE that fails with nobody at it sends its state 0 `FAILED_GONE_AFTER` (1.2 s) later; retail's ten came 1.1
+  to 30 s later, by what isn't known.
 * Entering a zone, Kawari sends FateInit before CreateFateContext; retail creates the contexts first (during the
   loading screen) and sends FateInit after the player has loaded in. Not known to break anything.
 * What 2352 (`UnkFate2`, sent with the FATE start NPC's actor ID on leaving) does isn't known.

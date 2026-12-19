@@ -201,15 +201,45 @@ pub(crate) fn new_actor_id() -> ObjectId {
     Instance::generate_actor_id()
 }
 
+/// A FATE's enemies still standing leave (it's over: one that ran out of time would leave its boss standing there
+/// for good, and the next one beside it.)
+fn remove_fate_enemies(network: &Arc<Mutex<NetworkState>>, instance: &mut Instance, fate_id: u32) {
+    let left: Vec<ObjectId> = instance
+        .actors
+        .iter()
+        .filter(|(_, actor)| match actor {
+            NetworkedActor::Npc { spawn, state, .. } => {
+                spawn.common.fate_id as u32 == fate_id && *state != NpcState::Dead
+            }
+            _ => false,
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    if !left.is_empty() {
+        let mut network = network.lock();
+        for actor_id in left {
+            instance.cancel_actor_tasks(actor_id);
+            network.remove_actor(instance, actor_id);
+        }
+    }
+}
+
 fn prepare_quest_battle_instance(instance: &mut Instance) {
     instance.fates.clear();
     instance.candiate_fates.clear();
     instance
         .directors
         .retain(|x| x.id.handler_type() != HandlerType::Fate);
-    instance
-        .queued_tasks
-        .retain(|x| !matches!(x.data, QueuedTaskData::EndFate { .. }));
+    instance.queued_tasks.retain(|x| {
+        !matches!(
+            x.data,
+            QueuedTaskData::EndFate { .. }
+                | QueuedTaskData::FateBringOut { .. }
+                | QueuedTaskData::FateDefeat { .. }
+                | QueuedTaskData::FateEnemiesLeave { .. }
+                | QueuedTaskData::ReturnFate { .. }
+        )
+    });
     instance
         .actors
         .retain(|_, actor| !matches!(actor, NetworkedActor::Npc { .. }));
@@ -2418,10 +2448,16 @@ pub async fn server_main_loop(
                             }
                             QueuedTaskData::EndFate { fate_id } => {
                                 let mut data = data.lock();
-                                let mut ended_ac = None;
-                                let mut unk10_ac = None;
+                                // Whether it was completed, and when it begins again if it wasn't.
+                                let mut ended = None;
                                 let mut rewarded = Vec::new();
                                 if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                    // A FATE completed before its time has another end waiting (its time limit's):
+                                    // that one mustn't end the FATE's next run, or begin a FATE for one that's
+                                    // already over.
+                                    instance.queued_tasks.retain(|x| {
+                                        !matches!(&x.data, QueuedTaskData::EndFate { fate_id: other } if other == fate_id)
+                                    });
                                     let participants = instance
                                         .fate_participants
                                         .remove(fate_id)
@@ -2430,59 +2466,99 @@ pub async fn server_main_loop(
                                         instance.fates.iter_mut().find(|x| x.fate_id == *fate_id)
                                     {
                                         // Completed (progress 100): everyone who helped gets its rewards.
-                                        if fate_instance.progress >= 100 {
+                                        let completed = fate_instance.progress >= 100;
+                                        if completed {
                                             rewarded = participants;
                                         }
                                         ended_fate(fate_instance);
-                                        ended_ac = Some(fate_instance.create_fate_init_ac());
-
                                         unk10_fate(fate_instance);
-                                        unk10_ac = Some(fate_instance.create_fate_init_ac());
+                                        ended =
+                                            Some((completed, fate_instance.returns_after_failing));
                                     }
 
                                     // Remove the instance
                                     instance.fates.retain(|x| x.fate_id != *fate_id);
 
-                                    // Its enemies still standing go with it (a FATE that ran out of time: its
-                                    // boss would stand there for good, and the next one beside it.)
-                                    let left: Vec<ObjectId> = instance
-                                        .actors
-                                        .iter()
-                                        .filter(|(_, actor)| match actor {
-                                            NetworkedActor::Npc { spawn, state, .. } => {
-                                                spawn.common.fate_id as u32 == *fate_id
-                                                    && *state != NpcState::Dead
-                                            }
-                                            _ => false,
-                                        })
-                                        .map(|(id, _)| *id)
-                                        .collect();
-                                    if !left.is_empty() {
-                                        let mut network = network.lock();
-                                        for actor_id in left {
-                                            instance.cancel_actor_tasks(actor_id);
-                                            network.remove_actor(instance, actor_id);
+                                    match ended {
+                                        // Its enemies (none stand, if it was they who had to be defeated) go with
+                                        // it.
+                                        Some((true, _)) => {
+                                            remove_fate_enemies(&network, instance, *fate_id);
                                         }
+                                        // Out of time: its enemies leave a moment later, its state goes to 0, and
+                                        // it begins again if its script says when.
+                                        Some((false, returns)) => {
+                                            instance.insert_task(
+                                                ClientId::default(),
+                                                ObjectId::default(),
+                                                fate::FAILED_GONE_AFTER,
+                                                QueuedTaskData::FateState {
+                                                    fate_id: *fate_id,
+                                                    state: kawari::common::FateState::Unk0,
+                                                },
+                                            );
+                                            instance.insert_task(
+                                                ClientId::default(),
+                                                ObjectId::default(),
+                                                fate::FAILED_ENEMIES_LEAVE_AFTER,
+                                                QueuedTaskData::FateEnemiesLeave {
+                                                    fate_id: *fate_id,
+                                                },
+                                            );
+                                            if let Some(returns) = returns {
+                                                instance.insert_task(
+                                                    ClientId::default(),
+                                                    ObjectId::default(),
+                                                    returns,
+                                                    QueuedTaskData::ReturnFate {
+                                                        fate_id: *fate_id,
+                                                    },
+                                                );
+                                            }
+                                        }
+                                        None => {}
                                     }
                                 }
 
                                 if let Some(instance) = data.instances.get(*instance_index)
-                                    && let Some(ended_ac) = ended_ac
-                                    && let Some(unk10_ac) = unk10_ac
+                                    && let Some((completed, _)) = ended
                                 {
+                                    // Retail's states at a FATE's end: 7 for one completed, 6 then 8 for one out of
+                                    // time; its context removed and 10 last (twelve ends in Bob's capture 76e7c0c8.)
+                                    let states: &[kawari::common::FateState] = if completed {
+                                        &[kawari::common::FateState::Ended]
+                                    } else {
+                                        &[
+                                            kawari::common::FateState::Unk6,
+                                            kawari::common::FateState::Failed,
+                                        ]
+                                    };
                                     let mut network = network.lock();
-                                    network.send_to_instance(
-                                        ObjectId::default(),
-                                        instance,
-                                        FromServer::ActorControlSelf(ended_ac),
-                                        DestinationNetwork::ZoneClients,
-                                    );
-                                    network.send_to_instance(
-                                        ObjectId::default(),
-                                        instance,
-                                        FromServer::ActorControlSelf(unk10_ac),
-                                        DestinationNetwork::ZoneClients,
-                                    );
+                                    for state in states {
+                                        network.send_to_instance(
+                                            ObjectId::default(),
+                                            instance,
+                                            FromServer::ActorControlSelf(
+                                                ActorControlCategory::FateInit {
+                                                    fate_id: *fate_id,
+                                                    fate_state: *state,
+                                                },
+                                            ),
+                                            DestinationNetwork::ZoneClients,
+                                        );
+                                    }
+                                    // In retail's order (FATE 555's two ends): the quests of those who took part
+                                    // hear of it, whoever synced to it is unsynced, its rewards, and only then its
+                                    // context goes and its state 10.
+                                    for player in &rewarded {
+                                        if instance.find_actor(*player).is_some() {
+                                            network.send_to_by_actor_id(
+                                                *player,
+                                                FromServer::FateCompletedBy(*fate_id),
+                                                DestinationNetwork::ZoneClients,
+                                            );
+                                        }
+                                    }
                                     network.send_to_instance(
                                         ObjectId::default(),
                                         instance,
@@ -2500,14 +2576,75 @@ pub async fn server_main_loop(
                                             DestinationNetwork::ZoneClients,
                                         );
                                     }
+                                    for control in [
+                                        ActorControlCategory::RemoveFateContext {
+                                            fate_id: *fate_id,
+                                        },
+                                        ActorControlCategory::FateInit {
+                                            fate_id: *fate_id,
+                                            fate_state: kawari::common::FateState::Unk10,
+                                        },
+                                    ] {
+                                        network.send_to_instance(
+                                            ObjectId::default(),
+                                            instance,
+                                            FromServer::ActorControlSelf(control),
+                                            DestinationNetwork::ZoneClients,
+                                        );
+                                    }
                                 }
 
-                                // Fill in the FATE slot
-                                if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                // Fill in the FATE slot: not for an end with no FATE to it, nor for a FATE that
+                                // failed and comes back by itself (the slot is its own; filled as well, the zone
+                                // would have one FATE more each time it failed.)
+                                if ended.is_some_and(|(completed, returns)| {
+                                    completed || returns.is_none()
+                                }) && let Some(instance) =
+                                    data.instances.get_mut(*instance_index)
+                                {
                                     let mut network = network.lock();
                                     let mut game_data = game_data.lock();
                                     let lua = lua.lock();
                                     start_next_fate(&mut network, &mut game_data, &lua, instance);
+                                }
+                            }
+                            QueuedTaskData::FateBringOut { fate_id, layout_id } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                    let mut game_data = game_data.lock();
+                                    fate::bring_out(instance, &mut game_data, *fate_id, *layout_id);
+                                }
+                            }
+                            QueuedTaskData::FateDefeat { fate_id, layout_id } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                    fate::horde_defeat(instance, *fate_id, *layout_id);
+                                }
+                            }
+                            QueuedTaskData::FateEnemiesLeave { fate_id } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index)
+                                    // (Not those of its next run, if it has begun again already.)
+                                    && instance.find_fate_by_id_mut(*fate_id).is_none()
+                                {
+                                    remove_fate_enemies(&network, instance, *fate_id);
+                                }
+                            }
+                            QueuedTaskData::ReturnFate { fate_id } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index)
+                                    && instance.find_fate_by_id_mut(*fate_id).is_none()
+                                {
+                                    let mut network = network.lock();
+                                    let mut game_data = game_data.lock();
+                                    let lua = lua.lock();
+                                    fate::spawn_fate(
+                                        &mut network,
+                                        &mut game_data,
+                                        &lua,
+                                        instance,
+                                        *fate_id,
+                                    );
                                 }
                             }
                             QueuedTaskData::TerminateDirector { handler_id } => {

@@ -5004,3 +5004,158 @@ fn a_ward_s_garden_furnishings_lie_plot_by_plot() {
     let (start, length) = garden_block(&division, 29);
     assert_eq!(start + length, crate::database::WARD_FURNITURE);
 }
+
+/// FATE 555 (Southern Thanalan), Bob's Chronofoil capture 76e7c0c8 (2026-12-19; "a failure, and success of this FATE,
+/// and respawn timer as well"): fifteen enemies in all, five standing at once, each defeated one followed by another
+/// of its layout until the fifteen have come; the progress is the share defeated (6, 13, 20 ... 93, 100), told every
+/// 1.33 s, and the FATE ends with the last one's Defeated: state 5 0.1 s later, 7 and 10 1.1 s later, 0 6.5 s after.
+#[test]
+fn a_horde_fate_counts_its_enemies_as_they_are_defeated() {
+    use crate::server::fate::{
+        BOSS_PROGRESS_EVERY, FATE_GONE_AFTER, FateHorde, FateInstance, HORDE_ENDED_AFTER,
+        HORDE_ENDING_AFTER, HORDE_REPLACED_AFTER, horde_defeat, horde_tick, scattered,
+    };
+    use kawari::common::{FateState, Position};
+    const FATE: u32 = 555;
+    const STANDING: [u32; 5] = [4492735, 4492735, 4492739, 4492739, 4492745];
+
+    // Retail's progress for each of the fifteen.
+    let mut horde = FateHorde {
+        total: 15,
+        standing: STANDING.to_vec(),
+        brought_out: 5,
+        ..Default::default()
+    };
+    let mut seen = Vec::new();
+    let mut followed = 0;
+    for _ in 0..15 {
+        if horde.defeat() {
+            followed += 1;
+        }
+        seen.push(horde.progress());
+    }
+    assert_eq!(
+        seen,
+        [6, 13, 20, 26, 33, 40, 46, 53, 60, 66, 73, 80, 86, 93, 100]
+    );
+    // Ten followers for the five that stood first, both times; the last five defeated had none.
+    assert_eq!(followed, 10);
+    assert!(horde.done());
+
+    let mut world = TestWorld::new();
+    world.instance.fates.push(FateInstance {
+        fate_id: FATE,
+        fate_state: FateState::Running,
+        horde: Some(FateHorde {
+            total: 15,
+            standing: STANDING.to_vec(),
+            brought_out: 5,
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    let queued = |world: &TestWorld| -> Vec<(String, Duration)> {
+        let now = std::time::Instant::now();
+        let mut tasks: Vec<(String, Duration)> = world
+            .instance
+            .queued_tasks
+            .iter()
+            .filter_map(|task| {
+                let what = match &task.data {
+                    crate::server::QueuedTaskData::FateBringOut {
+                        fate_id: FATE,
+                        layout_id,
+                    } => {
+                        format!("another of {layout_id}")
+                    }
+                    crate::server::QueuedTaskData::FateState {
+                        fate_id: FATE,
+                        state,
+                    } => {
+                        format!("state {}", *state as u8)
+                    }
+                    crate::server::QueuedTaskData::EndFate { fate_id: FATE } => "end".to_string(),
+                    _ => return None,
+                };
+                Some((what, task.point.saturating_duration_since(now)))
+            })
+            .collect();
+        tasks.sort_by_key(|(_, after)| *after);
+        tasks
+    };
+    let near = |after: Duration, wanted: Duration| {
+        after <= wanted && wanted - after < Duration::from_millis(50)
+    };
+
+    // The progress is told at once and every 1.33 s after, changed or not.
+    let start = std::time::Instant::now();
+    assert_eq!(horde_tick(&mut world.instance, start), [(FATE, 0)]);
+    assert!(horde_tick(&mut world.instance, start + Duration::from_millis(700)).is_empty());
+    assert_eq!(
+        horde_tick(&mut world.instance, start + BOSS_PROGRESS_EVERY),
+        [(FATE, 0)]
+    );
+
+    // One of layout 4492739 is defeated: another of that layout 5.2 s later, and 6 at the next telling.
+    horde_defeat(&mut world.instance, FATE, 4492739);
+    let tasks = queued(&world);
+    assert_eq!(tasks.len(), 1);
+    assert_eq!(tasks[0].0, "another of 4492739");
+    assert!(near(tasks[0].1, HORDE_REPLACED_AFTER));
+    assert_eq!(
+        horde_tick(&mut world.instance, start + BOSS_PROGRESS_EVERY * 2),
+        [(FATE, 6)]
+    );
+
+    // The other fourteen: ten followers in all, and with the last the FATE's end.
+    world.instance.queued_tasks.clear();
+    for _ in 0..13 {
+        horde_defeat(&mut world.instance, FATE, 4492735);
+    }
+    assert_eq!(queued(&world).len(), 9);
+    world.instance.queued_tasks.clear();
+    horde_defeat(&mut world.instance, FATE, 4492745);
+    let tasks = queued(&world);
+    assert_eq!(
+        tasks
+            .iter()
+            .map(|(what, _)| what.as_str())
+            .collect::<Vec<_>>(),
+        ["state 5", "end", "state 0"]
+    );
+    assert!(near(tasks[0].1, HORDE_ENDING_AFTER));
+    assert!(near(tasks[1].1, HORDE_ENDED_AFTER));
+    assert!(near(tasks[2].1, HORDE_ENDED_AFTER + FATE_GONE_AFTER));
+    // Its 100 is told once (retail's came 0.5 s after the state 5), and nothing after.
+    assert_eq!(
+        horde_tick(&mut world.instance, start + BOSS_PROGRESS_EVERY * 3),
+        [(FATE, 100)]
+    );
+    assert!(horde_tick(&mut world.instance, start + BOSS_PROGRESS_EVERY * 4).is_empty());
+    // One more (a straggler's Defeated) changes nothing.
+    world.instance.queued_tasks.clear();
+    horde_defeat(&mut world.instance, FATE, 4492745);
+    assert!(queued(&world).is_empty());
+
+    // Where one comes: within its scatter of the layout's spot (retail's were within 9.3 yalms of their middle), at
+    // the spot itself with none.
+    let spot = Position(glam::Vec3A::new(-233.5, 7.9, 217.0));
+    assert_eq!(scattered(spot, 0.0, (0.7, 0.3), None), spot);
+    for roll in [
+        (0.0, 0.0),
+        (1.0, 0.0),
+        (1.0, 0.25),
+        (0.25, 0.5),
+        (1.0, 0.99),
+    ] {
+        let at = scattered(spot, 9.0, roll, None);
+        let across = (at.0.x - spot.0.x).hypot(at.0.z - spot.0.z);
+        assert!(across <= 9.001, "{roll:?} came {across} away");
+        assert_eq!(at.0.y, spot.0.y);
+    }
+    let edge = scattered(spot, 9.0, (1.0, 0.0), None);
+    assert!((edge.0.x - (spot.0.x + 9.0)).abs() < 0.001);
+    // Evenly over the disc: half of them within 0.71 of its radius.
+    let half = scattered(spot, 9.0, (0.5, 0.0), None);
+    assert!(((half.0.x - spot.0.x) - 9.0 * 0.5f32.sqrt()).abs() < 0.001);
+}

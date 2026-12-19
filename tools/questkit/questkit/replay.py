@@ -35,7 +35,7 @@ class QuestResult:
 
 def describe(step: dict) -> str:
     for key in ("talk", "event_item", "emote", "action", "kill", "range", "enter_territory", "battle_won", "duty_cleared",
-                "leve_completed", "todo"):
+                "leve_completed", "fate", "todo"):
         if key in step:
             value = step[key]
             what = f" ({step['what']})" if step.get("what") else ""
@@ -110,9 +110,11 @@ def run(fixture: dict, script: Path | None = None) -> QuestResult:
                 outcome = harness.duty_cleared(step["duty_cleared"], trace)
             elif "leve_completed" in step:
                 outcome = harness.leve_completed(step["leve_completed"], trace)
+            elif "fate" in step:
+                outcome = harness.fate_completed(step["fate"], trace)
             else:
                 problems.append("a step needs one of talk, event_item, emote, action, kill, range, enter_territory, "
-                                "battle_won, duty_cleared or leve_completed")
+                                "battle_won, duty_cleared, leve_completed or fate")
         except HarnessError as error:
             problems.append(str(error))
         except Exception as error:  # Lua errors

@@ -1,0 +1,55 @@
+{
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "players": 88.0
+        },
+        "717": {
+            "players": 116.0
+        },
+        "718": {
+            "players": 43.5
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 717,
+                "every": 14.5,
+                "first_uses": [
+                    3.6,
+                    4.3,
+                    5.3,
+                    5.5,
+                    6.0,
+                    6.4,
+                    8.0,
+                    8.4,
+                    8.7,
+                    8.7,
+                    11.3
+                ],
+                "comment": "13 uses in 17 fights, none cast: first 3.6 to 11.3 s after its first attack (11 of the fights), then 13.7 and 15.2 s apart the two times one lived to use it twice"
+            },
+            {
+                "action": 718,
+                "every": 30.0,
+                "first_uses": [
+                    3.3,
+                    7.0,
+                    11.3,
+                    14.1,
+                    16.1,
+                    20.8,
+                    23.6
+                ],
+                "comment": "7 uses in 17 fights, none cast, never twice by one (the longest fight after one was 10 s): first 3.3 to 23.6 s after its first attack. `every` isn't from retail"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "FATE 555's enemies of BNpcBase 2391 (Southern Thanalan; BNpcName 2332, layout 4492739): level 43, 1891 HP. Bob's Chronofoil capture 76e7c0c8 (2026-12-19), FATE 555 run twice with Bob alone on it (a level 53 synced to it): 17 of them fought, 13 to 27 s each. Auto-attacks (870) 3.0 s apart for 88 (the median of 41 that hit), 717 for 116 (10) and 718 for 43.5 (6). Times from its first attack. Hitbox not recorded."
+}
