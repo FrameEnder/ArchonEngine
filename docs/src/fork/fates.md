@@ -73,8 +73,41 @@ every `BOSS_PROGRESS_EVERY` as a boss FATE's is, its 100 once.
 **The enemies** (timelines `Fate555_2390` and `Fate555_2391`; 30 fights, 13 to 35 s each): 2391 auto-attacks (870)
 3.0 s apart for 88, uses 717 (116) first 3.6 to 11.3 s in and about every 14 s, and 718 (43.5) once, 3.3 to 23.6 s
 in; 2390 auto-attacks (871) for 86.5, casts 866 around itself (2.2 s; 254) first 1.9 to 7.5 s in and 9 to 14 s
-apart, and uses 722 (116) from 3.6 to 20.7 s in, 9 to 19 s apart. Each of them yelled once in its fight (NpcYell
-1983, 1984 or 1985 under BNpcName 2332, 24 yells): not built, see [Known issues](known-issues.md).
+apart, and uses 722 (116) from 3.6 to 20.7 s in, 9 to 19 s apart.
+
+**They pose** (2026-12-19, after Bob's marks on the first build: "aren't doing their pose animations", "no dialogue
+pop ups ... randomly for each dapper zombie during combat"). Two things in retail's packets:
+
+* Their SpawnNpc names **Behavior 30344** (the u16 after the resource points; Kawari's had 0). The client plays a
+  Behavior row's idle animations by itself. The drop-in's three have it (`"behavior": 30344`.)
+* Each of the 24 that fought **struck a pose once in its fight**: NpcYell 1983, 1984 or 1985 under BNpcName 2332 (7,
+  7 and 10 of them) with a number from 0 to 98 after the line, and 0.1 s later ActorControl 407 (PlayActionTimeline)
+  from it, 1025 with 1983, 1030 with 1984, 1028 with 1985, always that pairing. Its next action came 6.6 s after
+  the yell at the soonest (6.6 to 7.3 s for 15 of them; later when its auto-attack wasn't due). When: thirteen came
+  about a second after a hit took it to 1390 of its 1891 HP or under (those at 1393 to 1417 hadn't posed yet), nine
+  came 8 to 12 s into a fight with it still over that (six of them 9.4 to 10.2), two fit neither.
+
+Kawari: a timeline point of type `pose` (`TimepointData::Pose {lines, holds}`, [Combat](combat.md)): one of its
+lines at random, the NpcYell and the action timeline sent together from the NPC (`pose_messages`), and the NPC
+kept from anything of its own for `holds` seconds (`Instance::busy_npcs`). A timeline can have several ways to
+its pose (here `hp_below` 73.55 and `time` 10.0, counted from the pull); the first to come due is struck and no
+other that fight (`strike_pose`, the `POSED` bit of the NPC's `timeline_hp_done`).
+
+## What a FATE stands at (`FateStatus`, the answer to ClientTrigger 812)
+
+The client sends ClientTrigger 812 `[fate]` as the player comes into a running FATE (and once more right after it
+ends); retail answers 0.05 to 0.07 s later with a 16-byte packet (opcode 308 on 2026.11.25): the Fate row (u16), its
+progress (u8), a count (u8), and zeros. For FATE 555 `2b02 pp 0f`: 0 as Bob came, 93 as it failed, 100 as it was
+completed. The count over 14 FATEs in Bob's captures: 15 for 555 and 267, 12 for 321, 332 and 560, 1 for 322, 561
+and 637, 0 for 334, 370, 556, 562 and 642, each FATE's the same every time: taken as **how many enemies it is to
+defeat** (555's fifteen; 1 a boss FATE). A byte at 13 was 5 for 267 and 1 for 332 and 560: not known, sent as 0.
+
+Kawari sent nothing, and on the first build Bob's client showed none of FATE 555's progress while the server's
+FateUpdates went 0, 6, 13, 26, 33, 40 for his six kills ("fate not progressing when killing"; his client had asked
+four times). The server answers now (`ServerZoneIpcData::FateStatus`, `FateInstance::status`: a horde's total, 1
+for a boss FATE, 0 otherwise). That the missing answer is why the client showed nothing is the reading of those two
+facts, not something seen in the client. ClientTrigger 814 (the client asking after each FATE enemy it is shown, 84
+times in the capture) got nothing back on retail, and gets nothing.
 
 ## How a FATE ends
 
@@ -111,4 +144,5 @@ rewards. Kawari: as `EndFate` sends a completed FATE's 7, each player who helped
 hears of it (`ZoneConnection::on_fate_completed`). Whether retail asks for more than being in it (a medal, a share of
 the damage) isn't known: Bob was alone on it.
 
-Tests: `a_horde_fate_counts_its_enemies_as_they_are_defeated`; questkit's `FateStepTest` and fixture `1204.json`.
+Tests: `a_horde_fate_counts_its_enemies_as_they_are_defeated`,
+`a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at`; questkit's `FateStepTest` and fixture `1204.json`.

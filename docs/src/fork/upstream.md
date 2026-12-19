@@ -176,8 +176,9 @@ retainer vocate's tax rates, Triple Triad's first packets, Clippy, newer depende
   what the return of four is (the 19 real yields in the fixtures have none to two results and a resume.) `replay`
   then calls `onReturn` for them, as the server does now; all 890 pass.
 * `opcode_fingerprints.json`: the fingerprint of the code that writes 453 is named `EventReturnHandler4`. The new
-  opcodes (700, 120 and the rest) have no fingerprint until the executable is read again
-  (`kawari-opcodescan <exe> fingerprint`).
+  opcodes (700, 120 and the rest) had no fingerprint until the executable was read again on 2026-12-19
+  (`kawari-opcodescan <exe> fingerprint`, with FateStatus: 32 names added, the five upstream dropped gone, none
+  of the others changed).
 
 ### Untested in game
 

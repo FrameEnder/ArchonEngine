@@ -79,6 +79,23 @@ pub struct FateHorde {
     pub told_done: bool,
 }
 
+impl FateInstance {
+    /// What `FateStatus` says of it: its progress, and how many enemies it is to defeat (a horde's total, 1 for a
+    /// boss FATE, 0 for any other.)
+    pub fn status(&self) -> (u8, u8) {
+        let enemies = match (&self.horde, self.boss) {
+            (Some(horde), _) => horde.total.min(u8::MAX as u32) as u8,
+            (None, Some(_)) => 1,
+            (None, None) => 0,
+        };
+        let progress = match &self.horde {
+            Some(horde) => horde.progress(),
+            None => self.progress,
+        };
+        (progress.min(100) as u8, enemies)
+    }
+}
+
 impl FateHorde {
     /// The FATE's progress: the share defeated, in whole percent, rounded down.
     pub fn progress(&self) -> u32 {

@@ -511,6 +511,25 @@ pub enum TimepointData {
     /// Changes the invulnerability state of this NPC.
     #[serde(rename = "invulnerability")]
     Invulnerability { invulnerable: bool },
+    /// It strikes a pose, once a fight (whichever of its timeline's poses comes due first): one of `lines` at random,
+    /// said (NpcYell) as its action timeline plays (ActorControl 407), and nothing else of its own for `holds`
+    /// seconds.
+    ///
+    /// FATE 555's enemies (Southern Thanalan; Bob's Chronofoil capture 76e7c0c8, 2026-12-19): each of the 24 that
+    /// fought did it once. NpcYell 1983 came with timeline 1025 (7), 1984 with 1030 (7), 1985 with 1028 (10), the
+    /// timeline 0.1 s after the yell; the yell carried a number from 0 to 98 after it. Thirteen came about a second
+    /// after a hit took it to 1390 of its 1891 HP or under (those at 1393 to 1417 hadn't yet), nine 8 to 12 s into a
+    /// fight with it still over that. Its next action was 6.6 s after the yell at the soonest (15 of them: 6.6 to
+    /// 7.3 s).
+    #[serde(rename = "pose")]
+    Pose { lines: Vec<PoseLine>, holds: f32 },
+}
+
+/// One of a pose's lines: the NpcYell row said and the ActionTimeline row played with it.
+#[derive(Deserialize, Serialize, PartialEq, Debug, Clone, Copy)]
+pub struct PoseLine {
+    pub yell: u32,
+    pub timeline: u32,
 }
 
 fn is_default_target(target: &TimepointTarget) -> bool {

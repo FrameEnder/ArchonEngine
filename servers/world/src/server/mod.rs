@@ -3812,6 +3812,32 @@ pub async fn server_main_loop(
                                 from_actor_id,
                             );
                         }
+                        // The client has come into a running FATE and asks what it stands at; retail answers
+                        // each time (`FateStatus`.) Kawari didn't, and Bob's client showed none of FATE 555's
+                        // progress while the server's FateUpdates went from 0 to 40 (his mark of 2026-12-19: "fate
+                        // not progressing when killing"; it had asked four times.)
+                        ClientTriggerCommand::EnteredRunningFate { fate_id } => {
+                            let mut data = data.lock();
+                            if let Some(instance) = data.find_actor_instance_mut(from_actor_id)
+                                && let Some(fate) = instance.find_fate_by_id_mut(*fate_id)
+                            {
+                                let (progress, enemies) = fate.status();
+                                let ipc =
+                                    ServerZoneIpcSegment::new(ServerZoneIpcData::FateStatus {
+                                        fate_id: *fate_id as u16,
+                                        progress,
+                                        enemies,
+                                    });
+                                network.lock().send_to(
+                                    from_id,
+                                    FromServer::PacketSegment(ipc, from_actor_id),
+                                    DestinationNetwork::ZoneClients,
+                                );
+                            }
+                        }
+                        // The client asks after each FATE enemy it's shown; retail sent nothing back (84 of them in
+                        // capture 76e7c0c8.)
+                        ClientTriggerCommand::RequestFateNpc { .. } => {}
                         _ => tracing::warn!("Unknown client trigger {:#?}", trigger),
                     }
                 }

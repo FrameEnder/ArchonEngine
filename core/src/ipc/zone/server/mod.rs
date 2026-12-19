@@ -770,6 +770,18 @@ pub enum ServerZoneIpcData {
     ForcedMoveEnd {
         unk: [u8; 8],
     },
+    /// What a running FATE stands at, to a client that has come into it (fork: the answer to ClientTrigger 812, 0.05
+    /// to 0.07 s after it.) The Fate row, its progress in percent, and how many enemies it is to defeat: 15 for FATE
+    /// 555's fifteen and for 267, 12 for 321, 332 and 560, 1 for 322, 561 and 637, 0 for 334, 370, 556, 562 and 642
+    /// (Bob's Chronofoil captures, 14 FATEs; which of those are boss FATEs and which have nothing to defeat is read
+    /// off the numbers, not checked against the FATEs.) The rest was zeros but a byte at 13 (5 for 267, 1 for 332 and
+    /// 560; 0 for 555), not known.
+    FateStatus {
+        fate_id: u16,
+        progress: u8,
+        #[brw(pad_after = 12)]
+        enemies: u8,
+    },
     /// Starts a chocobo porter's ride (fork: Bob's Chronofoil captures cc62ad94, 1fac2416 and 2528a32d, all nine rides):
     /// the ChocoboTaxi row and, taken to be its Location (retail's 25 and 3792350, 56 and 3686766, 57 and 4011314), the
     /// row's Location column. The client rides the route itself and says where it is (`ChocoboTaxiCheckpoint`) and when

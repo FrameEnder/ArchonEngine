@@ -9990,6 +9990,7 @@
                 {
                     "data": {
                         "base_id": 2390,
+                        "behavior": 30344,
                         "gimmick_id": 0,
                         "hostile": true,
                         "hp": 1891,
@@ -10014,6 +10015,7 @@
                 {
                     "data": {
                         "base_id": 2391,
+                        "behavior": 30344,
                         "gimmick_id": 0,
                         "hostile": true,
                         "hp": 1891,
@@ -10038,6 +10040,7 @@
                 {
                     "data": {
                         "base_id": 2390,
+                        "behavior": 30344,
                         "gimmick_id": 0,
                         "hostile": true,
                         "hp": 1891,

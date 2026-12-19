@@ -5159,3 +5159,130 @@ fn a_horde_fate_counts_its_enemies_as_they_are_defeated() {
     let half = scattered(spot, 9.0, (0.5, 0.0), None);
     assert!(((half.0.x - spot.0.x) - 9.0 * 0.5f32.sqrt()).abs() < 0.001);
 }
+
+/// Bob's marks of 2026-12-19 on FATE 555 as it was first built: "Dapper Zombies aren't doing their pose animations",
+/// "no dialogue pop ups are showing which should be showing randomly for each dapper zombie during combat with the
+/// player", "fate not progressing when killing Dapper Zombies" (the server's FateUpdates had gone from 0 to 40.)
+/// Retail (capture 76e7c0c8): each enemy struck a pose once in its fight, an NpcYell with its action timeline and
+/// nothing else for 6.6 s; their SpawnNpc named Behavior 30344 (the client's idle animations); and each ClientTrigger
+/// 812 was answered with what the FATE stood at.
+#[test]
+fn a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at() {
+    use crate::server::fate::{FateHorde, FateInstance};
+    use crate::server::npc_behavior::{POSED, pose_messages, strike_pose};
+    use kawari::common::{PoseLine, Timeline, TimepointData};
+    use kawari::ipc::zone::{ServerZoneIpcData, ServerZoneIpcSegment};
+
+    for (name, autoattack) in [("Fate555_2390", 871), ("Fate555_2391", 870)] {
+        let path = format!(
+            "{}/../../resources/timelines/{name}.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let timeline: Timeline =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert_eq!(timeline.autoattack_action_id, autoattack);
+        assert!(timeline.from_pull);
+        // Two ways to the one pose: its health at 1390 of 1891 or under, or ten seconds into the fight.
+        let poses: Vec<_> = timeline
+            .timepoints
+            .iter()
+            .filter(|point| matches!(point.data, TimepointData::Pose { .. }))
+            .collect();
+        assert_eq!(poses.len(), 2);
+        let below = poses[0].hp_below.unwrap();
+        assert!(1390.0 / 1891.0 * 100.0 <= below && below < 1393.0 / 1891.0 * 100.0);
+        assert_eq!((poses[1].hp_below, poses[1].time), (None, 10.0));
+        for pose in poses {
+            let TimepointData::Pose { lines, holds } = &pose.data else {
+                unreachable!()
+            };
+            // Retail's pairs, and its 6.6 s to the next action (a tick's half second in hand.)
+            assert_eq!(
+                lines
+                    .iter()
+                    .map(|line| (line.yell, line.timeline))
+                    .collect::<Vec<_>>(),
+                [(1983, 1025), (1984, 1030), (1985, 1028)]
+            );
+            assert_eq!(*holds, 6.5);
+        }
+    }
+
+    // Once a fight: the second to come due isn't struck; the next fight's is (the bits are cleared with the pull.)
+    let mut done = 0b101;
+    assert!(strike_pose(&mut done));
+    assert_eq!(done, 0b101 | POSED);
+    assert!(!strike_pose(&mut done));
+    done = 0;
+    assert!(strike_pose(&mut done));
+
+    // The line under the enemy's name, then its action timeline, both from it.
+    let zombie = ObjectId(0x4004_97F5);
+    let [yell, timeline] = pose_messages(
+        zombie,
+        2332,
+        PoseLine {
+            yell: 1985,
+            timeline: 1028,
+        },
+        64,
+    );
+    let FromServer::PacketSegment(segment, from) = yell else {
+        panic!("the line isn't a packet");
+    };
+    assert_eq!(from, zombie);
+    let ServerZoneIpcData::NpcYell {
+        object_id,
+        name_id,
+        npc_yell_id,
+        param1,
+        ..
+    } = segment.data
+    else {
+        panic!("the line isn't an NpcYell");
+    };
+    assert_eq!(
+        (object_id.object_id, name_id, npc_yell_id, param1),
+        (zombie, 2332, 1985, 64)
+    );
+    assert!(matches!(
+        timeline,
+        FromServer::ActorControl(from, ActorControlCategory::PlayActionTimeline { timeline_id: 1028 })
+            if from == zombie
+    ));
+
+    // What the FATE stands at: fifteen to defeat and the share defeated; one for a boss FATE; none otherwise.
+    let mut fate = FateInstance {
+        fate_id: 555,
+        horde: Some(FateHorde {
+            total: 15,
+            defeated: 14,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    assert_eq!(fate.status(), (93, 15));
+    fate.horde.as_mut().unwrap().defeated = 15;
+    assert_eq!(fate.status(), (100, 15));
+    let boss = FateInstance {
+        fate_id: 586,
+        progress: 7,
+        boss: Some(1),
+        ..Default::default()
+    };
+    assert_eq!(boss.status(), (7, 1));
+    assert_eq!(FateInstance::default().status(), (0, 0));
+    // As retail's 16 bytes for FATE 555 at 93: `2b02 5d 0f` and zeros.
+    let segment = ServerZoneIpcSegment::new(ServerZoneIpcData::FateStatus {
+        fate_id: 555,
+        progress: 93,
+        enemies: 15,
+    });
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    binrw::BinWrite::write_le(&segment, &mut bytes).unwrap();
+    let bytes = bytes.into_inner();
+    assert_eq!(
+        &bytes[bytes.len() - 16..],
+        &[0x2b, 0x02, 0x5d, 0x0f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    );
+}

@@ -128,10 +128,6 @@ open:
   sure. The real yields of four and eight results (700, 120), which the server never read before, reach `onYield`
   now: a script that was waiting on one starts answering.
 * **Aethernet** warps as upstream has it; not set against a capture of Bob's.
-* **The new event opcodes have no fingerprint** (`EventYieldHandler4`, `8`, `64`, `255`, `EventReturnHandler32`,
-  `64`, `255`, the housing ones): they're upstream's numbers for 2026.11.25 (the yields' agree with the fork's
-  reading of the executable on 2026-12-02), and the next game update finds them only once the fingerprints are
-  recorded again from Bob's executable.
 * **The retainer vocate's tax rates** (upstream's) answer scene 7's yields with their own values; retail's nine
   numbers aren't read yet.
 * **Upstream's housing, Triple Triad and UI event scenes** are new here and untouched.
@@ -583,9 +579,9 @@ the event ending after its PrepareZoning, a city's last shard, a main aetheryte'
 * **Opcode 243** (8 zero bytes, named `KeyboundOver` for where it was first seen) is the open world's too: before
   every teleport's and warp's PrepareZoning and often in fights (hundreds in this capture). Kawari sends it only in
   Keybound Brawler.
-* **Opcode 538** (16 bytes) answered client trigger 812 (entering a running FATE) each time: the Fate row u16, a
-  u16 (0x1019 for FATE 149, 0x0C4B for 174), then zeros and a byte (5, 3) at 13. Not sent: what the numbers are
-  isn't known.
+* The 16-byte answer to client trigger 812 (entering a running FATE; opcode 538 then, the Fate row u16, `19 10`
+  for FATE 149 and `4B 0C` for 174, then zeros and a byte, 5 and 3, at 13) is `FateStatus` since 2026-12-19
+  ([FATEs](fates.md)): the progress and how many enemies the FATE is to defeat. The byte at 13 still isn't known.
 
 ## Events and Keybound Brawler (2026-11-15)
 
@@ -2697,10 +2693,13 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
   each from one player's runs; neither played on Kawari. The other FATEs a zone picks still run with nothing in
   them. What a FATE's progress and rewards do with several players wasn't captured.
 * **FATE 555** (2026-12-19), not from the capture or not built:
-  * Each enemy yelled once in its fight: NpcYell 1983, 1984 or 1985 (ten, seven and seven of the 24) with a number
-    from 0 to 98 after it. When isn't settled: thirteen came about a second after a hit took it under 1391 to 1392
-    of its 1891 HP (those at 1393 to 1417 hadn't yelled yet, those at 1390 and under had), nine came 8 to 12 s after
-    its first hit with it still over that, two fit neither. One capture; not built.
+  * First played on 2026-12-19 (`3d47d21`): the enemies came, fought and were counted by the server, but they
+    didn't pose, and the client showed no progress. Their poses, Behavior 30344 and the answer to ClientTrigger 812
+    are built since; not played again yet.
+  * The pose's two ways (health at 73.5 % or under; ten seconds in) are fitted to 22 of the 24 seen; what the
+    number after the yell's line is (0 to 98, sent as a random one) isn't known.
+  * `FateStatus` isn't answered for a FATE that has just ended (retail answered the client's 812 right after 555
+    ended, with its last progress), and its byte at 13 is sent as 0.
   * Layout 4492745's spot is the middle of the two spawns seen of it (13 yalms apart), and the three spots are the
     middles of their spawns, not the layout's own (FATE enemies aren't in the client's files).
   * The enemies' timelines give each action a `first_uses` spread and an `every` from 2 to 4 gaps; 718's `every`

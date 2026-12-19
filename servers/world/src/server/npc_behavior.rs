@@ -291,6 +291,54 @@ pub fn npc_cast_bar_time(cast_time: f32) -> f32 {
     }
 }
 
+/// In an NPC's `timeline_hp_done`: it has struck its pose this fight (`TimepointData::Pose`.) The other bits are its
+/// timeline's points, by index.
+pub(crate) const POSED: u64 = 1 << 63;
+/// A pose's NpcYell carries a number under this after the line (retail's 24: 0 to 98, no two alike but three.)
+const POSE_ROLLS: u32 = 100;
+
+/// Whether a pose that has come due is struck: the first of a fight is, and no other (`done` is the NPC's
+/// `timeline_hp_done`, cleared as a fight begins.)
+pub(crate) fn strike_pose(done: &mut u64) -> bool {
+    if *done & POSED != 0 {
+        return false;
+    }
+    *done |= POSED;
+    true
+}
+
+/// What a pose sends: its line (NpcYell, under `name_id`) and the line's action timeline, from the NPC.
+pub(crate) fn pose_messages(
+    actor_id: ObjectId,
+    name_id: u32,
+    line: kawari::common::PoseLine,
+    roll: u32,
+) -> [FromServer; 2] {
+    [
+        FromServer::PacketSegment(
+            ServerZoneIpcSegment::new(ServerZoneIpcData::NpcYell {
+                object_id: ObjectTypeId {
+                    object_id: actor_id,
+                    object_type: ObjectTypeKind::None,
+                },
+                name_id,
+                npc_yell_id: line.yell,
+                param1: roll,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+            }),
+            actor_id,
+        ),
+        FromServer::ActorControl(
+            actor_id,
+            ActorControlCategory::PlayActionTimeline {
+                timeline_id: line.timeline,
+            },
+        ),
+    ]
+}
+
 /// How much of a second one behaviour tick is (`SERVER_TICK_MILLISECONDS`.)
 pub const BEHAVIOR_TICK_SECONDS: f32 = 0.5;
 
@@ -1368,6 +1416,8 @@ pub fn npc_behavior(
     // Lock-on markers to put over targets as casts begin: (target, Lockon row.)
     let mut new_lockons: Vec<(ObjectId, u32)> = Vec::new();
     let mut new_timeline_states = Vec::new();
+    // Poses struck this tick (`TimepointData::Pose`): who, its BNpcName, the line, and how long it holds.
+    let mut new_poses: Vec<(ObjectId, u32, kawari::common::PoseLine, f32)> = Vec::new();
     let mut dropped_targets = Vec::new();
     // Idle NPCs that couldn't wander (off the navmesh, or no path to the spot): (actor, layout ID, where.)
     let mut cant_wander: Vec<(ObjectId, u32, Vec3A)> = Vec::new();
@@ -2430,6 +2480,13 @@ pub fn npc_behavior(
                         TimepointData::Invulnerability { invulnerable } => {
                             *currently_invulnerable = invulnerable;
                         }
+                        TimepointData::Pose { lines, holds } => {
+                            // Once a fight, whichever of its poses came due first.
+                            if !lines.is_empty() && strike_pose(timeline_hp_done) {
+                                let line = lines[fastrand::usize(..lines.len())];
+                                new_poses.push((*id, spawn.common.name_id, line, holds));
+                            }
+                        }
                     }
                 }
             }
@@ -2492,6 +2549,8 @@ pub fn npc_behavior(
                         TimepointData::Invulnerability { invulnerable } => {
                             *currently_invulnerable = *invulnerable;
                         }
+                        // (A pose is a fight's: timelines counted from the pull have them.)
+                        TimepointData::Pose { .. } => {}
                     }
                 }
             }
@@ -2912,6 +2971,26 @@ pub fn npc_behavior(
                 },
             );
         }
+    }
+
+    // Poses: the line and its action timeline to everyone in range, and the NPC does nothing else meanwhile.
+    for (actor_id, own_name, line, holds) in new_poses {
+        let name_id = match game_data.lock().get_npc_yell_name_id(line.yell) {
+            Some(name_id) if name_id != 0 => name_id,
+            _ => own_name,
+        };
+        let mut network = network.lock();
+        for message in pose_messages(actor_id, name_id, line, fastrand::u32(..POSE_ROLLS)) {
+            network.send_in_range_instance(
+                actor_id,
+                instance,
+                message,
+                DestinationNetwork::ZoneClients,
+            );
+        }
+        instance
+            .busy_npcs
+            .insert(actor_id, Instant::now() + Duration::from_secs_f32(holds));
     }
 
     for (gimmick_id, states) in new_timeline_states {
