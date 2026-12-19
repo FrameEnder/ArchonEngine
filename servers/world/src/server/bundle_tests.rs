@@ -5401,3 +5401,19 @@ fn a_point_waits_for_the_npc_to_have_been_hurt_that_long() {
     ));
     assert!(struck_for(Some(now - Duration::from_secs(10)), now, 10.0));
 }
+
+/// Bob's mark of 2026-12-19 on `fe67ed2` ("killed far and above more than 15 before it showed even half progress"):
+/// each of FATE 555's zombies came back 71 s after it fell, as the zone's own enemy from the same layout with no FATE
+/// on it, and those counted for nothing. A FATE's enemies don't come back; the FATE brings out the next.
+#[test]
+fn a_fate_s_enemies_dont_come_back_as_the_zone_s() {
+    use crate::server::actor::comes_back;
+    // The zone's own enemy, in a zone that brings its enemies back.
+    assert_eq!(comes_back(4492739, 0, false, true), Some(4492739));
+    // The same layout brought out by FATE 555.
+    assert_eq!(comes_back(4492739, 555, false, true), None);
+    // As before: a quest's, one with no layout, a zone that doesn't.
+    assert_eq!(comes_back(4492739, 0, true, true), None);
+    assert_eq!(comes_back(0, 0, false, true), None);
+    assert_eq!(comes_back(4492739, 0, false, false), None);
+}

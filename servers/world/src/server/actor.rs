@@ -697,14 +697,12 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
             }
         }
 
-        let respawn_layout_id = if actor.get_common_spawn().layout_id != 0
-            && should_respawn_mobs(intended_use)
-            && !quest_spawned
-        {
-            Some(actor.get_common_spawn().layout_id)
-        } else {
-            None
-        };
+        let respawn_layout_id = comes_back(
+            actor.get_common_spawn().layout_id,
+            actor.get_common_spawn().fate_id,
+            quest_spawned,
+            should_respawn_mobs(intended_use),
+        );
 
         for (gimmick_id, states) in new_timeline_states {
             let actor_id;
@@ -954,6 +952,7 @@ pub fn capture_battle_npc(
     let max_health = spawn.common.max_health_points;
     let class_job = spawn.common.classjob_id;
     let layout_id = spawn.common.layout_id;
+    let fate = spawn.common.fate_id;
     let owner = spawn.common.owner_id;
     instance.cancel_actor_tasks(actor_id);
     let quest_spawned = instance.quest_spawned_npcs.remove(&actor_id);
@@ -1001,9 +1000,12 @@ pub fn capture_battle_npc(
             DestinationNetwork::ZoneClients,
         );
     }
-    let respawn_layout_id =
-        (layout_id != 0 && should_respawn_mobs(instance.zone.intended_use) && !quest_spawned)
-            .then_some(layout_id);
+    let respawn_layout_id = comes_back(
+        layout_id,
+        fate,
+        quest_spawned,
+        should_respawn_mobs(instance.zone.intended_use),
+    );
     instance.insert_task(
         ClientId::default(),
         ObjectId::default(),
@@ -1423,4 +1425,18 @@ mod tests {
             assert_eq!(kill_gil(level, 0.9999), high, "level {level}");
         }
     }
+}
+
+/// The layout a defeated NPC is to come back from once its zone's time for that has passed (`RespawnMob`), if it
+/// does: the zone's own enemies do, where zones bring theirs back; one a quest brought out doesn't, and neither does
+/// a FATE's, which brings out its own. Bob's mark of 2026-12-19 on `fe67ed2`: FATE 555's zombies came back 71 s after
+/// each fell as the zone's (no FATE on them, eleven of the 26 he had defeated when he marked it), fought like the
+/// rest and counted for nothing: "killed far and above more than 15 before it showed even half progress".
+pub(crate) fn comes_back(
+    layout_id: u32,
+    fate_id: u16,
+    quest_spawned: bool,
+    zone_brings_back: bool,
+) -> Option<u32> {
+    (layout_id != 0 && fate_id == 0 && !quest_spawned && zone_brings_back).then_some(layout_id)
 }

@@ -119,6 +119,14 @@ for a boss FATE, 0 otherwise). That the missing answer is why the client showed 
 facts, not something seen in the client. ClientTrigger 814 (the client asking after each FATE enemy it is shown, 84
 times in the capture) got nothing back on retail, and gets nothing.
 
+**A FATE's enemies don't come back as the zone's** (2026-12-19, third build). With the kills told, Bob's client
+showed the progress, but "killed far and above more than 15 before it showed even half progress": of the 26
+zombies he had defeated by then, eleven were ones the zone had brought back. Every open-world enemy with a layout
+comes back from it some time after it falls (`RespawnMob`), and a FATE's enemies are spawned from a layout too: each
+came back 71 s after it fell as the zone's own (SpawnNpc with FATE 0, no FATE handler), looked and fought the same,
+and counted for nothing. `actor::comes_back` now leaves out an enemy with a FATE on it (as it did a quest's): the
+FATE brings out the next itself. The same held for a boss FATE's boss (586).
+
 **With every kill** (2026-12-19, second build). Bob's next run (on `d68b8a4`) still showed no progress, with the
 answer sent (though naming no enemies: he was there as the FATE began, 0.4 s before its script's fifteen had been
 taken up) and FateUpdates of 6 and 13 for his two kills. Read again for every packet that starts with the Fate row,
@@ -170,5 +178,5 @@ hears of it (`ZoneConnection::on_fate_completed`). Whether retail asks for more 
 the damage) isn't known: Bob was alone on it.
 
 Tests: `a_horde_fate_counts_its_enemies_as_they_are_defeated`,
-`a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at`, `a_horde_fate_tells_each_kill_to_those_in_it`,
+`a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at`, `a_horde_fate_tells_each_kill_to_those_in_it`, `a_fate_s_enemies_dont_come_back_as_the_zone_s`,
 `a_point_waits_for_the_npc_to_have_been_hurt_that_long`; questkit's `FateStepTest` and fixture `1204.json`.

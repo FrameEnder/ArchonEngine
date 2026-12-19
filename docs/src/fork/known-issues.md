@@ -2697,8 +2697,9 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
     didn't pose, and the client showed no progress. Their poses, Behavior 30344 and the answer to ClientTrigger 812
     are built since. Played again on `d68b8a4`: still no progress on the client, and Bob saw no pose in his fights.
     Since then each kill is told with a `FateStatus` (and the first with `FateTakingPart`) as retail's were, and
-    the pose's ten seconds count from the enemy's first being hit; not played again yet. If the progress still
-    doesn't show, what's left unlike retail at a FATE's start is its first packets (retail: ActorControl 2353
+    the pose's ten seconds count from the enemy's first being hit. Played on `fe67ed2`: the progress showed, but
+    the zone brought each fallen zombie back as its own, uncounted (fixed, `actor::comes_back`); not played to its
+    end yet. Should the progress ever not show, what's left unlike retail at a FATE's start is its first packets (retail: ActorControl 2353
     `[555, 1]`, UnkFate, 2356, ActorControl 2353 `[555, 4]`, FateUpdate 0, UnkFate, ActorControlSelf 2353, 2370;
     Kawari sends its 2353s as ActorControlSelf, the first UnkFate with no start time, and no 2370 for a horde.)
   * `FateStatus` and `FateTakingPart` go to the FATE's participants (those who have fought in it); with one player
