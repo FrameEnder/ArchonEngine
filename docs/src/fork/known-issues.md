@@ -2695,8 +2695,16 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 * **FATE 555** (2026-12-19), not from the capture or not built:
   * First played on 2026-12-19 (`3d47d21`): the enemies came, fought and were counted by the server, but they
     didn't pose, and the client showed no progress. Their poses, Behavior 30344 and the answer to ClientTrigger 812
-    are built since; not played again yet.
-  * The pose's two ways (health at 73.5 % or under; ten seconds in) are fitted to 22 of the 24 seen; what the
+    are built since. Played again on `d68b8a4`: still no progress on the client, and Bob saw no pose in his fights.
+    Since then each kill is told with a `FateStatus` (and the first with `FateTakingPart`) as retail's were, and
+    the pose's ten seconds count from the enemy's first being hit; not played again yet. If the progress still
+    doesn't show, what's left unlike retail at a FATE's start is its first packets (retail: ActorControl 2353
+    `[555, 1]`, UnkFate, 2356, ActorControl 2353 `[555, 4]`, FateUpdate 0, UnkFate, ActorControlSelf 2353, 2370;
+    Kawari sends its 2353s as ActorControlSelf, the first UnkFate with no start time, and no 2370 for a horde.)
+  * `FateStatus` and `FateTakingPart` go to the FATE's participants (those who have fought in it); with one player
+    in the capture, whether retail sends them to others in its area isn't known. What `FateTakingPart` is for is
+    a guess from when it came.
+  * The pose's two ways (health at 73.5 % or under; ten seconds after its first hit) are fitted to 22 of the 24 seen; what the
     number after the yell's line is (0 to 98, sent as a random one) isn't known.
   * `FateStatus` isn't answered for a FATE that has just ended (retail answered the client's 812 right after 555
     ended, with its last progress), and its byte at 13 is sent as 0.

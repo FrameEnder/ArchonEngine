@@ -405,7 +405,9 @@ impl Timeline {
     pub fn points_between_after(&self, from: f32, to: f32, anchor: Option<u32>) -> Vec<&Timepoint> {
         self.timepoints
             .iter()
-            .filter(|point| point.hp_below.is_none() && point.after == anchor)
+            .filter(|point| {
+                point.hp_below.is_none() && point.struck_for.is_none() && point.after == anchor
+            })
             .filter(|point| match point.every {
                 Some(every) if every > 0.0 => {
                     let since = (from - point.time).max(0.0);
@@ -437,6 +439,12 @@ pub struct Timepoint {
     /// it began, in the three runs, its timing different in each.)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hp_below: Option<f32>,
+    /// With `Timeline::from_pull`: instead of a time, it comes once, when it has been this many seconds since a foe
+    /// first hurt the NPC this fight, however long it has been fighting: FATE 555's enemies' pose came 9.4 to 12 s
+    /// after Bob's first hit on those he then left alone, 10.3 s after it on one that had been on him for 14 s and
+    /// not at all in the 13 s another was before he hit it (capture 76e7c0c8.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub struck_for: Option<f32>,
     /// Its use starts the clock again for the points `after` it (see `after`.)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub restarts: bool,
@@ -518,8 +526,8 @@ pub enum TimepointData {
     /// FATE 555's enemies (Southern Thanalan; Bob's Chronofoil capture 76e7c0c8, 2026-12-19): each of the 24 that
     /// fought did it once. NpcYell 1983 came with timeline 1025 (7), 1984 with 1030 (7), 1985 with 1028 (10), the
     /// timeline 0.1 s after the yell; the yell carried a number from 0 to 98 after it. Thirteen came about a second
-    /// after a hit took it to 1390 of its 1891 HP or under (those at 1393 to 1417 hadn't yet), nine 8 to 12 s into a
-    /// fight with it still over that. Its next action was 6.6 s after the yell at the soonest (15 of them: 6.6 to
+    /// after a hit took it to 1390 of its 1891 HP or under (those at 1393 to 1417 hadn't yet), nine 8 to 12 s after
+    /// its first being hit (`Timepoint::struck_for`) with it still over that. Its next action was 6.6 s after the yell at the soonest (15 of them: 6.6 to
     /// 7.3 s).
     #[serde(rename = "pose")]
     Pose { lines: Vec<PoseLine>, holds: f32 },
@@ -645,6 +653,7 @@ mod tests {
                     every: None,
                     after: None,
                     hp_below: None,
+                    struck_for: None,
                     restarts: false,
                     data: TimepointData::Action {
                         action_id: 872,

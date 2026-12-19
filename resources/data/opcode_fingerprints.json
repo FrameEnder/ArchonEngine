@@ -2250,6 +2250,16 @@
     },
     {
       "kind": "ServerZoneIpcType",
+      "name": "FateTakingPart",
+      "opcode": 303,
+      "case": "bf856b2313f52902195fc6bb10e705ae",
+      "case_group": 1,
+      "handler_at": 11751856,
+      "end": "bf856b2313f52902195fc6bb10e705ae",
+      "end_group": 1
+    },
+    {
+      "kind": "ServerZoneIpcType",
       "name": "ChocoboTaxiStart",
       "opcode": 786,
       "case": "de23b8815fd17e3c10e705ae",

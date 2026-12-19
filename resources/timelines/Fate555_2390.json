@@ -69,7 +69,8 @@
             }
         },
         {
-            "time": 10.0,
+            "time": 0.0,
+            "struck_for": 10.0,
             "data": {
                 "type": "pose",
                 "lines": [
@@ -94,5 +95,5 @@
         "866": 1.6
     },
     "timeline_always_plays": false,
-    "comment": "FATE 555's enemies of BNpcBase 2390 (Southern Thanalan; BNpcName 2332, layouts 4492735 and 4492745): level 43, 1891 HP. Bob's Chronofoil capture 76e7c0c8 (2026-12-19), FATE 555 run twice with Bob alone on it (a level 53 synced to it): 13 of them fought, 13 to 35 s each. Auto-attacks (871) 3.0 s apart for 86.5 (the median of 38 that hit), 722 for 116 (6) and 866 for 254 (the 6 that landed on Bob of 8 finished). Times from its first attack. Hitbox not recorded. Its pose, once a fight (both points are the one pose): 13 of the 24 came about a second after a hit took it to 1390 HP or under (73.5 %; those at 1393 to 1417 hadn't yet), 9 came 8 to 12 s into a fight with it still over that (most 9.4 to 10.2), 2 fit neither; its next action was 6.6 s after the yell at the soonest. Its idle animations are the client's, from Behavior 30344 in its SpawnNpc (the drop-in's)."
+    "comment": "FATE 555's enemies of BNpcBase 2390 (Southern Thanalan; BNpcName 2332, layouts 4492735 and 4492745): level 43, 1891 HP. Bob's Chronofoil capture 76e7c0c8 (2026-12-19), FATE 555 run twice with Bob alone on it (a level 53 synced to it): 13 of them fought, 13 to 35 s each. Auto-attacks (871) 3.0 s apart for 86.5 (the median of 38 that hit), 722 for 116 (6) and 866 for 254 (the 6 that landed on Bob of 8 finished). Times from its first attack. Hitbox not recorded. Its pose, once a fight (both points are the one pose): 13 of the 24 came about a second after a hit took it to 1390 HP or under (73.5 %; those at 1393 to 1417 hadn't yet), 9 came 8 to 12 s after it was first hit with it still over that (most 9.4 to 10.2; the two that were on Bob before he hit them counted from his hit too, 10.3 and 5.6 s after it, not from their 14 and 19 s of fighting), 2 fit neither; its next action was 6.6 s after the yell at the soonest. Its idle animations are the client's, from Behavior 30344 in its SpawnNpc (the drop-in's)."
 }

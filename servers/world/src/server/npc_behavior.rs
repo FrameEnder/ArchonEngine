@@ -307,6 +307,11 @@ pub(crate) fn strike_pose(done: &mut u64) -> bool {
     true
 }
 
+/// Whether an NPC first seen hurt at `since` (never, if `None`) has been so for `seconds` (`Timepoint::struck_for`.)
+pub(crate) fn struck_for(since: Option<Instant>, now: Instant, seconds: f32) -> bool {
+    since.is_some_and(|since| now.duration_since(since).as_secs_f32() >= seconds)
+}
+
 /// What a pose sends: its line (NpcYell, under `name_id`) and the line's action timeline, from the NPC.
 pub(crate) fn pose_messages(
     actor_id: ObjectId,
@@ -1037,6 +1042,7 @@ pub fn npc_behavior(
 
     let busy_now = Instant::now();
     instance.busy_npcs.retain(|_, until| *until > busy_now);
+    let mut struck_since = std::mem::take(&mut instance.struck_since);
     instance.timeline_held.retain(|_, until| *until > busy_now);
     instance.rooted_npcs.retain(|_, until| *until > busy_now);
     // NPCs whose step a wall or a drop cut short this tick: their path goes on from where they stopped.
@@ -1648,6 +1654,7 @@ pub fn npc_behavior(
                 *timeline_checked = 0;
                 *timeline_anchor = None;
                 *timeline_hp_done = 0;
+                struck_since.remove(id);
             }
 
             // Kept busy by its director: its timeline counts on (above), but it does nothing of its own.
@@ -2305,12 +2312,19 @@ pub fn npc_behavior(
                     // A health threshold crossed comes first, and only one a tick (it's a cast); one that restarts
                     // the clock takes the timed points' place this tick.
                     let hp = health_percent.get(id).copied().unwrap_or(100.0);
+                    if hp < 100.0 {
+                        struck_since.entry(*id).or_insert(now);
+                    }
+                    let struck = struck_since.get(id).copied();
                     let crossed = timeline
                         .timepoints
                         .iter()
                         .enumerate()
                         .find(|(index, point)| {
-                            point.hp_below.is_some_and(|below| hp <= below)
+                            (point.hp_below.is_some_and(|below| hp <= below)
+                                || point
+                                    .struck_for
+                                    .is_some_and(|seconds| struck_for(struck, now, seconds)))
                                 && *timeline_hp_done & (1 << index) == 0
                         });
                     due = if let Some((index, point)) = crossed {
@@ -2974,6 +2988,7 @@ pub fn npc_behavior(
     }
 
     // Poses: the line and its action timeline to everyone in range, and the NPC does nothing else meanwhile.
+    instance.struck_since = struck_since;
     for (actor_id, own_name, line, holds) in new_poses {
         let name_id = match game_data.lock().get_npc_yell_name_id(line.yell) {
             Some(name_id) if name_id != 0 => name_id,
@@ -3210,6 +3225,7 @@ pub fn reset_after_wipe(
         .collect();
     for id in &ids {
         instance.busy_npcs.remove(id);
+        instance.struck_since.remove(id);
         instance.rooted_npcs.remove(id);
         instance.auto_attack_due.remove(id);
         let Some(NetworkedActor::Npc {

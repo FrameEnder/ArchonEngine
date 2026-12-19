@@ -2617,8 +2617,17 @@ pub async fn server_main_loop(
                             }
                             QueuedTaskData::FateDefeat { fate_id, layout_id } => {
                                 let mut data = data.lock();
-                                if let Some(instance) = data.instances.get_mut(*instance_index) {
-                                    fate::horde_defeat(instance, *fate_id, *layout_id);
+                                if let Some(instance) = data.instances.get_mut(*instance_index)
+                                    && let Some(status) =
+                                        fate::horde_defeat(instance, *fate_id, *layout_id)
+                                {
+                                    let mut network = network.lock();
+                                    fate::tell_horde_defeat(
+                                        &mut network,
+                                        instance,
+                                        *fate_id,
+                                        status,
+                                    );
                                 }
                             }
                             QueuedTaskData::FateEnemiesLeave { fate_id } => {

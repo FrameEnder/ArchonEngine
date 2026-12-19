@@ -52,6 +52,8 @@ pub struct FateInstance {
     pub horde: Option<FateHorde>,
     /// How long after it fails the FATE begins again (`fate:returns_after_failing`.)
     pub returns_after_failing: Option<Duration>,
+    /// The players told they are taking part (`FateTakingPart`, with their first kill in it.)
+    pub told_taking_part: Vec<ObjectId>,
 }
 
 /// A FATE of enemies to defeat (`fate:defeat_enemies(total, standing, scatter)`): some stand at once, each of its own
@@ -83,11 +85,18 @@ impl FateInstance {
     /// What `FateStatus` says of it: its progress, and how many enemies it is to defeat (a horde's total, 1 for a
     /// boss FATE, 0 for any other.)
     pub fn status(&self) -> (u8, u8) {
+        // (Its script's enemies before the first tick has taken them up: a client there as it begins asks at once.)
+        let to_come = self.data.tasks.iter().find_map(|task| match task {
+            LuaFateTask::DefeatEnemies { total, .. } => Some(*total),
+            LuaFateTask::SpawnBoss { .. } => Some(1),
+            _ => None,
+        });
         let enemies = match (&self.horde, self.boss) {
-            (Some(horde), _) => horde.total.min(u8::MAX as u32) as u8,
+            (Some(horde), _) => horde.total,
             (None, Some(_)) => 1,
-            (None, None) => 0,
-        };
+            (None, None) => to_come.unwrap_or(0),
+        }
+        .min(u8::MAX as u32) as u8;
         let progress = match &self.horde {
             Some(horde) => horde.progress(),
             None => self.progress,
@@ -571,22 +580,21 @@ pub fn horde_tick(instance: &mut Instance, now: Instant) -> Vec<(u32, u32)> {
 /// One of a horde FATE's enemies has been defeated (its Defeated has gone out: retail's count went up with it, not
 /// with the enemy's fall 2.0 s before.) Another of its layout comes for it while there are more to come; with the
 /// last of them the FATE ends as retail's did.
-pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) {
-    let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
-        return;
-    };
+///
+/// Returns what the FATE stands at now (`FateInstance::status`) if the kill counted, for `tell_horde_defeat`.
+pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) -> Option<(u8, u8)> {
+    let fate = instance.find_fate_by_id_mut(fate_id)?;
     if fate.fate_state != FateState::Running {
-        return;
+        return None;
     }
-    let Some(horde) = &mut fate.horde else {
-        return;
-    };
+    let horde = fate.horde.as_mut()?;
     if horde.done() {
-        return;
+        return None;
     }
     let another = horde.defeat();
     let done = horde.done();
     fate.progress = horde.progress();
+    let status = fate.status();
     if another {
         instance.insert_task(
             ClientId::default(),
@@ -619,6 +627,70 @@ pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) {
                 fate_id,
                 state: FateState::Unk0,
             },
+        );
+    }
+    Some(status)
+}
+
+/// Whom a counted kill is told to, and how: each of the FATE's participants still here gets `FateStatus` with what
+/// it stands at now, and before it `FateTakingPart` if this is the first they are told (`told` is the FATE's
+/// `told_taking_part`.) Retail sent both in the instant of the kill's Defeated: 29 kills in Bob's capture 76e7c0c8,
+/// a FateStatus with each (`2b02 06 0f` ... `2b02 64 0f`), FateTakingPart with the first of each run.
+pub fn horde_news(
+    fate_id: u32,
+    status: (u8, u8),
+    participants: &[ObjectId],
+    told: &mut Vec<ObjectId>,
+) -> Vec<(ObjectId, ServerZoneIpcData)> {
+    let mut news = Vec::new();
+    for player in participants {
+        if !told.contains(player) {
+            told.push(*player);
+            news.push((
+                *player,
+                ServerZoneIpcData::FateTakingPart {
+                    fate_id: fate_id as u16,
+                },
+            ));
+        }
+        news.push((
+            *player,
+            ServerZoneIpcData::FateStatus {
+                fate_id: fate_id as u16,
+                progress: status.0,
+                enemies: status.1,
+            },
+        ));
+    }
+    news
+}
+
+/// Tells a counted kill (`horde_news`) to the FATE's participants in the instance.
+pub fn tell_horde_defeat(
+    network: &mut NetworkState,
+    instance: &mut Instance,
+    fate_id: u32,
+    status: (u8, u8),
+) {
+    let participants: Vec<ObjectId> = instance
+        .fate_participants
+        .get(&fate_id)
+        .map(|players| {
+            players
+                .iter()
+                .copied()
+                .filter(|player| instance.find_actor(*player).is_some())
+                .collect()
+        })
+        .unwrap_or_default();
+    let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
+        return;
+    };
+    for (player, data) in horde_news(fate_id, status, &participants, &mut fate.told_taking_part) {
+        network.send_to_by_actor_id(
+            player,
+            FromServer::PacketSegment(ServerZoneIpcSegment::new(data), player),
+            DestinationNetwork::ZoneClients,
         );
     }
 }

@@ -5191,7 +5191,11 @@ fn a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at() {
         assert_eq!(poses.len(), 2);
         let below = poses[0].hp_below.unwrap();
         assert!(1390.0 / 1891.0 * 100.0 <= below && below < 1393.0 / 1891.0 * 100.0);
-        assert_eq!((poses[1].hp_below, poses[1].time), (None, 10.0));
+        // Ten seconds after it is first hit, not ten into its fight (Bob's marks of 2026-12-19: one that came out
+        // onto him posed 10.5 s later, before he had touched it; retail's two that were on him first, for 14 and
+        // 19 s, posed 10.3 and 5.6 s after his first hit.)
+        assert_eq!((poses[1].hp_below, poses[1].struck_for), (None, Some(10.0)));
+        assert!(timeline.points_between(0.0, 60.0).is_empty());
         for pose in poses {
             let TimepointData::Pose { lines, holds } = &pose.data else {
                 unreachable!()
@@ -5285,4 +5289,115 @@ fn a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at() {
         &bytes[bytes.len() - 16..],
         &[0x2b, 0x02, 0x5d, 0x0f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     );
+}
+
+/// Bob's second marks on FATE 555 (2026-12-19, on `d68b8a4`): "fate still not updating progress", with the server's
+/// FateUpdates at 6 and 13 for his two kills and its answer to his ClientTrigger 812 naming no enemies (he was there
+/// as the FATE began, before its script's enemies had been taken up.) Retail tells each kill to those in the FATE
+/// with a FateStatus in the instant of its Defeated (29 kills, 29 of them), and the first of a run with a
+/// FateTakingPart before it.
+#[test]
+fn a_horde_fate_tells_each_kill_to_those_in_it() {
+    use crate::server::fate::{FateHorde, FateInstance, LuaFateTask, horde_defeat, horde_news};
+    use kawari::common::FateState;
+    use kawari::ipc::zone::{ServerZoneIpcData, ServerZoneIpcSegment};
+    const FATE: u32 = 555;
+
+    // Asked what it stands at before its first tick: its script's fifteen all the same.
+    let mut fresh = FateInstance {
+        fate_id: FATE,
+        fate_state: FateState::Running,
+        ..Default::default()
+    };
+    fresh.data.tasks.push(LuaFateTask::DefeatEnemies {
+        total: 15,
+        standing: vec![4492735],
+        scatter: 9.0,
+    });
+    assert_eq!(fresh.status(), (0, 15));
+
+    let mut world = TestWorld::new();
+    world.instance.fates.push(FateInstance {
+        fate_id: FATE,
+        fate_state: FateState::Running,
+        horde: Some(FateHorde {
+            total: 15,
+            standing: vec![4492735],
+            brought_out: 5,
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    let bob = ObjectId(0x1002_B65E);
+    let other = ObjectId(0x1002_B65F);
+    let kinds = |news: &[(ObjectId, ServerZoneIpcData)]| -> Vec<(ObjectId, String)> {
+        news.iter()
+            .map(|(player, data)| {
+                let what = match data {
+                    ServerZoneIpcData::FateTakingPart { fate_id: 555 } => "taking part".to_string(),
+                    ServerZoneIpcData::FateStatus {
+                        fate_id: 555,
+                        progress,
+                        enemies,
+                    } => format!("{progress} of {enemies}"),
+                    other => panic!("{other:?} isn't a FATE's news"),
+                };
+                (*player, what)
+            })
+            .collect()
+    };
+
+    // The first kill: counted in, then 6 of the fifteen. The second: 13, and no counting in again.
+    let mut told = Vec::new();
+    let status = horde_defeat(&mut world.instance, FATE, 4492735).unwrap();
+    assert_eq!(status, (6, 15));
+    assert_eq!(
+        kinds(&horde_news(FATE, status, &[bob], &mut told)),
+        [
+            (bob, "taking part".to_string()),
+            (bob, "6 of 15".to_string())
+        ]
+    );
+    let status = horde_defeat(&mut world.instance, FATE, 4492735).unwrap();
+    assert_eq!(
+        kinds(&horde_news(FATE, status, &[bob], &mut told)),
+        [(bob, "13 of 15".to_string())]
+    );
+    // Someone who joins in later is counted in with their first, and both hear of every kill.
+    let status = horde_defeat(&mut world.instance, FATE, 4492735).unwrap();
+    assert_eq!(
+        kinds(&horde_news(FATE, status, &[bob, other], &mut told)),
+        [
+            (bob, "20 of 15".to_string()),
+            (other, "taking part".to_string()),
+            (other, "20 of 15".to_string())
+        ]
+    );
+    // A kill that doesn't count (not its layout's FATE, or the FATE gone) tells nothing.
+    assert!(horde_defeat(&mut world.instance, 554, 4492735).is_none());
+
+    // As retail's 16 bytes: `2b02` and zeros.
+    let segment = ServerZoneIpcSegment::new(ServerZoneIpcData::FateTakingPart { fate_id: 555 });
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    binrw::BinWrite::write_le(&segment, &mut bytes).unwrap();
+    let bytes = bytes.into_inner();
+    assert_eq!(
+        &bytes[bytes.len() - 16..],
+        &[0x2b, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    );
+}
+
+/// `Timepoint::struck_for`: counted from when the NPC was first seen hurt, and never before it is.
+#[test]
+fn a_point_waits_for_the_npc_to_have_been_hurt_that_long() {
+    use crate::server::npc_behavior::struck_for;
+    use std::time::{Duration, Instant};
+    let now = Instant::now();
+    assert!(!struck_for(None, now, 10.0));
+    assert!(!struck_for(
+        Some(now - Duration::from_secs_f32(9.5)),
+        now,
+        10.0
+    ));
+    assert!(struck_for(Some(now - Duration::from_secs(10)), now, 10.0));
 }

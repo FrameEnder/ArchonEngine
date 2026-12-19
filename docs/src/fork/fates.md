@@ -85,15 +85,25 @@ pop ups ... randomly for each dapper zombie during combat"). Two things in retai
   from it, 1025 with 1983, 1030 with 1984, 1028 with 1985, always that pairing. Its next action came 6.6 s after
   the yell at the soonest (6.6 to 7.3 s for 15 of them; later when its auto-attack wasn't due). When: thirteen came
   about a second after a hit took it to 1390 of its 1891 HP or under (those at 1393 to 1417 hadn't posed yet), nine
-  came 8 to 12 s into a fight with it still over that (six of them 9.4 to 10.2), two fit neither.
+  came 8 to 12 s after it was first hit with it still over that (six of them 9.4 to 10.2), two fit neither. The
+  ten seconds count from the first hit, not from its joining the fight: the two that were already on Bob when he
+  first hit them (for 4 and 13 s) posed 10.3 and 5.6 s after that hit, 14.0 and 18.9 s into their fights.
 
 Kawari: a timeline point of type `pose` (`TimepointData::Pose {lines, holds}`, [Combat](combat.md)): one of its
 lines at random, the NpcYell and the action timeline sent together from the NPC (`pose_messages`), and the NPC
 kept from anything of its own for `holds` seconds (`Instance::busy_npcs`). A timeline can have several ways to
-its pose (here `hp_below` 73.55 and `time` 10.0, counted from the pull); the first to come due is struck and no
-other that fight (`strike_pose`, the `POSED` bit of the NPC's `timeline_hp_done`).
+its pose (here `hp_below` 73.55 and `struck_for` 10.0); the first to come due is struck and no other that fight
+(`strike_pose`, the `POSED` bit of the NPC's `timeline_hp_done`).
 
-## What a FATE stands at (`FateStatus`, the answer to ClientTrigger 812)
+`struck_for` (2026-12-19, second build) is a point's "this long since a foe first hurt it this fight"
+(`Timepoint::struck_for`; `Instance::struck_since` keeps when each fighting NPC was first seen under full health,
+forgotten as its fight ends). The first build had `time` 10.0, ten seconds from the pull: in Bob's run of it an
+enemy that came out onto him posed 10.5 s later, 2.4 s before his first hit landed, its one pose
+of the fight spent; he marked "I don't think they posed during combat" 24 s after it.
+(The next one posed 2.7 s into his fight with it, by `hp_below`, 12 s after that mark.) Both went out as retail's
+do: NpcYell `[actor, 0, 2332, yell, 0-98]` and ActorControl 407 `[timeline]` from the enemy.
+
+## What a FATE stands at (`FateStatus`: with every kill, and the answer to ClientTrigger 812)
 
 The client sends ClientTrigger 812 `[fate]` as the player comes into a running FATE (and once more right after it
 ends); retail answers 0.05 to 0.07 s later with a 16-byte packet (opcode 308 on 2026.11.25): the Fate row (u16), its
@@ -108,6 +118,21 @@ four times). The server answers now (`ServerZoneIpcData::FateStatus`, `FateInsta
 for a boss FATE, 0 otherwise). That the missing answer is why the client showed nothing is the reading of those two
 facts, not something seen in the client. ClientTrigger 814 (the client asking after each FATE enemy it is shown, 84
 times in the capture) got nothing back on retail, and gets nothing.
+
+**With every kill** (2026-12-19, second build). Bob's next run (on `d68b8a4`) still showed no progress, with the
+answer sent (though naming no enemies: he was there as the FATE began, 0.4 s before its script's fifteen had been
+taken up) and FateUpdates of 6 and 13 for his two kills. Read again for every packet that starts with the Fate row,
+the capture has 35 FateStatus, not six: the other 29 came **one with each kill, in the instant of its Defeated**,
+with the progress that kill made (`2b02 06 0f`, `0d`, `14`, `1a`, `21`, `28`, `2e`, `35`, `3c`, `42`, `49`, `50`,
+`56`, `5d`, `64` in the completed run; 14 in the failed one). And once in each run, between his **first** kill's
+Defeated and its FateStatus, a 16-byte packet of opcode 303, `2b02` and fourteen zeros: named `FateTakingPart`,
+taken to be the FATE counting the player in (it came with no other kill, and not as he walked in.)
+
+Kawari: `fate::horde_defeat` gives back what the FATE stands at when a kill counts, and `tell_horde_defeat` sends
+each of the FATE's participants still in the zone (`Instance::fate_participants`) a `FateStatus`, and before their
+first a `FateTakingPart` (`horde_news`; `FateInstance::told_taking_part`). `FateInstance::status` names its
+script's enemies even before the first tick has taken them up. With one player in the capture, who else gets them
+(everyone in the FATE's area, or only those who have fought) isn't known; the participants are those who have.
 
 ## How a FATE ends
 
@@ -145,4 +170,5 @@ hears of it (`ZoneConnection::on_fate_completed`). Whether retail asks for more 
 the damage) isn't known: Bob was alone on it.
 
 Tests: `a_horde_fate_counts_its_enemies_as_they_are_defeated`,
-`a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at`; questkit's `FateStepTest` and fixture `1204.json`.
+`a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at`, `a_horde_fate_tells_each_kill_to_those_in_it`,
+`a_point_waits_for_the_npc_to_have_been_hurt_that_long`; questkit's `FateStepTest` and fixture `1204.json`.

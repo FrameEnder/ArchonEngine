@@ -318,14 +318,23 @@ ClientZoneIpcType:
 
 ServerZoneIpcType:
 - name: FateStatus
-  comment: Answers ClientTrigger 812 (the client coming into a running FATE) - the Fate row, its progress, and how many enemies it is to defeat.
+  comment: What a FATE stands at - the Fate row, its progress, and how many enemies it is to defeat. Answers ClientTrigger 812, and goes to those in the FATE with each of its enemies' Defeated.
   # 308 on 2026.11.25 (Bob's Chronofoil capture 76e7c0c8, 2026-12-19: 16 bytes 0.05 to 0.07 s after each of his six
   # ClientTrigger 812s for FATE 555, `2b02 pp 0f` and zeros, pp its progress then - 0, 93 as it failed, 100 as it was
-  # completed.) An earlier version's was opcode 538 (FATEs 149 and 174, 2026-11-15's notes.)
+  # completed.) An earlier version's was opcode 538 (FATEs 149 and 174, 2026-11-15's notes.) The other 29 of the
+  # capture's 35 came with a kill each, in the instant of its Defeated, with the progress it made.
   opcode: 308
   size: 16
   found_on: 2026.11.25.0000.0000
   how_to_find: Walk into a running FATE on retail (Kawari Recorder) - the 16-byte packet right after the client's ClientTrigger 812, the Fate row first.
+- name: FateTakingPart
+  comment: Sent to a player with the Defeated of the first enemy of a FATE they defeat - the Fate row, then zeros.
+  # 303 on 2026.11.25 (Bob's Chronofoil capture 76e7c0c8, 2026-12-19: twice, once in each of his two runs of FATE 555,
+  # in the instant of his first kill's Defeated and ahead of that kill's FateStatus; `2b02` and 14 zero bytes.)
+  opcode: 303
+  size: 16
+  found_on: 2026.11.25.0000.0000
+  how_to_find: Defeat an enemy of a FATE on retail (Kawari Recorder) - the 16-byte packet between that enemy's Defeated and the FateStatus, the Fate row first, only for the first one.
 - name: ChocoboTaxiStart
   comment: Starts a chocobo porter's ride - the ChocoboTaxi row and its Location column.
   # 538 on 2026.10.16 (Bob's Chronofoil captures cc62ad94, 1fac2416 and 2528a32d: in all nine rides, 16 bytes, with the
