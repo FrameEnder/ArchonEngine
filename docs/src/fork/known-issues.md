@@ -2692,6 +2692,19 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 * Two FATEs are scripted from retail ([FATEs](fates.md)): 586, a boss FATE, and 555, fifteen enemies to defeat,
   each from one player's runs; neither played on Kawari. The other FATEs a zone picks still run with nothing in
   them. What a FATE's progress and rewards do with several players wasn't captured.
+* **The FATE framework** (2026-12-20, after Bob's mark that basic FATE logic was missing), what is known to be
+  missing or unchecked still:
+  * One above a FATE's level is left be by its enemies and can't act on them (built), but an area action of theirs
+    aimed at something else still lands on a FATE's enemy beside it, and an enemy already fighting someone who
+    then turns their sync off keeps fighting them. Neither is in a capture.
+  * Leaving a FATE's area while synced: retail ends the sync (not captured; Bob never left one synced). Kawari
+    keeps it until the FATE ends or the zone is left.
+  * Retail's 2351/2352 for a FATE's start NPC at zone-in and zone-out, and 2357 for each FATE at zone-out, aren't
+    sent.
+  * With one player in every capture: who is told of kills and counted as taking part when several fight, how
+    rewards are rated (the medal), and what a party shares, aren't known.
+  * Only FATEs 555 and 586 have scripts from retail; the others a zone picks run empty. Each kind (escort, defend,
+    gather, chain) needs a capture.
 * **FATE 555** (2026-12-19), not from the capture or not built:
   * First played on 2026-12-19 (`3d47d21`): the enemies came, fought and were counted by the server, but they
     didn't pose, and the client showed no progress. Their poses, Behavior 30344 and the answer to ClientTrigger 812

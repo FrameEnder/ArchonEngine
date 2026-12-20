@@ -2433,16 +2433,11 @@ pub async fn server_main_loop(
                             QueuedTaskData::FateState { fate_id, state } => {
                                 let data = data.lock();
                                 if let Some(instance) = data.instances.get(*instance_index) {
-                                    network.lock().send_to_instance(
-                                        ObjectId::default(),
+                                    fate::tell_fate_state(
+                                        &mut network.lock(),
                                         instance,
-                                        FromServer::ActorControlSelf(
-                                            ActorControlCategory::FateInit {
-                                                fate_id: *fate_id,
-                                                fate_state: *state,
-                                            },
-                                        ),
-                                        DestinationNetwork::ZoneClients,
+                                        *fate_id,
+                                        *state,
                                     );
                                 }
                             }
@@ -2535,16 +2530,11 @@ pub async fn server_main_loop(
                                     };
                                     let mut network = network.lock();
                                     for state in states {
-                                        network.send_to_instance(
-                                            ObjectId::default(),
+                                        fate::tell_fate_state(
+                                            &mut network,
                                             instance,
-                                            FromServer::ActorControlSelf(
-                                                ActorControlCategory::FateInit {
-                                                    fate_id: *fate_id,
-                                                    fate_state: *state,
-                                                },
-                                            ),
-                                            DestinationNetwork::ZoneClients,
+                                            *fate_id,
+                                            *state,
                                         );
                                     }
                                     // In retail's order (FATE 555's two ends): the quests of those who took part
@@ -2576,22 +2566,22 @@ pub async fn server_main_loop(
                                             DestinationNetwork::ZoneClients,
                                         );
                                     }
-                                    for control in [
-                                        ActorControlCategory::RemoveFateContext {
-                                            fate_id: *fate_id,
-                                        },
-                                        ActorControlCategory::FateInit {
-                                            fate_id: *fate_id,
-                                            fate_state: kawari::common::FateState::Unk10,
-                                        },
-                                    ] {
-                                        network.send_to_instance(
-                                            ObjectId::default(),
-                                            instance,
-                                            FromServer::ActorControlSelf(control),
-                                            DestinationNetwork::ZoneClients,
-                                        );
-                                    }
+                                    network.send_to_instance(
+                                        ObjectId::default(),
+                                        instance,
+                                        FromServer::ActorControlSelf(
+                                            ActorControlCategory::RemoveFateContext {
+                                                fate_id: *fate_id,
+                                            },
+                                        ),
+                                        DestinationNetwork::ZoneClients,
+                                    );
+                                    fate::tell_fate_state(
+                                        &mut network,
+                                        instance,
+                                        *fate_id,
+                                        kawari::common::FateState::Unk10,
+                                    );
                                 }
 
                                 // Fill in the FATE slot: not for an end with no FATE to it, nor for a FATE that
@@ -3844,6 +3834,18 @@ pub async fn server_main_loop(
                                 );
                             }
                         }
+                        // The client asks after a FATE it has been given (`fate::fate_state_answer`.)
+                        ClientTriggerCommand::RequestFateState { fate_id } => {
+                            let mut data = data.lock();
+                            if let Some(instance) = data.find_actor_instance_mut(from_actor_id)
+                                && let Some(fate) = instance.find_fate_by_id_mut(*fate_id)
+                            {
+                                let answer = fate::fate_state_answer(fate, from_actor_id);
+                                fate::tell_of_fate(&mut network.lock(), from_actor_id, answer);
+                            }
+                        }
+                        // Sent ahead of those; retail sent nothing back.
+                        ClientTriggerCommand::RequestFateStates => {}
                         // The client asks after each FATE enemy it's shown; retail sent nothing back (84 of them in
                         // capture 76e7c0c8.)
                         ClientTriggerCommand::RequestFateNpc { .. } => {}

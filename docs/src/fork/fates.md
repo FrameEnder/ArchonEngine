@@ -7,6 +7,44 @@ nothing in it. `!fate <id>` starts one where the GM stands. Rewards are in [Leve
 
 Scripted: 120 and 603 (upstream's test scripts) and, from retail, **586** (a boss) and **555** (enemies to defeat).
 
+## How the client hears of a zone's FATEs
+
+From retail (Bob's capture 76e7c0c8: four zone-ins with 2 to 7 FATEs each, FATEs appearing while he stood in
+the zone, FATE 555 ending twice). Built 2026-12-20; before, Kawari sent everything at zone-in, all as
+ActorControlSelf, and answered nothing (the client asked anyway: five ClientTrigger 810s unanswered as Bob came
+into Southern Thanalan on `d4f07d2`).
+
+| When | Retail | Kawari |
+|---|---|---|
+| Coming into a zone | with the ZoneInit, ActorControlSelf 2356 `[fate]` for each FATE there, nothing more (and 2351 `[actor, 1]` for a FATE's start NPC) | `fate::fate_listed` |
+| 2 to 3 s later the client asks | ClientTrigger 816 (no values, nothing in answer), then 810 `[fate]` for each | `RequestFateStates`, `RequestFateState` |
+| The answer to each 810, 0.07 s later | the FATE's times if it runs (the 24-byte `UnkFate`: row, start, 900), ActorControlSelf 2353 `[fate, state]` (4 running, 3 waiting for its start NPC), 2359 for one that waits, 2370 `[fate]` | `fate::fate_state_answer` |
+| A FATE appears | **ActorControl** 2353 `[fate, 1]`, its times, ActorControlSelf 2356, ActorControl 2353 `[fate, 4]` (or 3, then 2359), within 0.1 s; the client asks with an 810 and is answered as above | `fate::fate_appears`; a FATE that runs from the first has its start time before it is announced (Kawari's first times packet had none) |
+| Its state changes (5 and 7, 6 and 8, 10, 0) | ActorControl 2353, not Self | `fate::tell_fate_state` |
+| Leaving the zone | ActorControlSelf 2357 `[fate]` for each | not sent (the client drops them with the zone) |
+
+Not built: 2351/2352 (a start NPC told of and taken away at zone-in and zone-out; upstream sends its 2359 in the
+answer and the appearing, as retail does there).
+
+## Who is in a FATE: its level
+
+A FATE has a highest level (the Fate sheet's ClassJobLevelMax; 50 for FATE 555, whose enemies are 43). A player
+above it has no part in the FATE until they sync ([Level sync](level-sync.md)): Bob at 53 synced to 50 on retail,
+and at 51 on Kawari is asked to as well, which is retail's rule (his mark of 2026-12-20 took 51 to be within its
+range; the sheet's maximum is 50, and the server syncs only those above it).
+
+What the mark is right about: until he had synced, the zombies were on him (one for 12 s, four auto-attacks).
+On retail, at 53, he stood 5 to 8 yalms from four of them for 6.4 s untouched, and two were on him 1.1 and 2.1 s
+after he synced without his touching them. Built (`fate::beyond`, `beyond_fate`; `FateInstance::max_level`):
+
+* a FATE's enemy doesn't notice a player whose level is above its FATE's maximum (their synced level once synced),
+  in `npc_behavior`'s noticing, next to the general rule for players 9 levels over an enemy;
+* an action of such a player on a FATE's enemy is refused (`action::rejection`, LogMessage 579). Retail's client
+  doesn't send one, so what its server would answer isn't known.
+
+The capture alone doesn't tell this rule from the general one (53 is ten over 43); that a FATE's enemies leave
+anyone over its level be until they sync is taken from how the game is known to behave and from Bob's mark.
+
 ## A boss FATE (`fate:spawn_boss(layout ID)`)
 
 FATE 586, Outer La Noscea, from Bob's Chronofoil capture 651981e7 (2026-11-16): the whole FATE, Bob alone on it (all
@@ -178,5 +216,6 @@ hears of it (`ZoneConnection::on_fate_completed`). Whether retail asks for more 
 the damage) isn't known: Bob was alone on it.
 
 Tests: `a_horde_fate_counts_its_enemies_as_they_are_defeated`,
-`a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at`, `a_horde_fate_tells_each_kill_to_those_in_it`, `a_fate_s_enemies_dont_come_back_as_the_zone_s`,
+`a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at`, `a_horde_fate_tells_each_kill_to_those_in_it`, `a_fate_s_enemies_dont_come_back_as_the_zone_s`, `a_fate_s_enemies_leave_be_whoever_is_above_its_level`,
+`the_client_is_told_of_fates_as_retail_tells_it`,
 `a_point_waits_for_the_npc_to_have_been_hurt_that_long`; questkit's `FateStepTest` and fixture `1204.json`.

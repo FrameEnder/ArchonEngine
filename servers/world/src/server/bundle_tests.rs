@@ -5417,3 +5417,83 @@ fn a_fate_s_enemies_dont_come_back_as_the_zone_s() {
     assert_eq!(comes_back(0, 0, false, true), None);
     assert_eq!(comes_back(4492739, 0, false, false), None);
 }
+
+/// Bob's mark of 2026-12-20 on `d4f07d2`: FATE 555's zombies (level 43; the FATE's maximum is 50) were on him at
+/// level 51 for 12 s before he had synced. One above a FATE's level has no part in it until synced: on retail he
+/// stood among four of them at 53 for 6.4 s untouched, and two were on him within 2.1 s of his syncing.
+#[test]
+fn a_fate_s_enemies_leave_be_whoever_is_above_its_level() {
+    use crate::server::fate::{FateInstance, beyond, beyond_fate};
+    assert!(beyond(51, 50));
+    assert!(!beyond(50, 50)); // synced, or simply at its maximum
+    assert!(!beyond(43, 50));
+    assert!(!beyond(90, 0)); // a FATE with no maximum
+    let fates = [FateInstance {
+        fate_id: 555,
+        max_level: 50,
+        ..Default::default()
+    }];
+    assert!(beyond_fate(&fates, 555, 51));
+    assert!(!beyond_fate(&fates, 555, 50));
+    // The zone's own enemies (no FATE), and a FATE that isn't here.
+    assert!(!beyond_fate(&fates, 0, 90));
+    assert!(!beyond_fate(&fates, 554, 90));
+}
+
+/// How the client hears of FATEs, from retail (capture 76e7c0c8): only a context for each as it comes into a zone,
+/// the rest when it asks (ClientTrigger 810); a FATE that appears is announced with ActorControl, not Self. Kawari
+/// sent everything at zone-in and never answered (five 810s unanswered in Bob's run of 2026-12-20.)
+#[test]
+fn the_client_is_told_of_fates_as_retail_tells_it() {
+    use crate::server::fate::{FateInstance, fate_appears, fate_listed, fate_state_answer};
+    use kawari::common::FateState;
+    use kawari::ipc::zone::ActorControlCategory as Control;
+    let bob = ObjectId(0x1002_B65E);
+    let fate = FateInstance {
+        fate_id: 555,
+        fate_state: FateState::Running,
+        start_timestamp: 1_797_703_688,
+        ..Default::default()
+    };
+    let kinds = |messages: Vec<FromServer>| -> Vec<String> {
+        messages
+            .into_iter()
+            .map(|message| match message {
+                FromServer::ActorControlSelf(Control::CreateFateContext {
+                    fate_id: 555, ..
+                }) => "self context".to_string(),
+                FromServer::ActorControlSelf(Control::FateInit { fate_state, .. }) => {
+                    format!("self {fate_state:?}")
+                }
+                FromServer::ActorControl(to, Control::FateInit { fate_state, .. }) => {
+                    assert_eq!(to, bob);
+                    format!("{fate_state:?}")
+                }
+                FromServer::ActorControlSelf(Control::FateUpdateTargetableStatus {
+                    fate_id: 555,
+                }) => "self 2370".to_string(),
+                FromServer::PacketSegment(..) => "times".to_string(),
+                _ => panic!("not a FATE's news"),
+            })
+            .collect()
+    };
+    assert_eq!(kinds(fate_listed(&fate)), ["self context"]);
+    assert_eq!(
+        kinds(fate_state_answer(&fate, bob)),
+        ["times", "self Running", "self 2370"]
+    );
+    assert_eq!(
+        kinds(fate_appears(&fate, bob)),
+        ["Unk1", "times", "self context", "Running"]
+    );
+    // One that waits to be started has no times yet.
+    let waiting = FateInstance {
+        fate_id: 555,
+        fate_state: FateState::Preparing,
+        ..Default::default()
+    };
+    assert_eq!(
+        kinds(fate_state_answer(&waiting, bob)),
+        ["self Preparing", "self 2370"]
+    );
+}

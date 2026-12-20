@@ -1851,6 +1851,16 @@ pub fn npc_behavior(
                     }) {
                         continue;
                     }
+                    // A FATE's enemy leaves be whoever is above its FATE's level and hasn't synced (`fate::beyond`.)
+                    if levels.get(target_id).is_some_and(|level| {
+                        crate::server::fate::beyond_fate(
+                            &instance.fates,
+                            spawn.common.fate_id as u32,
+                            *level,
+                        )
+                    }) {
+                        continue;
+                    }
 
                     // Only whom it can see (`in_sight`): a wall or a door the director keeps shut hides them. The Stone
                     // Vigil's 1466 behind the second boss's way on (2001879, shut until the boss falls) noticed the party

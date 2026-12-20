@@ -4380,6 +4380,19 @@ fn rejection(
     } else {
         None
     };
+    // One above a FATE's level who hasn't synced has no part in it (`fate::beyond`): nothing of theirs lands on its
+    // enemies. Retail's client doesn't ask (none of Bob's captures has such a request), so which LogMessage its
+    // server would answer with isn't known; the general one is sent.
+    if matches!(caster, NetworkedActor::Player { .. })
+        && let Some(NetworkedActor::Npc { spawn, .. }) = instance.find_actor(target_id)
+        && crate::server::fate::beyond_fate(
+            &instance.fates,
+            spawn.common.fate_id as u32,
+            caster.get_common_spawn().level,
+        )
+    {
+        return Some(LOG_CANNOT_EXECUTE);
+    }
     rejection_log_message(
         caster.get_common_spawn().health_points,
         target_hp,

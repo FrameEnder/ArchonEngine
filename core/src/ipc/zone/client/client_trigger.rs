@@ -362,6 +362,15 @@ pub enum ClientTriggerCommand {
         motivation_npc_id: ObjectId,
     },
 
+    /// The client asks what a FATE it has been given (`CreateFateContext`) stands at (fork): once for each as it comes
+    /// into a zone, and again for each that appears. Retail answers with the FATE's times (if it runs), its state,
+    /// its start NPC (if it waits for one) and `FateUpdateTargetableStatus` (Bob's capture 76e7c0c8.)
+    #[brw(magic = 810u32)]
+    RequestFateState {
+        /// Index into the Fate Excel sheet.
+        fate_id: u32,
+    },
+
     /// Seen while entering a running FATE. Unsure what it could be used for.
     #[brw(magic = 812u32)]
     EnteredRunningFate {
@@ -383,6 +392,11 @@ pub enum ClientTriggerCommand {
         /// The actor in question.
         actor_id: ObjectId,
     },
+
+    /// Sent ahead of the client's `RequestFateState`s as it comes into a zone (and at login): no values, and nothing
+    /// in answer on retail (fork: capture 76e7c0c8.)
+    #[brw(magic = 816u32)]
+    RequestFateStates,
 
     /// When a player requests an NPC (or player?) to a Triple Triad match.
     #[brw(magic = 815u32)]

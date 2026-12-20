@@ -54,6 +54,27 @@ pub struct FateInstance {
     pub returns_after_failing: Option<Duration>,
     /// The players told they are taking part (`FateTakingPart`, with their first kill in it.)
     pub told_taking_part: Vec<ObjectId>,
+    /// The highest level it can be fought at (the Fate sheet's ClassJobLevelMax; 0: none.) See `beyond`.
+    pub max_level: u8,
+}
+
+/// Whether a player of this level (their synced one, once synced) is above a FATE's (`FateInstance::max_level`), and
+/// so has no part in it until they sync: its enemies leave them be, and they can't act on its enemies. Retail, Bob's
+/// capture 76e7c0c8: at level 53 he stood 5 to 8 yalms from four of FATE 555's enemies (level 43, the FATE's
+/// maximum 50) for 6.4 s untouched; synced to 50, two were on him 1.1 and 2.1 s later, unprovoked. (That alone the
+/// rule for any enemy ten levels under a player would explain too, `AGGRO_LEVEL_GAP`; that a FATE's leave anyone
+/// over its level be is how the game is known to work, and what Bob's mark of 2026-12-20 asks for: at 51 the
+/// zombies were on him for 12 s before he had synced.)
+pub fn beyond(level: u8, max_level: u8) -> bool {
+    max_level != 0 && level > max_level
+}
+
+/// `beyond` for one of the instance's FATEs by its row (an NPC's `fate_id`; 0 or a FATE not here: not beyond.)
+pub fn beyond_fate(fates: &[FateInstance], fate_id: u32, level: u8) -> bool {
+    fate_id != 0
+        && fates
+            .iter()
+            .any(|fate| fate.fate_id == fate_id && beyond(level, fate.max_level))
 }
 
 /// A FATE of enemies to defeat (`fate:defeat_enemies(total, standing, scatter)`): some stand at once, each of its own
@@ -205,6 +226,7 @@ impl FateInstance {
             fate_id,
             fate_state,
             data,
+            max_level: game_data.get_fate_max_level(fate_id).unwrap_or(0),
             ..Default::default()
         })
     }
@@ -812,71 +834,122 @@ pub fn send_fate_updates(
     }
 }
 
-pub fn inform_fate_spawn(network: &mut NetworkState, from_actor_id: ObjectId, fate: &FateInstance) {
-    let send_motivation_npc = |network: &mut NetworkState| {
-        if let Some((object_id, position)) = fate.motivation_npc {
+/// How the client is told of FATEs, as retail tells it (Bob's capture 76e7c0c8, four zone-ins with 2 to 7 FATEs each
+/// and FATEs appearing while he was there):
+///
+/// * coming into a zone, it gets only each FATE's `CreateFateContext` (`fate_listed`); it then asks after each
+///   (ClientTrigger 816, then an 810 per FATE) and is answered (`fate_state_answer`);
+/// * a FATE that appears is announced (`fate_appears`), and the client asks after that one too.
+///
+/// Kawari sent everything at once and answered nothing; the client asked all the same (five 810s unanswered as
+/// Bob came into Southern Thanalan on `d4f07d2`.)
+fn motivation_npc_setup(fate: &FateInstance) -> Option<FromServer> {
+    fate.motivation_npc.map(|(object_id, position)| {
+        FromServer::ActorControlSelf(ActorControlCategory::SetupMotivationNpc {
+            fate_id: fate.fate_id,
+            motivation_npc: object_id,
+            unk1: 2175,
+            x: position.0.x,
+            y: position.0.y,
+            z: position.0.z,
+        })
+    })
+}
+
+/// A FATE of the zone a player has come into: its context alone (retail: ActorControlSelf 2356 `[fate]` with the
+/// ZoneInit, one per FATE.)
+pub fn fate_listed(fate: &FateInstance) -> Vec<FromServer> {
+    vec![FromServer::ActorControlSelf(
+        ActorControlCategory::CreateFateContext {
+            fate_id: fate.fate_id,
+            is_bonus: 0,
+        },
+    )]
+}
+
+/// The answer to the client asking after a FATE (ClientTrigger 810, `RequestFateState`), 0.05 to 0.1 s later on
+/// retail: its times if it runs (the 24-byte `UnkFate`), its state (ActorControlSelf 2353 `[fate, state]`), its
+/// start NPC if it has one (2359), and 2370 `[fate]`.
+pub fn fate_state_answer(fate: &FateInstance, viewer: ObjectId) -> Vec<FromServer> {
+    let mut answer = Vec::new();
+    if fate.fate_state == FateState::Running {
+        answer.push(FromServer::PacketSegment(
+            fate.create_unk_fate_packet(),
+            viewer,
+        ));
+    }
+    answer.push(FromServer::ActorControlSelf(fate.create_fate_init_ac()));
+    answer.extend(motivation_npc_setup(fate));
+    answer.push(FromServer::ActorControlSelf(
+        ActorControlCategory::FateUpdateTargetableStatus {
+            fate_id: fate.fate_id,
+        },
+    ));
+    answer
+}
+
+/// A FATE appearing while the player is in the zone, as retail announced those in the capture: ActorControl (not
+/// Self) 2353 `[fate, 1]`, its times if it runs, its context (2356), ActorControl 2353 with its state, and its
+/// start NPC if it has one, all within 0.1 s. The client then asks after it (`fate_state_answer`.)
+pub fn fate_appears(fate: &FateInstance, viewer: ObjectId) -> Vec<FromServer> {
+    let mut news = vec![FromServer::ActorControl(
+        viewer,
+        ActorControlCategory::FateInit {
+            fate_id: fate.fate_id,
+            fate_state: FateState::Unk1,
+        },
+    )];
+    if fate.fate_state == FateState::Running {
+        news.push(FromServer::PacketSegment(
+            fate.create_unk_fate_packet(),
+            viewer,
+        ));
+    }
+    news.extend(fate_listed(fate));
+    news.push(FromServer::ActorControl(viewer, fate.create_fate_init_ac()));
+    news.extend(motivation_npc_setup(fate));
+    news
+}
+
+/// A FATE's change of state to everyone in the instance, as retail tells it: ActorControl 2353 `[fate, state]`, not
+/// ActorControlSelf (which it keeps for the answer to the client's asking): 5 and 7, or 6 and 8, then 10 and 0 at
+/// FATE 555's two ends, as 1 and 4 where it appeared.
+pub fn tell_fate_state(
+    network: &mut NetworkState,
+    instance: &Instance,
+    fate_id: u32,
+    fate_state: FateState,
+) {
+    for (player, actor) in &instance.actors {
+        if matches!(actor, NetworkedActor::Player { .. }) {
             network.send_to_by_actor_id(
-                from_actor_id,
-                FromServer::ActorControlSelf(ActorControlCategory::SetupMotivationNpc {
-                    fate_id: fate.fate_id,
-                    motivation_npc: object_id,
-                    unk1: 2175,
-                    x: position.0.x,
-                    y: position.0.y,
-                    z: position.0.z,
-                }),
+                *player,
+                FromServer::ActorControl(
+                    *player,
+                    ActorControlCategory::FateInit {
+                        fate_id,
+                        fate_state,
+                    },
+                ),
                 DestinationNetwork::ZoneClients,
             );
         }
-    };
-
-    // TODO: maybe only for newly spawned fates?
-    network.send_to_by_actor_id(
-        from_actor_id,
-        FromServer::ActorControlSelf(ActorControlCategory::FateInit {
-            fate_id: fate.fate_id,
-            fate_state: FateState::Unk1,
-        }),
-        DestinationNetwork::ZoneClients,
-    );
-
-    send_motivation_npc(network);
-
-    network.send_to_by_actor_id(
-        from_actor_id,
-        FromServer::ActorControlSelf(ActorControlCategory::CreateFateContext {
-            fate_id: fate.fate_id,
-            is_bonus: 0,
-        }),
-        DestinationNetwork::ZoneClients,
-    );
-
-    if fate.fate_state == FateState::Running {
-        network.send_to_by_actor_id(
-            from_actor_id,
-            FromServer::PacketSegment(fate.create_unk_fate_packet(), from_actor_id),
-            DestinationNetwork::ZoneClients,
-        );
     }
-
-    network.send_to_by_actor_id(
-        from_actor_id,
-        FromServer::ActorControlSelf(fate.create_fate_init_ac()),
-        DestinationNetwork::ZoneClients,
-    );
-
-    // Yes, retail does send it twice.
-    send_motivation_npc(network);
-
-    network.send_to_by_actor_id(
-        from_actor_id,
-        FromServer::ActorControlSelf(ActorControlCategory::FateUpdateTargetableStatus {
-            fate_id: fate.fate_id,
-        }),
-        DestinationNetwork::ZoneClients,
-    );
 }
 
+/// Sends a player one of the lists above.
+pub fn tell_of_fate(network: &mut NetworkState, to: ObjectId, messages: Vec<FromServer>) {
+    for message in messages {
+        network.send_to_by_actor_id(to, message, DestinationNetwork::ZoneClients);
+    }
+}
+
+/// `fate_listed` to a player coming into the zone.
+pub fn inform_fate_spawn(network: &mut NetworkState, from_actor_id: ObjectId, fate: &FateInstance) {
+    tell_of_fate(network, from_actor_id, fate_listed(fate));
+}
+
+/// `fate_appears` to every player in the instance.
 pub fn inform_fate_spawn_globally(
     instance: &mut Instance,
     network: &mut NetworkState,
@@ -888,11 +961,10 @@ pub fn inform_fate_spawn_globally(
         .filter(|x| matches!(x.1, NetworkedActor::Player { .. }))
         .map(|x| *x.0)
     {
-        inform_fate_spawn(network, actor, fate);
+        tell_of_fate(network, actor, fate_appears(fate, actor));
     }
 }
 
-/// Move a FATE from Preparing to Running. For a version that networks to other players, use `start_fate`.
 pub fn internally_start_fate(instance: &mut Instance, fate_id: u32) {
     {
         let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
@@ -991,11 +1063,13 @@ pub fn spawn_fate(
     let Some(new_instance) = FateInstance::new(fate_id, lua.clone(), game_data) else {
         return;
     };
+    let runs = new_instance.fate_state == FateState::Running;
     instance.fates.push(new_instance);
+    // One that runs from the first has its times before anyone is told of it (retail's first packets of a FATE
+    // carried its start; Kawari's first had none, then a second with it.)
+    if runs {
+        internally_start_fate(instance, fate_id);
+    }
     let fate = instance.fates.last().unwrap().clone();
     inform_fate_spawn_globally(instance, network, &fate);
-
-    if fate.fate_state == FateState::Running {
-        start_fate(network, instance, fate_id);
-    }
 }
