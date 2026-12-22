@@ -5574,3 +5574,16 @@ fn a_swing_under_status_381_lands_twice() {
     sword_oath_swing(&mut missed);
     assert_eq!(missed.len(), 1);
 }
+
+/// Bob's client ran out of memory twice in Guardian of Eorzea's battle (2026-12-22; territory 379, a whole Mor Dhona):
+/// with its DirectorVars the server sent UnkDirector1, DirectorSetupMapEffects64 with all 52 of the territory's map
+/// effects at state 4, and UnkDirector2. Retail's quest battles get the variables alone (the three runs of this one,
+/// and 14 visits of eight others); its dungeons and trials get the rest.
+#[test]
+fn a_quest_battle_is_sent_its_variables_and_nothing_more() {
+    use crate::server::director::quest_battle_gets_vars_alone;
+    use kawari::common::HandlerType;
+    assert!(quest_battle_gets_vars_alone(HandlerType::QuestBattle));
+    assert!(!quest_battle_gets_vars_alone(HandlerType::InstanceContent));
+    assert!(!quest_battle_gets_vars_alone(HandlerType::PublicContent));
+}

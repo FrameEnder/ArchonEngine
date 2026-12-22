@@ -2235,6 +2235,18 @@ changed is marked. Not played on the server.
   yells, the second's spawn, the win; all within 0.6 s but talk 168, up to 1.2 s early on the simulator's health,
   and the first run's 169, allowed 3 s for the same reason); `npc-audit 379` on the three captures (1098's lock and
   1056's aim written from it, then clean); `questkit lint`.
+* **Bob's client ran out of memory in it twice** (2026-12-22: on `7163d2a` 22 s into the opening scene, on
+  `67694d1` 84 s after going in, mid-fight; server captures zone-1797952648 and zone-1797957962, the connection
+  dropped as silent both times). The server's side of both was small (305 packets, 33 KB, in the 84 s; nine
+  SpawnNpc). What it sent that retail doesn't: after the DirectorVars, **UnkDirector1, DirectorSetupMapEffects64
+  with every map effect of the territory at state 4 (52 of them: territory 379 is a whole Mor Dhona), and
+  UnkDirector2**. Retail's quest battles get the variables alone: none of the three in this battle's three runs,
+  nor in 14 visits of eight other quest battles (handler 0x8006) in a sixth of the Chronofoil archive, where
+  dungeons and trials (0x8003) had UnkDirector1 every time and the other two in some. Since 2026-12-22 a quest
+  battle's player is sent its DirectorVars and nothing more (`director::quest_battle_gets_vars_alone`; test
+  `a_quest_battle_is_sent_its_variables_and_nothing_more`). **That the 52 map effects were what filled the
+  client's memory isn't shown**, only that they are what this battle had that retail's hadn't; not played since.
+  Other quest battles were sent the same until now, in territories with few or no map effects.
 * **Read again before Bob's first fight** (2026-12-22, the three runs' ledgers, every effect entry of both of them;
   `npc-audit 379` and `battle-sim 89` clean before and after):
   * **His swing lands twice under status 381** (his 26, from his second taking it up): a second damage entry and an

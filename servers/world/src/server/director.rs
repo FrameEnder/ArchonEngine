@@ -6714,6 +6714,17 @@ pub(crate) fn unk_director1(gauge: u8) -> [u8; 32] {
     unk
 }
 
+/// Whether a director's variables are all its player is sent on asking for them: a quest battle's. Retail's quest
+/// battles had no UnkDirector1, no DirectorSetupMapEffects and no UnkDirector2 after their DirectorVars (14 visits of
+/// eight quest battles in a sixth of Bob's Chronofoil archive, and Guardian of Eorzea's three: captures 440a1109,
+/// 7e2f73f6, 77411363), where its dungeons and trials had the first always and the others in some. Kawari sent all
+/// three to every content director, the map effects "playing" (4) for each of the territory's: 52 of them in
+/// territory 379, a whole Mor Dhona, where Bob's client ran out of memory twice (2026-12-22: 22 s into the opening
+/// scene, and 84 s in).
+pub(crate) fn quest_battle_gets_vars_alone(handler: HandlerType) -> bool {
+    handler == HandlerType::QuestBattle
+}
+
 pub fn send_director_vars(
     data: Arc<Mutex<WorldServer>>,
     network: Arc<Mutex<NetworkState>>,
@@ -6736,6 +6747,11 @@ pub fn send_director_vars(
                 FromServer::PacketSegment(director.build_var_segment(), from_actor_id),
                 DestinationNetwork::ZoneClients,
             );
+
+            // A quest battle gets its variables and nothing more (`quest_battle_gets_vars_alone`.)
+            if quest_battle_gets_vars_alone(director.id.handler_type()) {
+                continue;
+            }
 
             // Its 28th byte is the InstanceContent's gauge (its ContentGauge row, the sheet's Unknown12): retail's in
             // every duty of Bob's captures (the Praetorium's 58, "Blade Energy" for its last boss; the Ultimate

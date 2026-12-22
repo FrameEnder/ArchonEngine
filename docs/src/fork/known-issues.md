@@ -166,6 +166,14 @@ From three captures of Bob's (440a1109, 7e2f73f6, 77411363: a Summoner, a Paladi
 None of it has been played on the server. The second and third settled the battle's marks (70, 40, 25, 15 and 10 %),
 that sequence 6 is timed and that the win waits for both; what's left:
 
+* **Quest battle 89 and the client's memory** (2026-12-22): Bob's client crashed for want of memory twice in it. The
+  one thing found that retail doesn't send, the map effects' set-up (52 at state 4) with UnkDirector1 and 2, is no
+  longer sent to quest battles; whether that was the cause isn't known until he's been in again. If it wasn't:
+  the ZoneInit differs from retail's in fields the server sets the same everywhere (the instance's number, a flag
+  0x08 of its 0x2A, a float of 1.0, and its last eleven bytes), and the second crash came a second after his
+  first 1098 that landed (an AoeEffect8 of 652 bytes), which retail's captures show as well.
+* **Quest battles without the map effects' set-up**: one whose arena had a map effect the old "4" opened or cleared
+  now starts as the territory's own default, as retail's does; none has been played since.
 * **Quest battle 89's first, between his fixed points.** After a 1098 his 9, 11 and 21 came 2.6 to 6.6 s apart
   (the timeline has the middle); a second 1098 came 16.2 s after the last once, not in 21.6 s another time, and
   40.7 s after with his 30 and 1056 between. In his last stretch 12 and 1098 came in either order. His 17 (status
