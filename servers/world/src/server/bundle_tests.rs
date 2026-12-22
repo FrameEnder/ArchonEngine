@@ -5526,3 +5526,51 @@ fn a_boss_s_tanks_stand_outside_it_and_apart() {
         );
     }
 }
+
+/// Quest battle 89's first under his status 381 (his action 26, from his second taking the fight up): retail's swing
+/// landed twice, 27 times of 27 in Bob's three captures (440a1109, 7e2f73f6, 77411363): the swing, a second entry of
+/// 82 to 89 to its 108 to 121, and an entry naming action 193. Kawari's landed once, a quarter less a swing for the
+/// last two thirds of the fight.
+#[test]
+fn a_swing_under_status_381_lands_twice() {
+    use crate::server::action::sword_oath_swing;
+    use kawari::ipc::zone::{DamageKind, TargetEffect, TargetEffectKind, damage_amount};
+    let swing = |amount: u16, damage_kind: DamageKind| {
+        vec![TargetEffect(TargetEffectKind::Damage {
+            damage_kind,
+            damage_type: kawari::ipc::zone::DamageType::Slashing,
+            damage_element: kawari::ipc::zone::DamageElement::Unaspected,
+            bonus_percent: 0,
+            unk3: 0,
+            unk4: 0,
+            amount,
+        })]
+    };
+    let amounts = |effects: &[TargetEffect]| -> Vec<u32> {
+        effects
+            .iter()
+            .filter_map(|effect| match effect.0 {
+                TargetEffectKind::Damage {
+                    amount, unk3, unk4, ..
+                } => Some(damage_amount(amount, unk3, unk4)),
+                _ => None,
+            })
+            .collect()
+    };
+    // The White Mage's median swing, 113, and its second, 82 to 89.
+    let mut effects = swing(113, DamageKind::default());
+    sword_oath_swing(&mut effects);
+    assert_eq!(amounts(&effects), [113, 82]);
+    assert!(matches!(
+        effects[2].0,
+        TargetEffectKind::ExecuteCombo { action_id: 193, .. }
+    ));
+    // A critical swing's second isn't critical with it (retail's 251 came with 74, its 162 with 88.)
+    let mut effects = swing(170, DamageKind::CRITICAL);
+    sword_oath_swing(&mut effects);
+    assert_eq!(amounts(&effects), [170, 83]);
+    // A miss is a miss alone.
+    let mut missed = vec![TargetEffect(TargetEffectKind::Miss)];
+    sword_oath_swing(&mut missed);
+    assert_eq!(missed.len(), 1);
+}

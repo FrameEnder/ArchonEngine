@@ -2235,8 +2235,32 @@ changed is marked. Not played on the server.
   yells, the second's spawn, the win; all within 0.6 s but talk 168, up to 1.2 s early on the simulator's health,
   and the first run's 169, allowed 3 s for the same reason); `npc-audit 379` on the three captures (1098's lock and
   1056's aim written from it, then clean); `questkit lint`.
+* **Read again before Bob's first fight** (2026-12-22, the three runs' ledgers, every effect entry of both of them;
+  `npc-audit 379` and `battle-sim 89` clean before and after):
+  * **His swing lands twice under status 381** (his 26, from his second taking it up): a second damage entry and an
+    entry naming action 193, 27 of the 27 swings that landed after his 26 and none of the 10 before (two more
+    missed, the Miss alone). The second was 82 to 89 to the first's 108 to 121 on the Summoner and the White Mage
+    (0.72 and 0.75 of it), 50 to its 68 to 73 on the Paladin, and blocked or parried by itself five times. **Built**
+    (`action::sword_oath_swing`, `STATUS_SWORD_OATH`: any NPC's auto-attack under 381, 0.73 of the swing): it was a
+    quarter less a swing than retail's for the last two thirds of the fight. Test
+    `a_swing_under_status_381_lands_twice`.
+  * **The battle syncs to 50**: the White Mage went in at 53 and fought at 50 (UpdateClassInfo with the ZoneInit).
+    The server syncs a quest battle by its ContentFinderCondition ([Level sync](level-sync.md)).
+  * **His 17's status 74** took the White Mage's Stone from 473 to 514 down to 334 to 367 for its 15 s (0.70), which
+    is the server's (`modifiers::DAMAGE_TAKEN`). Under his 79 (his 28) and 72 (his 12) it hit as before (483 to
+    518): nothing to build for the player's hits. His 17 itself still isn't in his timeline (once in three runs.)
+  * **The second's 157** (status 168 on itself, 20 s; once): the White Mage's next two Stones did 0 and 79, their
+    usual 405 to 429 after it had gone (6 s later, with 14 s left of it: used up.) The script gives the status;
+    whether the server's 168 takes hits up wasn't checked.
+  * **After his 1056** (statuses 293 and 294; one run) his three swings that weren't missed were 136 parried, 251
+    critical and 159, to 108 to 119 before: about 1.4 times, the second entry unchanged (82, 74 parried, 82), and
+    his 1098 359 to 340 before. Three swings of one run: not built.
+  * **Standing down, nothing takes his health**: the White Mage's Aero (status 144) stayed on him through his first
+    stand-down, its 30 s running out in it, and his health at its end was what it was at its start less the two
+    hits after (6110.) The script makes him invulnerable and untargetable for it (`standDown`); whether a damage-over-time status
+    still takes from him then on the server wasn't played.
 * **Not built or not known** ([Known issues](known-issues.md)): the second's status 3870, his 17, ActorControl 13,
-  what statuses 381, 158, 293 and 294 do, a lost run.
+  what statuses 158, 293 and 294 do, a lost run.
 
 ### Cape Westwind (InstanceContent 5060) (`content/questbattle/5060.lua`)
 

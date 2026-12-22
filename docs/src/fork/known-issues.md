@@ -171,8 +171,10 @@ that sequence 6 is timed and that the win waits for both; what's left:
   40.7 s after with his 30 and 1056 between. In his last stretch 12 and 1098 came in either order. His 17 (status
   74, once in three runs, 0.6 s after his 26) isn't played. Times after a cast are measured from its start; whether
   the timeline's `after` counts from there or from its landing (2.2 s later) wasn't checked.
-* **Statuses with nothing behind them:** 381 (his 26), 158 (on him as 1098 lands), 293 and 294 (his 1056; his next
-  1098 was a 1.16 s cast under them, which isn't played). **The second's status 3870** on itself as its first
+* **Statuses with nothing behind them:** 158 (on him as 1098 lands), 293 and 294 (his 1056; his next 1098 was a
+  1.16 s cast under them, which isn't played, and his three swings under them about 1.4 times his others: one
+  run). 381 (his 26) is built since 2026-12-22: his swing lands twice. Whether the server's 168 (the second's 157)
+  takes hits up as retail's did (a Stone for 0, the next for 79) wasn't checked. **The second's status 3870** on itself as its first
   attack landed (ActorControl 20, three of three) isn't given. **ActorControl 13** `[3, n]` from both (1800 once
   from him with his 26; 2400 down to 0 from the second as it cast: its MP, by the look) isn't sent.
 * **In the first run he fell 0.9 s after his 30** with no hit on him in the capture, his status 82 0.2 s old; in

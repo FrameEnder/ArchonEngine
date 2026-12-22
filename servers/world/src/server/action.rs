@@ -1617,6 +1617,17 @@ pub fn execute_action(
                 let scale = recorded / damage as f32;
                 roll_npc_hit(&mut effects_builder.effects, scale, miss_percent);
                 scale_npc_periodic_damage(&mut effects_builder.periodic, scale);
+                // Under status 381 (its action 26) an NPC's swing lands twice (`sword_oath_swing`.)
+                if let NetworkedActor::Npc {
+                    timeline,
+                    status_effects,
+                    ..
+                } = actor
+                    && request.action_id == timeline.autoattack_action_id
+                    && status_effects.get(STATUS_SWORD_OATH).is_some()
+                {
+                    sword_oath_swing(&mut effects_builder.effects);
+                }
             } else {
                 scale_npc_heal(&mut effects_builder.effects, recorded);
                 set_npc_periodic_damage(&mut effects_builder.periodic, recorded);
@@ -6033,6 +6044,65 @@ pub fn update_knockbacks(network: &mut NetworkState, instance: &mut Instance, no
             DestinationNetwork::ZoneClients,
         );
     }
+}
+
+/// Status 381, which quest battle 89's first gives himself with his action 26 (param 100, no timer): from then on
+/// each of his swings that lands carries a second damage entry and an entry naming action 193, as a Paladin's under
+/// the same status. Bob's Chronofoil captures 440a1109, 7e2f73f6 and 77411363 (2026-12-15): 27 of the 27 swings that
+/// landed after his 26 (two more missed), none of the 10 before it; the second entry 82 to 89 to the first's 108 to 121 on a Summoner
+/// and a White Mage (0.72 and 0.75 of it, the medians), 50 to 68 to 73 on a Paladin (and blocked or parried by
+/// itself, five times).
+pub(crate) const STATUS_SWORD_OATH: u16 = 381;
+const SWORD_OATH_ACTION: u16 = 193;
+const SWORD_OATH_SHARE: f32 = 0.73;
+
+/// The second entry of a swing under status 381: `SWORD_OATH_SHARE` of the first's, after it, and the entry naming
+/// action 193. Nothing for a swing that missed (retail's three misses under it had the Miss alone.)
+pub(crate) fn sword_oath_swing(effects: &mut Vec<TargetEffect>) {
+    let Some(TargetEffectKind::Damage {
+        damage_kind,
+        damage_type,
+        damage_element,
+        bonus_percent,
+        unk3,
+        unk4,
+        amount,
+    }) = effects.first().map(|effect| effect.0)
+    else {
+        return;
+    };
+    let first = kawari::ipc::zone::damage_amount(amount, unk3, unk4) as f32;
+    // (The first's own critical hit isn't the second's: it's worked back out of it.)
+    let base = if damage_kind.contains(DamageKind::CRITICAL) {
+        first / NPC_CRITICAL_MULTIPLIER
+    } else {
+        first
+    };
+    let (amount, unk3, unk4) =
+        kawari::ipc::zone::damage_fields((base * SWORD_OATH_SHARE).round().max(1.0) as u32);
+    effects.insert(
+        1,
+        TargetEffect(TargetEffectKind::Damage {
+            damage_kind: DamageKind::default(),
+            damage_type,
+            damage_element,
+            bonus_percent,
+            unk3,
+            unk4,
+            amount,
+        }),
+    );
+    effects.insert(
+        2,
+        TargetEffect(TargetEffectKind::ExecuteCombo {
+            sequence: 0,
+            unk2: 0,
+            unk3: 0,
+            unk4: 0,
+            unk5: 0,
+            action_id: SWORD_OATH_ACTION,
+        }),
+    );
 }
 
 pub(crate) fn roll_npc_hit(effects: &mut Vec<TargetEffect>, scale: f32, miss_percent: u8) {
