@@ -1119,7 +1119,7 @@ impl Zone {
                     }
                 }
                 if let DropInObjectData::EventNpc { base_id, nonpop } = object.data {
-                    let (model_chara, customize, equip, behavior) =
+                    let (model_chara, customize, _, behavior) =
                         game_data.find_enpc(base_id).unwrap();
 
                     let spawn = SpawnNpc {
@@ -1133,7 +1133,7 @@ impl Zone {
                             look: customize,
                             layout_id: object.layout_id,
                             behavior,
-                            ..game_data.get_npc_equip(equip as u32).unwrap_or_default()
+                            ..game_data.get_enpc_equip(base_id)
                         },
                         ..Default::default()
                     };

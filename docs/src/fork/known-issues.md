@@ -181,8 +181,10 @@ that sequence 6 is timed and that the win waits for both; what's left:
   here, as in every duty on Kawari. **The seven watching differ from retail's in what they wear**: an event
   NPC's equipment is its NpcEquip row's alone (`GameData::get_npc_equip`), and the ENpcBase row's own model
   columns, which retail's spawn had (1009066, 1009067 and 1009436 wear nothing here; the other four another
-  body and legs, no dyes), aren't read; their display flags have 0x08 more. Not known to be the cause: asked Bob
-  whether territory 379 stalls without the battle (`//gm teri 379`). If it wasn't:
+  body and legs, no dyes), weren't read (they are since: `GameData::get_enpc_equip`); their display flags have
+  0x08 more. Not known to be the cause. `//gm teri 379` can't answer whether the territory stalls by itself:
+  the server sends anyone going to a duty's territory outside its duty to a safe area (`ensure_exists`). If it
+  wasn't:
   the ZoneInit differs from retail's in fields the server sets the same everywhere (the instance's number, a flag
   0x08 of its 0x2A, a float of 1.0, and its last eleven bytes), and the second crash came a second after his
   first 1098 that landed (an AoeEffect8 of 652 bytes), which retail's captures show as well.

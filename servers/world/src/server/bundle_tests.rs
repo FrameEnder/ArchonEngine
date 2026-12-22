@@ -5599,3 +5599,26 @@ fn a_duty_s_zone_has_no_game_festival() {
     assert!(duty_has_no_game_festival(crate::server::KEYBOUND_DUTY));
     assert!(!duty_has_no_game_festival(0)); // a field, a city
 }
+
+/// The seven watching quest battle 89 against retail's SpawnNpc (Bob's Chronofoil capture 77411363 beside his run
+/// of 2026-12-22): 1009062 came in body 9082 and legs 2 with undyed feet where retail's had body 9019, legs 9 and
+/// feet dyed 5; 1009063 in an undyed body where retail's was dyed 14; three others in nothing. An event NPC wears
+/// its NpcEquip row's and over that its own row's.
+#[test]
+fn an_event_npc_wears_its_own_row_s_over_its_npc_equip() {
+    use crate::gamedata::worn_over;
+    use kawari::common::LegacyEquipmentModelId as Model;
+    let model = |id: u16, variant: u8, stain: u8| Model { id, variant, stain };
+    let own = |id: u16, variant: u8| u32::from(model(id, variant, 0));
+    // 1009062's body: its own row's over the NpcEquip row's.
+    assert_eq!(
+        worn_over(model(9082, 1, 0), own(9019, 1), 0),
+        model(9019, 1, 0)
+    );
+    // Its feet: the NpcEquip row's, with a dye.
+    assert_eq!(worn_over(model(5, 174, 0), 0, 5), model(5, 174, 5));
+    // 1009063's body: the NpcEquip row's, dyed by its own row.
+    assert_eq!(worn_over(model(9082, 1, 0), 0, 14), model(9082, 1, 14));
+    // Nothing of its own: as the NpcEquip row has it.
+    assert_eq!(worn_over(model(2, 1, 0), 0, 0), model(2, 1, 0));
+}

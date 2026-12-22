@@ -2258,6 +2258,13 @@ changed is marked. Not played on the server.
   `a_duty_s_zone_has_no_game_festival`). Not shown to be the cause either: The Striking Tree (Hard) had it the same
   day with no stall. Left differing from retail's: the instance's number (25 and 13 there, 0 here), flag 0x08
   (retail's 0x2A to 0x22), the float 1.0 after 8.59375, the roulette bytes.
+* **What the seven watching wear** (2026-12-22, the fifth run's SpawnNpc against retail's, byte by byte): an event
+  NPC's equipment was its NpcEquip row's alone, and three of the seven have none (1009066, 1009067, 1009436: sent
+  in nothing, no weapons), the other four another body and legs than retail's and no dye. Retail's had what
+  their ENpcBase rows name over it. `GameData::get_enpc_equip`: the NpcEquip row's, each slot replaced by the
+  ENpcBase row's own model where that isn't 0 and dyed by its dye where that isn't 0 (`worn_over`), for every
+  event NPC a drop-in brings out; NpcEquip's dyes are sent too (enemies', as well). Test
+  `an_event_npc_wears_its_own_row_s_over_its_npc_equip`. Whether this is what stalled Bob's client isn't known.
 * **A damage over time doesn't tick on one who can't be hurt** (found reading that run): his first stand-down
   had the White Mage's Aero take 92 and 94 from him every 3 s; retail's ran its 30 s out without a tick.
   `periodic::spared_its_ticks`: no damage tick on an NPC made invulnerable (`director:set_invulnerable`).

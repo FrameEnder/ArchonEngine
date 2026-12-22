@@ -4758,6 +4758,54 @@ impl GameData {
         Some(land_sets[plot_index as usize].InitialPrice)
     }
 
+    /// What an event NPC wears: its NpcEquip row's, and over that whatever its own ENpcBase row names (a model that
+    /// isn't 0, a dye that isn't 0): `worn_over`. The seven watching quest battle 89 were sent with their NpcEquip
+    /// row's alone: three of them (1009066, 1009067, 1009436: no NpcEquip row) in nothing, the others in another
+    /// body and legs than retail's SpawnNpc had, and no dye (Bob's Chronofoil capture 77411363 against his run of
+    /// 2026-12-22.)
+    pub fn get_enpc_equip(&mut self, base_id: u32) -> CommonSpawn {
+        let Some(row) = self.enpc_base_sheet.row(base_id) else {
+            return CommonSpawn::default();
+        };
+        let own_models = [
+            row.ModelHead,
+            row.ModelBody,
+            row.ModelHands,
+            row.ModelLegs,
+            row.ModelFeet,
+            row.ModelEars,
+            row.ModelNeck,
+            row.ModelWrists,
+            row.ModelLeftRing,
+            row.ModelRightRing,
+        ];
+        let own_dyes = [
+            row.DyeHead,
+            row.DyeBody,
+            row.DyeHands,
+            row.DyeLegs,
+            row.DyeFeet,
+            row.DyeEars,
+            row.DyeNeck,
+            row.DyeWrists,
+            row.DyeLeftRing,
+            row.DyeRightRing,
+        ];
+        let (own_main, own_off) = (row.ModelMainHand, row.ModelOffHand);
+        let equip_id = row.NpcEquip as u32;
+        let mut spawn = self.get_npc_equip(equip_id).unwrap_or_default();
+        if own_main != 0 {
+            spawn.main_weapon_model = WeaponModelId::from(own_main);
+        }
+        if own_off != 0 {
+            spawn.sec_weapon_model = WeaponModelId::from(own_off);
+        }
+        for (slot, (model, dye)) in own_models.into_iter().zip(own_dyes).enumerate() {
+            spawn.models[slot] = worn_over(spawn.models[slot], model, dye);
+        }
+        spawn
+    }
+
     /// Returns a CommonSpawn with the NPC's equipment.
     pub fn get_npc_equip(&mut self, equip_id: u32) -> Option<CommonSpawn> {
         let row = self.npc_equip_sheet.row(equip_id)?;
@@ -4780,6 +4828,27 @@ impl GameData {
             ],
             glasses_ids: row.Glasses,
             ..Default::default()
+        })
+        .map(|mut spawn: CommonSpawn| {
+            // (Its dyes, which went unsent: retail's feet for 1009062 were dyed 5.)
+            for (slot, dye) in [
+                row.DyeHead,
+                row.DyeBody,
+                row.DyeHands,
+                row.DyeLegs,
+                row.DyeFeet,
+                row.DyeEars,
+                row.DyeNeck,
+                row.DyeWrists,
+                row.DyeLeftRing,
+                row.DyeRightRing,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                spawn.models[slot] = worn_over(spawn.models[slot], 0, dye);
+            }
+            spawn
         })
     }
 
@@ -5504,4 +5573,18 @@ mod mount_speed_tests {
         assert_eq!(mount_speed_places(&rows, 66312), vec![44]);
         assert!(mount_speed_places(&rows, 70059).is_empty());
     }
+}
+
+/// One slot of what an NPC wears: `own` (a model as the sheets have it: id, variant, and a dye byte of its own) over
+/// `worn` unless it's 0, and `dye` over the dye unless that's 0.
+pub(crate) fn worn_over(worn: LegacyEquipmentModelId, own: u32, dye: u8) -> LegacyEquipmentModelId {
+    let mut model = if own != 0 {
+        LegacyEquipmentModelId::from(own)
+    } else {
+        worn
+    };
+    if dye != 0 {
+        model.stain = dye;
+    }
+    model
 }
