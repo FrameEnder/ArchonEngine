@@ -239,7 +239,12 @@ impl ZoneConnection {
         // Keybound Brawler's duty has the event's festival for the windows only: retail's ZoneInit there had no game
         // festival (223 of 223), where the Gold Saucer's has 257. With it the client asked for the Gold Saucer's
         // things in the duty (client trigger 1011 `[3818]` and `[3811]`, in none of retail's runs.)
-        if content_finder_condition_id == crate::server::KEYBOUND_DUTY {
+        // And so every duty: retail's ZoneInit into Guardian of Eorzea's quest battle (territory 379, twice) and The
+        // Striking Tree (Hard) had no game festival either, with 257, 256 and 120 in the fields before and after and
+        // the three still among the UI's (Bob's Chronofoil captures 77411363, 440a1109 and a36714ff.) Kawari sent
+        // 257 into territory 379, a whole Mor Dhona, where Bob's client slowed to a stall and ran out of memory four
+        // times (2026-12-22).
+        if duty_has_no_game_festival(content_finder_condition_id) {
             game_festival_ids = Default::default();
             game_festival_phases = Default::default();
         }
@@ -946,4 +951,9 @@ mod left_content_tests {
         assert!(!left_content(None, None));
         assert!(!left_content(None, Some(praetorium)));
     }
+}
+
+/// Whether a ZoneInit carries no game festival: one into a duty (see where it's used.)
+pub(crate) fn duty_has_no_game_festival(content_finder_condition_id: u16) -> bool {
+    content_finder_condition_id != 0
 }

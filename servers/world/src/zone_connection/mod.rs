@@ -48,6 +48,7 @@ mod companion;
 mod effect;
 mod event;
 pub(crate) use event::event_start_flags;
+pub(crate) use zone::duty_has_no_game_festival;
 mod friends;
 mod gate;
 mod gathering;

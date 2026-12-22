@@ -5587,3 +5587,15 @@ fn a_quest_battle_is_sent_its_variables_and_nothing_more() {
     assert!(!quest_battle_gets_vars_alone(HandlerType::InstanceContent));
     assert!(!quest_battle_gets_vars_alone(HandlerType::PublicContent));
 }
+
+/// Bob's client slowed to a stall and ran out of memory in Guardian of Eorzea's quest battle four times (2026-12-22).
+/// Its ZoneInit had the game festival of the fields (257); retail's into a duty has none (this battle twice, The
+/// Striking Tree (Hard), and Keybound Brawler's 223 runs), the three still among the UI's.
+#[test]
+fn a_duty_s_zone_has_no_game_festival() {
+    use crate::zone_connection::duty_has_no_game_festival;
+    assert!(duty_has_no_game_festival(380)); // Guardian of Eorzea's quest battle
+    assert!(duty_has_no_game_festival(77)); // The Striking Tree (Hard)
+    assert!(duty_has_no_game_festival(crate::server::KEYBOUND_DUTY));
+    assert!(!duty_has_no_game_festival(0)); // a field, a city
+}

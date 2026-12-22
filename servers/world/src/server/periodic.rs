@@ -152,6 +152,17 @@ fn vary_tick(amount: u32) -> u32 {
     ((amount as f32 * variance).round() as u32).max(1)
 }
 
+/// Whether an actor is spared damage over time for now: an NPC made invulnerable.
+pub(crate) fn spared_its_ticks(actor: &crate::server::NetworkedActor) -> bool {
+    matches!(
+        actor,
+        crate::server::NetworkedActor::Npc {
+            currently_invulnerable: true,
+            ..
+        }
+    )
+}
+
 /// Applies any over-time effects that are due, and drops ones whose status effect has ended.
 pub fn periodic_tick(network: Arc<Mutex<NetworkState>>, instance: &mut Instance) {
     if instance.periodic_effects.is_empty() {
@@ -187,6 +198,14 @@ pub fn periodic_tick(network: Arc<Mutex<NetworkState>>, instance: &mut Instance)
             return true;
         }
         effect.next_tick += PERIODIC_TICK_INTERVAL;
+
+        // Nothing takes the health of one that can't be hurt just now (`director:set_invulnerable`), a damage over
+        // time neither: quest battle 89's first stood down for 25 s with a White Mage's Aero on him, which ran its
+        // 30 s out without a tick (Bob's Chronofoil capture 77411363: his health after it what it was before, less
+        // the two hits since.) Kawari's ticked on, 92 and 94 every 3 s (Bob's run of 2026-12-22.)
+        if effect.kind == PeriodicKind::Damage && spared_its_ticks(actor) {
+            return true;
+        }
 
         // Each tick varies a little like a hit (retail's ticks did; ±5 %.)
         let amount = vary_tick(effect.amount);

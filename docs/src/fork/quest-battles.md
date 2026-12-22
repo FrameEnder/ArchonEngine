@@ -2247,6 +2247,20 @@ changed is marked. Not played on the server.
   `a_quest_battle_is_sent_its_variables_and_nothing_more`). **That the 52 map effects were what filled the
   client's memory isn't shown**, only that they are what this battle had that retail's hadn't; not played since.
   Other quest battles were sent the same until now, in territories with few or no map effects.
+* **Still after that** (Bob, on `eae05d8`: "it survived longer before the slow down into the complete stall", then
+  the crash; his fourth, 40 s in, server capture zone-1797959163: 214 packets, the last his talk 160). So the
+  client slows first, which is the zone, not a packet. The ZoneInit read against retail's byte by byte: **Kawari's
+  carries the game festival of the fields (257 as its first), retail's into this battle none** (both runs with a
+  ZoneInit in the captures; nor The Striking Tree (Hard)'s; Keybound Brawler's 223 had none either), with 257, 256
+  and 120 in the fields before and after and all three still among the UI's festivals. The game's festivals are
+  what the client's layout goes by, and territory 379 is a whole Mor Dhona. Since 2026-12-22 no duty's ZoneInit
+  has a game festival (`zone::duty_has_no_game_festival`; ocean fishing sets its own after; test
+  `a_duty_s_zone_has_no_game_festival`). Not shown to be the cause either: The Striking Tree (Hard) had it the same
+  day with no stall. Left differing from retail's: the instance's number (25 and 13 there, 0 here), flag 0x08
+  (retail's 0x2A to 0x22), the float 1.0 after 8.59375, the roulette bytes.
+* **A damage over time doesn't tick on one who can't be hurt** (found reading that run): his first stand-down
+  had the White Mage's Aero take 92 and 94 from him every 3 s; retail's ran its 30 s out without a tick.
+  `periodic::spared_its_ticks`: no damage tick on an NPC made invulnerable (`director:set_invulnerable`).
 * **Read again before Bob's first fight** (2026-12-22, the three runs' ledgers, every effect entry of both of them;
   `npc-audit 379` and `battle-sim 89` clean before and after):
   * **His swing lands twice under status 381** (his 26, from his second taking it up): a second damage entry and an

@@ -168,7 +168,9 @@ that sequence 6 is timed and that the win waits for both; what's left:
 
 * **Quest battle 89 and the client's memory** (2026-12-22): Bob's client crashed for want of memory twice in it. The
   one thing found that retail doesn't send, the map effects' set-up (52 at state 4) with UnkDirector1 and 2, is no
-  longer sent to quest battles; whether that was the cause isn't known until he's been in again. If it wasn't:
+  longer sent to quest battles; it crashed again after (a slow-down first, then the stall). Then the game festival
+  in its ZoneInit, which retail's duties don't have, was taken out of every duty's; whether that was it isn't known
+  until he's been in again. If it wasn't:
   the ZoneInit differs from retail's in fields the server sets the same everywhere (the instance's number, a flag
   0x08 of its 0x2A, a float of 1.0, and its last eleven bytes), and the second crash came a second after his
   first 1098 that landed (an AoeEffect8 of 652 bytes), which retail's captures show as well.
