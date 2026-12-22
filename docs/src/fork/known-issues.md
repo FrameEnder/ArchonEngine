@@ -170,7 +170,19 @@ that sequence 6 is timed and that the win waits for both; what's left:
   one thing found that retail doesn't send, the map effects' set-up (52 at state 4) with UnkDirector1 and 2, is no
   longer sent to quest battles; it crashed again after (a slow-down first, then the stall). Then the game festival
   in its ZoneInit, which retail's duties don't have, was taken out of every duty's; whether that was it isn't known
-  until he's been in again. If it wasn't:
+  until he's been in again. **It wasn't** (his fifth, on `e2bf930`, 56 s in; server capture zone-1797961789, its
+  first 12 s read against retail's packet by packet): no game festival in its ZoneInit now, and the client slowed
+  and stalled all the same. Nothing the server sends in those 12 s is more than retail's but two answers to the
+  client's own achievement requests (ActorControlSelf 600 for 3811 and 3818) and two rested-experience updates.
+  What retail sends and Kawari doesn't: WeatherId, EventNotice2 (`[0x200, the start's time, 1800]`: the duty's
+  clock, sent in no quest battle here), ActorControlSelf 924 (the UI's festivals), 17, 142, 143, 198, 199, 911,
+  934, 943, 1207, 1208, 1530 and 1610, and the UI's festivals 256 and 120 in the ZoneInit. The client sends
+  UpdatePositionHandlerInstance there and UpdatePositionHandler here, its EnterTerritoryEvent `0x7601` there and 0
+  here, as in every duty on Kawari. **The seven watching differ from retail's in what they wear**: an event
+  NPC's equipment is its NpcEquip row's alone (`GameData::get_npc_equip`), and the ENpcBase row's own model
+  columns, which retail's spawn had (1009066, 1009067 and 1009436 wear nothing here; the other four another
+  body and legs, no dyes), aren't read; their display flags have 0x08 more. Not known to be the cause: asked Bob
+  whether territory 379 stalls without the battle (`//gm teri 379`). If it wasn't:
   the ZoneInit differs from retail's in fields the server sets the same everywhere (the instance's number, a flag
   0x08 of its 0x2A, a float of 1.0, and its last eleven bytes), and the second crash came a second after his
   first 1098 that landed (an AoeEffect8 of 652 bytes), which retail's captures show as well.
