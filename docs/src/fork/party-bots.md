@@ -480,7 +480,10 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
       as those tanks threw it from 6–21 yalms (14 the median) at enemies joining the fight.
     * An enemy that turns on someone else counts as fresh again, so the tank throws its ranged attack at it when it's
       6–20 yalms off; further, it runs at it until it's in range.
-    * It stands **across its target from the rest of the party** (`Placement::opposite`, 2.5 yalms beyond it), so the
+    * It stands **across its target from the rest of the party** (`Placement::opposite`, 2.5 yalms from its middle,
+      and no nearer than a yalm off its edge: `tank_spot_beyond`, since 2026-12-22, when the tank stood inside Ramuh
+      and all the party within his attack's five yalms round it; retail's tanks stood 4.6 to 7.6 yalms from his
+      middle, his hitbox 4.0), so the
       enemy faces away from them and its cones and cleaves miss them. It moves round only when the party is less than
       120° round from it, seen from the enemy (the capture's tanks were past that about half the time: 113° the median
       over 313 hits).
@@ -704,6 +707,12 @@ Feet: <item name> | <dye>
 
 ## The Whorleater (Hard) (2026-12-09)
 
+* **A second tank stands apart in a boss fight** (2026-12-22, `BOSS_ANGLES_OFF_TANK`): a tank whose target another
+  tank holds takes a boss-fight spot 75 degrees round from where the boss faces (the other side for a third), 2
+  yalms off its edge, instead of the first tank's own spot across from the party. Retail's second tanks in The
+  Striking Tree (Hard) stood 71 and 78 degrees round from the first, 5.6 and 6.0 yalms from Ramuh's middle, and
+  his attack round the first (5 yalms) caught them 5 and 6 times in 43 and 44 swings; Kawari's stood 1.7 yalms from
+  the first and was caught 63 times in 162 (Bob's run of 2026-12-22).
 * **One tank holds what it holds.** (2026-12-10, `party_bot::held_by_another_tank`, `action::off_tank_on`.) A tank bot
   leaves an enemy another tank of its party holds (the top of its enmity list) to them: it doesn't pull or provoke
   it, picks an enemy of its own first, and its stance doesn't count on that enemy (its hits make enmity as a damage

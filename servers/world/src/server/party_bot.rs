@@ -127,6 +127,16 @@ const TANK_KEEP_UP: f32 = 15.0;
 /// How far beyond its target the tank stands, across from the party (`Placement::opposite`): the same runs' tanks
 /// stood 2.1 yalms from the middle of what they hit (the median.)
 const TANK_SPOT: f32 = 2.5;
+/// ...and no nearer than this beyond its target's edge (`tank_spot_beyond`): against Ramuh (hitbox 4.0, The Striking
+/// Tree (Hard)) retail's tanks stood 4.6, 5.7 and 7.6 yalms from his middle (the medians of three clears, never under
+/// 4.3), where Kawari's stood 2.5 from it, inside him, with everyone else of the party within the 5 yalms his attack
+/// and 2274 reach round their target (Bob's run of 2026-12-22: 2446 landed on 1.4 to 2.1 a swing, retail's 0.9 to 1.3.)
+const TANK_EDGE: f32 = 1.0;
+
+/// How far from its target's middle the tank stands, by the target's hitbox.
+pub(crate) fn tank_spot_beyond(target_hitbox: f32) -> f32 {
+    TANK_SPOT.max(target_hitbox + TANK_EDGE)
+}
 /// How far ahead of an enemy's list the tank's area attack keeps it, its tank stance's share of enmity.
 const TANK_STANCE_ENMITY: u32 = 1_000;
 /// How much enmity a pull gives the tank on that enemy (more each time it's needed, as the top of its list grows.)
@@ -467,6 +477,12 @@ const BOSS_SPOT_SLACK: f32 = 6.0;
 const BOSS_ANGLES_HEALER: [f32; 3] = [-100.0, -130.0, -70.0];
 const BOSS_ANGLES_RANGED: [f32; 3] = [100.0, 130.0, 70.0];
 const BOSS_ANGLES_MELEE: [f32; 3] = [135.0, -135.0, 160.0];
+/// A tank whose target another tank holds (`held_by_another_tank`) stands off to the front's side in a boss fight,
+/// `MELEE_BEHIND` beyond the edge: retail's second tanks in The Striking Tree (Hard) stood 71 and 78 degrees round
+/// from the first as Ramuh saw them, 5.6 and 6.0 yalms from his middle (the medians of two clears, a sample a swing),
+/// and his attack round the first caught them 5 and 6 times in 43 and 44 swings. Kawari's stood where the first
+/// did (both across him from the party), 1.7 yalms from it, and was caught 63 times in 162.
+pub(crate) const BOSS_ANGLES_OFF_TANK: [f32; 3] = [75.0, -75.0, 95.0];
 const BOSS_KIND_HEALER: usize = 0;
 const BOSS_KIND_RANGED: usize = 1;
 const BOSS_KIND_MELEE: usize = 2;
@@ -5187,12 +5203,17 @@ fn update_party(
         // when it isn't. It no longer keeps near the one it follows until the fight's over (Bob, 2026-11-10: "have
         // the NPCs act more freely rather than snapping onto the leader until after the death of the boss, have them
         // stand in their spots, and move accordingly as needed to stay close to where they need to be".)
-        let spot = if boss_fight && bot.role != BotRole::Tank {
+        let off_tank = bot.role == BotRole::Tank
+            && engaged.iter().any(|enemy| {
+                enemy.id == target && held_by_another_tank(enemy.after, *bot_id, &tanks)
+            });
+        let spot = if boss_fight && (bot.role != BotRole::Tank || off_tank) {
             engaged
                 .iter()
                 .find(|enemy| enemy.id == target)
                 .and_then(|enemy| {
                     let (angles, beyond) = match boss_spot_kind(bot) {
+                        _ if off_tank => (&BOSS_ANGLES_OFF_TANK, MELEE_BEHIND),
                         BOSS_KIND_HEALER => (&BOSS_ANGLES_HEALER, BOSS_SPOT_RANGED),
                         BOSS_KIND_RANGED => (&BOSS_ANGLES_RANGED, BOSS_SPOT_RANGED),
                         _ => (&BOSS_ANGLES_MELEE, MELEE_BEHIND),
@@ -5233,7 +5254,7 @@ fn update_party(
             None
         };
         boss_spots.push((*bot_id, spot));
-        *placement = if bot.role == BotRole::Tank {
+        *placement = if bot.role == BotRole::Tank && !(off_tank && spot.is_some()) {
             // Across its target from the rest of the party, so cones and cleaves miss them; and with the player when
             // they've run on ahead (unless the player is the one it follows only because they're the tank.)
             let party: Vec<ObjectId> = members.iter().copied().filter(|id| id != bot_id).collect();
@@ -5244,7 +5265,7 @@ fn update_party(
                     vec![leader]
                 },
                 within: TANK_KEEP_UP,
-                opposite: Some((party, TANK_SPOT)),
+                opposite: Some((party, tank_spot_beyond(target_hitbox))),
                 ..Default::default()
             }
         } else if let Some(spot) = spot {

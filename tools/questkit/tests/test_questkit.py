@@ -1856,6 +1856,61 @@ class StrikingTreeHardTest(FrameworkScriptTest):
             self.assertEqual(len(sent), 1, (pair, sent))
             self.assertIn(sent.pop(), [actor for actor in bots if actor != 2] or bots)
 
+    def test_a_runner_waits_for_three_orbs_and_the_rest_keep_off_them(self):
+        """Bob's run of 2026-12-22: a pair's runner took the two orbs of each storm as they came, its two ran out
+        after ten seconds (19 tied in four pulls, two pairs freed by an orb; all eight tied at once.) Retail's
+        party left the orbs lying: three to nine untaken at each 2281."""
+        self.tick(1.0)
+        self.assertEqual(len(self.orbs_for(2)), 2)
+        # Each orb is ground for the party's members to keep off, as it lands.
+        fenced = self.named("hazard")
+        self.assertEqual(len(fenced), 2)
+        self.assertEqual({args[4] for args in fenced}, {2.5})
+        self.calls.clear()
+        self.cast(2281)
+        self.tick(8.0)
+        # Tied, with two orbs lying: nobody is sent for them.
+        self.assertEqual(len(self.named("action_toll")), 2)
+        self.assertEqual(self.named("member_position"), [])
+        self.assertEqual(self.named("clear_hazard"), [])
+
+        # The next storm's two make four: the runner is sent for the nearest, which is no longer ground to keep off.
+        self.calls.clear()
+        self.assertEqual(len(self.orbs_for(4)), 4)
+        self.tick(1.0)
+        sent = self.named("member_position")
+        self.assertTrue(sent)
+        self.assertEqual(len({args[0] for args in sent}), 1)
+        # (A nearer one landing meanwhile is gone for instead, and the first is ground to keep off again.)
+        opened = [args[0] for args in self.named("clear_hazard")]
+        closed = [args[0] for args in self.named("hazard")]
+        self.assertEqual(sorted(set(opened) - {opened[-1]}), sorted(set(opened) & set(closed) - {opened[-1]}))
+        lying = {0x00770000 + orb.number: orb for orb in self.lua.globals().orbs.values()}
+        orb = lying[opened[-1]]
+        self.assertEqual([sent[-1][1], sent[-1][2]], [orb.at.x, orb.at.z])
+        # The runner takes its three, one after the other, each sent for in its turn: both are free.
+        runner = sent[-1][0]
+        key = next(k for k, (_, _, actor) in self.PARTY.items() if actor == runner)
+        for _ in range(3):
+            to = self.named("member_position")[-1]
+            self.at[key] = [to[1], to[2]]
+            self.tick(1.0)
+        self.assertIn([runner, 517, 0, 55.0], self.named("gain_effect"))
+        self.assertEqual(len([args for args in self.named("lose_effect") if args[1] == 514]), 2)
+        self.assertEqual(len(self.lua.globals().pairs_tied), 0)
+
+    def test_two_pairs_runners_dont_go_for_the_same_orbs(self):
+        self.tick(1.0)
+        self.assertEqual(len(self.orbs_for(4)), 4)
+        self.cast(2281)
+        self.tick(3.0)
+        self.cast(2281)
+        self.calls.clear()
+        self.tick(3.0)
+        # Four orbs, two pairs: three for the first pair's runner, one left, so the second pair's waits.
+        self.assertEqual(len(self.lua.globals().pairs_tied), 2)
+        self.assertEqual(len({args[0] for args in self.named("member_position")}), 1)
+
     def test_one_of_the_pair_fallen_another_takes_their_place(self):
         self.tick(1.0)
         self.cast(2281)

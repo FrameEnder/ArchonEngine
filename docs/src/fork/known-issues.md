@@ -191,7 +191,7 @@ that sequence 6 is timed and that the win waits for both; what's left:
   ([questkit](questkit.md#transcribe)): the ones looked at (3882, 1448) are a cutscene's last spot, the same every
   run.
 
-## The Striking Tree (Hard) and Levin an Impression (2026-12-15, unplayed)
+## The Striking Tree (Hard) and Levin an Impression (2026-12-15; played 2026-12-22, no clear yet)
 
 Built from three retail runs, four pulls: a wipe and three clears (Bob's Chronofoil captures a36714ff, 13db7328 and
 c121cda7; [Dungeons](dungeons.md#the-striking-tree-hard)). Connor's twelve captures stop at its door. Not played on
@@ -222,8 +222,18 @@ the server. What the runs don't settle, and what isn't built:
   itself, which had turned to them by ActorMove.)
 * **Causality** has no end here but Surge Protection, a fall, or his, as on retail (seven pairs). Whom 2281 names is
   any two of the party.
-* **Bots don't walk round the orbs.** One that isn't tied takes an orb it crosses, which can leave a tied pair
-  short of three until the next storm leaves more.
+* **Bob's run of 2026-12-22** (four pulls, no clear) was undone by Causality never ending and the tanks' spots
+  ([Dungeons](dungeons.md#the-striking-tree-hard)); both rebuilt, not played again. What `npc-audit 374 --run`
+  still shows of that run and isn't built: 2281's effect names no one (retail's named the two it ties, 7 uses);
+  his first attack came 10.25 s after the pull (retail's with it); ActorControl 20 from him up to six times a life
+  (retail's once: his 775); his ActorControls 2, 6, 14, 39 and 1509 never sent; an arbiter sent ActorControl 20
+  `[248, 0]` and 4, which retail's never did. His helpers' 2614 didn't come in the run because no ninth 2283
+  landed.
+* **A player tied with a bot** is freed by the bot's three orbs; a player who takes orbs the runner was counting on
+  leaves it waiting for the next storm's. **A bot tied still uses no action** until freed (retail's players went on
+  at 600 an action; three of them fell to it), which with pairs freed in seconds costs little.
+* The party's damage to him was 1337 to 2017 a second in that run to retail's 2323 and 2456 in its quick clears;
+  how much of that was the tied bots standing idle isn't known until the next run.
 * **A bot sent to free someone of Terror** is sent by the cast that gave it: the script isn't told when a hit ended
   it sooner, and may send one beside a member already free.
 * **`stop_cast`'s CancelCast** for his helpers at his fall ends in 0 where retail's ended in 1 (`[541, 1, action,

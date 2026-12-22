@@ -5497,3 +5497,32 @@ fn the_client_is_told_of_fates_as_retail_tells_it() {
         ["self Preparing", "self 2370"]
     );
 }
+
+/// Bob's run of The Striking Tree (Hard) of 2026-12-22 ("it always results in me spending too much mana to keep them
+/// alive"): the first tank stood 2.5 yalms from Ramuh's middle, inside him (hitbox 4.0), the second 1.7 yalms from
+/// the first, and his attack round his target (5 yalms) landed on 1.4 to 2.1 of the party a swing where retail's
+/// landed on 0.9 to 1.3. A tank stands beyond its target's edge, and a second tank off to the side of the front,
+/// out of the first's five yalms.
+#[test]
+fn a_boss_s_tanks_stand_outside_it_and_apart() {
+    use crate::server::party_bot::{BOSS_ANGLES_OFF_TANK, tank_spot_beyond};
+    use crate::server::placement::boss_fight_spot;
+    // What it was for the small: 2.5 from the middle. Ramuh's 4.0: a yalm off his edge (retail's 4.6 to 7.6.)
+    assert_eq!(tank_spot_beyond(0.5), 2.5);
+    assert_eq!(tank_spot_beyond(4.0), 5.0);
+
+    // Ramuh at the middle facing his first tank, who stands that far in front of him.
+    let ramuh = glam::Vec3A::new(0.0, 75.0, 0.0);
+    let facing = 0.0_f32;
+    let first = ramuh + glam::Vec3A::new(facing.sin(), 0.0, facing.cos()) * tank_spot_beyond(4.0);
+    for angle in BOSS_ANGLES_OFF_TANK {
+        let second = boss_fight_spot(ramuh, facing, 4.0, angle, 2.0, |_| true).unwrap();
+        // 6 yalms from his middle (retail's 5.6 and 6.0), and out of the 5 yalms round the first.
+        assert!((second.distance(ramuh) - 6.0).abs() < 0.01);
+        assert!(
+            second.distance(first) > 5.5,
+            "{angle}: {}",
+            second.distance(first)
+        );
+    }
+}

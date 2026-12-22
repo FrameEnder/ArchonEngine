@@ -100,6 +100,14 @@ ORB_FLAGS = 5
 ORB_AFTER = 0.37
 ORB_REACH = 2.0
 ORB_GONE_AFTER = 3.25
+-- An orb lying there is ground the party's members keep off and walk round (`director:hazard`, its key this and the
+-- orb's number), all but the one a tied pair's runner is sent for: retail's party left them lying (three to nine
+-- untaken at each of his seven 2281 in the three captures, one for 162 s), where Kawari's bots took each as they
+-- crossed it and a pair's runner the two of each storm as they came, never a third within the ten seconds (Bob's
+-- run of 2026-12-22: four lying at the first 2281, two or fewer at the eleven after; 19 tied, two pairs freed by
+-- an orb; all eight of the party tied at once, none of the bots acting).
+ORB_HAZARD = 0x00770000
+ORB_KEEP_OFF = ORB_REACH + 0.5
 CONTROL_STATE = 106
 STATE_HIDDEN = 7
 STATUS_CONDUCTIVE = 512
@@ -395,7 +403,8 @@ function leaveOrb(director, spot)
     end
     local at = { x = spot.x, y = spot.y, z = spot.z }
     director:spawn_eobj(EOBJ_ORB, at, ORB_ARGS + number * ORB_ARGS_NEXT, 0, ORB_FLAGS)
-    table.insert(orbs, { at = at, number = number, spot = spot.index })
+    table.insert(orbs, { at = at, number = number, spot = spot.index, fenced = true })
+    director:hazard(ORB_HAZARD + number, at.x, at.y, at.z, ORB_KEEP_OFF)
 end
 
 function orbsTaken(director)
@@ -413,6 +422,8 @@ end
 
 function takeOrb(director, orb, one)
     orb.taken = true
+    orb.fenced = false
+    director:clear_hazard(ORB_HAZARD + orb.number)
     director:eobj_control(EOBJ_ORB, CONTROL_STATE, { STATE_HIDDEN }, orb.at)
     local this = attempt
     D:after(ORB_GONE_AFTER, function(d)
@@ -499,19 +510,25 @@ end
 -- "one person of the two that are tethered will need to run through three of the small white orbs". The ClassJob
 -- sheet's rows of the tanks.
 TANKS = { [1] = true, [3] = true, [19] = true, [21] = true, [32] = true, [37] = true }
+-- Not one still under Surge Protection while the other isn't: its orbs would be Static Condensation, and free no one.
+function surgedStill(id)
+    local surge = surged[id]
+    return surge ~= nil and now() < surge.till
+end
+
 function orbRunner(tied)
     local bots = {}
     for _, id in ipairs({ tied.first, tied.second }) do
         local one = member(id)
         if one ~= nil and not one.player then
-            if id == tied.runner then
+            if id == tied.runner and not surgedStill(id) then
                 return one
             end
             table.insert(bots, one)
         end
     end
     local runner = bots[1]
-    if #bots == 2 and TANKS[runner.class_job or 0] then
+    if #bots == 2 and (surgedStill(runner.id) or (TANKS[runner.class_job or 0] and not surgedStill(bots[2].id))) then
         runner = bots[2]
     end
     tied.runner = runner and runner.id or nil
@@ -541,29 +558,56 @@ function pairsHeld(director)
                 line(director, tied)
             end
         end
-        if tied ~= nil then
-            local runner = orbRunner(tied)
-            if runner ~= nil then
-                toTheNearestOrb(director, runner)
-            end
+    end
+    -- The pairs' runners, the longest tied first; each has its own orbs (`claimed`), so two don't go for the same.
+    local claimed = {}
+    for _, tied in ipairs(pairs_tied) do
+        local runner = orbRunner(tied)
+        if runner ~= nil then
+            toTheNearestOrb(director, runner, claimed)
         end
+    end
+    for _, orb in ipairs(orbs) do
+        if not orb.taken and not orb.wanted and not orb.fenced then
+            orb.fenced = true
+            director:hazard(ORB_HAZARD + orb.number, orb.at.x, orb.at.y, orb.at.z, ORB_KEEP_OFF)
+        end
+        orb.wanted = nil
     end
 end
 
-function toTheNearestOrb(director, one)
-    local nearest, least = nil, nil
+-- A runner sets off only with enough orbs lying to make its three (those it still needs, counting the ones it has
+-- while they last): fewer, and what it took would run out after ten seconds with the pair still tied. It goes for
+-- the nearest, which is no longer ground to keep off for as long as it's wanted.
+function toTheNearestOrb(director, one, claimed)
+    if surgedStill(one.id) then
+        return
+    end
+    local had = conductive[one.id]
+    local need = SURGE_AT - ((had ~= nil and now() < had.till) and had.stack or 0)
+    local free = {}
     for _, orb in ipairs(orbs) do
-        if not orb.taken then
+        if not orb.taken and not claimed[orb] then
             local dx, dz = orb.at.x - one.x, orb.at.z - one.z
-            local away = dx * dx + dz * dz
-            if least == nil or away < least then
-                nearest, least = orb, away
-            end
+            table.insert(free, { orb = orb, away = dx * dx + dz * dz })
         end
     end
-    if nearest ~= nil then
-        director:member_position(one.id, nearest.at.x, nearest.at.z, 1.5)
+    if #free < need then
+        return
     end
+    table.sort(free, function(a, b)
+        return a.away < b.away
+    end)
+    for i = 1, need do
+        claimed[free[i].orb] = true
+    end
+    local nearest = free[1].orb
+    nearest.wanted = true
+    if nearest.fenced then
+        nearest.fenced = false
+        director:clear_hazard(ORB_HAZARD + nearest.number)
+    end
+    director:member_position(one.id, nearest.at.x, nearest.at.z, 1.5)
 end
 
 -- ---- The arbiters ----

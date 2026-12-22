@@ -2765,6 +2765,50 @@ His auto-attack is 2446, a circle of 5 yalms on his target (the sheet's), every 
   (c121cda7), his cast and his five helpers' were cut with ActorControl 15 `[541, 1, the action, 1]`.
 * **A wipe** (one): the orbs hidden and gone, his helpers let go, he and they gone and back 0.4 s later.
 
+**Bob's first run** (2026-12-22, server capture zone-1797928220, build `d4f07d2`; four pulls of 88, 367, 253 and
+288 s, none a clear, the last three ending with Ramuh at 1 %, 1 % and 13 %): "it always results in me
+spending too much mana to keep them alive as a healer, and dying due to not being able to heal myself enough";
+his marks, "I've had to use too much MP during this fight, why?" and "that's what cuts off my healing resulting in
+my death, the secondary healer doesn't seem to be pulling their weight". Read with `npc-audit 374 --run`, the
+ledger of his run beside the three retail captures', and the orbs' packets:
+
+| | Retail (four pulls) | Bob's run (four pulls) |
+|---|---|---|
+| The party's damage taken a second | 547 to 656 (the wipe's judgment apart) | 523 to 754 |
+| 2446 (his attack, 5 yalms round his target) landed on | 0.9 to 1.3 a swing | 1.4 to 2.1 |
+| 2274 (the same round) landed on | 1.1 to 1.2 | 1.2 to 1.9 |
+| His target's distance from his middle | 4.6, 5.7, 7.6 (medians; never under 4.3) | 3.8 (a quarter of the swings 2.5 or less) |
+| The second tank caught by 2446 | 5 and 6 times in 43 and 44 swings | 63 times in 162 |
+| Orbs lying untaken at each 2281 | 3 to 9 (seven casts) | 4 at the first, 2 or fewer at the eleven after |
+| Causality on its bearer for | 4 to 24 s (14 bearers) | 4.5 to 189 s (19 bearers; 30 s and more for 13) |
+| Surge Protection gained | 2 to 4 a capture | twice in four pulls |
+| The party's damage to him a second | 2323 and 2456 (the two quick clears) | 1337 to 2017 |
+
+His own heals were retail's (Medica II 402 a member in his own capture a36714ff and here; the same character),
+the bot healer's Benefic II too (2207 to retail's 2165), and it healed whoever stood lowest, him 20 times of 141.
+What was wrong:
+
+* **No pair was ever freed.** A storm leaves two orbs; a pair's runner took both as they came, had
+  Electroconductivity 2 for ten seconds with no third to take, and lost it; the next storm (19 to 31 s later) the
+  same. The orbs of the rounds before, which retail's party leaves lying for this, the bots had taken as they
+  crossed them. Every 49.6 s another pair was tied: by 354 s into the second pull all eight of the party were, and
+  a tied bot uses no action (`modifiers::holds_actions`), so nobody fought or healed but Bob, at 600 of his
+  3788 health an action, Ramuh at 1 %. That is the healer "not pulling their weight", and where his MP went.
+  Now (`cfc_77.lua`): each orb is ground the party's members keep off and walk round as it lands
+  (`director:hazard`, key `ORB_HAZARD` + its number, `ORB_KEEP_OFF`), a pair's runner sets off only with the orbs
+  it still needs lying (three, or fewer while its Electroconductivity lasts: `toTheNearestOrb`), each pair's
+  runner has its own (`claimed`, the longest tied first), the one it's sent for stops being ground to keep off
+  for as long, and a bot still under Surge Protection isn't the runner if the other can be (`surgedStill`: its
+  orbs would be Static Condensation).
+* **The tanks stood in him and on each other.** The tank's spot was 2.5 yalms from its target's middle whatever its
+  size (`TANK_SPOT`, measured on dungeon enemies), and a second tank took the same spot. Now a tank stands no
+  nearer than a yalm off its target's edge (`party_bot::tank_spot_beyond`: 5.0 from Ramuh's middle), and a tank
+  whose target another tank holds takes a boss-fight spot off the front's side (`BOSS_ANGLES_OFF_TANK`, 75 degrees
+  round, 2 yalms off the edge: 6.7 yalms from the first tank; [Party bots](party-bots.md)).
+
+Tests: `StrikingTreeHardTest.test_a_runner_waits_for_three_orbs_and_the_rest_keep_off_them`,
+`test_two_pairs_runners_dont_go_for_the_same_orbs`; `a_boss_s_tanks_stand_outside_it_and_apart`.
+
 **What the server needed that it hadn't** (reusable, [Quest Battles](quest-battles.md)): `director:action_toll` (a
 status whose bearer pays with each action, `Instance::action_tolls`, `action::pay_action_tolls`) and
 `director:hit_ends` (a status a hit of named actions ends, `Instance::hit_ends`, as being hit ends Sleep). Terror is
