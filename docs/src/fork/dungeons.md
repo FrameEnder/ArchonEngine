@@ -26,6 +26,7 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | The Jade Stoa (Byakko) | 290 | 746 | `content/cfc_290.lua` | one run unsynced (Bob's 84700114, a level 88 White Mage and a friend's level 86 Gunbreaker, 2026-11-24): Byakko's two parts, Hakutei, the intermission, the seizings and throws, the orbs, the eight circles. **Unplayed** ([below](#the-jade-stoa)) |
 | Thornmarch (Hard) | 66 | 1067 | `content/cfc_66.lua` | two runs of eight players (Bob's a6893e03, a level 50 Summoner, and Connor's af05916c, a level 50 White Mage): the seven moogles in four waves, their king and the three times he brings some of them back, the towers, the spread, the stack and the three rounds. **Unplayed** ([below](#thornmarch-hard)) |
 | The Whorleater (Hard) | 72 | 281 | `content/cfc_72.lua` | three runs of eight players (Bob's 1890bb0c: three wipes and a clear; 2f153964: a clear; a992d4c2: a wipe and a clear; seven pulls), 2026-12-09: Leviathan's head and tail with one health, what each turns back, the dives and where he comes up, the adds and their puddles, the converter's power and barrier, Tidal Wave and the dive when it's wasted, a bot at the converter; gone over three more times against the wikis' pages and the game's sheets. **Unplayed** ([below](#the-whorleater-hard)) |
+| Snowcloak | 27 | 1062 | `content/cfc_27.lua` | **one run** with Duty Support (Bob's 44b21690 of 2026-12-21, a White Mage at 50: one pull of the first boss, two each of the others) and The Scrub's guide: the keys and gates, the falling ice, the winds, the walls of snow, the cave's waves, the harriers who turn, three bosses, the members' spots and lines. **Unplayed** ([below](#snowcloak)) |
 
 Every duty script in this table is checked against AutoDuty's route for its territory (`questkit autoduty`, see
 [questkit](questkit.md)): on 2026-11-13 each names every object AutoDuty uses, and Sastasha's keys are the one
@@ -2871,6 +2872,76 @@ the judgment with none, one and two 2614, his invulnerability, his fall, the wip
 `causality_costs_an_action_and_his_lightning_ends_terror` (a cast pays at its start, once) and
 `a_caster_dying_cuts_its_cast_with_retails_number_for_it` (`bundle_tests.rs`); `npc-audit 374 --script cfc_77.lua`:
 nothing.
+
+## Snowcloak
+
+ContentFinderCondition 27, territory 1062, for quest 75. `content/cfc_27.lua`, the drop-in `territory_1062.json`, the
+timelines `Snowcloak*_<base>.json`, the action scripts `actions/*/Snowcloak*_<id>.lua`.
+
+**What it's from.** Bob's Chronofoil capture 44b21690 (2026-12-21, visit 0.4: 23.6 minutes with Duty Support, a White
+Mage at 50), The Scrub's guide of the dungeon (its transcript, sent by Bob the same day) for what the run didn't show,
+and Boss Mod's modules (BossmodReborn, BSD-3-Clause) for the arenas and where the winds blow. **It's one run: one pull
+of the first boss and two each of the second and third, a wipe between.** So every time and spot below is what one or
+two pulls showed, and what was guessed is listed in [Known issues](known-issues.md). More captures are coming.
+
+### The way
+
+* **Five wolves and a bear.** The bear comes 0.45 s after the last wolf falls; it drops the first key where it falls,
+  which opens the gate to the first boss (EventActions 21 and 24, logs 2069, 2031, 2374). The last of the four before
+  the last door drops the second (2375).
+* **Falling ice** (BNpcBase 3397): over its spot, ActorControl 36 and 3160 0.6 to 0.9 s later, 3200 5.1 s after that,
+  gone 4.1 s after it lands. Two on the way up, two in the cave.
+* **Winds across the bridges** (`eobj_timeline`): 5.02 s on and 5.02 s off, 155 changes counted. Whoever stands in one
+  has Frostbite (285) until it drops or they leave, about 300 every 3 s.
+* **Walls of snow** that crumble as someone comes near, with what stood behind them out 1.75 to 1.85 s later; the
+  second boss comes behind the fourth.
+* **The cave** (once someone comes in): four at once, then the alcove's four 2.0 s apart, then the
+  cyclops, then the way on, each as those before have fallen.
+* **The harriers** (3361) drink Dragon's Blood (2224); one that finishes it is let go of 1.07 s after it lands and an
+  aevis (3362), whole, stands there 0.15 s later. One killed first never turns.
+* **The small sprites** (3385) blow themselves up (3156) and are gone with it.
+* Cutscenes 648 past the second gate (the last boss there 2.35 s into it) and 649 at the clear; the coffers' four items;
+  the shortcut's three spots.
+
+### The first boss (BNpcBase 3335)
+
+| Seconds | What |
+|---|---|
+| 14.2, 48.8, 85.5 | **Snow Drift** (3080) from the middle; 2.05 s after it a helper's 3079 on everyone: whoever is standing still then is Frozen (3286) once more. The fourth is Deep Freeze (3479, the guide's) |
+| +9.2 | **Ice Guillotine** (3084) on the tank |
+| +13.0 | a **frost bomb**, or once, under a third of his health, at +15.8 **Tundra** (3082): ice round the room 5.0 s later, which freezes whoever touches it |
+| +22.6 (24.7 after Tundra) | **Cold Wave** (3083), circles (3111) under two of the party that aren't the tank |
+
+### The second boss (14711)
+
+Buffet (29585) at 4.1 s, then Northerlies (29582) from the middle at 13.7: four snowballs the first time, six ever
+after. Icy Wind (29583) makes one of the four large, two across from each other of the six. Updrift (29584) brings
+them down: 15 yalms for a large one, 2 for a small one. Then Spin (29586) with its ring (29591), and Frozen Spike (25583)
+on each of the party. The next Northerlies comes 44.4 s after the four, 57.4 after the six.
+
+### The last boss (14713)
+
+Thousand-year Storm at 5.2 s; Howling Moon (29598) at 14.9: four shards of ice, he leaps to the middle, and Lunar Cry
+(29599) hits whoever has none between them and him (`action_areas.json`'s `sheltered_by`, 2.5 yalms round it). From
+74.2 s a round of 68.15 s in which **three of the four glow and burst (29648) 2.0 s before the Cry lands**: they still
+stand, and shelter nobody (`director:stops_sheltering`; Bob was hit for 4932 behind one). Ecliptic Bite (29596) on the
+tank and Heavensward Roar (29593) at one of the party between.
+
+### The party
+
+The fifth set ([Party NPCs](party-npcs.md)) goes where retail's stood: a step and back for the Snow Drift, together and
+then apart for the Cold Wave, by which snowball is large, inside the ring, behind the one shard that won't burst. Player
+NPCs take the same spots by role. The player's own place among them is worked out from the other three's. Their lines
+(NpcYell 15001 to 15029) come where the player was when retail's said them.
+
+**A wipe** puts the fight back (`on_wipe` of each boss). The fight's music isn't sent again at the next pull
+(`Dungeon:music`: retail sent it once, here and in the Stone Vigil), and the player has a
+[second wind](party-npcs.md#the-second-wind). Retail's capture has none of the usual wipe events in this duty, so its
+duty-sim fixture has the two wipes written in by hand.
+
+**Checked:** `questkit duty-sim 27`: 126 events matched, the rehearsed wipes too, four differences known (one of the
+trash reached retail's client 9 s after the script brings it out, and three respawns after a wipe that the server does
+rather than the script); `npc-audit 1062 --script cfc_27.lua`: nothing; `a_burst_shard_shelters_no_one`. **Not played.**
 
 ## At a wipe, duty by duty (2026-11-10)
 

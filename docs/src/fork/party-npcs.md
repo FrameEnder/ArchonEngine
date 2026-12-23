@@ -110,6 +110,21 @@ runs, a Summoner synced to 43): slots 0-2 held the Marauder, the Conjurer and th
 in slot 0 in Sastasha, the Conjurer 1 in slot 0 with a tank; the Thaumaturge 5 and the Lancer 9 in slots 1 and 2 in
 every run).
 
+**The fifth set, in Snowcloak** (Bob's capture 44b21690 of 2026-12-21, visit 0.4, a White Mage): DawnContent 213,
+registered as 52, 54, 53, level 50.
+
+| DawnQuestMember | BNpcBase | BNpcName | Class | HP | 276 | 1525 |
+|---|---|---|---|---|---|---|
+| 52 | 14733 | 11330 | Marauder | 7043 | 10016 | 1043427 |
+| 53 | 14659 | 11331 | Lancer | 5042 | 10017 | 1043428 |
+| 54 | 14660 | 11332 | Thaumaturge | 4459 | 10018 | 1043429 |
+
+`party_npc::FIFTH_MEMBERS`. They fight as the fourth set does but hit 2.4 to 2.7 times as hard, and two of them are on
+the fourth set's bases, so their own amounts are the member's (`Member::hits`), not the base's timeline's. The Marauder
+takes 0.4 of what a player does, the Lancer 0.86. The Conjurer who would come with a tank (55, by the others' order)
+isn't recorded: a Player NPC takes its place. Seen and not built, as in the other sets: 25136, 29295 to 29297, 29763,
+29777 and 29778.
+
 ## Registering
 
 **At the duty's entrance** (Sastasha's, EObj 4374460 by its Duty Finder notice in Western La Noscea): it has two
@@ -303,6 +318,21 @@ enemy's hit on a party NPC is the hit a player would take (scaled as enemies' hi
 others; where the enemy's timeline has an `npcs` amount recorded on the members (Sastasha's bosses), that instead.
 Until 2026-10-23 enemies hit them as one NPC hits another, unscaled, about eight times a player's damage (Bob: they
 died to two enemies).
+
+## The second wind
+
+Having lost to a boss with Duty Support, the player is caught the next time they'd fall to it (`second_wind.rs`).
+Retail, from fourteen falls caught in six of Bob's captures (075f502a, 1cefedf4, 6320ae56, 650dbfd8, b8432613,
+44b21690), in five duties, never in a Duty Finder party:
+
+* as the boss is pulled again, status 2954, its param how many times it catches them: the wipes at that boss so far;
+* the hit that would fell them leaves them at 1 HP; 0.8 s later status 2955 (param 11949, 6 s) and log 9463, one less
+  of 2954;
+* two heals of half their HP 2.13 and 5.15 s into it, and as it ends they're whole with status 418 for 6 s;
+* 2954 goes as the boss falls.
+
+It's every Duty Support duty's, not Snowcloak's alone. That nothing can hurt them under 2955 is assumed: nothing hit
+anyone then in the captures. Test `a_boss_lost_to_is_faced_with_a_second_wind`.
 
 ## Talking
 

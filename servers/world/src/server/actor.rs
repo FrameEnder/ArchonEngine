@@ -440,6 +440,11 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
     if begin_dying(&network, instance, actor_id) {
         return;
     }
+    // Duty Support's player at a boss lost to before is caught instead (`second_wind.rs`.)
+    if crate::server::second_wind::catches(&network, instance, actor_id, std::time::Instant::now())
+    {
+        return;
+    }
     let was_dying = instance.dying.remove(&actor_id);
     // Its statuses go, all but the permanent ones and the raise's (`gamedata::stays_at_a_death`), and their ends with
     // them; the status list shows it, with no LoseEffect for any, as retail's (Bob: "all statuses are stripped when you

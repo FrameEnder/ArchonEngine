@@ -194,6 +194,7 @@ pub fn wipe_tick(
         let players = players(instance);
         if !instance.wipe_held && !players.is_empty() && players.iter().all(|(_, hp)| *hp == 0) {
             tracing::info!("Party wipe: every player is down");
+            crate::server::second_wind::wiped(&network, instance);
             instance.party_wipe = Some(PartyWipe {
                 fell: now,
                 stage: 0,

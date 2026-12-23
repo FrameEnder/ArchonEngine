@@ -500,7 +500,7 @@ function allFallen(director)
     towers = nil
     director:party_positions(nil)
     talk(director, M_14620, NAME[M_14620], TALK_ALL_FALLEN, 3000)
-    director:set_bgm(BGM_ALL_FALLEN)
+    D:music(director, BGM_ALL_FALLEN)
     D:after(CONTROL_AFTER_FALL_AFTER, function(d)
         for _, layout in ipairs(MOOGLES) do
             d:bnpc_control(moogle[layout], CONTROL_AFTER_FALL, { 0 })
@@ -516,7 +516,7 @@ function allFallen(director)
     end)
     D:after(KING_NEAR_AFTER, function(d)
         talk(d, NOBODY, NAME_UNSEEN, TALK_KING_NEAR, 3000)
-        d:set_bgm(BGM_KING)
+        D:music(d, BGM_KING)
     end)
     D:after(CHEER_AFTER, function(d)
         for _, layout in ipairs(MOOGLES) do
@@ -1099,7 +1099,7 @@ function onPartyWipe(director)
     D:wipe(director)
     D.timed = {}
     clear(director)
-    director:set_bgm(0)
+    D:music(director, 0)
     bringAll(director)
 end
 

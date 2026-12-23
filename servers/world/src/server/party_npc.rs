@@ -130,6 +130,10 @@ pub struct Member {
     /// Statuses it spawned with (the tank's 3124.)
     pub statuses: &'static [u16],
     pub auto_attack: u32,
+    /// What its actions do to an enemy (the median, by action) where its BNpcBase came in another duty at other
+    /// strengths, whose amounts that base's timeline has: Snowcloak's Lancer and Thaumaturge (14659 and 14660, the
+    /// fourth set's bases too) hit 2.4 to 2.7 times as hard there as in the Porta Decumana. Empty: the timeline's.
+    pub hits: &'static [(u32, f32)],
     /// How close it fights, centre to centre: the members' median distances from what they hit were 3.0 (tank), 3.4
     /// (lancer) and 8.1 yalms (thaumaturge.)
     pub attack_range: f32,
@@ -159,6 +163,7 @@ pub const MEMBERS: [Member; 4] = [
         damage_taken: 0.31,
         statuses: &[3124],
         auto_attack: 17058,
+        hits: &[],
         attack_range: 3.0,
         kit: Kit {
             // Two GCD actions in turn every 2.67 s; every 20 s an ability (26230, with 29303 on itself straight
@@ -206,6 +211,7 @@ pub const MEMBERS: [Member; 4] = [
         damage_taken: 1.0,
         statuses: &[],
         auto_attack: 17059,
+        hits: &[],
         attack_range: 3.0,
         kit: Kit {
             // Two GCD actions in turn every 2.67 s; every 11 s an ability (26230), a GCD, 29311 on itself, its
@@ -247,6 +253,7 @@ pub const MEMBERS: [Member; 4] = [
         damage_taken: 1.0,
         statuses: &[],
         auto_attack: 0,
+        hits: &[],
         attack_range: 8.0,
         kit: Kit {
             // Two spells in turn (1.7 s casts) every 3.07 s, and every third or so its strongest, 29312.
@@ -282,6 +289,7 @@ pub const MEMBERS: [Member; 4] = [
         statuses: &[],
         // It struck what was close with its auto-attack (20 and 71 times, for 1.)
         auto_attack: 17235,
+        hits: &[],
         // Its median distance from what it hit: 6.9 yalms.
         attack_range: 7.0,
         kit: Kit {
@@ -564,6 +572,72 @@ pub const FOURTH_MEMBERS: [Member; 4] = [
     },
 ];
 
+/// The fifth set (DawnQuestMember 52-54; Snowcloak with Duty Support, DawnContent 213: Bob's Chronofoil capture 44b21690
+/// of 2026-12-21, visit 0.4, registered as 52, 54, 53, the player a White Mage): the Marauder on a base of its own (14733),
+/// the Lancer and the Thaumaturge on the fourth set's (14659, 14660), under the trials' names (11330-11332), level 50 with
+/// 7043, 5042 and 4459 HP, ActorControlSelf 276/1525 values 10016-10018 and 1043427-1043429. They fight as the fourth set
+/// does (the Marauder's 86, 77 and 67 fillers to 44 bursts, the Lancer's 94, 49, 47, 39 and 35 to 38, the Thaumaturge's 81,
+/// 74 and 70 to 60 of 29313), harder (`hits`). The Conjurer who'd come with a tank (55, by the others' order) hasn't been
+/// recorded: a party bot takes its place.
+pub const FIFTH_MEMBERS: [Member; 3] = [
+    Member {
+        dawn_quest_member: 52,
+        base_id: 14733,
+        name_id: 11330,
+        hp: 7043,
+        slot_member: 10016,
+        slot_resident: 1043427,
+        // 642 to the player's 1642 of the second boss's 29582 (six), 348 to 855 of 2225 (six), 350 to 882 of 3079
+        // (three): 0.39 to 0.41.
+        damage_taken: 0.4,
+        // 13957, 13958 and 13959.
+        chatter: &[13957, 13958, 13959],
+        ..FOURTH_MEMBERS[0]
+    },
+    Member {
+        dawn_quest_member: 53,
+        base_id: 14659,
+        name_id: 11331,
+        hp: 5042,
+        slot_member: 10017,
+        slot_resident: 1043428,
+        damage_taken: 0.86,
+        hits: &[
+            (17059, 35.0),
+            (29304, 358.5),
+            (29305, 357.5),
+            (29306, 362.0),
+            (29307, 718.0),
+            (29308, 358.0),
+            (29309, 722.0),
+            (29769, 1083.0),
+            (29773, 3545.0),
+            (29774, 1427.5),
+        ],
+        // 13968, 13969 and 13970.
+        chatter: &[13968, 13969, 13970],
+        ..FOURTH_MEMBERS[1]
+    },
+    Member {
+        dawn_quest_member: 54,
+        base_id: 14660,
+        name_id: 11332,
+        hp: 4459,
+        slot_member: 10018,
+        slot_resident: 1043429,
+        hits: &[
+            (17235, 1.0),
+            (29313, 2231.0),
+            (29314, 395.0),
+            (29315, 401.0),
+            (29316, 788.0),
+        ],
+        // 13978, 13979 and 13980.
+        chatter: &[13978, 13979, 13980],
+        ..FOURTH_MEMBERS[2]
+    },
+];
+
 /// The level the members come at in a duty (its ContentFinderCondition) and each one's HP there, by
 /// `dawn_quest_member`: retail's Sastasha members were level 15 (Bob's capture of 2026-10-23), the Tam-Tara
 /// Deepcroft's the same three at 16 with 443, 347 and 316 HP (his capture of 2026-10-24, 3ec702a8 visit 0.3), the
@@ -571,7 +645,7 @@ pub const FOURTH_MEMBERS: [Member; 4] = [
 /// takes the member's own `level` and `hp`.
 /// The Conjurer (39, 43) the same (Bob's captures c99fe374 and cc62ad94 of 2026-10-28): 293 HP at 15 in Sastasha, 316 at
 /// 16, 339 at 17, 432 at 20.
-pub const DUTY_LEVELS: [(u16, u8, &[(u8, u32)]); 10] = [
+pub const DUTY_LEVELS: [(u16, u8, &[(u8, u32)]); 11] = [
     (4, 15, &[(36, 411), (37, 322), (38, 293), (39, 293)]),
     (2, 16, &[(36, 443), (37, 347), (38, 316), (39, 316)]),
     (3, 17, &[(36, 476), (37, 372), (38, 339), (39, 339)]),
@@ -601,6 +675,8 @@ pub const DUTY_LEVELS: [(u16, u8, &[(u8, u32)]); 10] = [
     // 2026-11-17, visit 0.18): the fourth set at 50, the Marauder with 4375 in both, the Lancer 3132 (Connor's), the
     // Thaumaturge 2770 in both, the Conjurer 2796 (Bob's).
     (830, 50, &[(48, 4375), (49, 3132), (50, 2770), (51, 2796)]),
+    // Snowcloak (Bob's capture 44b21690 of 2026-12-21, visit 0.4): the fifth set at 50.
+    (27, 50, &[(52, 7043), (53, 5042), (54, 4459)]),
 ];
 
 impl Member {
@@ -633,6 +709,7 @@ pub fn member(dawn_quest_member: u8) -> Option<&'static Member> {
         .chain(TRIAL_MEMBERS.iter())
         .chain(THIRD_MEMBERS.iter())
         .chain(FOURTH_MEMBERS.iter())
+        .chain(FIFTH_MEMBERS.iter())
         .find(|member| member.dawn_quest_member == dawn_quest_member)
 }
 
@@ -1074,6 +1151,9 @@ fn spawn_member(
         timeline.autoattack_action_id = member.auto_attack;
         timeline.attack_range = member.attack_range;
         timeline.rotation = None;
+        for (action, amount) in member.hits {
+            timeline.recorded_amounts.entry(*action).or_default().npcs = Some(*amount);
+        }
         *npc_parameters = parameters;
         *state = NpcState::Follow;
     }
@@ -1245,7 +1325,15 @@ mod tests {
             vec![36, 38, 37]
         );
         assert_eq!(member(36).map(|m| m.base_id), Some(14646));
-        assert!(member(52).is_none());
+        // Snowcloak (Bob's capture 44b21690): 52, 54, 53 under DawnContent 213, the fifth set at 50, on two of the
+        // fourth's bases with hits of their own.
+        assert_eq!(chosen_members([0x0035_3634, 0, 0, 0]), vec![52, 54, 53]);
+        let lancer = member(53).unwrap();
+        assert_eq!((lancer.base_id, lancer.name_id), (14659, 11331));
+        assert_eq!(level_and_hp(lancer, 27), (50, 5042));
+        assert!(lancer.hits.contains(&(29305, 357.5)));
+        assert!(member(49).unwrap().hits.is_empty());
+        assert!(member(55).is_none());
         // The Porta Decumana (Connor's capture af05916c: 48, 50, 49 under DawnContent 212; Bob's 9ba7d981: 48, 51,
         // 50), the fourth set at 50 there.
         assert_eq!(chosen_members([0x0031_3230, 0, 0, 0]), vec![48, 50, 49]);

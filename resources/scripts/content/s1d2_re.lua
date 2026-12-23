@@ -692,7 +692,7 @@ function openBoss2Room(director)
     boss2_room_open = true
     progress = progress | PROGRESS_BOSS2
     sendVars(director)
-    director:set_bgm(0)
+    D:music(director, 0)
     director:log_message(LOG_OPENED, { LOG_BOSS2_WAY_ON })
     director:hide_eobj(EOBJ_BOSS2_WAY_ON)
     director:map_effect(MAP_EFFECT_BOSS2, MAP_EFFECT_OPEN)
@@ -711,7 +711,7 @@ function openBoss3Room(director)
         return
     end
     boss3_room_open = true
-    director:set_bgm(0)
+    D:music(director, 0)
     director:log_message(LOG_OPENED, { LOG_BOSS3_WAY_ON })
     director:hide_eobj(EOBJ_BOSS3_WAY_ON)
     director:map_effect(MAP_EFFECT_BOSS3, MAP_EFFECT_OPEN)

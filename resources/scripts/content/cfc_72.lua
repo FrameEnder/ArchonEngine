@@ -1127,7 +1127,7 @@ function afterTheWave(director)
             return
         end
         music_changed = true
-        d:set_bgm(BGM_AFTER_ULTIMATE)
+        D:music(d, BGM_AFTER_ULTIMATE)
         d:set_weather(WEATHER_AFTER_ULTIMATE, 0.0, true)
     end)
     D:after(AFTER_WAVE_TALK, function(d)
@@ -1369,7 +1369,7 @@ function onPartyWipe(director)
     -- three; none in 0.1's, which wiped to the ultimate before 5203.)
     if music_changed then
         music_changed = false
-        director:set_bgm(BGM_DUTY)
+        D:music(director, BGM_DUTY)
         director:set_weather(WEATHER_DUTY, 0.0, false)
     end
     part = "gone"

@@ -2991,6 +2991,14 @@ pub fn execute_action(
                         })
                         .filter(|layout| *layout != 0)
                         .collect();
+                    // One whose script asks for it (`effects:heard()`) is heard of though it landed on nobody its
+                    // director knows, as its user's own: Snowcloak's harriers' Dragon's Blood has no effect at all,
+                    // and what follows it is the director's.
+                    let npcs = if heard && layout_id != 0 && players.is_empty() && npcs.is_empty() {
+                        vec![layout_id]
+                    } else {
+                        npcs
+                    };
                     if (layout_id != 0 || heard) && (!players.is_empty() || !npcs.is_empty()) {
                         instance.insert_task(
                             ClientId::default(),
@@ -4969,7 +4977,9 @@ fn shelters_of(
         .iter()
         .filter_map(|(id, actor)| match actor {
             NetworkedActor::Npc { spawn, .. }
-                if spawn.common.base_id == shelter.base && spawn.common.health_points > 0 =>
+                if spawn.common.base_id == shelter.base
+                    && spawn.common.health_points > 0
+                    && !instance.no_shelter.contains(id) =>
             {
                 Some((*id, spawn.common.position.0))
             }
@@ -5394,6 +5404,37 @@ mod area_tests {
         });
         assert!(is_hostile_effect(&knock, false));
         assert!(is_hostile_effect(&knock, true));
+    }
+
+    /// Snowcloak's last boss's glowing shards burst 2 s before his Lunar Cry lands and stand on for 2 s after it:
+    /// whoever hid behind one is hit, as only the fourth shelters (Bob's Chronofoil capture 44b21690: the player at
+    /// (12.3, 66.2), behind the burst one at (13, 65)'s line, took 4932.) `director:stops_sheltering`.
+    #[test]
+    fn a_burst_shard_shelters_no_one() {
+        let mut world = crate::server::test_world::TestWorld::new();
+        let mut shards = Vec::new();
+        for (n, at) in [[13.0, 40.0, 65.0], [-11.0, 40.0, 65.0]].iter().enumerate() {
+            let id = world.enemy(0x4000_0100 + n as u32, *at, 2589);
+            if let Some(actor) = world.instance.find_actor_mut(id) {
+                actor.get_common_spawn_mut().base_id = 14714;
+            }
+            shards.push(id);
+        }
+        let shelter = Some(crate::gamedata::Shelter {
+            base: 14714,
+            radius: 2.5,
+        });
+        assert_eq!(shelters_of(&world.instance, shelter).len(), 2);
+        world.instance.no_shelter.insert(shards[0]);
+        let left = shelters_of(&world.instance, shelter);
+        assert_eq!(
+            left.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![shards[1]]
+        );
+        let (boss, hidden) = (Vec3A::new(1.0, 40.0, 65.0), ObjectId(1));
+        let safe = |x, z| is_sheltered(&left, 2.5, hidden, boss, Vec3A::new(x, 40.0, z));
+        assert!(!safe(15.0, 65.0));
+        assert!(safe(-13.0, 66.0));
     }
 
     /// The Howling Eye's Mistral Shriek from the north (0, -21.71): Duty Support's members at (-8, -4) were behind the

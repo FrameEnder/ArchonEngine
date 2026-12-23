@@ -651,11 +651,21 @@ function Dungeon:pulled(boss)
     return by or (it ~= nil and it.target ~= nil) or (health ~= nil and health < 100)
 end
 
+-- The duty's music, said as it changes: a wipe leaves the fight's playing, and retail said nothing of it at the next
+-- pull (the Stone Vigil's first boss lost to and pulled again in Bob's captures 1cefedf4 and 216f28eb, Snowcloak's
+-- second in 44b21690: one BGM each, at the first pull.)
+function Dungeon:music(director, id)
+    if self.playing ~= id then
+        self.playing = id
+        director:set_bgm(id)
+    end
+end
+
 function Dungeon:pull(director, boss)
     self.fight = boss.id
     self.waves_brought = 0
     if boss.bgm ~= false then
-        director:set_bgm(boss.bgm or Dungeon.BGM_BATTLE)
+        self:music(director, boss.bgm or Dungeon.BGM_BATTLE)
     end
     local talker = boss.talker
     if talker then
@@ -852,7 +862,7 @@ function Dungeon:fell(director, boss, layout_id, position)
     self:dropHelpers(director, boss)
     self:dropWaves(director, boss)
     if boss.after_bgm then
-        director:set_bgm(boss.after_bgm)
+        self:music(director, boss.after_bgm)
     end
     if boss.on_death then
         boss.on_death(director, layout_id, position)

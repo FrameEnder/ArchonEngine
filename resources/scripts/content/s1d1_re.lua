@@ -316,11 +316,11 @@ end
 
 -- TODO: This should be handled using the existing boss system
 function beginBattleMusic(director)
-    director:set_bgm(37)
+    D:music(director, 37)
 end
 
 function endBattleMusic(director)
-    director:set_bgm(0)
+    D:music(director, 0)
 end
 
 function onGimmickAccessor(director, actor_id, id, params)

@@ -5622,3 +5622,106 @@ fn an_event_npc_wears_its_own_row_s_over_its_npc_equip() {
     // Nothing of its own: as the NpcEquip row has it.
     assert_eq!(worn_over(model(2, 1, 0), 0, 0), model(2, 1, 0));
 }
+
+/// Duty Support's second wind (`second_wind.rs`), as Bob's Chronofoil captures have it: the first fall at a boss is a
+/// fall; pulled again, status 2954 with how many wipes it cost, and the hit that would fell them leaves them at 1 HP,
+/// 2955 on them 0.8 s later, two heals of half their HP, and whole with Transcendent 6 s after it (Snowcloak's last
+/// boss, capture 44b21690 of 2026-12-21: 0.80, 2.13, 5.15 and 5.95 s.)
+#[test]
+fn a_boss_lost_to_is_faced_with_a_second_wind() {
+    use crate::server::second_wind::{CAUGHT, SECOND_WIND, follow, lost_to};
+    use std::time::Instant;
+    const FENRIR: u32 = 9269515;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 40.0, 65.0]);
+    let network = world.network.clone();
+    let has = |world: &TestWorld, status: u16| {
+        world
+            .instance
+            .find_actor(player)
+            .and_then(|actor| actor.status_effects())
+            .and_then(|effects| effects.get(status))
+            .map(|effect| effect.param)
+    };
+    let hp = |world: &TestWorld| {
+        world
+            .instance
+            .find_actor(player)
+            .unwrap()
+            .get_common_spawn()
+            .health_points
+    };
+    let felled = |world: &mut TestWorld| {
+        world
+            .instance
+            .find_actor_mut(player)
+            .unwrap()
+            .get_common_spawn_mut()
+            .health_points = 0;
+        kill_actor(world.network.clone(), &mut world.instance, player);
+    };
+
+    let pulled = Instant::now();
+    follow(&network, &mut world.instance, &[FENRIR], pulled);
+    assert_eq!(has(&world, SECOND_WIND), None, "never lost to him yet");
+
+    // Lost to him once: caught once.
+    lost_to(&network, &mut world.instance, &[FENRIR]);
+    follow(&network, &mut world.instance, &[], pulled);
+    assert_eq!(has(&world, SECOND_WIND), None, "not before he's pulled");
+    follow(&network, &mut world.instance, &[1], pulled);
+    assert_eq!(has(&world, SECOND_WIND), None, "nor for another boss");
+    follow(&network, &mut world.instance, &[FENRIR], pulled);
+    assert_eq!(has(&world, SECOND_WIND), Some(1));
+
+    felled(&mut world);
+    let hit = Instant::now();
+    assert_eq!(hp(&world), 1);
+    assert_ne!(
+        world
+            .instance
+            .find_actor(player)
+            .unwrap()
+            .get_common_spawn()
+            .mode,
+        CharacterMode::Dead
+    );
+    let at = |world: &mut TestWorld, seconds: f32| {
+        let network = world.network.clone();
+        follow(
+            &network,
+            &mut world.instance,
+            &[FENRIR],
+            hit + Duration::from_secs_f32(seconds),
+        );
+    };
+    at(&mut world, 0.5);
+    assert_eq!(has(&world, CAUGHT), None);
+    at(&mut world, 0.9);
+    assert_eq!(has(&world, CAUGHT), Some(11949));
+    assert_eq!(has(&world, SECOND_WIND), None);
+    let statuses = world
+        .instance
+        .find_actor(player)
+        .unwrap()
+        .status_effects()
+        .unwrap();
+    assert!(modifiers::is_incapacitated(statuses) && modifiers::stays_targetable(statuses));
+    at(&mut world, 3.0);
+    assert_eq!(hp(&world), 501);
+    at(&mut world, 6.0);
+    assert_eq!(hp(&world), 1000);
+    at(&mut world, 6.9);
+    assert_eq!(has(&world, CAUGHT), None);
+    assert_eq!(has(&world, STATUS_RAISED), Some(0));
+
+    // Spent: the next is a fall. And lost to twice, they have two.
+    felled(&mut world);
+    assert_eq!(hp(&world), 0);
+    lost_to(&network, &mut world.instance, &[FENRIR]);
+    follow(&network, &mut world.instance, &[FENRIR], hit);
+    assert_eq!(has(&world, SECOND_WIND), Some(2));
+    // His fall takes it.
+    follow(&network, &mut world.instance, &[], hit);
+    assert_eq!(has(&world, SECOND_WIND), None);
+}

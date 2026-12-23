@@ -1,0 +1,31 @@
+{
+    "autoattack_action_id": 872,
+    "recorded_amounts": {
+        "872": {
+            "players": 641,
+            "npcs": 227
+        },
+        "3257": {
+            "players": 690,
+            "npcs": 282
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 23.0,
+            "every": 20.0,
+            "data": {
+                "type": "action",
+                "action_id": 3257,
+                "target": "itself"
+            },
+            "comment": "3257 (2.7 s, round it) 21.3 to 25.8 s after its pull, then 20.1 s apart"
+        }
+    ],
+    "from_pull": true,
+    "animation_locks": {
+        "3257": 0.9
+    },
+    "comment": "The bombs (BNpcBase 3364). 3257 did 609 to the Lancer, 282 to the tank. Snowcloak (territory 1062, ContentFinderCondition 27, level 50). Bob's Chronofoil capture 44b21690 (2026-12-21, visit 0.4: one run with Duty Support, a White Mage; `questkit chronofoil --battle`, `npc-audit`). ONE RUN: what varies from pull to pull isn't known. `npcs` is what Duty Support's tank took; `players` what the player took or, where the comment says so, the tank's times 2.8 (physical) or 2.5 (magic): the tank took 0.35-0.36 of what the player did from the same auto-attacks (3362's 343 to 957, 3364's 227 to 641) and 0.39-0.41 from the same spells (2225, 29582, 3079, 967)."
+}

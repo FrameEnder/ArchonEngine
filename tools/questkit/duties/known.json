@@ -2,6 +2,12 @@
  "16-6320ae56": [
   "timeline [9055068, 7737]: 1948.0 s, retail 1944.1 s"
  ],
+ "27-44b21690": [
+  "appear 4725595: 314.0 s, retail 323.4 s",
+  "appear 9269350 at 685.5 s on retail: the script never did it",
+  "appear 9269515 at 1223.8 s on retail: the script never did it",
+  "appear 9269573 at 1223.8 s on retail: the script never did it"
+ ],
  "290-84700114": [
   "appear 7231123: 841.4 s, retail 1026.8 s",
   "appear 7231123: 841.4 s, retail 1026.8 s",

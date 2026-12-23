@@ -811,15 +811,25 @@ impl UserData for EffectsBuilder {
         // Gives the target(s) a status effect that deals `tick_amount` damage every 3 seconds while it lasts.
         methods.add_method_mut(
             "damage_over_time",
-            |_, this, (effect_id, duration, tick_amount): (u16, f32, u32)| {
+            // (`param` and `unk1`, the status's param and the effect's first byte, where retail's had something: 1 and 94
+            // for Snowcloak's Deep Freeze, 3479.)
+            |_,
+             this,
+             (effect_id, duration, tick_amount, param, unk1): (
+                u16,
+                f32,
+                u32,
+                Option<u16>,
+                Option<u8>,
+            )| {
                 this.effects
                     .push(TargetEffect(TargetEffectKind::GainEffect {
-                        unk1: 0,
+                        unk1: unk1.unwrap_or(0),
                         unk2: 0,
                         unk3: 0,
                         effect_id,
                         duration,
-                        param: 0,
+                        param: param.unwrap_or(0),
                     }));
                 this.periodic.push(PeriodicSpec {
                     effect_id,

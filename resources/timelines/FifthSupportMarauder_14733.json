@@ -1,0 +1,36 @@
+{
+    "hitbox_radius": 0.5,
+    "autoattack_action_id": 17058,
+    "recorded_amounts": {
+        "17058": {
+            "npcs": 24
+        },
+        "29291": {
+            "npcs": 262
+        },
+        "29294": {
+            "npcs": 264
+        },
+        "29299": {
+            "npcs": 261
+        },
+        "29300": {
+            "npcs": 260
+        },
+        "29301": {
+            "npcs": 528
+        },
+        "29302": {
+            "npcs": 2354
+        },
+        "29764": {
+            "npcs": 785.5
+        },
+        "29765": {
+            "npcs": 1314
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The fifth set's Duty Support Marauder (BNpcBase 14733, BNpcName 11330, DawnQuestMember 52): level 50, 7043 HP. The median of each action in Snowcloak (Bob's Chronofoil capture 44b21690 of 2026-12-21, visit 0.4). Its kit and timing are in `server/party_npc.rs` (`FIFTH_MEMBERS`); hitbox not recorded."
+}

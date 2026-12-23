@@ -224,6 +224,16 @@ def fixture_from_run(run: dict, script: str, source: str = "", unlaid: dict[int,
         if actor and actor.get("LayoutId") and action is not None and rel(event["S"]) >= 0:
             casts.append([rel(event["S"]), actor["LayoutId"], action])
 
+    # The enemies' own actions their director hears of though they land on nobody it knows (`effects:heard()`), as they
+    # land: Snowcloak's harriers' Dragon's Blood, which turns them (2026-12-23.)
+    heard_actions = _heard_actions()
+    heard = []
+    for action in run.get("Actions", []):
+        actor = actors.get(str(action.get("Source")))
+        if (actor and actor.get("Kind") == "battle npc" and actor.get("LayoutId")
+                and action.get("Action") in heard_actions and rel(action["S"]) >= 0):
+            heard.append([rel(action["S"]), actor["LayoutId"], action["Action"]])
+
     # The party's event actions' progress bars (anyone's: whoever opened the door.)
     bars: list = []
     open_bars: dict = {}
@@ -251,7 +261,18 @@ def fixture_from_run(run: dict, script: str, source: str = "", unlaid: dict[int,
                        events)
     if scenes:
         fixture["scenes"] = scenes
+    if heard:
+        fixture["heard"] = heard
     return fixture
+
+
+def _heard_actions() -> set[int]:
+    """The actions whose script asks for its landing to be heard (`effects:heard()`.)"""
+    found = set()
+    for path in (CONTENT_SCRIPTS.parent / "actions").glob("*/*_*.lua"):
+        if "effects:heard()" in path.read_text(encoding="utf-8"):
+            found.add(int(path.stem.rsplit("_", 1)[1]))
+    return found
 
 
 def _fixture(run, script, source, npcs, positions, you, player_health, party, players, casts, wipes, bars, events):
@@ -273,7 +294,7 @@ def save(fixture: dict, path: Path) -> Path:
             for layout, lives in fixture["npcs"].items()]
     lines.append(",\n".join(rows))
     lines.append(" },")
-    for key in ("player", "party", "players", "casts", "wipes", "bars", "scenes"):
+    for key in ("player", "party", "players", "casts", "wipes", "bars", "scenes", "heard"):
         if key not in fixture:
             continue
         lines.append(f' {json.dumps(key)}: {json.dumps(fixture[key], separators=(",", ":"))},')
@@ -528,6 +549,17 @@ class World:
                 x, y, z = _position_then(life["pos"], at)
                 stage.call("onActorCast", layout, action, layout, x, y, z)
                 self.follow_calls()
+        # What landed that the script hears of, half a second after it did (the server's `EFFECT_RESULT_AFTER`.)
+        for landed in self.fixture.get("heard", []):
+            at, layout, action = landed
+            if layout not in present or (at, layout, action, "landed") in self.casts_heard:
+                continue
+            life, then = present[layout]
+            if then >= at + 0.5 and at >= (life["spawn"] or -1e9):
+                self.casts_heard.add((at, layout, action, "landed"))
+                if stage.g["onActionLandedOnNpcs"] is not None:
+                    stage.call("onActionLandedOnNpcs", layout, action, lua.table_from([layout]), layout)
+                    self.follow_calls()
         health, info = {}, {}
         for layout, (life, then) in self.present(t).items():
             # Held between its points (one a percent): an NPC's health moves only when it's hit, and a boss not yet
@@ -801,7 +833,7 @@ def scripted_layouts(fixture: dict, script: Path, end: float) -> set[int]:
 def _fights(fixture: dict) -> list[tuple[int, float, float]]:
     """The boss fights of a run without a wipe in them: (layout, pulled, fell), the bosses being the NPCs whose fall
     retail's music or an objective followed."""
-    marks = [e[0] for e in fixture["events"] if e[1] in ("objective", "complete") or (e[1] == "bgm" and e[2] == 0)]
+    marks = [e[0] for e in fixture["events"] if e[1] in ("objective", "complete") or e[1] == "bgm"]
     fights = []
     for layout, lives in fixture["npcs"].items():
         for life in lives:
@@ -816,8 +848,8 @@ def _fights(fixture: dict) -> list[tuple[int, float, float]]:
 
 
 # What a script rightly tells the director once a duty, wipe or no wipe: the lines said and the shortcut opened on
-# first coming to a room.
-ONCE = {"party_npc_yell", "yell", "log_message", "update_shortcut", "update_shortcut_spot", "battle_talk"}
+# first coming to a room, and the fight's music, which a wipe leaves playing (content/lib/Dungeon.lua's `music`.)
+ONCE = {"set_bgm", "party_npc_yell", "yell", "log_message", "update_shortcut", "update_shortcut_spot", "battle_talk"}
 
 
 def _calls_by_name(calls: list[tuple]) -> dict[str, int]:

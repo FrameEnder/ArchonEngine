@@ -132,6 +132,8 @@ Director methods (`servers/world/src/server/director.rs`), the ones the fork add
 | `despawn_bnpc(layout_id)` | Removes an NPC (layout ID, or an actor ID from `spawn_bnpc`) without it dying (no `onActorDeath`). By layout ID, every NPC of that layout (since 2026-11-26: one of the Praetorium's Death Claws outlived a wipe). |
 | `share_health(one, other)` | (2026-12-09) Two NPCs (layout or actor IDs) with one health: what one has, the other has too, sent; `share_health(one)` parts them (The Whorleater (Hard)'s head and tail; [Combat](combat.md#one-health-for-two)). |
 | `scale_action(action, factor)` | (2026-12-09) The director's NPCs' `action` does `factor` of its damage until called again with 1 or nothing (Tidal Wave under the Whorleater's barrier; [Combat](combat.md#an-action-made-weaker-for-a-while)). |
+| `eobj_timeline(eobj, { state, animation }, gone)` | (2026-12-23) An event object (EObj or layout ID) plays its shared group's timeline and stays so: ActorControl 413 from it, and the state for whoever it's spawned for later (SpawnObject's `args1`). `gone` true takes what it blocks out of the collision, false puts it back, nil leaves it. Snowcloak's walls of snow and winds: `{ 4, 8 }` and `{ 1, 2 }`. |
+| `stops_sheltering(npc)` | (2026-12-23) That NPC (an actor ID) shelters no one any more from what its kind does (`action_areas.json`'s `sheltered_by`), though it still stands: a burst shard of Snowcloak's last boss. |
 | `focus_bnpc(who)` | (2026-11-26) The party's damage-dealing bots go for this NPC (layout or actor ID) first, while it's up (`Instance::party_focus`): the Praetorium's Death Claw, which retail's Duty Support damage dealer hit 2.3 and 4.8 s after each came. |
 | `let_go_unseen(who)` | (2026-11-25) Lets an NPC go (layout or actor ID, an event NPC too) without telling the clients, as retail lets some go: no DeleteActor; each client keeps it until the next spawn takes its spawn index, which replaces it there (`NetworkState::let_go_unseen`, `SpawnAllocator::free_unseen`: an index given up so is handed out first). The Praetorium's Gaius: retail's SpawnNpc for a helper of the first boss took his index 2.4 s into cutscene 280, and he was gone as it ended. |
 | `spawn_tethered_bnpc(layout_id, to, channeling, x, y, z, rotation)` | Spawns a drop-in NPC tethered to `to` (an actor ID: a player, a bot; or an NPC's layout ID): its spawn's tether target and Channeling row, the line the client draws between them until the NPC dies; at (x, y, z) facing `rotation` if given; returns its actor ID. The Tam-Tara Deepcroft's shields to Galvanth (Channeling 1); the Praetorium's Death Claws to one of the party (Channeling 17, 2026-11-24). |
@@ -2264,7 +2266,8 @@ changed is marked. Not played on the server.
   their ENpcBase rows name over it. `GameData::get_enpc_equip`: the NpcEquip row's, each slot replaced by the
   ENpcBase row's own model where that isn't 0 and dyed by its dye where that isn't 0 (`worn_over`), for every
   event NPC a drop-in brings out; NpcEquip's dyes are sent too (enemies', as well). Test
-  `an_event_npc_wears_its_own_row_s_over_its_npc_equip`. Whether this is what stalled Bob's client isn't known.
+  `an_event_npc_wears_its_own_row_s_over_its_npc_equip`. **This was the stall**: on `d0effc4` Bob's client no longer
+  crashes in it (2026-12-22).
 * **A damage over time doesn't tick on one who can't be hurt** (found reading that run): his first stand-down
   had the White Mage's Aero take 92 and 94 from him every 3 s; retail's ran its 30 s out without a tick.
   `periodic::spared_its_ticks`: no damage tick on an NPC made invulnerable (`director:set_invulnerable`).

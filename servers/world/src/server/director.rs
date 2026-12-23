@@ -547,6 +547,16 @@ pub enum LuaDirectorTask {
         state: u16,
         otherwise: Option<u32>,
     },
+    /// See `director:eobj_timeline`.
+    EObjTimeline {
+        id: u32,
+        states: [u32; 2],
+        gone: Option<bool>,
+    },
+    /// See `director:stops_sheltering`.
+    StopsSheltering {
+        npc: ObjectId,
+    },
     /// Send an EObj (by EObj ID or layout ID) an ActorControl by its category and parameters, for the ones Kawari has
     /// no name for: the Copperbell Mines' blasts (413 with 8, 2 on the charge as it goes off, Bob's captures of
     /// 2026-10-25.)
@@ -2314,6 +2324,33 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        // `director:stops_sheltering(npc)`: that NPC (an actor ID) shelters no one any more from what its kind does
+        // (`action_areas.json`'s `sheltered_by`), though it still stands: a glowing shard of Snowcloak's last boss,
+        // burst before the attack one hides from.
+        methods.add_method_mut("stops_sheltering", |_, this, npc: u32| {
+            this.tasks
+                .push(LuaDirectorTask::StopsSheltering { npc: ObjectId(npc) });
+            Ok(())
+        });
+        // `director:eobj_timeline(eobj, { state, animation }, gone)`: an event object (EObj or layout ID) plays its
+        // shared group's timeline and stays so: ActorControl 413 from it, and the state for whoever it's spawned for
+        // later (SpawnObject's `args1`, as retail's: Snowcloak's walls of snow and winds, spawned with 4 or 1 once
+        // they'd been `{ 4, 8 }` or `{ 1, 2 }`.) `gone` true or false takes what it blocks out of the instance's
+        // collision or puts it back; nil leaves it.
+        methods.add_method_mut(
+            "eobj_timeline",
+            |_, this, (id, states, gone): (u32, Vec<u32>, Option<bool>)| {
+                this.tasks.push(LuaDirectorTask::EObjTimeline {
+                    id,
+                    states: [
+                        states.first().copied().unwrap_or_default(),
+                        states.get(1).copied().unwrap_or_default(),
+                    ],
+                    gone,
+                });
+                Ok(())
+            },
+        );
         methods.add_method_mut("clear_hazard", |_, this, key: u32| {
             this.tasks.push(LuaDirectorTask::Hazard {
                 key,
@@ -2533,6 +2570,8 @@ pub struct ArenaFloor {
 /// How much enmity an NPC joining a fight (`director:join_fight`) has for the player when the one whose fight it joins
 /// is fighting no one: as much as the scripts' own waves were set on the player with (`set_hate(…, nil, 300)`.)
 const JOIN_FIGHT_ENMITY: u32 = 300;
+/// An event object's shared group plays a timeline (`director:eobj_timeline`): `[state, animation]`.
+const SHARED_GROUP_TIMELINE: u32 = 413;
 
 /// The enmity an NPC joining the fight of the BNpc `with` (actor ID or layout ID) takes on (`director:join_fight`): the
 /// party's on `with`, each as much as they hold there (those still there), so the one holding the most is whom it goes
@@ -3343,6 +3382,14 @@ impl DirectorData {
             .values()
             .filter(|boss| boss.state != DirectorBossState::Open)
             .map(|boss| boss.actor_id)
+    }
+
+    /// The same by their layout IDs.
+    pub fn layouts_fought(&self) -> impl Iterator<Item = u32> + '_ {
+        self.bosses
+            .iter()
+            .filter(|(_, boss)| boss.state != DirectorBossState::Open)
+            .map(|(layout, _)| *layout)
     }
 
     /// The range a boss being fought keeps the party in (`DirectorBoss::arena`): its layout ID.
@@ -5858,6 +5905,37 @@ fn run_director_tasks(
                     after_shown: Some(Duration::from_secs_f32(delay.max(0.0))),
                 });
             }
+            LuaDirectorTask::StopsSheltering { npc } => {
+                instance.no_shelter.insert(*npc);
+            }
+            LuaDirectorTask::EObjTimeline { id, states, gone } => {
+                let Some(actor_id) = instance.find_object_by_eobj_or_layout_id(*id) else {
+                    tracing::warn!("Failed to find eobj {id} for EObjTimeline!");
+                    continue;
+                };
+                let mut layout_id = 0;
+                if let Some(NetworkedActor::Object { object, .. }) =
+                    instance.find_actor_mut(actor_id)
+                {
+                    object.args1 = states[0];
+                    layout_id = object.layout_id;
+                }
+                if let Some(gone) = gone {
+                    instance.set_gimmick_gone(layout_id, *gone);
+                }
+                network.lock().send_ac_in_range_instance(
+                    instance,
+                    actor_id,
+                    ActorControlCategory::Unknown {
+                        category: SHARED_GROUP_TIMELINE,
+                        param1: states[0],
+                        param2: states[1],
+                        param3: 0,
+                        param4: 0,
+                        param5: 0,
+                    },
+                );
+            }
             LuaDirectorTask::EObjControl {
                 id,
                 category,
@@ -7029,6 +7107,42 @@ mod tests {
         director.tasks.iter().any(|task| {
             matches!(task, LuaDirectorTask::LogMessage { id, .. } if *id == LogMessageType::BossRoomUnsealed as u32)
         })
+    }
+
+    /// Snowcloak's walls of snow and its winds (Bob's Chronofoil capture 44b21690): `eobj_timeline` carries both of
+    /// ActorControl 413's states and what becomes of the object's collision, `stops_sheltering` the burst shard.
+    #[test]
+    fn an_event_object_s_timeline_and_a_burst_shard_reach_the_director() {
+        let lua = mlua::Lua::new();
+        let director = lua.create_userdata(LuaDirector::default()).unwrap();
+        lua.globals().set("director", &director).unwrap();
+        lua.load(
+            "director:eobj_timeline(4725562, { 4, 8 }, true) director:eobj_timeline(5018301, { 1, 2 }) \
+             director:stops_sheltering(77)",
+        )
+        .exec()
+        .unwrap();
+        let tasks = &director.borrow::<LuaDirector>().unwrap().tasks;
+        assert!(matches!(
+            tasks[0],
+            LuaDirectorTask::EObjTimeline {
+                id: 4725562,
+                states: [4, 8],
+                gone: Some(true)
+            }
+        ));
+        assert!(matches!(
+            tasks[1],
+            LuaDirectorTask::EObjTimeline {
+                id: 5018301,
+                states: [1, 2],
+                gone: None
+            }
+        ));
+        assert!(matches!(
+            tasks[2],
+            LuaDirectorTask::StopsSheltering { npc: ObjectId(77) }
+        ));
     }
 
     /// Austerities of Wind's (1095) battle ends with the quest's own LogMessage (3675) as its closing scene ends (Bob's

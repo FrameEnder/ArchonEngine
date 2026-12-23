@@ -1,0 +1,43 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 633,
+            "npcs": 226
+        },
+        "331": {
+            "players": 1200
+        },
+        "965": {
+            "players": 627,
+            "npcs": 224
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 7.4,
+            "every": 13.2,
+            "data": {
+                "type": "action",
+                "action_id": 331,
+                "target": "itself"
+            },
+            "comment": "331 (2.2 s) 7.2 to 8.2 s after its pull, then 12.0, 12.0 and 15.7 s apart, or 26.4 (two)"
+        },
+        {
+            "time": 18.1,
+            "data": {
+                "type": "action",
+                "action_id": 965
+            },
+            "comment": "965 (instant) 18.1 (twice), 20.7 and 26.0 s after its pull"
+        }
+    ],
+    "from_pull": true,
+    "animation_locks": {
+        "331": 2.3,
+        "965": 2.5
+    },
+    "comment": "The bateleurs (BNpcBase 3377). 331 caught no one: its 1200 is a guess. Snowcloak (territory 1062, ContentFinderCondition 27, level 50). Bob's Chronofoil capture 44b21690 (2026-12-21, visit 0.4: one run with Duty Support, a White Mage; `questkit chronofoil --battle`, `npc-audit`). ONE RUN: what varies from pull to pull isn't known. `npcs` is what Duty Support's tank took; `players` what the player took or, where the comment says so, the tank's times 2.8 (physical) or 2.5 (magic): the tank took 0.35-0.36 of what the player did from the same auto-attacks (3362's 343 to 957, 3364's 227 to 641) and 0.39-0.41 from the same spells (2225, 29582, 3079, 967)."
+}

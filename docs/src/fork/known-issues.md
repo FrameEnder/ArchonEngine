@@ -3,6 +3,34 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## Snowcloak and The Path of the Righteous (2026-12-23, unplayed)
+
+From one run of Bob's (44b21690) and a guide ([Dungeons](dungeons.md#snowcloak)). More captures of both are coming.
+
+**Guesses**, each marked where it stands in `content/cfc_27.lua` or its action's script:
+
+* How near anyone has to come for the falling ice (15 yalms), the walls of snow (25 and 20) and the winds (12 to 20):
+  ranges of the layout's on retail, put where the party was when they went.
+* The first boss's bomb: it was broken 4.0 s after it came, so when it goes off (20 s) and what it does are guesses.
+  So are the health it stops coming at (40 %) and how soon the ice round the room freezes someone again (3 s). Deep
+  Freeze at the fourth Frozen is the guide's.
+* Whether his Cold Wave's two circles can fall on the same one (two in the first, one in the second).
+* Which of the last boss's shards glow (the fourth was the one that didn't, both times), and in what order their two
+  sets come; the second boss's third pair of snowballs, which wasn't seen.
+* The damage of 331, 3098, 3156, 3259 and 29593, which the run didn't show or showed too little of.
+* The shortcut's first spot; the player's place among the party's spots.
+
+**Not built**: the walks of 3359 and 3385 before they're fought; the fifth set's Conjurer (55), not recorded; the
+members' 25136, 29295 to 29297, 29763, 29777 and 29778, as in the other sets.
+
+**Not known**: why retail sent none of the usual wipe events in this duty's two wipes.
+
+**Quest 75**: its script hasn't been checked against the client's (`questkit clientcheck`), which needs its dump from
+the harness (`/dashboard/harness/quest/75`): the ControlPanel couldn't be reached. Scenes 3 to 7, 9 to 13 and 15 to 25
+(talks along the way, likely) do nothing until then.
+
+**The second wind** ([Party NPCs](party-npcs.md#the-second-wind)) is every Duty Support duty's, and unplayed too.
+
 ## The Path Infernal: quests 4796 to 4798 and duty 959 (2026-12-06)
 
 Bob's Chronofoil capture d9454551 ("another event to include this is story with a trial/dungeon at the end") and his
@@ -166,28 +194,11 @@ From three captures of Bob's (440a1109, 7e2f73f6, 77411363: a Summoner, a Paladi
 None of it has been played on the server. The second and third settled the battle's marks (70, 40, 25, 15 and 10 %),
 that sequence 6 is timed and that the win waits for both; what's left:
 
-* **Quest battle 89 and the client's memory** (2026-12-22): Bob's client crashed for want of memory twice in it. The
-  one thing found that retail doesn't send, the map effects' set-up (52 at state 4) with UnkDirector1 and 2, is no
-  longer sent to quest battles; it crashed again after (a slow-down first, then the stall). Then the game festival
-  in its ZoneInit, which retail's duties don't have, was taken out of every duty's; whether that was it isn't known
-  until he's been in again. **It wasn't** (his fifth, on `e2bf930`, 56 s in; server capture zone-1797961789, its
-  first 12 s read against retail's packet by packet): no game festival in its ZoneInit now, and the client slowed
-  and stalled all the same. Nothing the server sends in those 12 s is more than retail's but two answers to the
-  client's own achievement requests (ActorControlSelf 600 for 3811 and 3818) and two rested-experience updates.
-  What retail sends and Kawari doesn't: WeatherId, EventNotice2 (`[0x200, the start's time, 1800]`: the duty's
-  clock, sent in no quest battle here), ActorControlSelf 924 (the UI's festivals), 17, 142, 143, 198, 199, 911,
-  934, 943, 1207, 1208, 1530 and 1610, and the UI's festivals 256 and 120 in the ZoneInit. The client sends
-  UpdatePositionHandlerInstance there and UpdatePositionHandler here, its EnterTerritoryEvent `0x7601` there and 0
-  here, as in every duty on Kawari. **The seven watching differ from retail's in what they wear**: an event
-  NPC's equipment is its NpcEquip row's alone (`GameData::get_npc_equip`), and the ENpcBase row's own model
-  columns, which retail's spawn had (1009066, 1009067 and 1009436 wear nothing here; the other four another
-  body and legs, no dyes), weren't read (they are since: `GameData::get_enpc_equip`); their display flags have
-  0x08 more. Not known to be the cause. `//gm teri 379` can't answer whether the territory stalls by itself:
-  the server sends anyone going to a duty's territory outside its duty to a safe area (`ensure_exists`). If it
-  wasn't:
-  the ZoneInit differs from retail's in fields the server sets the same everywhere (the instance's number, a flag
-  0x08 of its 0x2A, a float of 1.0, and its last eleven bytes), and the second crash came a second after his
-  first 1098 that landed (an AoeEffect8 of 652 bytes), which retail's captures show as well.
+* **Quest battle 89's stall was what the seven watching wore** (fixed in `d0effc4`; Bob, 2026-12-22: "it no longer
+  crashes"). An event NPC's equipment was its NpcEquip row's alone; three of the seven were sent in nothing.
+  Two earlier guesses, the map effects' set-up and the game festival in the ZoneInit, were real differences from
+  retail and stay out, but weren't it. Still sent by retail and not by Kawari there: WeatherId, EventNotice2 (the
+  duty's clock), and ActorControlSelf 17, 142, 143, 198, 199, 911, 924, 934, 943, 1207, 1208, 1530 and 1610.
 * **Quest battles without the map effects' set-up**: one whose arena had a map effect the old "4" opened or cleared
   now starts as the territory's own default, as retail's does; none has been played since.
 * **Quest battle 89's first, between his fixed points.** After a 1098 his 9, 11 and 21 came 2.6 to 6.6 s apart

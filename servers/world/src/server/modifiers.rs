@@ -106,6 +106,8 @@ const INVULNERABLE: &[u16] = &[
     82, // Hallowed Ground
     // The Gunbreaker's:
     1836, // Superbolide
+    // Duty Support's second wind (`second_wind.rs`)
+    crate::server::second_wind::CAUGHT,
 ];
 
 /// Statuses that keep HP from dropping below 1.
@@ -314,6 +316,10 @@ pub fn healing_received_multiplier(statuses: &[u16]) -> f32 {
 /// Terror (66, "frozen with fear and unable to execute actions": the Status sheet locks its bearer's movement and
 /// actions) too: The Striking Tree (Hard)'s Ramuh's 2280 gives it for 40 s, or until one of his lightnings lands on
 /// its bearer (`Instance::hit_ends`; Bob's Chronofoil capture a36714ff of 2026-12-15.)
+///
+/// Snowcloak's Deep Freeze (3479, 10 s with a tick every 3 s) and a second wind's 2955 too: the player's Condition had
+/// the same two afflictions, and they stayed targetable (`stays_targetable`; his capture 44b21690 of 2026-12-21, two of
+/// the first and one of the second.)
 const INCAPACITATED: &[u16] = &[
     PETRIFICATION,
     2,
@@ -321,7 +327,11 @@ const INCAPACITATED: &[u16] = &[
     GRANITE_GAOL,
     PORTA_DECUMANA_GAOL,
     TERROR,
+    DEEP_FREEZE,
+    crate::server::second_wind::CAUGHT,
 ];
+/// Snowcloak's Deep Freeze.
+pub const DEEP_FREEZE: u16 = 3479;
 /// Terror.
 pub const TERROR: u16 = 66;
 /// The Porta Decumana's gaol.
@@ -337,6 +347,15 @@ const BIND: u16 = 13;
 
 pub fn is_incapacitated(statuses: &StatusEffects) -> bool {
     statuses.ids().any(|id| INCAPACITATED.contains(&id))
+}
+
+/// Whether whoever is stopped by these stays targetable: retail sent no SetTargetable with Deep Freeze or a second
+/// wind's status, where a gaol takes its bearer out of reach.
+pub fn stays_targetable(statuses: &StatusEffects) -> bool {
+    statuses
+        .ids()
+        .filter(|id| INCAPACITATED.contains(id))
+        .all(|id| id == DEEP_FREEZE || id == crate::server::second_wind::CAUGHT)
 }
 
 /// Statuses that keep a player where they stand, free to act: Cape Westwind's boss's 28879's (3134, the chain of his

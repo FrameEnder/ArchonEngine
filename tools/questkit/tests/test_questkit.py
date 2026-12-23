@@ -5785,11 +5785,30 @@ end
             fixture = self.fixture(script)
             self.assertEqual(duty_sim.simulate(fixture, "made").problems, [])
             wipes = duty_sim.rehearse_wipes(fixture, "made")
-            self.assertEqual(sorted(problem.split(" (")[0] for problem in wipes.problems),
-                             ["boss 5000001: set_bgm", "boss 5000001: spawn_bnpc"])
+            # The fight's music isn't asked for again: a wipe leaves it playing (Dungeon.lua's `music`.)
+            self.assertEqual([problem.split(" (")[0] for problem in wipes.problems], ["boss 5000001: spawn_bnpc"])
             changes, standing = duty_sim.against_known([(duty_sim.simulate(fixture, "made"), wipes)],
                                                        {"made": wipes.problems})
-            self.assertEqual((changes, standing), ([], 2))
+            self.assertEqual((changes, standing), ([], 1))
+
+    def test_what_landed_on_nobody_known_is_heard(self):
+        """An enemy's own action whose script says `effects:heard()` reaches the duty's script half a second on
+        (Snowcloak's harriers' Dragon's Blood turns them into aevises, capture 44b21690.)"""
+        heard = """
+function onActionLandedOnNpcs(director, caster, action, npcs, target)
+    if caster == 5000002 and action == 2224 then director:log_message(7, {}) end
+end
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "made.lua"
+            script.write_text(self.SCRIPT + self.RESET + heard)
+            fixture = self.fixture(script)
+            fixture["heard"] = [[24.0, 5000002, 2224]]
+            run = duty_sim.simulate(fixture, "made")
+            self.assertIsNone(run.error)
+            said = [t for t, name, _ in run.calls if name == "log_message"]
+            self.assertEqual(len(said), 1)
+            self.assertAlmostEqual(said[0], 24.5, delta=0.3)
 
     def test_late_and_missing(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -96,6 +96,9 @@ Then two checks:
   auto-attacks left out), which the script hears as `onActionLanded` half a second later, as the server's does;
   and since 2026-12-09 what landed on NPCs with a layout ID (`landed_npcs`: `[[t, layout, action, [layouts]], ...]`),
   heard as `onActionLandedOnNpcs`.
+  duty-sim's have that for an enemy's own action whose script says `effects:heard()` (`heard`, since 2026-12-23:
+  `[[t, layout, action], ...]`, written by `--make`: Snowcloak's harriers' 2224, which lands on nobody else). The
+  fight's music counts as said once a duty: a wipe leaves it playing.
   Since 2026-12-06 (the Path Infernal's duty, whose five fixtures use them all) a fixture can also hold the player's
   dodges (`evaded`: retail's ActorControl 1543 `[0]`, heard as `onActionEvaded`), the player's own actions whose
   scripts say `effects:heard()` (`player_actions`, heard as `onPlayerAction`), what the client asked of the director

@@ -135,6 +135,7 @@ mod first_attack;
 mod npc_behavior;
 mod placement;
 mod rotation;
+mod second_wind;
 mod social;
 mod spawn_allocator;
 mod status_floor;
@@ -1370,7 +1371,17 @@ fn server_logic_tick(
             incapacitation_changes.extend(party_incapacitation_changes(instance));
 
             // Retail's ActorControl 54 (SetTargetable) as an incapacitating status comes and goes (above.)
+            // (Not with Deep Freeze or a second wind's: `modifiers::stays_targetable`. As it goes, a targetable one
+            // is told so again, which changes nothing.)
             for (id, incapacitated) in incapacitation_changes {
+                if incapacitated
+                    && instance
+                        .find_actor(id)
+                        .and_then(|actor| actor.status_effects())
+                        .is_some_and(modifiers::stays_targetable)
+                {
+                    continue;
+                }
                 network.lock().send_ac_in_range_instance(
                     instance,
                     id,
@@ -1820,6 +1831,8 @@ fn server_logic_tick(
 
             // Every player down in a duty: the party wipe (`wipe.rs`.)
             wipe::wipe_tick(network.clone(), instance, game_data.clone());
+            // Duty Support's second wind at a boss lost to before (`second_wind.rs`.)
+            second_wind::tick(&network, instance, Instant::now());
 
             // Process any director tasks for this instance.
             director_tick(network.clone(), instance, game_data.clone());

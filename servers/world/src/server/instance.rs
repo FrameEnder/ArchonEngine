@@ -234,6 +234,11 @@ pub struct Instance {
     /// What lies on the ground and hurts whoever stands in it (`director:hazard`, `dodge::Hazard`): the party's
     /// members keep out of them.
     pub hazards: Vec<crate::server::dodge::Hazard>,
+    /// Duty Support's second winds (`second_wind.rs`.)
+    pub second_winds: crate::server::second_wind::SecondWinds,
+    /// Those that no longer shelter anyone (`director:stops_sheltering`; `action::shelters_of`): Snowcloak's last
+    /// boss's glowing shards, burst 2 s before the attack one hides from and still standing for it.
+    pub no_shelter: HashSet<ObjectId>,
     /// How many have been tossed into the air here (`action::toss_target`): each toss carries its number, as retail's.
     pub tosses: u32,
     /// The world's bots shown here (`world_bots.rs`): the NPC tick leaves them alone, and enemies never go after them.

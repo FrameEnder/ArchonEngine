@@ -1,0 +1,44 @@
+{
+    "autoattack_action_id": 872,
+    "recorded_amounts": {
+        "872": {
+            "players": 957,
+            "npcs": 343
+        },
+        "737": {
+            "players": 1252,
+            "npcs": 447
+        },
+        "2225": {
+            "players": 855
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 5.6,
+            "every": 11.8,
+            "data": {
+                "type": "action",
+                "action_id": 737
+            },
+            "comment": "737 (instant) 5.5 to 5.8 s after its pull, then every 7.7 to 11.8 s"
+        },
+        {
+            "time": 9.2,
+            "every": 21.5,
+            "data": {
+                "type": "action",
+                "action_id": 2225,
+                "target": "itself"
+            },
+            "comment": "2225 (3.7 s) 8.1 to 9.4 s after its pull, and 21.5 s after the one that lived so long"
+        }
+    ],
+    "from_pull": true,
+    "animation_locks": {
+        "737": 1.7,
+        "2225": 2.1
+    },
+    "comment": "The aevises (BNpcBase 3362). 2225 lands on everyone round it: a party NPC takes its share of `players`. Snowcloak (territory 1062, ContentFinderCondition 27, level 50). Bob's Chronofoil capture 44b21690 (2026-12-21, visit 0.4: one run with Duty Support, a White Mage; `questkit chronofoil --battle`, `npc-audit`). ONE RUN: what varies from pull to pull isn't known. `npcs` is what Duty Support's tank took; `players` what the player took or, where the comment says so, the tank's times 2.8 (physical) or 2.5 (magic): the tank took 0.35-0.36 of what the player did from the same auto-attacks (3362's 343 to 957, 3364's 227 to 641) and 0.39-0.41 from the same spells (2225, 29582, 3079, 967)."
+}
