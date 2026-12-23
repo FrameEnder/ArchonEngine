@@ -5725,3 +5725,80 @@ fn a_boss_lost_to_is_faced_with_a_second_wind() {
     follow(&network, &mut world.instance, &[], hit);
     assert_eq!(has(&world, SECOND_WIND), None);
 }
+
+/// Bob's mark of 2026-12-23 in Snowcloak, "door to silence not opening to key, but is interactable": the bar on the gate
+/// (and on the key before it) ended and nothing came of it. The script began it on the object's EObj ID and heard its
+/// end with the object's actor ID, in every dungeon since the bar was put on the actor (2026-12-09).
+#[test]
+fn a_door_s_bar_ends_on_the_object_the_script_began_it_on() {
+    use crate::server::director::DirectorData;
+    use kawari::ipc::zone::SpawnObject;
+    const GATE: u32 = 2004203;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [57.0, 4.5, -47.0]);
+    let gate = ObjectId(0x4000_0138);
+    world.instance.insert_object(
+        gate,
+        SpawnObject {
+            base_id: GATE,
+            layout_id: 4725535,
+            ..Default::default()
+        },
+        String::default(),
+    );
+    let director = DirectorData::default();
+    director
+        .lua
+        .0
+        .load(
+            "function onEventActionCast(director, actor_id, target)
+                if target == 2004203 then director:hide_eobj(target) end
+            end",
+        )
+        .exec()
+        .unwrap();
+    world.instance.directors.push(director);
+    let opened = |world: &TestWorld| world.instance.directors[0].tasks.len();
+    world.instance.event_action_ended(player, gate);
+    assert_eq!(opened(&world), 1, "the gate opens");
+    // Another object's end isn't the gate's.
+    world
+        .instance
+        .event_action_ended(player, ObjectId(0x4000_0139));
+    assert_eq!(opened(&world), 1);
+}
+
+/// Bob's mark of 2026-12-23 in Snowcloak, "for a brief moment my party members was on my enmity list": his bots, falling
+/// in behind him, had him as whom they walk to. (Bob, 2026-12-03, of an escort: the same, mended for escorts alone.)
+#[test]
+fn whoever_walks_with_someone_does_not_hate_them() {
+    use crate::server::{actor::NpcTarget, npc_behavior::add_haters};
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let bot = world.player_npc(BOT, player, [2.0, 0.0, 0.0]);
+    let enemy = world.enemy(ENEMY, [5.0, 0.0, 0.0], 1000);
+    let set = |world: &mut TestWorld, who: ObjectId, at: ObjectId, now: NpcState| {
+        if let Some(NetworkedActor::Npc {
+            state,
+            navmesh_target,
+            ..
+        }) = world.instance.find_actor_mut(who)
+        {
+            *state = now;
+            *navmesh_target = Some(NpcTarget::Actor(at));
+        }
+    };
+    let haters = |world: &TestWorld| {
+        let mut haters = std::collections::HashMap::new();
+        add_haters(&world.instance, &mut haters);
+        haters
+    };
+    set(&mut world, bot, player, NpcState::Follow);
+    assert!(haters(&world).is_empty());
+    // An enemy after him does, and so does the one a bot fights have the bot.
+    set(&mut world, enemy, player, NpcState::Hate);
+    set(&mut world, bot, enemy, NpcState::Hate);
+    let now = haters(&world);
+    assert_eq!(now.get(&player), Some(&vec![enemy]));
+    assert_eq!(now.get(&enemy), Some(&vec![bot]));
+}

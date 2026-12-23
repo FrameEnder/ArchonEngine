@@ -1477,6 +1477,7 @@ function onEventActionCast(director, actor_id, target)
     director:hide_eobj(target)
     sendVars(director)
     if target == EOBJ_GATE1 then
+        director:eobj_timeline(TUNDRA_ICE, STATE_BACK)
         D:bringBoss(director, D:bossById(1))
     end
 end

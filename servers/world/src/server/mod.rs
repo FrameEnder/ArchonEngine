@@ -2210,9 +2210,8 @@ pub async fn server_main_loop(
                                 }
                                 if let Some(instance) =
                                     data.find_actor_instance_mut(task.from_actor_id)
-                                    && let Some(director) = &mut instance.directors.first_mut()
                                 {
-                                    director.event_action_cast(task.from_actor_id, *target);
+                                    instance.event_action_ended(task.from_actor_id, *target);
                                 }
                             }
                             QueuedTaskData::QuestEventAction { .. } => {

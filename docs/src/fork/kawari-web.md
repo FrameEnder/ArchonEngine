@@ -618,7 +618,7 @@ log isn't kept past the ControlPanel's restart.)
 
 Bob, 2026-11-14: "we should work on building an API or harness of some kind for Claude". A Claude session has no
 route to the server (it runs in Anthropic's cloud; the server is on Bob's network), but it can open pages in Bob's
-Chrome, which is on that network: `http://192.168.1.7:7301` answers there. The harness is what it reads through
+Chrome, which is on that network: `http://192.168.1.5:7301` answers there. The harness is what it reads through
 that: the server's state as JSON, as it is now, without a bundle being made, pushed and pulled.
 
 `kawari_web/harness.py`, on the dashboard's blueprint, every route `@auth.admin_required`:
@@ -657,7 +657,7 @@ Lab runs it), writing into a folder of the dumps that's removed once read (`_rea
 `sheet` command says so (build the fork again). What comes back is Square Enix's data: for reading in the browser,
 never for a commit. Not checked against Bob's server before it's deployed.
 
-How a session uses it: open `http://192.168.1.7:7301/dashboard/harness/status` in Bob's Chrome and read the page's
+How a session uses it: open `http://192.168.1.5:7301/dashboard/harness/status` in Bob's Chrome and read the page's
 text. A redirect to the sign-in page means Bob isn't signed in there. The Diagnostics page links to it.
 
 **Bringing several dumps over** (2026-12-15: seven quests' listings, 127,000 characters of base64). The page fetches

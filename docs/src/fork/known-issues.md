@@ -3,7 +3,7 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
-## Snowcloak and The Path of the Righteous (2026-12-23, unplayed)
+## Snowcloak and The Path of the Righteous (2026-12-23; played as far as the first gate)
 
 From three runs of Bob's (44b21690, ae9f13ce, 7cf9b2be) and a guide ([Dungeons](dungeons.md#snowcloak)).
 
@@ -26,9 +26,12 @@ From three runs of Bob's (44b21690, ae9f13ce, 7cf9b2be) and a guide ([Dungeons](
 **Not known**: why retail sent none of the usual wipe events in this duty's seven wipes; why Tundra came 3 s later in
 44b21690.
 
-**Quest 75**: its script hasn't been checked against the client's (`questkit clientcheck`), which needs its dump from
-the harness (`/dashboard/harness/quest/75`): the ControlPanel couldn't be reached. Scenes 3 to 7, 9 to 13 and 15 to 25
-(talks along the way, likely) do nothing until then.
+**Bob's first run** (`c9ff4d3`, 2026-12-23, three Player NPCs, as far as the first gate, which didn't open): both his
+marks are fixed ([Dungeons](dungeons.md#bobs-first-run-2026-12-23)). Nothing past the gate has been played, and that run hasn't been
+read with `npc-audit --run` (its capture is on his server.)
+
+**Keys and doors, 2026-12-09 to 12-23**: no dungeon's did anything in those builds (the same fault). Each dungeon's script
+is as it was before; none has been played again since the fix.
 
 **The second wind** ([Party NPCs](party-npcs.md#the-second-wind)) is every Duty Support duty's, and unplayed too.
 

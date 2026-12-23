@@ -1384,6 +1384,26 @@ impl Instance {
         None
     }
 
+    /// The EObj ID of an event object here, by its actor ID (what duty scripts know their objects by.)
+    pub fn eobj_id_of(&self, actor_id: ObjectId) -> Option<u32> {
+        match self.find_actor(actor_id) {
+            Some(NetworkedActor::Object { object, .. }) => Some(object.base_id),
+            _ => None,
+        }
+    }
+
+    /// An event action's bar (`director:event_action`) ended on `target`: its script hears of it (`onEventActionCast`) by
+    /// the object's EObj ID, the one it began it with, though the bar itself is on the object's actor
+    /// (`LuaDirectorTask::BeginEventAction`). From 2026-12-09 to 2026-12-23 the script got the actor's, which is none of
+    /// its own, so no dungeon's key or door did anything (Bob's mark in Snowcloak: "not opening to key, but is
+    /// interactable".)
+    pub fn event_action_ended(&mut self, by: ObjectId, target: ObjectId) {
+        let object = self.eobj_id_of(target).unwrap_or(target.0);
+        if let Some(director) = self.directors.first_mut() {
+            director.event_action_cast(by, object);
+        }
+    }
+
     /// Returns the actor ID (if any) of a spawned EObj by its EObj ID or, if none has that, its layout ID: some
     /// duties' boss walls share their EObj ID with a line beside them (the Copperbell Mines' first two), so a script
     /// tells them apart by layout ID.

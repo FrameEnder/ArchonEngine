@@ -2,8 +2,8 @@
 --
 -- Written from Bob's Chronofoil captures 44b21690, ae9f13ce and 7cf9b2be (2026-12-23, the whole quest in each, with
 -- Snowcloak through Duty Support; the same step for step; fixtures 75, 75-ae9f13ce and 75-7cf9b2be in
--- tools/questkit/fixtures). The client's own script hasn't been read yet (his server was off): its scenes that retail
--- didn't play in them (3 to 7, 9 to 13, 15 to 25) aren't answered. The parameters are the Quest sheet's.
+-- tools/questkit/fixtures) and the client's script (the harness, the same day), which says who else has something to
+-- say and when (`TALKS`.)
 -- Sequence 0:   ACTOR0 offers it (scene 0, a yield: 1 when accepted), then scene 1, where the client accepts it:
 --               sequence 1.
 -- Sequence 1:   ACTOR1 (scene 2): notice 0, sequence 2.
@@ -22,6 +22,16 @@ AFTER_SNOWCLOAK = { x = -915.0, y = 229.48, z = -9.29 }
 AFTER_SNOWCLOAK_ROTATION = 1.527
 -- What retail sets UI8A to when a reward window is closed (414, 680, 840, 855.)
 REWARD_CLOSED = 0x11
+
+-- What everyone else says while they aren't the next step, by sequence (the client's OnScene00003 to 32, and its
+-- IsAcceptEvent for who's asked when.)
+TALKS = {
+    [1] = { [ACTOR2] = 3, [ACTOR3] = 4, [ACTOR0] = 5, [ACTOR4] = 6, [ACTOR5] = 7 },
+    [2] = { [ACTOR1] = 9, [ACTOR3] = 10, [ACTOR0] = 11, [ACTOR4] = 12, [ACTOR5] = 13 },
+    [3] = { [ACTOR2] = 15, [ACTOR1] = 16, [ACTOR3] = 17, [ACTOR0] = 18, [ACTOR4] = 19 },
+    [4] = { [ACTOR2] = 20, [ACTOR1] = 21, [ACTOR3] = 22, [ACTOR0] = 23, [ACTOR4] = 24, [ACTOR5] = 25 },
+    [255] = { [ACTOR0] = 28, [ACTOR4] = 29, [ACTOR5] = 30, [ACTOR1] = 31, [ACTOR3] = 32 },
+}
 
 -- Only the scene we last played may finish, in case the client reports a scene through both yield and return.
 current_scene = nil
@@ -44,6 +54,8 @@ function onTalk(target, player)
         play(player, 14, HIDE_HOTBAR)
     elseif sequence == 255 and BASE_ID == ACTOR2 then
         play(player, 27, HIDE_HOTBAR)
+    elseif sequence ~= nil and TALKS[sequence] ~= nil and TALKS[sequence][BASE_ID] ~= nil then
+        play(player, TALKS[sequence][BASE_ID], HIDE_HOTBAR)
     else
         player:finish_event()
     end

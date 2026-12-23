@@ -9,7 +9,7 @@ recordings' analyses, the Dalamud plugins).
 The ControlPanel's harness (`/dashboard/harness`, 2.31.0 on) is the server's state as JSON: status, the log
 (filtered), the log's problem lines, the captures, a character's quest state, and (2.38.0) quest dumps
 (`/dashboard/harness/quest/<id>`: read those there instead of asking Bob for them). A session reads it through Bob's
-Chrome (`http://192.168.1.7:7301/dashboard/harness`, once he's signed in there) instead of waiting for a bundle. It
+Chrome (`http://192.168.1.5:7301/dashboard/harness`, once he's signed in there) instead of waiting for a bundle. It
 only reads; ask Bob before pressing anything on the dashboard that changes the server
 (`docs/src/fork/kawari-web.md`, "The harness").
 

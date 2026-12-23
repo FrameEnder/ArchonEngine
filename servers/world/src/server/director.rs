@@ -2998,7 +2998,8 @@ impl DirectorData {
         true
     }
 
-    pub fn event_action_cast(&mut self, actor_id: ObjectId, target: ObjectId) {
+    /// `target`: the object's EObj ID (`Instance::event_action_ended`.)
+    pub fn event_action_cast(&mut self, actor_id: ObjectId, target: u32) {
         let mut run_script = || {
             let mut lua_director = self.create_lua_director();
             let err = self.lua.0.scope(|scope| {
@@ -3006,7 +3007,7 @@ impl DirectorData {
 
                 let func: Function = self.lua.0.globals().get("onEventActionCast")?;
 
-                func.call::<()>((data, actor_id.0, target.0))?;
+                func.call::<()>((data, actor_id.0, target))?;
 
                 Ok(())
             });

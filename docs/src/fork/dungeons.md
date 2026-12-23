@@ -2966,6 +2966,17 @@ captures have none of the usual wipe events in this duty, so its duty-sim fixtur
 New from them: 575, 936, 3258 (which lands **behind** its caster: `action_areas.json`'s `behind`) and 3261 among the
 trash, the Conjurer, the shortcut's two spots after a fall, three runs' coffers, half the lines.
 
+### Bob's first run (2026-12-23)
+
+On `c9ff4d3`, a White Mage and three Player NPCs, as far as the first gate.
+
+| Mark | What it was | Now |
+|---|---|---|
+| "door to silence not opening to key, but is interactable" | The bar ended and the script was told so with the object's actor ID, not the EObj ID it knows it by, so nothing matched: the key gave no log and no variable, the gate stayed. **Every dungeon's keys, doors, corals and lifts, since `5638fc5` (2026-12-09)**, which put the bar on the object's actor for The Whorleater (Hard)'s converter | `Instance::event_action_ended` gives the script the EObj ID. Test `a_door_s_bar_ends_on_the_object_the_script_began_it_on` |
+| "for a brief moment my party members was on my enmity list" | His three bots, falling in behind him as the ice came down, had him as whom they walk to, and anyone's target counted as hated (HaterList with the three at 0 %, 2 s; it put him in combat too) | Only whom an NPC is fighting counts (`npc_behavior::add_haters`), for bots, escorts and whoever else follows. Test `whoever_walks_with_someone_does_not_hate_them` |
+
+duty-sim couldn't see the first: it tells the script itself which object a bar ended on.
+
 **Checked:** `questkit duty-sim 27`: the three runs, 126, 91 and 102 events matched, and their wipes; ten differences
 known (4725595 reached retail's client 9 to 11 s after the script brings it out; 4995845 was sent far from its place
 after a wipe, before its wall had crumbled; the rest are respawns after a wipe, which the server does rather than the

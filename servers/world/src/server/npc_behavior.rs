@@ -3072,48 +3072,61 @@ pub fn npc_behavior(
         );
     }
 
-    // create hate list
-    for (id, actor) in &instance.actors {
-        if let NetworkedActor::Npc {
+    // Who has just taken someone on shows it, and its director hears.
+    for (id, engaging) in &newly_acquired_targets {
+        let Some(NetworkedActor::Npc {
             state,
-            navmesh_target: current_target,
+            navmesh_target: Some(NpcTarget::Actor(target)),
             spawn,
+            ..
+        }) = instance.actors.get(id)
+        else {
+            continue;
+        };
+        if out_of_the_fight(instance, *id, state) {
+            continue;
+        }
+        let (layout_id, target) = (spawn.common.layout_id, *target);
+        show_target_taken(&mut network.lock(), instance, *id, target, *engaging);
+        if let Some(director) = &mut instance.directors.first_mut() {
+            director.on_actor_aggro(layout_id, target);
+        }
+    }
+
+    add_haters(instance, haters);
+}
+
+/// The hate list: for everyone in a fight, the NPCs that hate them (whom the HaterList shows, and what keeps a player in
+/// combat.)
+pub(crate) fn add_haters(instance: &Instance, haters: &mut HashMap<ObjectId, Vec<ObjectId>>) {
+    for (id, actor) in &instance.actors {
+        let NetworkedActor::Npc {
+            state,
+            navmesh_target,
             enmity,
             ..
         } = actor
-        {
-            if out_of_the_fight(instance, *id, state) {
-                continue;
-            }
-
-            // Everyone on its enmity list has it as a hater, whoever it's going for: retail's HaterList kept each
-            // enemy that had the player on its list, at 0-1 % while the tank held it (Bob's Copperbell Mines capture
-            // with Duty Support, 2026-10-25). Counted from its target only, an enemy left the player's list the
-            // moment the tank took it, and was always at 100 % while it was there.
-            for hated in enmity.keys() {
-                let list = haters.entry(*hated).or_default();
-                if !list.contains(id) {
-                    list.push(*id);
-                }
-            }
-
-            if let Some(current_target) = current_target
-                && let NpcTarget::Actor(actor) = current_target
-            {
-                if let Some((_, engaging)) = newly_acquired_targets
-                    .iter()
-                    .find(|(acquired, _)| acquired == id)
-                {
-                    show_target_taken(&mut network.lock(), instance, *id, *actor, *engaging);
-                    if let Some(director) = &mut instance.directors.first_mut() {
-                        director.on_actor_aggro(spawn.common.layout_id, *actor);
-                    }
-                }
-
-                let list = haters.entry(*actor).or_default();
-                if !list.contains(id) {
-                    list.push(*id);
-                }
+        else {
+            continue;
+        };
+        if out_of_the_fight(instance, *id, state) {
+            continue;
+        }
+        // Everyone on its enmity list has it as a hater, whoever it's going for: retail's HaterList kept each
+        // enemy that had the player on its list, at 0-1 % while the tank held it (Bob's Copperbell Mines capture
+        // with Duty Support, 2026-10-25). Counted from its target only, an enemy left the player's list the
+        // moment the tank took it, and was always at 100 % while it was there.
+        // And whom it's after, only in a fight: whoever walks with someone has them as its target too, and a party's
+        // bots came up on the player's enemy list for two seconds as they fell in behind him between two fights (Bob's
+        // mark of 2026-12-23, Snowcloak: "my party members was on my enmity list".)
+        let after = match navmesh_target {
+            Some(NpcTarget::Actor(target)) if *state == NpcState::Hate => Some(target),
+            _ => None,
+        };
+        for hated in enmity.keys().chain(after) {
+            let list = haters.entry(*hated).or_default();
+            if !list.contains(id) {
+                list.push(*id);
             }
         }
     }
