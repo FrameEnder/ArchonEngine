@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from . import fixtures, repo
@@ -27,10 +29,13 @@ class QuestResult:
     steps: list[StepResult] = field(default_factory=list)
     error: str | None = None
     skipped: str | None = None
+    # What went wrong with the offer turned down or the reward window closed (`rehearse_declines`),
+    # or with a scene cancelled (`rehearse_cancels`.)
+    declined: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
-        return self.error is None and self.skipped is None and all(s.ok for s in self.steps)
+        return self.error is None and self.skipped is None and not self.declined and all(s.ok for s in self.steps)
 
 
 def describe(step: dict) -> str:
@@ -238,6 +243,82 @@ def spaced(hex_text: str) -> str:
     return " ".join(hex_text[i:i + 2] for i in range(0, len(hex_text), 2))
 
 
+def rehearse_declines(fixture: dict, script: Path | None = None) -> list[str]:
+    """The run again up to its offer, turned down, and up to its reward, the window closed: what retail's players hardly
+    ever did, and what a script that doesn't look at the answer gets wrong (five transcribed on 2026-12-23 accepted the
+    quest whatever was answered.)"""
+    problems = []
+    steps = fixture.get("steps", [])
+    accepted = "from" in fixture
+    for index, step in enumerate(steps):
+        expect, scenes = step.get("expect") or {}, step.get("scenes") or []
+        accepts = not accepted and "sequence" in expect
+        accepted = accepted or accepts
+        if not accepts and not expect.get("completed"):
+            continue
+        asked = [n for n, scene in enumerate(scenes) if len(scene.get("results") or []) > 2 and scene["results"][0] == 1]
+        if not asked:
+            continue
+        at = asked[0] if accepts else asked[-1]
+        refused = [dict(scene) for scene in scenes[:at + 1]]
+        refused[at]["results"] = [0] * len(refused[at]["results"])
+        last = {key: value for key, value in step.items() if key not in ("scenes", "expect", "effects", "spawns", "ended")}
+        last["results"] = refused
+        last["expect"] = {"accepted": False} if accepts else {}
+        again = run({**fixture, "steps": steps[:index] + [last]}, script)
+        if len(again.steps) <= index or again.error:
+            continue
+        got = again.steps[index]
+        done = got.got.get("completed") or (accepts and "sequence" in got.got)
+        if done or not got.ok:
+            what = "the offer turned down" if accepts else "the reward window closed"
+            problems.append(f"{what} (scene {refused[at]['scene']}): "
+                            + ("; ".join(got.problems) or "the quest was completed"))
+    return problems
+
+
+@lru_cache(maxsize=1)
+def cancel_scenes() -> dict[int, list[int]]:
+    """The scenes each quest's client script can cancel (data/cancel_scenes.json)."""
+    data = json.loads((Path(__file__).parent / "data" / "cancel_scenes.json").read_text())
+    return {int(quest): scenes for quest, scenes in data["scenes"].items()}
+
+
+CANCELLED = 50  # the error code CancelEventScene comes back with
+
+
+def rehearse_cancels(fixture: dict, script: Path | None = None) -> list[str]:
+    """The run again up to each scene the client's script can cancel, answered so: the quest stays as it was, nothing
+    is done outside it, and the event ends (quest 78's doorman, told No, let the player in anyway, 2026-12-23.)"""
+    problems = []
+    steps = fixture.get("steps", [])
+    cancels = cancel_scenes().get(fixture["quest"], [])
+    for index, step in enumerate(steps):
+        for at, scene in enumerate(step.get("scenes") or []):
+            if scene["scene"] not in cancels or scene.get("error"):
+                continue
+            answers = [dict(entry) for entry in step["scenes"][:at + 1]]
+            answers[at] = {"scene": scene["scene"], "flags": scene["flags"], "results": [], "error": CANCELLED}
+            last = {key: value for key, value in step.items()
+                    if key not in ("scenes", "expect", "effects", "spawns", "ended")}
+            last["results"] = answers
+            again = run({**fixture, "steps": steps[:index] + [last]}, script)
+            if len(again.steps) <= index or again.error:
+                continue
+            got = again.steps[index]
+            before = again.steps[index - 1].got if index else fixture.get("from") or {"completed": False}
+            wrong = list(got.problems)
+            # (A closed reward window leaves its mark in UI8A: REWARD_CLOSED.)
+            if any(got.got.get(key) != before.get(key) for key in ("completed", "sequence", "vars")
+                   if key in before and not (key == "vars" and str(got.got.get("vars")).startswith("11"))):
+                wrong.append(f"the quest moved on to {got.got}")
+            if got.outcome.get("effects"):
+                wrong.append(f"did {_effects_text(got.outcome['effects'])}")
+            if wrong:
+                problems.append(f"step {index + 1}'s scene {scene['scene']} cancelled: " + "; ".join(wrong))
+    return problems
+
+
 def run_all(quests: list[int] | None = None) -> list[QuestResult]:
     results = []
     for path in fixtures.all_fixtures():
@@ -245,6 +326,8 @@ def run_all(quests: list[int] | None = None) -> list[QuestResult]:
         if quests and fixture["quest"] not in quests:
             continue
         results.append(run(fixture))
+        if results[-1].ok:
+            results[-1].declined = rehearse_declines(fixture) + rehearse_cancels(fixture)
     return results
 
 
@@ -256,7 +339,9 @@ def format_results(results: list[QuestResult], verbose: bool = False) -> str:
             lines.append(f"FAIL {result.quest} {name}: {result.error}")
             continue
         total = len(result.steps)
-        if result.ok:
+        if result.declined:
+            lines.append(f"FAIL {result.quest} {name}: " + "; ".join(result.declined))
+        elif result.ok:
             lines.append(f"ok   {result.quest} {name}: {total} steps match retail")
         else:
             failed = result.steps[-1]

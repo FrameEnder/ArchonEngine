@@ -28,7 +28,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import fixtures, repo
+from . import fixtures, replay, repo
 
 FLAG_ORDER = [
     "NO_DEFAULT_CAMERA", "FADE_OUT", "INVIS_ENPC", "INVIS_EOBJ", "INVIS_BNPC", "INVIS_OTHER_PC", "INVIS_PARTY_PC",
@@ -65,6 +65,12 @@ class SceneStep:
     yielded: bool
     bar: int | None = None
     error: int = 0
+
+    @property
+    def answers(self) -> bool:
+        """Whether the client's script gave an answer (an offer's, a trade's, a reward's, a yes/no's): a yield, or since
+        upstream's event opcodes were put right (2026-12-16) a return of more than the two numbers every return has."""
+        return self.yielded or len(self.results) > 2
 
 
 @dataclass
@@ -130,6 +136,7 @@ class Transcript:
     def __init__(self, dump: dict, fixture_list: list[tuple[str, dict]], listing: str = ""):
         self.dump = dump
         self.trades = trade_scenes(listing)
+        self.cancels = cancel_scenes(listing) | set(replay.cancel_scenes().get(dump["quest_id"], []))
         self.quest = dump["quest_id"]
         self.params = fixtures.numeric_params(dump)
         self.labels = {p["name"]: p.get("label", "") for p in dump.get("params", []) if isinstance(p.get("name"), str)}
@@ -437,8 +444,8 @@ class Transcript:
         scenes = []
         for s in handler.scenes:
             text = f"{s.scene} ({flags_lua(s.flags) if s.flags != 0x2000 else 'HIDE_HOTBAR'}"
-            if s.yielded:
-                text += ", a yield"
+            if s.answers:
+                text += ", answered"
             text += ")"
             if s.bar is not None:
                 text += f", the bar ({self.param(s.bar, 'EVENT_ACTION') or s.bar})"
@@ -525,7 +532,7 @@ class Transcript:
             return None
         for index in range(len(handler.scenes) - 1, -1, -1):
             s = handler.scenes[index]
-            if s.yielded and len(s.results) >= 2 and s.results[0] == 1:
+            if s.answers and s.results[0] == 1:
                 return index
         return None
 
@@ -793,6 +800,10 @@ class Transcript:
     def _finished(self) -> list[str]:
         lines = ["function sceneFinished(scene, results, player)", "    if scene ~= current_scene then",
                  "        return", "    end", "    current_scene = nil", ""]
+        if self.cancels:
+            lines += ["    -- The client ended the scene itself (a No, a window closed): nothing moves on.",
+                      "    if player.scene_error_code == SCENE_CANCELLED then", "        player:finish_event()",
+                      "        return", "    end", ""]
         first = True
         for handler in self.handlers:
             chosen = self._chosen_index(handler)
@@ -800,7 +811,7 @@ class Transcript:
                 lines.append(f"    {'if' if first else 'elseif'} step == {handler.number} and scene == {scene.scene} then")
                 first = False
                 last = index == len(handler.scenes) - 1
-                answered = scene.yielded or scene.scene in self.trades
+                answered = scene.answers or scene.scene in self.trades
                 gate = answered and scene.results[:1] == [1] and (not last or handler.completed
                                                                   or handler.accepted or handler.joins_battle
                                                                   or handler.after is not None)
@@ -915,6 +926,16 @@ def trade_scenes(listing: str) -> set[int]:
     scenes = set()
     for match in re.finditer(r"^== \S+:OnScene(\d+) .*\n\s+methods\s+([^\n]*)", listing, re.M):
         if "NpcTrade" in [m.strip() for m in match.group(2).split(",")]:
+            scenes.add(int(match.group(1)))
+    return scenes
+
+
+def cancel_scenes(listing: str) -> set[int]:
+    """The scenes whose client script calls CancelEventScene (each function's own part of the listing.)"""
+    scenes = set()
+    for part in re.split(r"\n(?=== )", listing):
+        match = re.match(r"== \S+:OnScene(\d+) ", part)
+        if match and "CancelEventScene" in part:
             scenes.add(int(match.group(1)))
     return scenes
 

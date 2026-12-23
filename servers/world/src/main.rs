@@ -3237,6 +3237,8 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler2(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            // (Only a return has an error code: the last scene's mustn't be taken for this one's.)
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3265,6 +3267,7 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler4(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3293,6 +3296,7 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler8(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3321,6 +3325,7 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler16(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3349,6 +3354,7 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler32(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3377,6 +3383,7 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler64(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3405,6 +3412,7 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler128(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection
@@ -3433,6 +3441,7 @@ async fn process_packet(
                         }
                         ClientZoneIpcData::EventYieldHandler255(handler) => {
                             tracing::info!(message = "Event yielded", handler_id = %handler.handler_id, yield_id = handler.yield_id, scene = handler.scene, params = ?handler.params);
+                            lua_player.scene_error_code = 0;
 
                             // A yield the server answers itself (the client asking to be taken off its mount.)
                             if connection

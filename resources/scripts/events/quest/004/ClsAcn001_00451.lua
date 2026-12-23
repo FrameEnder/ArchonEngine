@@ -4,9 +4,6 @@
 -- Sequence 0:
 --   1000895: scene 0 (HIDE_HOTBAR, a yield) -> completed
 
--- What retail sets UI8A to when a reward window is closed (414, 680, 840, 855, 960.)
-REWARD_CLOSED = 0x11
-
 -- Only the scene we last played may finish, in case the client reports a scene through both yield and return.
 current_scene = nil
 -- Which step of the quest this event is (the sequence notes above), the scene after a progress bar, and the reward
@@ -39,10 +36,7 @@ function sceneFinished(scene, results, player)
 
     if step == 1 and scene == 0 then
         if results[1] ~= 1 then
-            -- The reward window closed: the quest stays open.
-            if player:get_quest_var(EVENT_ID, 0) ~= REWARD_CLOSED then
-                player:set_quest_var(EVENT_ID, 0, REWARD_CLOSED)
-            end
+            -- The window closed: the quest, never accepted before this scene, has nothing to mark.
             player:finish_event()
             return
         end

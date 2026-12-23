@@ -168,6 +168,10 @@ end
 -- As seen on retail
 INITIAL_CUTSCENE_FLAGS = NO_DEFAULT_CAMERA | INVIS_ENPC | CONDITION_CUTSCENE | HIDE_UI | HIDE_HOTBAR | SILENT_ENTER_TERRI_ENV | SILENT_ENTER_TERRI_BGM | SILENT_ENTER_TERRI_SE | DISABLE_SKIP | DISABLE_STEALTH
 
+-- The error code a scene comes back with when the client's script ended it itself (CancelEventScene): a No to its
+-- yes/no, a naming window closed, a refused offer. `player.scene_error_code`.
+SCENE_CANCELLED = 50
+
 -- For housing
 TERRITORY_S1T2 = 129 -- Limsa Lominsa Lower Decks
 TERRITORY_W1T1 = 130 -- Ul'dah - Steps of Nald

@@ -1,0 +1,175 @@
+{
+ "quest": 78,
+ "script": "GaiUse410_00078",
+ "source": "Bob's Chronofoil capture b37aaead (2026-12-23)",
+ "params": {
+  "ACTOR0": 1010191,
+  "ACTOR1": 1010369,
+  "ACTOR2": 1009130,
+  "ACTOR3": 1010009,
+  "ACTOR4": 1000460,
+  "POPRANGE0": 3878860,
+  "ACTOR5": 1010010,
+  "ACTOR6": 1010011,
+  "CUT_SCENE_N_01": 615,
+  "CUT_SCENE_N_02": 616,
+  "CUT_SCENE_N_03": 617
+ },
+ "steps": [
+  {
+   "talk": 1010191,
+   "scenes": [
+    {
+     "scene": 0,
+     "flags": "0x2000",
+     "results": [
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "scene": 1,
+     "flags": "0xf8402efb",
+     "results": [
+      0,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "sequence": 1,
+    "vars": "000000000000",
+    "notices": []
+   }
+  },
+  {
+   "talk": 1010191,
+   "scenes": [
+    {
+     "scene": 2,
+     "flags": "0x2001",
+     "results": [
+      0,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "sequence": 2,
+    "vars": "000000000000",
+    "notices": [
+     [
+      0,
+      []
+     ]
+    ]
+   }
+  },
+  {
+   "talk": 1009130,
+   "scenes": [
+    {
+     "scene": 4,
+     "flags": "0x2000",
+     "results": [
+      0,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "sequence": 3,
+    "vars": "000000000000",
+    "notices": [
+     [
+      1,
+      []
+     ]
+    ]
+   }
+  },
+  {
+   "talk": 1000460,
+   "territory": 133,
+   "scenes": [
+    {
+     "scene": 6,
+     "flags": "0x2000",
+     "results": [
+      0,
+      0
+     ]
+    },
+    {
+     "scene": 7,
+     "flags": "0xf8402efb",
+     "results": [
+      0,
+      0
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "zone": 133
+    }
+   ],
+   "arrivals": [
+    [
+     -157.6,
+     4.0,
+     -7.14,
+     2.909
+    ]
+   ],
+   "expect": {
+    "sequence": 4,
+    "vars": "000000000000",
+    "notices": []
+   }
+  },
+  {
+   "talk": 1009130,
+   "scenes": [
+    {
+     "scene": 10,
+     "flags": "0x2001",
+     "results": [
+      0,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "sequence": 255,
+    "vars": "000000000000",
+    "notices": [
+     [
+      3,
+      []
+     ]
+    ]
+   }
+  },
+  {
+   "talk": 1010010,
+   "scenes": [
+    {
+     "scene": 11,
+     "flags": "0x2000",
+     "results": [
+      1,
+      5825,
+      0,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "completed": true,
+    "notices": []
+   }
+  }
+ ]
+}

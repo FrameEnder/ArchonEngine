@@ -1,0 +1,46 @@
+{
+    "autoattack_action_id": 871,
+    "from_pull": true,
+    "recorded_amounts": {
+        "871": {
+            "players": 222
+        },
+        "75": {
+            "players": 380
+        },
+        "82": {
+            "players": 296
+        },
+        "76": {
+            "players": 138
+        }
+    },
+    "rotation": {
+        "pace": 6.6,
+        "actions": [
+            {
+                "action": 83,
+                "every": 60.0,
+                "comment": "once a run, 5.6, 9.5 and 11.1 s after it came out: status 116 on itself"
+            },
+            {
+                "action": 82,
+                "every": 60.0,
+                "comment": "once in two of the runs (6.5 and 11.1 s): 293 and 299, and status 2 (a stun)"
+            },
+            {
+                "action": 76,
+                "every": 60.0,
+                "not_before": 13.0,
+                "comment": "once, in the Paladin's run, 6.6 s after a 75: 138 parried, and status 9"
+            },
+            {
+                "action": 75,
+                "comment": "4 uses, 6.6 s apart: 373 to 387 on the White Mage, 357 (critical) on the Paladin"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "For the Greater Good's lancer (quest 77, GaiUse409; BNpcBase 3122, BNpcName 3182, layout 5040710 in Coerthas, drop-in layer QB_GaiUse409_001): level 50, 3624 HP, out with a caster (BNpcBase 726) as the player walks into the quest's range; on the player from the start. Auto-attacks (871) every 3.0 s: 217 to 230 on a White Mage and a Summoner (324 and 355 critical), 136 and 137 on a Paladin (111 and 114 blocked or parried, 208 critical). From Bob's Chronofoil captures b37aaead, 6b4e5909 and 34aed91c of 2026-12-23 (a level 53 White Mage, a level 52 Paladin, a level 52 Summoner): `players` is the median over the three. It lived 14 to 31 s, so how often 83, 82 and 76 come again isn't known: every 60 s here, and 76 at its slot in the one run that saw it. Hitbox not recorded."
+}

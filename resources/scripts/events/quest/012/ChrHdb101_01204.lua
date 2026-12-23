@@ -72,6 +72,10 @@ function sceneFinished(scene, results, player)
     current_scene = nil
 
     if step == 1 and scene == 0 then
+        if results[1] ~= 1 then
+            player:finish_event()
+            return
+        end
         play(player, 1, HIDE_HOTBAR)
         return
     elseif step == 1 and scene == 1 then
@@ -108,6 +112,15 @@ function sceneFinished(scene, results, player)
         play(player, 10, SET_BASE | HIDE_HOTBAR)
         return
     elseif step == 5 and scene == 10 then
+        if results[1] ~= 1 then
+            -- The reward window closed: the quest stays open.
+            if player:get_quest_var(EVENT_ID, 0) ~= REWARD_CLOSED then
+                player:set_quest_var(EVENT_ID, 0, REWARD_CLOSED)
+            end
+            player:finish_event()
+            return
+        end
+        chosen = results[2] or 0
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

@@ -165,6 +165,14 @@ open:
   numbers aren't read yet.
 * **Upstream's housing, Triple Triad and UI event scenes** are new here and untouched.
 
+## Quests 77, 78, 3886, 3887 and 82 (2026-12-23, unplayed)
+
+From three runs of Bob's (captures b37aaead, 6b4e5909 and 34aed91c), all alike. What they don't show:
+
+* **77's lancer (BNpcBase 3122)** lived 14 to 31 s: how often its Life Surge (83), Leg Sweep (82) and Feint (76) come again
+  isn't known (every 60 s here). Its hitbox isn't recorded.
+* **77's range walked into again after its enemies left** starts the count over, as retail did in 1192; no run of 77 did it.
+
 ## Quests 52, 53, 54, 57, 62, 69 and 74 (2026-12-16, unplayed)
 
 The main scenario after 1460, from three captures of Bob's (d0ef9593, afa76146 and 2eedad55: a level 52 Summoner, a

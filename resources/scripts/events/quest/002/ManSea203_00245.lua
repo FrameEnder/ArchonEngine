@@ -104,6 +104,12 @@ function sceneFinished(scene, results, player)
     end
     current_scene = nil
 
+    -- The client ended the scene itself (a No, a window closed): nothing moves on.
+    if player.scene_error_code == SCENE_CANCELLED then
+        player:finish_event()
+        return
+    end
+
     if scene == SCENE_OFFER then
         if results[1] == 1 then
             play(player, SCENE_ACCEPTED, CUTSCENE_FLAGS)

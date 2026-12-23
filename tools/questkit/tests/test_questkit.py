@@ -9,6 +9,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 from pathlib import Path
 
@@ -4835,8 +4836,52 @@ class TranscribeTest(unittest.TestCase):
         gated = transcribe.Transcript(dump, [("test", fixture)], listing).write("a made-up capture")
         branch = gated.split("scene == 1 then", 1)[1].split("elseif", 1)[0]
         self.assertIn("if results[1] ~= 1 then", branch)
+        # Without the listing the answer itself says so: more than the two numbers every return has.
+        branch_of = lambda text: text.split("scene == 1 then", 1)[1].split("elseif", 1)[0]
         ungated = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
-        self.assertNotIn("if results[1] ~= 1 then", ungated.split("scene == 1 then", 1)[1].split("elseif", 1)[0])
+        self.assertIn("if results[1] ~= 1 then", branch_of(ungated))
+        fixture["steps"][1]["scenes"][0]["results"] = [0, 0]
+        plain = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
+        self.assertNotIn("if results[1] ~= 1 then", branch_of(plain))
+
+    def _offer_and_doorman(self):
+        """A quest offered (scene 0), a doorman's yes/no (scene 6, which a No cancels) and a reward (scene 11), answered
+        as the client has since 2026-12-16: returns, no yields (78, Bob's captures of 2026-12-23.)"""
+        dump = {"quest_id": QUEST, "script": "SubTst001_09999", "name": "Test",
+                "params": [{"name": "ACTOR0", "value": 1001}, {"name": "ACTOR1", "value": 1002}]}
+        fixture = {"quest": QUEST, "script": "SubTst001_09999", "params": {"ACTOR0": 1001, "ACTOR1": 1002}, "steps": [
+            {"talk": 1001, "scenes": [{"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}],
+             "expect": {"sequence": 1, "vars": "000000000000", "notices": []}},
+            {"talk": 1002, "scenes": [{"scene": 6, "flags": "0x2000", "results": [0, 0]},
+                                      {"scene": 7, "flags": "0x2000", "results": [0, 0]}],
+             "expect": {"sequence": 255, "vars": "000000000000", "notices": []}},
+            {"talk": 1001, "scenes": [{"scene": 11, "flags": "0x2000", "results": [1, 0, 0, 0]}],
+             "expect": {"completed": True, "notices": []}}]}
+        listing = ("== SubTst001:OnScene00006  [function 0.0.6, 3 params]\n   methods  Talk, YesNo\n"
+                   "   fields   DEFAULT_NO, CancelEventScene\n"
+                   "== SubTst001:OnScene00007  [function 0.0.7, 3 params]\n   methods  Talk\n")
+        return dump, fixture, listing
+
+    def test_no_is_an_answer(self):
+        """The offer turned down, the reward window closed and a scene the client cancelled: the quest stays put. Five
+        scripts transcribed on 2026-12-23 took any answer for a yes, and twelve older ones a cancelled scene."""
+        dump, fixture, listing = self._offer_and_doorman()
+        self.assertEqual(transcribe.cancel_scenes(listing), {6})
+        good = transcribe.Transcript(dump, [("test", fixture)], listing).write("a made-up capture")
+        guard = good.index("    if player.scene_error_code == SCENE_CANCELLED then")
+        deaf = good[:guard] + good[good.index("    if step == 1", guard):]
+        deaf = deaf.replace("if results[1] ~= 1 then", "if false then")
+        with tempfile.TemporaryDirectory() as tmp, \
+                unittest.mock.patch.object(replay, "cancel_scenes", lambda: {QUEST: [6]}):
+            path = Path(tmp) / "script.lua"
+            path.write_text(good)
+            self.assertTrue(replay.run(fixture, path).ok)
+            self.assertEqual(replay.rehearse_declines(fixture, path), [])
+            self.assertEqual(replay.rehearse_cancels(fixture, path), [])
+            path.write_text(deaf)
+            self.assertTrue(replay.run(fixture, path).ok)  # what retail's players did doesn't show it
+            self.assertEqual(len(replay.rehearse_declines(fixture, path)), 2)
+            self.assertEqual(len(replay.rehearse_cancels(fixture, path)), 1)
 
     def test_a_nibble_that_moves_with_the_count(self):
         """Three objects to search in any order, with what's left to find in UI8BH (3, then 2, then 1): the value goes

@@ -67,6 +67,13 @@ python3 tools/questkit replay          # every fixture
 python3 tools/questkit replay 387 -v   # one quest, every step
 ```
 
+A run that matches retail is then **rehearsed with the answers retail's players hardly ever gave** (2026-12-23): the
+offer turned down and the reward window closed (`rehearse_declines`), and each scene the client's script can cancel
+answered with error code 50 (`rehearse_cancels`; which scenes those are is `data/cancel_scenes.json`, read from the
+client's scripts of all 477 scripted quests, numbers only). The quest has to stay where it was, with nothing done outside
+it and the event ended. Only the scenes a fixture plays are rehearsed. When a new quest is transcribed from a dump with its
+listing, `transcribe` reads its cancellable scenes itself; add them to the file so replay keeps checking them.
+
 **Fixtures** (`tools/questkit/fixtures/<quest>.json`) are what a quest did on retail, step by step, **numbers only**
 (no game text, so they're committed): the Quest sheet's parameters, and each step the player took with the quest's
 state after it:
