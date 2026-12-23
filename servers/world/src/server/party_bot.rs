@@ -5802,6 +5802,7 @@ mod tests {
             until: now + Duration::from_secs(4),
             stack: false,
             knockback: 12.0,
+            shelters: Default::default(),
         };
         assert!(braces_for(&suffering, &arena));
         let out = middle + Vec3A::new(16.0, 0.0, 0.0);
@@ -5855,6 +5856,7 @@ mod tests {
             until: now + Duration::from_secs(4),
             stack: true,
             knockback: 0.0,
+            shelters: Default::default(),
         };
         // Its target stays where it is.
         assert_eq!(stack_spot(&[stack], ObjectId(1), target), None);

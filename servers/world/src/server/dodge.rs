@@ -76,11 +76,56 @@ pub struct Danger {
     /// How far it throws those it hits from its caster (yalms; `RecordedAmount::knockback`'s row, straight away from
     /// them), or 0.
     pub knockback: f32,
+    /// What someone can hide behind from it (`action_areas.json`'s `sheltered_by`.)
+    pub shelters: Shelters,
+}
+
+/// Where the shelters from an attack stand (`action::shelters_of`), and how far off the line through one its shelter
+/// reaches.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Shelters {
+    at: [Option<Vec3A>; 8],
+    radius: f32,
+}
+
+/// How much further in from a shelter's edge than its reach a dodger hides, and how far behind it (Duty Support's members
+/// stood 2.0 to 3.5 yalms past the middle of Snowcloak's shards.)
+const SHELTER_MARGIN: f32 = 0.5;
+const SHELTER_BEHIND: f32 = 2.5;
+
+impl Shelters {
+    pub fn of(instance: &Instance, action: u32) -> Self {
+        let Some(shelter) = crate::gamedata::action_sheltered_by(action) else {
+            return Self::default();
+        };
+        let mut found = Self {
+            radius: shelter.radius,
+            ..Default::default()
+        };
+        let standing = super::action::shelters_of(instance, Some(shelter));
+        for (slot, (_, at)) in found.at.iter_mut().zip(standing) {
+            *slot = Some(at);
+        }
+        found
+    }
+
+    /// Whether someone at `point` is behind one of them from `caster`, `margin` yalms inside its edge.
+    fn hide(&self, caster: Vec3A, point: Vec3A, margin: f32) -> bool {
+        self.at.iter().flatten().any(|at| {
+            super::action::behind_shelter(*at, (self.radius - margin).max(0.1), caster, point)
+        })
+    }
 }
 
 impl Danger {
     /// Whether it would catch someone at `point`, counting `margin` yalms past its hit edge.
     pub fn catches(&self, point: Vec3A, margin: f32) -> bool {
+        if self
+            .shelters
+            .hide(self.caster, point, margin.min(SHELTER_MARGIN))
+        {
+            return false;
+        }
         super::action::in_area_with_reach(
             self.shape,
             self.caster,
@@ -95,6 +140,24 @@ impl Danger {
     /// The nearest points out of it from `from` (a little past `margin`), as the shape gives them: straight out of a
     /// circle, out of a cone's far end or off its nearer side, off a line's nearer side or past its end.
     fn exits(&self, from: Vec3A, margin: f32) -> Vec<Vec3A> {
+        // Behind each of its shelters, and out of its shape as any.
+        let mut exits: Vec<Vec3A> = self
+            .shelters
+            .at
+            .iter()
+            .flatten()
+            .filter_map(|at| {
+                let out =
+                    Vec3A::new(at.x - self.caster.x, 0.0, at.z - self.caster.z).try_normalize()?;
+                let to = *at + out * SHELTER_BEHIND;
+                Some(Vec3A::new(to.x, from.y, to.z))
+            })
+            .collect();
+        exits.extend(self.ways_out(from, margin));
+        exits
+    }
+
+    fn ways_out(&self, from: Vec3A, margin: f32) -> Vec<Vec3A> {
         let flat = |v: Vec3A| Vec2::new(v.x, v.z);
         let lift = |v: Vec2| Vec3A::new(v.x, from.y, v.y);
         let reach = super::action::PLAYER_HITBOX_RADIUS + margin + 0.05;
@@ -250,6 +313,7 @@ impl Hazard {
             until: now,
             stack: false,
             knockback: 0.0,
+            shelters: Default::default(),
         })
     }
 }
@@ -430,6 +494,7 @@ pub fn dangers(instance: &Instance, game_data: &mut GameData, now: Instant) -> V
                     until: cast.until,
                     stack,
                     knockback,
+                    shelters: Shelters::of(instance, cast.action_id),
                 })
             }
             _ => None,
@@ -972,6 +1037,7 @@ mod tests {
             until: Instant::now() + Duration::from_secs(4),
             stack: false,
             knockback: 0.0,
+            shelters: Default::default(),
         }
     }
 
@@ -1016,6 +1082,50 @@ mod tests {
         let spot = safe_spot(Vec3A::new(8.0, 0.0, 0.0), Vec3A::ZERO, &[donut], anywhere).unwrap();
         assert!(flat(spot) < 4.3, "{spot:?}");
         assert!(safe_spot(Vec3A::new(2.0, 0.0, 0.0), Vec3A::ZERO, &[donut], anywhere).is_none());
+    }
+
+    /// Snowcloak's last boss's Lunar Cry takes the whole room but for whoever has a shard between him and them. Bob's
+    /// mark of 2026-12-23 ("the bots aren't always following best practice when avoiding, or playing into the mechanics"):
+    /// his three stood at (5, 78), (6, 61) and (2, 63) with shards at the four corners, and all three were hit.
+    #[test]
+    fn behind_a_shelter_from_what_takes_the_whole_room() {
+        let mut cry = danger(AreaShape::Circle {
+            radius: 60.0,
+            on_target: false,
+        });
+        cry.caster = Vec3A::new(1.0, 40.0, 65.0);
+        let shards = [[9.5, 73.5], [-7.5, 73.5], [9.5, 56.5], [-7.5, 56.5]];
+        cry.shelters.radius = 2.5;
+        for (slot, [x, z]) in cry.shelters.at.iter_mut().zip(shards) {
+            *slot = Some(Vec3A::new(x, 40.0, z));
+        }
+        // (Boss Mod's floor, 24 yalms.)
+        let floor = |at: Vec3A| Vec2::new(at.x - 1.0, at.z - 65.0).length() < 24.0;
+        for [x, z] in [[5.0, 78.0], [6.0, 61.0], [2.0, 63.0]] {
+            let here = Vec3A::new(x, 40.0, z);
+            assert!(cry.catches(here, 0.0));
+            let choice = choose(here, here, &[vec![cry]], None, floor, |spots| {
+                spots.into_iter().next()
+            });
+            let Choice::Go(to) = choice else {
+                panic!("{here:?}: {choice:?}");
+            };
+            assert!(!cry.catches(to, 0.0), "{here:?} to {to:?}");
+            assert!((to - here).length() < 20.0, "{here:?} to {to:?}");
+        }
+        // With none left standing there's nowhere.
+        cry.shelters = Shelters::default();
+        assert_eq!(
+            choose(
+                Vec3A::new(2.0, 40.0, 63.0),
+                Vec3A::ZERO,
+                &[vec![cry]],
+                None,
+                floor,
+                |spots| spots.into_iter().next()
+            ),
+            Choice::Nowhere
+        );
     }
 
     /// A cross 10 yalms each way, 4 wide: off the arm into a corner between them.
@@ -1562,6 +1672,7 @@ mod tests {
                                     until: t0 + Duration::from_secs_f32(start + 5.0),
                                     stack: false,
                                     knockback: 0.0,
+                                    shelters: Default::default(),
                                 },
                             ));
                         }
@@ -1619,6 +1730,7 @@ mod tests {
                                     until: t0 + Duration::from_secs(3),
                                     stack: false,
                                     knockback: 0.0,
+                                    shelters: Default::default(),
                                 },
                             )
                         })

@@ -9,7 +9,7 @@ function onTalk(target, player)
 
     -- NOTE: not sure if this is 100% true
     local event_type = target_event_id >> 16
-    if event_type == HANDLER_TYPE_GIL_SHOP then
+    if event_type == HANDLER_TYPE_SHOP then
         player:play_scene(0, HIDE_HOTBAR | NO_DEFAULT_CAMERA, {})
     elseif event_type == HANDLER_TYPE_INCLUSION_SHOP then
         player:play_scene(1, HIDE_HOTBAR | NO_DEFAULT_CAMERA, {})

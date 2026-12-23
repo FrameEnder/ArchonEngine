@@ -54,7 +54,7 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import repo
+from . import contract, repo
 from .battle_sim import _health_then, _number_after, _position_then
 
 DUTIES = repo.ROOT / "tools" / "questkit" / "duties"
@@ -354,6 +354,7 @@ class Stage:
         end })""")
         self.lua.execute(Path(script).read_text(encoding="utf-8"))
         self.g = self.lua.globals()
+        contract.watch(self.lua, script, "duty", Path(script).name, lambda: self.clock, lambda: self.calls)
 
     def pin(self, name: str, answers: list):
         """A global function of the script's answers with these, in turn, before its own."""
@@ -380,8 +381,9 @@ class Stage:
             # Praetorium's five of 9055067), which the script can only tell apart by actor ID, counts as its layout.
             args[0] = self.actor_layouts[args[0]]
         self.calls.append((round(self.clock + self.delay, 2), name, args))
-        if name in ("spawn_bnpc", "spawn_boss", "spawn_eobj", "spawn_tethered_bnpc", "spawn_bnpc_part"):
-            # The server gives back the new actor's ID.
+        if name in ("spawn_bnpc", "spawn_tethered_bnpc", "spawn_bnpc_part"):
+            # The server gives back the new actor's ID (of a boss or an event object, nothing; until 2026-12-23 the
+            # stand-in gave theirs too.)
             self.next_actor += 1
             if args and isinstance(args[0], (int, float)):
                 self.actor_layouts[self.next_actor] = int(args[0])

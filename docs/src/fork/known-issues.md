@@ -3,7 +3,7 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
-## Snowcloak and The Path of the Righteous (2026-12-23; played as far as the first gate)
+## Snowcloak and The Path of the Righteous (2026-12-23; played to the last boss)
 
 From three runs of Bob's (44b21690, ae9f13ce, 7cf9b2be) and a guide ([Dungeons](dungeons.md#snowcloak)).
 
@@ -26,12 +26,13 @@ From three runs of Bob's (44b21690, ae9f13ce, 7cf9b2be) and a guide ([Dungeons](
 **Not known**: why retail sent none of the usual wipe events in this duty's seven wipes; why Tundra came 3 s later in
 44b21690.
 
-**Bob's first run** (`c9ff4d3`, 2026-12-23, three Player NPCs, as far as the first gate, which didn't open): both his
-marks are fixed ([Dungeons](dungeons.md#bobs-first-run-2026-12-23)). Nothing past the gate has been played, and that run hasn't been
-read with `npc-audit --run` (its capture is on his server.)
+**Bob's two runs** (2026-12-23; [Dungeons](dungeons.md#bobs-second-run-2026-12-23)): what he marked is fixed and unplayed: the
+reset, the cave's enemies coming in, the bots behind the shards and stepping aside for the Snow Drift. Neither run has been
+read whole with `npc-audit --run` (their captures are on his server.) Not cleared yet, so the end isn't seen.
 
 **Keys and doors, 2026-12-09 to 12-23**: no dungeon's did anything in those builds (the same fault). Each dungeon's script
-is as it was before; none has been played again since the fix.
+is as it was before; Snowcloak's have been used since, and the others' are run in the tests
+([Testing](testing.md#every-script-on-the-server-itself)).
 
 **The second wind** ([Party NPCs](party-npcs.md#the-second-wind)) is every Duty Support duty's, and unplayed too.
 

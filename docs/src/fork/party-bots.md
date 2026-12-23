@@ -545,6 +545,13 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
     counts (half a yalm in from its edge, `ARENA_MARGIN`: retail's party never went more than 19.4 yalms from the middle
     of the 20-yalm terrace). Before, with no spot out of everything on the floor, the nearest one off it won (27
     yalms out on the terrace's rocks, Bob's bundle 20261104-204423).
+    **Behind what shelters** (2026-12-23, Bob, Snowcloak: "bots aren't always following best practice when avoiding, or
+    playing into the mechanics"). An attack that takes the whole room but for whoever has something between them and it
+    (`action_areas.json`'s `sheltered_by`: Lunar Cry's shards, Mistral Shriek's monoliths) had nowhere to go by its
+    shape, so his three stood in it (2097, 4575 and 4165, then frozen for the shards' burst). A `Danger` now knows its
+    shelters (`dodge::Shelters`): behind one is out of it, and the spot behind each is one of its exits. One that has
+    burst doesn't count (`stops_sheltering`.) Test `behind_a_shelter_from_what_takes_the_whole_room`.
+
     **Where the duty puts them** (2026-11-07, Bob, of the Stone Vigil's Duty Support members: "they dodge on coming
     hazards in intelligent ways ... we need this behavior in our bots whether party, or player NPCs"). Retail's members
     didn't run from a boss's big moves by their shapes: for each move from each place they went to the same spots, by

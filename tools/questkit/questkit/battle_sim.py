@@ -101,7 +101,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import repo
+from . import contract, repo
 
 BATTLES = repo.ROOT / "tools" / "questkit" / "battles"
 QUEST_BATTLE_SCRIPTS = repo.SCRIPTS / "content" / "questbattle"
@@ -601,6 +601,7 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
         result.error = f"script error: {error}"
         return result
     g = lua.globals()
+    contract.watch(lua, script, "battle", str(number), lambda: clock[0], lambda: calls)
 
     npcs = {int(k): v for k, v in fixture["npcs"].items()}
     positions = fixture.get("positions", {})

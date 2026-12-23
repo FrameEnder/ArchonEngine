@@ -459,6 +459,13 @@ pub struct Instance {
     pub next_regen_tick: Option<std::time::Instant>,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The last actor ID `Instance::generate_actor_id` gave, in a test that needs them the same as a recorded run's
+    /// (`contract_tests.rs`): the next is one more.
+    pub static LAST_ACTOR_FOR_TESTS: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
 impl Instance {
     pub fn new(id: u16, query: InstanceQuery, game_data: &mut GameData, lua: &KawariLua) -> Self {
         tracing::info!("Creating new instance for zone {id} for query {query:#?}!");
@@ -988,6 +995,11 @@ impl Instance {
     /// captures). A random u32 fell in the client's own range (0xE0000000 and up) one time in eight: two of the
     /// Praetorium's event objects in Bob's run of 2026-11-25 (0xF19825CB, 0xFE388158).
     pub fn generate_actor_id() -> ObjectId {
+        #[cfg(test)]
+        if let Some(last) = LAST_ACTOR_FOR_TESTS.get() {
+            LAST_ACTOR_FOR_TESTS.set(Some(last + 1));
+            return ObjectId(last + 1);
+        }
         use std::sync::atomic::{AtomicU32, Ordering};
         static NEXT: AtomicU32 = AtomicU32::new(1);
         let next = NEXT.fetch_add(1, Ordering::Relaxed) & 0x0FFF_FFFF;

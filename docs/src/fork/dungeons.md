@@ -46,6 +46,7 @@ gives its duty's facts:
 | `pack({ name, layouts, ready, effects, spawns, come_out, on_fall })` | Once every one of `layouts` is dead (and `ready()`): its map effects ({ index, timeline, state }), `spawns` spawned (or come out of hiding with `come_out`), `on_fall(director)`; `done[name]` after (`pack1`... if unnamed). |
 | `step({ name, ready, where, run })` | Somewhere the party's steps set something off, once: when `ready()` (if given) and anyone passes `where(member)`, `run(director)`; looked at in order every update. |
 | `boss({ id, layout, wall, line, place, middle, room, helpers, bgm, after_bgm, talker, waves, ready, last, comes_later, on_pull, on_cast, on_death, on_wipe, on_recommence })` | A boss and its room: `director:boss_room` at setup (`comes_later`: `bringBoss` brings it, with `spawn_boss`), the wall hidden and the line shown until a pull, `room` = { members, radius } kept to it (`director:keep_in_room`), its hidden `helpers` = { layout, count, release } brought and held (`release`: let go, ActorControl 417, before they go as it falls) (`helperAt`, `helpersCast`), pulled when hurt or after someone (never again after a wipe till it's home, whole and with no target), its music, `talker` = { name, pull, at = { { seconds, text } }, ms, still }: its talks at the pull and into its fight, `waves` = { action, after, list }: each cast of `action` brings the next wave `after` seconds on, each of it already in the boss's fight, with the party's enmity on the boss, so it goes for whoever holds the most (`director:join_fight`, 2026-11-23: retail's Black Eft's waves, 14 of 14 the moment they appeared), gone with its fall or a wipe; `last`: its fall ends the fights. |
+| `comesIn(director, layout, from, way, speed)` | (2026-12-23) One that comes in along its own way before it goes for anyone: spawned, it runs `way` (`{ x, y, z }` each, a fourth `true` for one it jumps down to) and at its end is after whoever is nearest. |
 | `lead(director, layout, from, legs, on_end)` | An NPC leads the way from `from`, leg by leg: `{ to, speed }` runs there in a straight line (`director:sweep_bnpc`), `{ wait = s }` stands, `{ until_party = function(member) }` stands until anyone of the party is where the test says; then `on_end(director)`. Held all the while (`hold_bnpc`) and after (2026-11-23: Castrum Meridianum's Cid, who ran ahead, waited at a corner for the party and ran on to the generator). Legs one after another at one speed, none turning it but the last, are one run without a stop (`sweep_bnpc_path`, 2026-11-24: the Praetorium's Cid). |
 | `pursue(director, npc, target, { speed, after, reach, action, on_reach })` | (2026-11-24) An NPC (actor ID) goes for one of the party (`target`) and no one else: stands `after` s, walks at `speed` towards them, re-aimed every update (`sweep_bnpc` to just short of them), and within `reach` uses `action` on them once. Held: no auto-attack, no other target. Waits for its NPC to be there after its spawn; ends with it (once seen) or its quarry gone. The Praetorium's Death Claw. |
 | `wall_shut_at_start` (a boss's) | Its wall is a door retail spawned shut (Haukke Manor's last room); every other boss's wall must be opened at the start (`BossWallsOpenAtTheStartTest`, 2026-11-24: the Praetorium's stood shut, its first room sealed before anyone came). |
@@ -2938,7 +2939,8 @@ Every hit of his ice (29593, 29599, 29601, 29648) is Deep Freeze (3479) for 10 s
 The fifth set ([Party NPCs](party-npcs.md)) goes where retail's stood, each of the four roles seen: two steps to a side
 and back for the Snow Drift, together and then apart for the Cold Wave, a corner each past the snowballs (and another's
 if theirs is the large one), inside the ring, behind the one shard that won't burst. Player NPCs take the same spots by
-role. **Their lines** (NpcYell 15000 to 15031) go by who came: `Dungeon:says` gives each a role, and whom it answers
+role where no shape on the ground says what to do (the first boss's Snow Drift and Cold Wave), and get out of the rest
+as players do. **Their lines** (NpcYell 15000 to 15031) go by who came: `Dungeon:says` gives each a role, and whom it answers
 (`with`) or stands in for (`without`). The three runs had a healer, a tank and a damage dealer missing in turn, so
 between them they give the whole table (`SnowcloakTest`).
 
@@ -2975,13 +2977,25 @@ On `c9ff4d3`, a White Mage and three Player NPCs, as far as the first gate.
 | "door to silence not opening to key, but is interactable" | The bar ended and the script was told so with the object's actor ID, not the EObj ID it knows it by, so nothing matched: the key gave no log and no variable, the gate stayed. **Every dungeon's keys, doors, corals and lifts, since `5638fc5` (2026-12-09)**, which put the bar on the object's actor for The Whorleater (Hard)'s converter | `Instance::event_action_ended` gives the script the EObj ID. Test `a_door_s_bar_ends_on_the_object_the_script_began_it_on` |
 | "for a brief moment my party members was on my enmity list" | His three bots, falling in behind him as the ice came down, had him as whom they walk to, and anyone's target counted as hated (HaterList with the three at 0 %, 2 s; it put him in combat too) | Only whom an NPC is fighting counts (`npc_behavior::add_haters`), for bots, escorts and whoever else follows. Test `whoever_walks_with_someone_does_not_hate_them` |
 
-duty-sim couldn't see the first: it tells the script itself which object a bar ended on.
+duty-sim couldn't see the first: it tells the script itself which object a bar ended on (now
+[every script is run on the server itself](testing.md#every-script-on-the-server-itself)).
+
+### Bob's second run (2026-12-23)
+
+On `ce14ebf`, a White Mage with a Dark Knight, a Ninja and a Bard for Player NPCs, to the last boss, who beat them twice
+(server capture zone-1798042059). His message: "seems to work for the most part except the wipe mechanics".
+
+| Mark | What it was | Now |
+|---|---|---|
+| "fenrir fight still continuing despite wipe" | He was put back whole 5.0 s after the fall, and 1.0 s later was after the White Mage and the bard again: Aero II and the bard's bites were still on him, and a tick makes enmity. **So in every duty with a wipe**, whoever had a damage over time on the boss | What the party put on the enemies sent back goes with them (`wipe::forget_the_party_s_statuses`). Test `a_boss_sent_back_isn_t_pulled_by_what_was_left_on_it` |
+| "I don't think the enemies in this area are acting as they should when pathing", "enemies a layer above the current floor their pathing doesn't lead them down easily" | The cave: 4729315 and 4729316 went to and fro on their ledges for 30 to 40 s (the navmesh has no way down), and the alcove's two went round by the ledge | Retail's don't path at all at first: each of the nine runs the same line in all three captures and four **jump** off the ledge at a set spot, 9.3, 9.5, 8.1 and 4.9 yalms down (`COMES_IN`, `Dungeon:comesIn`). Test `a_walker_jumps_down_as_retail_s_did` |
+| "bots aren't always following best practice" (his message) | All three stood in Lunar Cry with four shards up; none stepped aside for the Snow Drift | They hide ([Party bots](party-bots.md)); the Snow Drift's steps and the Cold Wave's gathering are every bot's. The snowballs, the ring and the winds they kept out of |
 
 **Checked:** `questkit duty-sim 27`: the three runs, 126, 91 and 102 events matched, and their wipes; ten differences
 known (4725595 reached retail's client 9 to 11 s after the script brings it out; 4995845 was sent far from its place
 after a wipe, before its wall had crumbled; the rest are respawns after a wipe, which the server does rather than the
 script); `npc-audit 1062 --script cfc_27.lua` over all three: nothing; `SnowcloakTest` (4),
-`a_burst_shard_shelters_no_one`, `an_attack_that_lands_behind_goes_out_the_other_way`. **Not played.**
+`a_burst_shard_shelters_no_one`, `an_attack_that_lands_behind_goes_out_the_other_way`. Played to the last boss, not yet cleared.
 
 ## At a wipe, duty by duty (2026-11-10)
 

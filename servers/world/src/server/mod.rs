@@ -130,6 +130,8 @@ fn navmesh_generations() -> parking_lot::MutexGuard<'static, std::collections::H
 pub use rotation::{ActionMechanics, GCD_GROUP};
 #[cfg(test)]
 mod bundle_tests;
+#[cfg(test)]
+mod contract_tests;
 mod fate;
 mod first_attack;
 mod npc_behavior;
@@ -4240,11 +4242,29 @@ pub async fn server_main_loop(
                     };
 
                     // Only one at a time: searching again while it's still around doesn't bring out another.
-                    if instance.find_npc(layout_id).is_some() {
+                    // (Someone else's, or none to bring out: their connection hears it isn't theirs, or the range it was
+                    // brought out by would answer them no more, `LuaPlayer::quest_bnpcs_out`.)
+                    let not_theirs = FromServer::QuestEnemyGone(layout_id);
+                    if let Some((there, _)) = instance.find_npc(layout_id) {
+                        if instance
+                            .find_actor(there)
+                            .is_none_or(|actor| actor.get_common_spawn().owner_id != from_actor_id)
+                        {
+                            network.lock().send_to_by_actor_id(
+                                from_actor_id,
+                                not_theirs,
+                                DestinationNetwork::ZoneClients,
+                            );
+                        }
                         return;
                     }
 
                     let Some(mut npc) = instance.zone.get_battle_npc(layout_id) else {
+                        network.lock().send_to_by_actor_id(
+                            from_actor_id,
+                            not_theirs,
+                            DestinationNetwork::ZoneClients,
+                        );
                         tracing::warn!(
                             "A quest tried to spawn battle NPC {layout_id}, but it isn't in this zone's drop-ins!"
                         );

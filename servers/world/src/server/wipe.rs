@@ -157,6 +157,49 @@ fn entrance_circle(network: &mut NetworkState, instance: &mut Instance, shown: b
     );
 }
 
+/// Whatever the party put on the enemies sent back goes with the attempt: a damage over time ticked on after the reset,
+/// and its tick's enmity pulled the boss again with the party at the entrance. Bob's mark of 2026-12-23 in Snowcloak
+/// ("fenrir fight still continuing despite wipe", server capture zone-1798042059): put back whole at 4.98 s after he fell,
+/// Fenrir was after his White Mage and a Bard again 1.0 s later, by their Aero II and Venomous Bite. What they had on
+/// themselves is their script's to take off (`onPartyWipe`.)
+fn forget_the_party_s_statuses(
+    network: &Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    enemies: &[ObjectId],
+) {
+    for id in enemies {
+        let Some(statuses) = instance
+            .find_actor(*id)
+            .and_then(|actor| actor.status_effects())
+        else {
+            continue;
+        };
+        let theirs: Vec<u16> = statuses
+            .data()
+            .iter()
+            .filter(|status| status.effect_id != 0 && !enemies.contains(&status.source_actor_id))
+            .filter(|status| {
+                instance.party_bots.contains_key(&status.source_actor_id)
+                    || instance.find_actor(status.source_actor_id).is_some_and(
+                        |source| match source {
+                            NetworkedActor::Player { .. } => true,
+                            // (A pet's: its owner's.)
+                            NetworkedActor::Npc { spawn, .. } => spawn.common.owner_id.is_valid(),
+                            _ => false,
+                        },
+                    )
+            })
+            .map(|status| status.effect_id)
+            .collect();
+        for effect_id in theirs {
+            crate::server::effect::lose_effect_instance(network.clone(), instance, *id, effect_id);
+        }
+    }
+    instance
+        .periodic_effects
+        .retain(|effect| !enemies.contains(&effect.target));
+}
+
 /// Watches a running InstanceContent for every player down and plays the wipe out (see the module.) Called every
 /// tick.
 pub fn wipe_tick(
@@ -320,6 +363,7 @@ pub fn wipe_tick(
         if !reset.is_empty() {
             tracing::info!("Party wipe: {} enemies back where they began", reset.len());
         }
+        forget_the_party_s_statuses(&network, instance, &reset);
         // Their actions under way, and the party's NPCs', are called off: one landing after the reset put the party's
         // NPCs back on an enemy's list, and two of the Stone Vigil's 1672s came after them at the entrance at once
         // (Bob's bundle 20261110-134029: "party NPCs didn't reset when I died").
@@ -466,5 +510,57 @@ mod tests {
         entrance_circle(&mut network.lock(), &mut world.instance, false);
         assert!(!world.instance.gimmicks_sealed.contains(&9088360));
         assert!(world.instance.gimmicks_gone.contains(&9088360));
+    }
+
+    /// Bob's mark of 2026-12-23 ("fenrir fight still continuing despite wipe"): a damage over time of the party's left on a
+    /// boss sent back after a wipe pulled it again at its next tick.
+    #[test]
+    fn a_boss_sent_back_isn_t_pulled_by_what_was_left_on_it() {
+        use crate::{
+            lua::PeriodicKind,
+            server::periodic::{PeriodicEffect, periodic_tick},
+        };
+        const AERO_II: u16 = 144;
+        let mut world = TestWorld::new();
+        let player = world.player(1, [121.0, -12.0, 112.0]);
+        let boss = world.enemy(0x4000_0100, [5.0, 40.0, 66.0], 194175);
+        let network = world.network.clone();
+        if let Some(NetworkedActor::Npc {
+            status_effects,
+            enmity,
+            ..
+        }) = world.instance.find_actor_mut(boss)
+        {
+            status_effects.add(AERO_II, 0, 30.0, player);
+            enmity.insert(player, 100);
+        }
+        world.instance.periodic_effects.push(PeriodicEffect {
+            target: boss,
+            source: player,
+            effect_id: AERO_II,
+            kind: PeriodicKind::Damage,
+            amount: 700,
+            next_tick: Instant::now(),
+        });
+        let reset = crate::server::npc_behavior::reset_after_wipe(
+            &mut network.lock(),
+            &[true; 16],
+            &mut world.instance,
+        );
+        assert_eq!(reset, vec![boss]);
+        forget_the_party_s_statuses(&network, &mut world.instance, &reset);
+        periodic_tick(network.clone(), &mut world.instance);
+        let Some(NetworkedActor::Npc {
+            enmity,
+            spawn,
+            status_effects,
+            ..
+        }) = world.instance.find_actor(boss)
+        else {
+            panic!("the boss is gone");
+        };
+        assert!(enmity.is_empty(), "pulled again: {enmity:?}");
+        assert_eq!(spawn.common.health_points, spawn.common.max_health_points);
+        assert!(status_effects.get(AERO_II).is_none());
     }
 }

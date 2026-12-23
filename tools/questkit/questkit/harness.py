@@ -29,7 +29,7 @@ import json
 from pathlib import Path
 from dataclasses import dataclass, field
 
-from . import repo
+from . import contract, repo
 
 try:
     from lupa.lua54 import LuaRuntime
@@ -360,7 +360,18 @@ class Harness:
         globals_.math.random = self._random
         self.lua = lua
         self.player = FakePlayer(self)
+        contract.watch(lua, self.script_path, "quest", str(self.quest), lambda: 0.0, lambda: self.tasks,
+                       self._contract_state,
+                       {**self.params, "EVENT_ID": globals_.EVENT_ID, **({} if base_id is None else {"BASE_ID": base_id})})
         return globals_
+
+    def _contract_state(self) -> dict:
+        """What the server's own `LuaPlayer` is told before a hook (`contract.py`.)"""
+        return {"quests": {str(number): [quest.sequence, list(quest.variables)]
+                           for number, quest in self.copy.quests.items()},
+                "completed": sorted(self.copy.completed), "error": int(self.player.scene_error_code or 0),
+                "aetherytes": sorted(self.copy.aetherytes),
+                "escort": [self.escort[0], sorted(self.escort[1])] if self.escort else None}
 
     def _random(self, *args):
         if not self.random:

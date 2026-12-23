@@ -12,6 +12,8 @@
   `questkit chronofoil <captures> --spawns`): its BNpcBase, BNpcName, level, HP, character data flags, display flags or
   Mount; and an NPC retail spawned in that territory that no drop-in has. Fool Me Twice's boss rode a Magitek Reaper
   on retail (Mount 14) and stood on foot in Kawari until Bob saw it (bundle 20261114-015635).
+* A script calling something on a server object (`player`, `director`, `effects`...) that the server doesn't have: an error
+  when it runs, and the client left waiting (`unknown_calls`: an upstream merge renames these.)
 
 Open-world drop-in layers may have NPCs without timelines (most of the Central Shroud's do); those are only counted.
 """
@@ -53,6 +55,28 @@ def scripted_actions() -> set[int]:
     return found
 
 
+STRING_METHODS = {"format", "sub", "gsub", "match", "gmatch", "find", "byte", "rep", "lower", "upper", "len", "reverse"}
+
+
+def server_names(sources: list[str]) -> set[str]:
+    """Every method and field the server's Lua objects have, by its Rust sources."""
+    return {name for text in sources
+            for name in re.findall(r'add_(?:async_)?(?:method|function|field)\w*\(\s*"(\w+)"', text)}
+
+
+def unknown_calls(scripts: dict[str, str], known: set[str]) -> list[str]:
+    """Calls (`object:name(`) and reads of the player's fields (`player.name`) in `scripts` (name to text) that neither
+    the server (`known`) nor a script defines."""
+    texts = {name: re.sub(r"--[^\n]*", "", text) for name, text in scripts.items()}
+    known = known | STRING_METHODS | {name for text in texts.values()
+                                      for name in re.findall(r"function\s+[\w.]+[:.](\w+)", text)}
+    return [f"{script}: {what} isn't anything the server has" for script, text in sorted(texts.items())
+            for what in sorted({f"{owner}:{name}" for owner, name in re.findall(r"\b(\w+):(\w+)\s*\(", text)
+                                if name not in known}
+                               | {f"player.{name}" for name in re.findall(r"\bplayer\.(\w+)", text)
+                                  if name not in known})]
+
+
 def timeline_actions(timeline: dict) -> set[int]:
     actions = set()
     if timeline.get("autoattack_action_id"):
@@ -79,6 +103,13 @@ def timeline_bases() -> dict[int, Path]:
 def run() -> Report:
     report = Report()
     scripted = scripted_actions()
+
+    # What the scripts ask of the server.
+    known = server_names([path.read_text(encoding="utf-8", errors="replace")
+                          for folder in ("servers/world/src", "core/src")
+                          for path in (repo.ROOT / folder).rglob("*.rs")])
+    report.errors += unknown_calls({str(path.relative_to(repo.SCRIPTS)): path.read_text(encoding="utf-8")
+                                    for path in repo.SCRIPTS.rglob("*.lua")}, known)
 
     # Actions NPCs use.
     for path in sorted(TIMELINES.glob("*.json")):

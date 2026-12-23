@@ -5048,6 +5048,16 @@ class LintTest(unittest.TestCase):
                     "rotation": {"actions": [{"action": 9}]}, "recorded_amounts": {"21": {"npcs": 1}}}
         self.assertEqual(lint.timeline_actions(timeline), {870, 739, 9, 21})
 
+    def test_a_call_the_server_hasn_t_got(self):
+        # What an upstream merge renames (`change_territory_house`, gone since) or a script misspells.
+        known = lint.server_names(['methods.add_method_mut(\n    "finish_event", |..|', 'fields.add_field_method_get("level", ..)'])
+        self.assertEqual(known, {"finish_event", "level"})
+        scripts = {"a.lua": "function D:own() end\nD:own() player:finish_event() -- player:nope()\nlocal x = player.level",
+                   "b.lua": "player:change_territory_house(1) if player.lvl then end ('x'):rep(2)"}
+        self.assertEqual(lint.unknown_calls(scripts, known), [
+            "b.lua: player.lvl isn't anything the server has",
+            "b.lua: player:change_territory_house isn't anything the server has"])
+
     def test_quest_battle_npcs_against_retail_spawns(self):
         # Fool Me Twice (quest battle 63): retail's boss rode a Magitek Reaper (Mount 14, Bob's Chronofoil capture
         # da424662); the layer had no mount and Kawari's stood on foot (Bob's bundle 20261114-015635).

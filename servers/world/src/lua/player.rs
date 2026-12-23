@@ -857,11 +857,11 @@ impl LuaPlayer {
         };
 
         let mut game_data = game_data.lock();
-        let (level, _quest) = game_data.get_trait_requirements(trait_id).unwrap();
-
         // TODO: check quest requirements too
 
-        self.current_level >= level
+        game_data
+            .get_trait_requirements(trait_id)
+            .is_some_and(|(level, _quest)| self.current_level >= level)
     }
 
     fn show_screenimage(&mut self, screen_image: u32) {

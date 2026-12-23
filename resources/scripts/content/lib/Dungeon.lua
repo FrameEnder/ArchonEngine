@@ -52,6 +52,7 @@ function Dungeon.new()
     self.fight = nil
     -- Bosses on their way back home after a wipe (not pulled again until they're there.)
     self.resetting = {}
+    self.wipes = 0
     self.packs = {}
     self.steps = {}
     self.bosses = {}
@@ -191,6 +192,41 @@ function Dungeon:runTimed(director, health, info)
     for _, task in ipairs(due) do
         task.fn(director, health, info)
     end
+end
+
+-- One that comes in along its own way before it goes for anyone: spawned, it runs its `way` ({ x, y, z } each; a fourth,
+-- true, for one it jumps down to) at `speed` yalms a second (6 if not given), and at its end it's after whoever is
+-- nearest. Retail's do in Snowcloak's cave: nine of them, the same line each in three runs to a tenth of a yalm, four
+-- off a ledge the navmesh has no way down from.
+Dungeon.RUNS_AT = 6.0
+Dungeon.FALLS_AT = 13.0 -- (the server's, `sweep.rs`)
+function Dungeon:comesIn(director, layout, from, way, speed)
+    speed = speed or Dungeon.RUNS_AT
+    local id = director:spawn_bnpc(layout) or layout
+    director:hold_bnpc(id)
+    director:sweep_bnpc_path(id, way, speed)
+    local takes, at = 0, from
+    for _, to in ipairs(way) do
+        local dx, dz = to[1] - at[1], to[3] - at[3]
+        if to[4] then
+            takes = takes + math.sqrt(2 * math.max(at[2] - to[2], 0) / Dungeon.FALLS_AT)
+        else
+            takes = takes + math.sqrt(dx * dx + dz * dz) / speed
+        end
+        at = to
+    end
+    -- (A wipe on its way: it's let go of all the same, and goes for nobody.)
+    local wipes = self.wipes
+    self:inSeconds(takes, function(d)
+        if self.dead[layout] then
+            return
+        end
+        d:hold_bnpc(id, false)
+        if self.wipes == wipes then
+            d:set_hate(layout, nil, 1)
+        end
+    end, true)
+    return id
 end
 
 -- True the first time it's asked for `name`, never again.
@@ -907,6 +943,7 @@ function Dungeon:wipe(director)
     if self.fight == "over" then
         return
     end
+    self.wipes = self.wipes + 1
     for _, boss in ipairs(self.bosses) do
         self.resetting[boss.layout] = true
     end

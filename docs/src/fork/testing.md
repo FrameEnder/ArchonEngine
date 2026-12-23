@@ -16,7 +16,8 @@ tests came first.)
 | `questkit rotation --check` (in questkit's tests) | every push | A bot rotation or action script that errors or leaves a bot idle, at every level band |
 | `questkit lint`, `lua-syntax` | every push | Actions without scripts, timelines and fixtures missing, Lua that doesn't compile |
 | questkit's own tests | every push | The tools themselves (made-up data) |
-| `cargo test`: `server/bundle_tests.rs` (new) and the modules' own | PRs, pushes to master, by hand | The server's own behaviour in a situation a bundle showed, on a world made by hand (`server/test_world.rs`) |
+| `cargo test`: `server/contract_tests.rs` (2026-12-23) | pushes to upstream-sync and master, PRs, by hand | A script and the server not agreeing: a call, a constant or an argument the server hasn't got, an ID the script doesn't know ([below](#every-script-on-the-server-itself)) |
+| `cargo test`: `server/bundle_tests.rs` (new) and the modules' own | pushes to upstream-sync and master, PRs, by hand | The server's own behaviour in a situation a bundle showed, on a world made by hand (`server/test_world.rs`) |
 
 ## A fixed bundle becomes a test
 
@@ -38,6 +39,35 @@ The first two (bundle 20261110-141944, "stone vigil still broken"):
 |---|---|---|
 | "it all sees me as casting" | He fell 1.5 s into a Cure II. A dead actor's tasks are dropped, the cast's among them, and that task was what took the Casting condition off: it stayed set through the wipe's reset, and the client refused every action. Retail's Condition at a death mid-cast has no Casting and no CancelCast follows (four such deaths in his captures) | `a_player_who_dies_mid_cast_stops_casting` |
 | "on reset the party list broke" | Most likely: at a wipe the Duty Finder's bots were taken away and spawned again, as retail does Duty Support's members. Retail never does that to a party's players (three wipes in parties of players, captures 1aac5be2, 84cdbfb1 and dd09ac61): each is moved with an ActorSetPos of the player's own warp type (25, 2), mode back to normal, ActorControls 60 and 1529, then ZoneIn | `a_player_npc_goes_back_at_a_wipe_without_leaving` |
+
+## Every script on the server itself
+
+The simulators give a script stand-ins for the server's objects, which take any call with any arguments, and call its
+hooks themselves. So they passed for two weeks while no dungeon's key or door worked: from 2026-12-09 the server told a
+script which object its bar had ended on by the actor's ID, where the simulator gave it the EObj's (Bob, 2026-12-23: "you
+can't expect me to test every bit of content"). `server/contract_tests.rs` closes that gap:
+
+* **`questkit contract duties|battles|quests`** plays the fixtures as ever and writes down every hook called, with its
+  arguments, the script's rolls and how much it did. The test calls each again **through the function the server calls it
+  with** (`DirectorData::update`, `Instance::event_action_ended`...), on the real `LuaDirector` or `LuaPlayer`. A Lua
+  error fails, and so does a hook that did less than in the simulator; for a quest, other scenes too. A quest that goes by
+  what the player wears is followed only as far as that (four).
+* **Every action, item, gathering and FATE script** is run for a player and an NPC.
+* **Every constant** named after a server enum (`WARP_TYPE_`, `HANDLER_TYPE_`...) has to exist: upstream renames them, and
+  in Lua a name that's gone is only nil.
+* `questkit lint` does the same for calls: `player:name(`, `director:name(`, `player.name`.
+
+It needs `python3` with lupa and skips without (`CONTRACT_REQUIRED=1`, CI's, makes that a failure). All the duties take
+five minutes; a push runs one run of each script (`CONTRACT_ONE_EACH=1`), master and pull requests all.
+`CONTRACT_ONLY="27 830"` runs those alone. Checked by putting the door fault back: `onEventActionCast` failed for
+Snowcloak, Sastasha and the Stone Vigil.
+
+**What it can't see**: whether the client takes what's sent, and what NPCs do by themselves (moving, fighting, dodging):
+those are `bundle_tests.rs`'s, `npc-audit`'s and Bob's.
+
+**CI was red from 2026-12-10 to 12-23**: a test of `npc-audit` needs PyYAML, which wasn't installed there, and the step
+that failed stopped every one after it. The checks were run by hand before each commit meanwhile. Look at the run after
+a push (`gh run list`).
 
 ## duty-sim
 

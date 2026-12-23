@@ -468,6 +468,8 @@ pub enum LuaDirectorTask {
         walking: bool,
         /// The points it goes by on its way to `to`, without stopping (`sweep_bnpc_path`; none: straight.)
         via: Vec<Position>,
+        /// Which of those points and `to` it jumps down to (`Sweep::falls`.)
+        falls: Vec<usize>,
     },
     /// Plays an animation (ActionTimeline) on a BNpc, as retail's Sastasha captain does as he calls his men through the
     /// gate (980.)
@@ -2387,17 +2389,23 @@ impl UserData for LuaDirector {
                     cast_after,
                     walking: walking.unwrap_or(false),
                     via: Vec::new(),
+                    falls: Vec::new(),
                 });
                 Ok(())
             },
         );
         // A BNpc run by several points in one go, at `speed` (`{ { x, y, z }, ... }`, the last its end): no stop at
-        // any (the Praetorium's Cid, five retail runs.)
+        // any (the Praetorium's Cid, five retail runs.) A point with a fourth, true, it jumps down to from the one
+        // before (Snowcloak's cave.)
         methods.add_method_mut(
             "sweep_bnpc_path",
             |_, this, (who, points, speed, delay): (u32, Vec<mlua::Table>, f32, Option<f32>)| {
                 let mut path = Vec::new();
+                let mut falls = Vec::new();
                 for point in points {
+                    if point.get::<Option<bool>>(4)?.unwrap_or(false) {
+                        falls.push(path.len());
+                    }
                     let x: f32 = point.get(1)?;
                     let y: f32 = point.get(2)?;
                     let z: f32 = point.get(3)?;
@@ -2417,6 +2425,7 @@ impl UserData for LuaDirector {
                     cast_after: None,
                     walking: false,
                     via: path,
+                    falls,
                 });
                 Ok(())
             },
@@ -3764,9 +3773,19 @@ pub fn director_tick(
 /// half-second tick.
 pub const DIRECTOR_TIMER_MILLISECONDS: u32 = 100;
 
+#[cfg(test)]
+thread_local! {
+    /// What `director_clock` says in a test that plays a recorded run (`contract_tests.rs`.)
+    pub static CLOCK_FOR_TESTS: std::cell::Cell<Option<f64>> = const { std::cell::Cell::new(None) };
+}
+
 /// Seconds on the clock scripts time things by (`director:now()`, `onTimer`'s second argument): from the server's
 /// start, so only differences mean anything.
 pub fn director_clock() -> f64 {
+    #[cfg(test)]
+    if let Some(now) = CLOCK_FOR_TESTS.get() {
+        return now;
+    }
     static BEGAN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
     BEGAN.get_or_init(Instant::now).elapsed().as_secs_f64()
 }
@@ -5255,6 +5274,7 @@ fn run_director_tasks(
                 cast_after,
                 walking,
                 via,
+                falls,
             } => {
                 let Some(walker) = resolve_bnpc(instance, *who) else {
                     tracing::warn!("Failed to find bnpc {who} to sweep!");
@@ -5299,6 +5319,7 @@ fn run_director_tasks(
                     from,
                     via: via.iter().map(|point| point.0).collect(),
                     to: to.0,
+                    falls: falls.clone(),
                     speed: *speed,
                     sets_off: now + Duration::from_secs_f32(delay.max(0.0)),
                     helper,

@@ -3,7 +3,9 @@ function doAction(player, in_combo)
 
     -- we have to send it with the param, so we need to fetch the effect first
     local effect = player:get_effect(EFFECT_TRANSFIGURATION)
-    effects:lose_effect(EFFECT_TRANSFIGURATION, effect.param)
+    if effect ~= nil then
+        effects:lose_effect(EFFECT_TRANSFIGURATION, effect.param)
+    end
 
     return effects
 end

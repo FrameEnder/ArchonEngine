@@ -4968,7 +4968,7 @@ pub fn execute_ornament_action(
 /// (Like Mother, Like Daughter's 1683s and 1687 cast 416 on themselves, its sprite 313), and a heal isn't hostile
 /// either: taken for attacks (`801f36f`), buffs with an area went to the caster's enemies instead of it.
 /// Where the living battle NPCs that shelter from an area attack stand (`action_sheltered_by`), by actor ID.
-fn shelters_of(
+pub(crate) fn shelters_of(
     instance: &Instance,
     shelter: Option<crate::gamedata::Shelter>,
 ) -> Vec<(ObjectId, Vec3A)> {
@@ -5002,21 +5002,23 @@ fn is_sheltered(
     caster: Vec3A,
     victim: Vec3A,
 ) -> bool {
+    shelters
+        .iter()
+        .any(|(id, at)| *id != victim_id && behind_shelter(*at, radius, caster, victim))
+}
+
+/// Whether `victim` is behind a shelter at `at` from `caster` (`is_sheltered`.)
+pub(crate) fn behind_shelter(at: Vec3A, radius: f32, caster: Vec3A, victim: Vec3A) -> bool {
     let to_victim = Vec2::new(victim.x - caster.x, victim.z - caster.z);
     let length = to_victim.length();
     if length < f32::EPSILON {
         return false;
     }
     let along = to_victim / length;
-    shelters.iter().any(|(id, at)| {
-        if *id == victim_id {
-            return false;
-        }
-        let to_shelter = Vec2::new(at.x - caster.x, at.z - caster.z);
-        let ahead = to_shelter.dot(along);
-        let off_line = (to_shelter - along * ahead).length();
-        ahead > 0.0 && ahead < length && off_line <= radius
-    })
+    let to_shelter = Vec2::new(at.x - caster.x, at.z - caster.z);
+    let ahead = to_shelter.dot(along);
+    let off_line = (to_shelter - along * ahead).length();
+    ahead > 0.0 && ahead < length && off_line <= radius
 }
 
 /// A heal for whoever the action lands on (not a drain's, which heals its user.)

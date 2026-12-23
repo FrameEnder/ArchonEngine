@@ -833,6 +833,12 @@ def _sidetalk(args) -> int:
     return 1 if problems else 0
 
 
+def _contract(args) -> int:
+    from . import contract
+    contract.write(args.kind, lambda line: sys.stdout.write(line + "\n"), args.only or None, args.one_each)
+    return 0
+
+
 def _lint(args) -> int:
     from . import lint
 
@@ -1104,6 +1110,13 @@ def main(argv=None) -> int:
     p.add_argument("--update-known", action="store_true",
                    help="write the talks left by hand to the known list (for what can't be told yet)")
     p.set_defaults(run=_sidetalk)
+
+    p = commands.add_parser("contract", help="every hook the simulators call on the scripts, as JSON lines: what the "
+                                             "server's own tests call through its real objects (contract_tests.rs)")
+    p.add_argument("kind", choices=("duties", "battles", "quests"))
+    p.add_argument("only", nargs="*", type=int, help="only these duties, quest battles or quests")
+    p.add_argument("--one-each", action="store_true", help="of the duties, one run of each script, the smallest")
+    p.set_defaults(run=_contract)
 
     p = commands.add_parser("lint", help="find what fails silently in game: unscripted NPC actions, quest battle "
                                          "NPCs without timelines, checked scripts without fixtures, quest "

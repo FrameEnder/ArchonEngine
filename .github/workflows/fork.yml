@@ -2,15 +2,17 @@
 #
 # Every push and pull request runs the quick checks (about a minute each): questkit's tests, every Lua script
 # compiling, every scripted quest replayed and every quest battle simulated against retail, the lint, the changed
-# files' formatting and changelog entry, and the documentation building. The full Rust build and tests take much longer, and the repository is private
-# (Actions minutes are limited), so they run on pull requests, on pushes to master, and by hand (Actions -> Fork checks
-# -> Run workflow).
+# files' formatting and changelog entry, and the documentation building. The Rust build and tests (with every script on
+# the server's own functions, contract_tests.rs) run on pull requests, on pushes to master and upstream-sync, and by hand
+# (Actions -> Fork checks -> Run workflow).
 #
 # See docs/src/fork/questkit.md.
 name: Fork checks
 
 on:
   push:
+    # (Each commit goes to upstream-sync too, the branch Bob's server is built from, and is checked there.)
+    branches-ignore: [test-pending]
   pull_request:
   workflow_dispatch:
 
@@ -31,18 +33,23 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lupa (Lua 5.4 for Python)
-        run: pip install lupa zstandard
+        run: pip install lupa zstandard pyyaml
       - name: questkit's own tests
         run: python -m unittest discover tools/questkit/tests -v
       - name: Every Lua script compiles
+        if: ${{ !cancelled() }} # (one failing check hides none of the others)
         run: python tools/questkit lua-syntax
       - name: Every scripted quest does what retail did (scenes, flags, effects, variables, notices)
+        if: ${{ !cancelled() }} # (one failing check hides none of the others)
         run: python tools/questkit replay -v
       - name: Every quest battle does what retail did (sequences, battle talk, waves, timing)
+        if: ${{ !cancelled() }} # (one failing check hides none of the others)
         run: python tools/questkit battle-sim -v
       - name: Every dungeon and trial does what retail did, and resets at a wipe (music, objectives, completion; nothing new against duties/known.json)
+        if: ${{ !cancelled() }} # (one failing check hides none of the others)
         run: python tools/questkit duty-sim
       - name: Nothing that fails silently in game (unscripted NPC actions, missing timelines and fixtures)
+        if: ${{ !cancelled() }} # (one failing check hides none of the others)
         run: python tools/questkit lint
 
   changes:
@@ -74,12 +81,17 @@ jobs:
 
   rust:
     name: Build and test
-    if: github.event_name != 'push' || github.ref == 'refs/heads/master'
+    if: github.event_name != 'push' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/upstream-sync'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install lupa (contract_tests.rs runs questkit's simulators)
+        run: pip install lupa zstandard pyyaml
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -91,3 +103,5 @@ jobs:
         run: cargo test --workspace --locked -- --skip test_item_level
         env:
           CI: 1
+          CONTRACT_REQUIRED: 1
+          CONTRACT_ONE_EACH: ${{ github.ref == 'refs/heads/upstream-sync' && '1' || '' }}

@@ -163,6 +163,23 @@ ALCOVE = {
     { wall = 4729289, layout = 4729313, at = 8.0 },
 }
 ALCOVE_SPAWN_AFTER = 0.13
+-- How each comes in (`D:comesIn`), the same line in all three runs: from where it's let out to where it first turned for
+-- someone. The two up on the ledges and two of the alcove's jump down.
+COMES_IN = {
+    [4729302] = { from = { -90.1, 28.4, -26.2 }, way = { { -74.6, 28.6, -17.2 } } },
+    [4729303] = { from = { -89.0, 28.4, 0.3 }, way = { { -72.1, 28.5, -6.1 } } },
+    [4729315] = { from = { -74.8, 39.0, 18.8 },
+        way = { { -73.7, 39.1, 15.9 }, { -72.4, 37.8, 5.1 }, { -72.3, 28.5, 4.8, true } } },
+    [4729316] = { from = { -43.0, 39.0, 17.9 },
+        way = { { -44.8, 39.2, 15.2 }, { -47.9, 38.0, 5.4 }, { -48.2, 28.5, 5.0, true } } },
+    [4729307] = { from = { -43.3, 28.4, 13.8 }, way = { { -50.9, 28.4, 4.1 } } },
+    [4729304] = { from = { -75.4, 28.6, 17.3 }, way = { { -73.5, 28.6, 10.9 }, { -73.0, 28.5, 8.1 } }, speed = 9.0 },
+    [4729314] = { from = { -94.9, 39.7, 2.0 },
+        way = { { -92.5, 39.7, 1.1 }, { -81.0, 36.6, -4.8 }, { -80.0, 28.5, -5.2, true } } },
+    [4729313] = { from = { -96.0, 37.5, -11.6 },
+        way = { { -91.8, 37.2, -11.5 }, { -80.1, 33.3, -12.2 }, { -78.8, 28.5, -12.2, true } } },
+    [4729310] = { from = { -30.1, 28.4, -8.3 }, way = { { -38.6, 28.5, -8.7 } } },
+}
 ALCOVE_ICE_AT = 10.3
 CYCLOPS = 4729310
 CYCLOPS_WALL = 4729288
@@ -561,6 +578,12 @@ local function crumble(director, wall)
     director:eobj_timeline(wall, STATE_CRUMBLES, true)
 end
 
+-- One of the cave's comes in along its way.
+local function comesIn(director, layout)
+    local one = COMES_IN[layout]
+    D:comesIn(director, layout, one.from, one.way, one.speed)
+end
+
 -- ---- What the party's steps set off ----
 
 for _, line in ipairs(LINES) do
@@ -628,16 +651,8 @@ D:step({ name = "cave", ready = function() return D.dead[BOSS2] end,
             d:spawn_bnpc(layout)
         end
         for _, layout in ipairs(CAVE_FIRST) do
-            d:spawn_bnpc(layout)
+            comesIn(d, layout)
         end
-        -- They came for the player 3.1 s after they did, all four at once.
-        D:inSeconds(3.0, function(d2)
-            for _, layout in ipairs(CAVE_FIRST) do
-                if not D.dead[layout] then
-                    d2:set_hate(layout, nil, 1)
-                end
-            end
-        end)
     end })
 
 D:step({ name = "last_room", ready = function() return gate2_open end,
@@ -667,8 +682,7 @@ D:pack({ name = "cave_first", layouts = CAVE_FIRST, on_fall = function(director)
             crumble(d, one.wall)
         end, true)
         D:inSeconds(one.at + ALCOVE_SPAWN_AFTER, function(d)
-            d:spawn_bnpc(one.layout)
-            d:set_hate(one.layout, nil, 1)
+            comesIn(d, one.layout)
         end, true)
     end
     D:inSeconds(ALCOVE_ICE_AT, function(d) dropIce(d, ICE_CAVE[1]) end, true)
@@ -676,8 +690,7 @@ end })
 D:pack({ name = "alcove", layouts = { 4729307, 4729304, 4729314, 4729313 }, on_fall = function(director)
     crumble(director, CYCLOPS_WALL)
     D:inSeconds(CYCLOPS_AFTER, function(d)
-        d:spawn_bnpc(CYCLOPS)
-        d:set_hate(CYCLOPS, nil, 1)
+        comesIn(d, CYCLOPS)
     end, true)
     D:inSeconds(CYCLOPS_ICE_AT, function(d) dropIce(d, ICE_CAVE[2]) end, true)
 end })
@@ -791,8 +804,10 @@ function snowDrift(director)
         return
     end
     director:actor_use_action(boss, ACTION_SNOW_DRIFT)
-    D:after(0.8, function(d) d:party_positions(DRIFT_SPOTS, SNOW_DRIFT_LANDS_AT - 2.2) end)
-    D:after(SNOW_DRIFT_LANDS_AT - 1.3, function(d) d:party_positions(DRIFT_STEP, 1.5) end)
+    -- (Every bot, the Duty Finder's too (`true`): no shape on the ground says to step as it lands, nor to gather for the
+    -- Cold Wave and run out of it. Bob's mark of 2026-12-23: his stood where they were and froze.)
+    D:after(0.8, function(d) d:party_positions(DRIFT_SPOTS, SNOW_DRIFT_LANDS_AT - 2.2, true) end)
+    D:after(SNOW_DRIFT_LANDS_AT - 1.3, function(d) d:party_positions(DRIFT_STEP, 1.5, true) end)
     D:after(SNOW_DRIFT_LANDS_AT, function(d)
         local helper = D:helperAt(d, BOSS1_MIDDLE.x, BOSS1_MIDDLE.y, BOSS1_MIDDLE.z)
         if helper ~= nil then
@@ -804,7 +819,7 @@ function snowDrift(director)
             end
         end
     end)
-    D:after(SNOW_DRIFT_LANDS_AT + 0.2, function(d) d:party_positions(DRIFT_SPOTS, 5.0) end)
+    D:after(SNOW_DRIFT_LANDS_AT + 0.2, function(d) d:party_positions(DRIFT_SPOTS, 5.0, true) end)
     D:after(GUILLOTINE_AT, function(d) d:actor_use_action(boss, ACTION_GUILLOTINE, tankOf(BOSS1)) end)
 
     -- (A bomb or the Tundra is settled as it comes due, by his health then.)
@@ -822,7 +837,7 @@ function snowDrift(director)
         else
             frostBomb(d)
         end
-        D:after(wave - 3.2, function(d2) d2:party_positions(WAVE_GATHER, 5.2) end)
+        D:after(wave - 3.2, function(d2) d2:party_positions(WAVE_GATHER, 5.2, true) end)
         D:after(wave, function(d2) coldWave(d2, boss) end)
         D:after(wave + NEXT_SNOW_DRIFT, snowDrift)
         D:after(wave + NEXT_SNOW_DRIFT - 0.8, function(d2) toTheMiddle(d2, BOSS1, BOSS1_MIDDLE, 0.8) end)
@@ -857,7 +872,7 @@ function coldWave(director, boss)
             director:actor_use_action(helper, ACTION_COLD_WAVE_LANDS)
         end
     end
-    D:after(1.9, function(d) d:party_positions(WAVE_OUT, 5.0) end)
+    D:after(1.9, function(d) d:party_positions(WAVE_OUT, 5.0, true) end)
     -- (Who's in it as it lands, Frozen a moment later.)
     D:after(COLD_WAVE_LANDS_AFTER - 0.6, function(d)
         local caught = {}

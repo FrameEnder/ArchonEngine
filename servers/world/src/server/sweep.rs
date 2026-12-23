@@ -38,6 +38,10 @@ use crate::{
     },
 };
 
+/// How fast a walker that jumps down falls (yalms/s²): retail's four in Snowcloak's cave, 4.9 to 9.5 yalms down in 0.9 to
+/// 1.4 s, their heights every 0.31 s on the way between 10.6 and 14 (captures 44b21690, ae9f13ce and 7cf9b2be.)
+const FALLS_AT: f32 = 13.0;
+
 /// The director's tick (`director_tick`, every 500 ms).
 const TICK: Duration = Duration::from_millis(500);
 
@@ -50,6 +54,8 @@ pub struct Sweep {
     /// The points it goes by on its way from `from` to `to`, in order (none: straight.)
     pub via: Vec<Vec3A>,
     pub to: Vec3A,
+    /// Which of the way's points (`via` then `to`, from 0) it jumps down to from the one before.
+    pub falls: Vec<usize>,
     /// Yalms a second.
     pub speed: f32,
     pub sets_off: Instant,
@@ -93,27 +99,34 @@ impl Sweep {
         Vec2::new(b.x - a.x, b.z - a.z).length()
     }
 
-    /// The leg it's on after going `gone` yalms, and how far along it.
-    fn leg_at(&self, gone: f32) -> (Vec3A, Vec3A, f32) {
-        let mut left = gone;
-        let mut last = (self.from, self.to);
-        for (a, b) in self.legs() {
-            let length = Self::across(a, b);
-            if left < length {
-                return (a, b, left);
-            }
-            left -= length;
-            last = (a, b);
+    /// How long a leg takes: its length at the walker's speed, or the fall.
+    fn lasts(&self, index: usize, a: Vec3A, b: Vec3A) -> f32 {
+        if self.falls.contains(&index) {
+            (2.0 * (a.y - b.y).max(0.0) / FALLS_AT).sqrt()
+        } else {
+            Self::across(a, b) / self.speed.max(0.1)
         }
-        (last.0, last.1, Self::across(last.0, last.1))
     }
 
-    fn gone(&self, now: Instant) -> f32 {
-        if now <= self.sets_off {
-            0.0
-        } else {
-            now.duration_since(self.sets_off).as_secs_f32() * self.speed
+    /// The leg it's on at `now` (its number, its ends), how much of it is behind it (0 to 1), and the seconds since it
+    /// began.
+    fn leg_at(&self, now: Instant) -> (usize, Vec3A, Vec3A, f32, f32) {
+        let mut left = now.saturating_duration_since(self.sets_off).as_secs_f32();
+        let mut last = (0, self.from, self.to, 1.0, 0.0);
+        for (index, (a, b)) in self.legs().enumerate() {
+            let lasts = self.lasts(index, a, b);
+            if left < lasts {
+                return (index, a, b, left / lasts, left);
+            }
+            left -= lasts;
+            last = (index, a, b, 1.0, lasts);
         }
+        last
+    }
+
+    /// Whether it's in the air at `now`.
+    fn falling(&self, now: Instant) -> bool {
+        now < self.arrives() && self.falls.contains(&self.leg_at(now).0)
     }
 
     fn direction_of(a: Vec3A, b: Vec3A) -> Vec3A {
@@ -124,7 +137,7 @@ impl Sweep {
 
     /// The way it's going at `now` (its leg's.)
     fn direction_at(&self, now: Instant) -> Vec3A {
-        let (a, b, _) = self.leg_at(self.gone(now));
+        let (_, a, b, _, _) = self.leg_at(now);
         Self::direction_of(a, b)
     }
 
@@ -134,13 +147,14 @@ impl Sweep {
         Self::direction_of(a, b)
     }
 
-    fn length(&self) -> f32 {
-        self.legs().map(|(a, b)| Self::across(a, b)).sum()
-    }
-
     /// When it reaches the end.
     pub fn arrives(&self) -> Instant {
-        self.sets_off + Duration::from_secs_f32(self.length() / self.speed.max(0.1))
+        let lasts: f32 = self
+            .legs()
+            .enumerate()
+            .map(|(index, (a, b))| self.lasts(index, a, b))
+            .sum();
+        self.sets_off + Duration::from_secs_f32(lasts)
     }
 
     /// Where the walker is at `now`.
@@ -148,16 +162,15 @@ impl Sweep {
         if now <= self.sets_off {
             return self.from;
         }
-        let gone = self.gone(now);
-        if gone >= self.length() {
+        if now >= self.arrives() {
             return self.to;
         }
-        let (a, b, along) = self.leg_at(gone);
-        let length = Self::across(a, b);
-        if length <= 0.0 {
-            return b;
+        let (index, a, b, share, since) = self.leg_at(now);
+        let mut at = a + (b - a) * share;
+        if self.falls.contains(&index) {
+            at.y = a.y - 0.5 * FALLS_AT * since * since;
         }
-        a + (b - a) * (along / length)
+        at
     }
 
     /// The way it faces as it goes (the game's rotation: 0 is +z): a straight sweep's one way.
@@ -191,7 +204,7 @@ impl Sweep {
         }
         // The rest of the leg it's on.
         let at = self.position(now);
-        let (_, end, _) = self.leg_at(self.gone(now));
+        let (_, _, end, _, _) = self.leg_at(now);
         let left = Vec2::new(end.x - at.x, end.z - at.z).length();
         Some(Danger {
             action_id: self.action,
@@ -208,6 +221,7 @@ impl Sweep {
             until: self.arrives(),
             stack: false,
             knockback: 0.0,
+            shelters: Default::default(),
         })
     }
 }
@@ -250,6 +264,19 @@ pub fn update(
         if now >= sweep.sets_off && !arrived {
             sweep.moving = true;
             let ahead = sweep.position(now + TICK);
+            let falling = sweep.falling(now + TICK);
+            // The first move into the air says it leaves the ground.
+            let state = if falling && !sweep.falling(now) {
+                kawari::common::MoveAnimationState::LeavingCollision
+            } else {
+                kawari::common::MoveAnimationState::None
+            };
+            let movement = if falling {
+                kawari::common::MoveAnimationType::JUMPING
+                    | kawari::common::MoveAnimationType::FALLING
+            } else {
+                sweep.movement_type()
+            };
             let rotation = if sweep.via.is_empty() {
                 sweep.rotation()
             } else {
@@ -262,8 +289,8 @@ pub fn update(
                     sweep.walker,
                     Position(ahead),
                     rotation,
-                    sweep.movement_type(),
-                    kawari::common::MoveAnimationState::None,
+                    movement,
+                    state,
                     kawari::common::JumpState::NoneOrFalling,
                     Some(speed_byte(sweep.speed)),
                 ),
@@ -339,6 +366,7 @@ mod tests {
             from: Vec3A::new(57.0, 4.5, lane),
             via: Vec::new(),
             to: Vec3A::new(30.4, 4.0, lane),
+            falls: Vec::new(),
             speed: 3.0,
             sets_off: now + Duration::from_secs_f32(after),
             helper: Some(ObjectId(2)),
@@ -425,5 +453,30 @@ mod tests {
         let facing = cid.facing_towards(at(0.75), t + TICK, t);
         assert!(facing > 0.0 && facing < std::f32::consts::FRAC_PI_2);
         assert_eq!(at(3.0), cid.to);
+    }
+
+    /// Bob's mark of 2026-12-23 in Snowcloak's cave: "enemies a layer above the current floor their pathing doesn't lead
+    /// them down easily". Retail's 4729315 ran along its ledge from (-74.8, 39.0, 18.8), was at its edge 2.4 s after it
+    /// came, 37.3, 35.7, 33.0 and 29.3 high at 2.7, 3.0, 3.3 and 3.6 s, and on the cave's floor by 4.0 s.
+    #[test]
+    fn a_walker_jumps_down_as_retail_s_did() {
+        let now = Instant::now();
+        let mut harrier = whirlwind(now, 0.0, 0.0);
+        harrier.action = 0;
+        harrier.helper = None;
+        harrier.speed = 6.0;
+        harrier.from = Vec3A::new(-74.8, 39.0, 18.8);
+        harrier.via = vec![Vec3A::new(-73.7, 39.1, 15.9), Vec3A::new(-72.4, 37.8, 5.1)];
+        harrier.to = Vec3A::new(-72.3, 28.5, 4.8);
+        harrier.falls = vec![2];
+        let at = |s: f32| harrier.position(now + Duration::from_secs_f32(s));
+        // (Its first move came 0.1 s after it did.)
+        for (s, y) in [(2.7, 37.3), (3.0, 35.7), (3.3, 33.0), (3.6, 29.3)] {
+            assert!((at(s - 0.1).y - y).abs() < 0.8, "{s}: {:?}", at(s - 0.1));
+        }
+        assert!(!harrier.falling(now + Duration::from_secs(1)));
+        assert!(harrier.falling(now + Duration::from_secs(3)));
+        assert_eq!(at(4.0), harrier.to);
+        assert!((harrier.arrives() - now).as_secs_f32() < 4.0);
     }
 }
