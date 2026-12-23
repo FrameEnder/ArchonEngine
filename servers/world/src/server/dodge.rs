@@ -421,7 +421,7 @@ pub fn dangers(instance: &Instance, game_data: &mut GameData, now: Instant) -> V
                     shape,
                     caster_id: *id,
                     caster: spawn.common.position.0,
-                    rotation: cast.rotation,
+                    rotation: crate::gamedata::attack_rotation(cast.action_id, cast.rotation),
                     aimed_at: follows
                         .and_then(|who| instance.find_actor(who))
                         .map_or(cast.target_position, |who| who.position().0),

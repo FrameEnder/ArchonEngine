@@ -8,6 +8,16 @@
   "appear 9269515 at 1223.8 s on retail: the script never did it",
   "appear 9269573 at 1223.8 s on retail: the script never did it"
  ],
+ "27-7cf9b2be": [
+  "appear 4725595: 320.0 s, retail 330.9 s",
+  "appear 4995845: 543.0 s, retail 481.1 s"
+ ],
+ "27-ae9f13ce": [
+  "appear 4725595: 313.0 s, retail 321.5 s",
+  "appear 4995845: 622.5 s, retail 399.1 s",
+  "appear 9269515 at 1326.1 s on retail: the script never did it",
+  "appear 9269573 at 1326.1 s on retail: the script never did it"
+ ],
  "290-84700114": [
   "appear 7231123: 841.4 s, retail 1026.8 s",
   "appear 7231123: 841.4 s, retail 1026.8 s",

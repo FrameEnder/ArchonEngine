@@ -408,6 +408,9 @@ Enemies still compute damage like players do (stat × potency), which is far too
   beyond them; every hit (player or NPC) is its recorded amount times that over `players`
   (`RecordedAmount::distance_factor`). The Navel's Geocrush: 991 at 4.7 yalms, 367 at 22 (17 hits in Bob's three runs
   on a line, 1161 less 36.1 a yalm).
+* **Attacks that land behind their caster** (`action_areas.json`'s `behind`, `gamedata::attack_rotation`, 2026-12-23): the
+  cast faces forward and the hit goes out half a turn round (Snowcloak's hrimthurs' 3258: 0.563, then -2.578). Who's
+  hit, the packet's rotation and what bots run from all go by it.
 * **Party bots and party NPCs are hit as players are** (since 2026-10-23): an enemy's hit on one is scaled as a hit on
   a player (its `players` recorded amount, or `npc_damage_scale`), with a player's defences for a bot
   (`modifiers::apply_hit_on_player`) and, for a [Party NPC](party-npcs.md#taking-hits), its member's share of a

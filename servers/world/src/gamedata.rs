@@ -832,6 +832,22 @@ struct ActionAreas {
     /// Circles round the caster by Action row, where the Action sheet's row gives no area: its radius in yalms.
     #[serde(default)]
     circles: HashMap<u32, f32>,
+    /// Attacks that land behind their caster, by Action row.
+    #[serde(default)]
+    behind: Vec<u32>,
+}
+
+/// Which way an enemy's area attack goes out from a caster who faced `rotation` as they began it: that way, or the
+/// other (`action_areas.json`'s `behind`: Snowcloak's hrimthurs' elbow, 3258, cast at 0.563 and landed at -2.578.)
+pub fn attack_rotation(action: u32, rotation: f32) -> f32 {
+    if !action_areas().behind.contains(&action) {
+        return rotation;
+    }
+    if rotation > 0.0 {
+        rotation - std::f32::consts::PI
+    } else {
+        rotation + std::f32::consts::PI
+    }
 }
 
 /// A circle round its user recorded for an action whose own row has no area (`action_areas.json`'s `circles`.)
@@ -5219,6 +5235,15 @@ impl Resource for SqPackResourceSpy {
 #[cfg(test)]
 mod unlock_link_tests {
     use super::is_unlock_link;
+
+    /// Snowcloak's hrimthurs' elbow (3258) was cast facing 0.563 and landed at -2.578, on whoever stands behind them
+    /// (Bob's Chronofoil capture 7cf9b2be); its Double Smash (3259) goes the way they face.
+    #[test]
+    fn an_attack_that_lands_behind_goes_out_the_other_way() {
+        assert!((super::attack_rotation(3258, 0.563) + 2.578).abs() < 0.001);
+        assert!((super::attack_rotation(3258, -2.0) - 1.1416).abs() < 0.001);
+        assert_eq!(super::attack_rotation(3259, 0.563), 0.563);
+    }
 
     #[test]
     fn quest_links_are_left_out() {

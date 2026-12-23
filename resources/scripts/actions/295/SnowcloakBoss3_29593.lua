@@ -1,7 +1,7 @@
--- Heavensward Roar: Snowcloak's last boss's (BNpcBase 14713) 4.7 s cast in front of him, at one of the party; it
--- caught no one in the run. That it freezes too is the public guides' ("any avoidable AoE that you get hit by"). From
--- Bob's Chronofoil capture 44b21690 (2026-12-23, visit 0.4: Snowcloak, territory 1062, one run with Duty Support). Its
--- area and cast are the Action sheet's; the timeline's `recorded_amounts` scale it.
+-- Heavensward Roar: Snowcloak's last boss's (BNpcBase 14713) 4.7 s cast in front of him, at one of the party: 1616 to a
+-- Paladin and Deep Freeze (Bob's Chronofoil capture ae9f13ce, 2026-12-23, one of eight that caught anyone in his three
+-- runs of Snowcloak, territory 1062, with Duty Support.) Its area and cast are the Action sheet's; the timeline's
+-- `recorded_amounts` scale it.
 
 local POTENCY = 400
 -- Deep Freeze for 10 s, its bearer held where they are; 333 to 362 every 3 s (nine ticks on the player.)

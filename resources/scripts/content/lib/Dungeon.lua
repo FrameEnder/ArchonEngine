@@ -661,6 +661,38 @@ function Dungeon:music(director, id)
     end
 end
 
+-- The roles of the party's NPCs, by class and job.
+local ROLES = {
+    tank = { 1, 3, 19, 21, 32, 37 }, melee = { 2, 4, 20, 22, 29, 30, 34, 39, 41 }, healer = { 6, 24, 28, 33, 40 },
+    ranged = { 5, 7, 23, 25, 26, 27, 31, 35, 36, 38, 42 },
+}
+
+-- Whether someone other than a player has that role in the party.
+function Dungeon:hasMember(role)
+    for _, member in ipairs(self.party) do
+        if not member.player then
+            for _, class_job in ipairs(ROLES[role] or {}) do
+                if member.class_job == class_job then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Duty Support's lines (`{ role, NpcYell, seconds, with = role, without = role }`): retail's go by who came along, one
+-- answering another only if they're both there and someone else speaking up for one who isn't (Snowcloak's three sets of
+-- three, Bob's captures 44b21690, ae9f13ce and 7cf9b2be.)
+function Dungeon:says(director, lines)
+    for _, line in ipairs(lines) do
+        if (line.with == nil or self:hasMember(line.with))
+            and (line.without == nil or not self:hasMember(line.without)) then
+            director:party_npc_yell(line[1], line[2], line[3])
+        end
+    end
+end
+
 function Dungeon:pull(director, boss)
     self.fight = boss.id
     self.waves_brought = 0

@@ -159,7 +159,8 @@ For every new duty, and for every change to one:
   had landed on no one). A mark between two samples of one pull is a guess, and was written down as one; the
   yells' clock wasn't seen to be one. With one pull, an event that follows another by a round number may be on an
   earlier clock: say so.
-* 2026-12-23: Snowcloak (1062), from one capture (44b21690: one pull of the first boss, two each of the others) and a
-  guide. Its facts made, its timelines written from them (`--write --aims`), its audit clean. Two timelines written by
-  hand as `fixed` weren't by the facts (3358 and 3361 moved): the audit found both. Fewer than three pulls of
-  anything: the duty's page and `known-issues.md` say what's one pull's and what's a guess.
+* 2026-12-23: Snowcloak (1062), from one capture (44b21690) and a guide, then the same day from two more (ae9f13ce,
+  7cf9b2be): twelve pulls of its bosses in all. Its facts remade, its timelines written from them (`--write --aims`), its
+  audit clean each time. What one run had wrong is a table on the [duty's page](dungeons.md#what-the-second-and-third-runs-changed-2026-12-23):
+  most of it was a rule taken for chance (which snowballs, which shards) or chance taken for a rule (the bomb), which no
+  single run can tell apart.

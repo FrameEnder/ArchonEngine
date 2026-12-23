@@ -1192,9 +1192,10 @@ pub fn execute_action(
         // when another action's record took its place as the cast ended: Heavy Swing, due the tick Rive went off,
         // sent Rive towards 1771 though its omen pointed at the player (The Lominsan Way, Bob's bundle 20261104-190047.)
         npc_cast_rotation = match actor {
-            NetworkedActor::Npc { cast, .. } => Some(
+            NetworkedActor::Npc { cast, .. } => Some(crate::gamedata::attack_rotation(
+                request.action_id,
                 own_cast(cast, request.action_id).map_or(request.rotation1, |cast| cast.rotation),
-            ),
+            )),
             _ => None,
         };
         // Retail's NPC auto-attacks lock for 0.1 s and swing one of three ways, like a player's (Bob's Copperbell Mines
@@ -1355,6 +1356,7 @@ pub fn execute_action(
                 ),
                 None => (request.rotation1, target.position().0),
             };
+            let rotation = crate::gamedata::attack_rotation(request.action_id, rotation);
             let caught = |position: Vec3A| {
                 in_area(
                     shape,
@@ -1460,6 +1462,7 @@ pub fn execute_action(
                 Some(cast) => (cast.rotation, cast.target_position),
                 None => (request.rotation1, actor.position().0),
             };
+            let rotation = crate::gamedata::attack_rotation(request.action_id, rotation);
             let rotation = lane.and_then(|(_, facing)| facing).unwrap_or(rotation);
             let enemies = game_data
                 .lock()

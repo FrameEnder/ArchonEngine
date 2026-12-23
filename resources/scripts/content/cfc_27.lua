@@ -1,10 +1,11 @@
 -- Snowcloak
 --
--- From Bob's Chronofoil capture 44b21690 of 2026-12-23, visit 0.4 (23.6 minutes with Duty Support, a White Mage at 50,
--- during quest 75, which unlocks it), read with `questkit chronofoil --battle`, `npc-audit` and packet by packet; and
--- The Scrub's guide of the dungeon (his transcript, sent by Bob the same day) for what the run didn't show. ONE RUN:
--- one pull of the first boss, two each of the others. What a second capture would settle is said where it stands and
--- in docs/src/fork/known-issues.md. Numbers only; names and text are the game's.
+-- From Bob's Chronofoil captures of 2026-12-23 with Duty Support, at 50: 44b21690 (visit 0.4, 23.6 minutes, a White
+-- Mage, during quest 75, which unlocks it), ae9f13ce (0.1, 25.3 minutes, a Paladin: three wipes to the trash and one to
+-- the last boss) and 7cf9b2be (1.1, 20.9 minutes, a Summoner), read with `questkit chronofoil --battle`, `npc-audit`
+-- and packet by packet; and The Scrub's guide (his transcript, the same day) for what they didn't show. Three pulls of
+-- the first boss, four of the second, five of the last. What's still a guess is said where it stands and in
+-- docs/src/fork/known-issues.md. Numbers only; names and text are the game's.
 --
 -- Up a pass of falling ice to five wolves, whose bear drops the key of the first boss's gate; over ice bridges the wind
 -- blows across, past walls of snow that crumble as you come, to the second; through a cave that lets its enemies out in
@@ -48,12 +49,17 @@ HELPER = 99009020
 BGM = 233
 BGM_BOSS = 206
 
--- Where the shortcut by the entrance (2000700) takes whoever uses it: the second and third are where retail put Bob
--- after his two wipes; the first is a guess, where he stood before the first boss's line.
+-- Where the shortcut by the entrance (2000700) takes whoever uses it: where retail put Bob after his wipes. It moves on
+-- as a boss is pulled and again as he falls. (The first is a guess, where he stood before the first boss's line: nobody
+-- was sent back while that was the last one met.)
 SHORTCUTS = {
     { x = 45.4, y = -1.7, z = -68.8, rotation = 2.65 },
     { x = -70.73, y = 7.96, z = -106.17, rotation = -1.8326 },
     { x = -34.72, y = 40.0, z = 65.33, rotation = 1.5708 },
+}
+SHORTCUTS_AFTER = {
+    { x = 57.93, y = -2.5, z = -102.5, rotation = 3.1416 },
+    { x = -109.5, y = 10.5, z = -97.17, rotation = -0.7855 },
 }
 
 -- The first key: the bear that comes as the last of five wolves falls (0.45 s after) drops it where it falls (0.45 s
@@ -88,13 +94,12 @@ VAR_SHOWN = 1
 VAR_KEY = 2
 
 -- The falling ice (BNpcBase 3397): spawned over its spot, 0.6 to 0.9 s after ActorControl 36 and 3160 (2.7 s), 5.1 s
--- after that 3200 (2.7 s), gone 4.1 s after it lands. The two on the way up came with the party's tank 14.8 and the
--- player 14.6 yalms from them: that it's how near anyone comes is a guess (a range of the layout's on retail.)
+-- after that 3200 (2.7 s), gone 4.1 s after it lands. The two on the way up came as the player was 20.3, 22.7 and 23.4
+-- yalms from the first and 14.6, 13.8 and 12.6 from the second (three runs), whoever of the others was nearer.
 ICE_ON_THE_WAY = {
-    { layout = 4725519, x = 64.55, z = 39.79 },
-    { layout = 4725523, x = 52.2, z = 25.35 },
+    { layout = 4725519, x = 64.55, z = 39.79, near = 22.5 },
+    { layout = 4725523, x = 52.2, z = 25.35, near = 14.0 },
 }
-ICE_NEAR = 15.0
 ICE_CAVE = { 4729341, 4729342 }
 ACTION_ICE_FALLS = 3160
 ACTION_ICE_BURSTS = 3200
@@ -104,18 +109,18 @@ ICE_GONE_AFTER = 7.1
 CONTROL_APPEARS = 36
 
 -- Walls of snow and ice: ActorControl 413 [4, 8] as one crumbles (`director:eobj_timeline`), what stood behind it out a
--- moment later. `near`: as a player comes that near it; the first three were 23 to 25 yalms from the player each time,
--- the fourth 20 (its pack dead 6 s before), a guess again at a range of the layout's.
+-- moment later. `near`: as a player comes that near it, the same place in all three runs to a yalm or two (20.8, 20.1,
+-- 20.5; 23.0, 22.5, 21.9; 21.7, 22.0, 20.1; and 19.7, 19.5, 19.7 to the fourth), whatever still fought.
 STATE_CRUMBLES = { 4, 8 }
 STATE_BACK = { 1, 2 }
 WALL_AFTER_THIRD_PACK = 4725547
 THIRD_PACK = { 4725542, 4725543, 4725544 }
 SNOW_WALLS = {
-    { wall = 4725562, x = 32.62, z = -117.58, near = 25.0, spawns = { 4725569 }, after = 1.75 },
-    { wall = 4725567, x = 5.65, z = -107.76, near = 25.0, spawns = { 4725571 }, after = 1.75 },
-    { wall = 4725588, x = -50.19, z = -94.79, near = 25.0, spawns = { 4995845 }, after = 1.85 },
+    { wall = 4725562, x = 32.62, z = -117.58, near = 20.5, spawns = { 4725569 }, after = 1.75 },
+    { wall = 4725567, x = 5.65, z = -107.76, near = 22.5, spawns = { 4725571 }, after = 1.75 },
+    { wall = 4725588, x = -50.19, z = -94.79, near = 21.5, spawns = { 4995845 }, after = 1.85 },
 }
-BOSS2_COMES_WALL = { wall = 4725582, x = -39.83, z = -155.59, near = 20.0, spawns = { 4725579 }, after = 0.2 }
+BOSS2_COMES_WALL = { wall = 4725582, x = -39.83, z = -155.59, near = 19.7, spawns = { 4725579 }, after = 0.2 }
 BOSS2_COMES_PACK = { 5032596, 5032598, 5040740 }
 WALL_BEFORE_BOSS2 = 4725587
 PACK_BEFORE_BOSS2 = { 4725595, 4725599, 4725600 }
@@ -123,16 +128,18 @@ PACK_BEFORE_BOSS2 = { 4725595, 4725599, 4725600 }
 AFTER_BOSS1 = { 4725600, 4725599, 4725595, 4725577, 4725576, 4725575 }
 AFTER_BOSS1_AFTER = 0.36
 
--- The winds across the bridges: 413 [4, 8] as one blows, [1, 2] 5.02 s later as it drops, and so on (155 times), from
--- when the player first came by (12, 20 and 13 yalms from its object: the range a guess); the second drops for good as
--- the second boss is first pulled and the third as it's pulled again, the first after the cave opens. Whoever stands in
+-- The winds across the bridges: 413 [4, 8] as one blows, [1, 2] 5.02 s later as it drops, and so on (447 times in three
+-- runs), from when the player first came by (12.0, 12.4 and 10.9 yalms from its object; 18.0, 17.3, 16.8; 13.2, 10.5,
+-- 11.7), through a wipe too. The second and third are told to drop as the second boss is pulled (every pull), and one
+-- that wasn't blowing then never blows again; one that was drops at once but keeps its beat, and blows on (the third at
+-- 44b21690's first pull; every other was still, and stayed so.) The first never stops. Whoever stands in
 -- one has Frostbite (285, no time of its own) until it drops or they leave it, about 300 every 3 s. Where each blows is
 -- Boss Mod's (BossmodReborn's module of the pack, BSD-3-Clause: `x`, `z` and `towards` in degrees, 17 yalms long
 -- and 17 to each side.)
 WINDS = {
     { eobj = 5018301, near_x = 1.84, near_z = -135.72, near = 12.0, x = 1.5, z = -140.75, towards = -135.0 },
-    { eobj = 4725581, near_x = -30.98, near_z = -162.84, near = 20.0, x = -31.462, z = -167.332, towards = -36.0 },
-    { eobj = 4725584, near_x = -53.24, near_z = -135.33, near = 13.5, x = -51.839, z = -132.241, towards = -13.0 },
+    { eobj = 4725581, near_x = -30.98, near_z = -162.84, near = 17.5, x = -31.462, z = -167.332, towards = -36.0 },
+    { eobj = 4725584, near_x = -53.24, near_z = -135.33, near = 12.0, x = -51.839, z = -132.241, towards = -13.0 },
 }
 WIND_FOR = 5.02
 WIND_LONG = 17.0
@@ -156,11 +163,11 @@ ALCOVE = {
     { wall = 4729289, layout = 4729313, at = 8.0 },
 }
 ALCOVE_SPAWN_AFTER = 0.13
-ALCOVE_ICE_AT = 10.2
+ALCOVE_ICE_AT = 10.3
 CYCLOPS = 4729310
 CYCLOPS_WALL = 4729288
 CYCLOPS_AFTER = 0.45
-CYCLOPS_ICE_AT = 2.46
+CYCLOPS_ICE_AT = 2.3
 CAVE_WAY_ON = 4729286
 CAVE_WAY_ON_AT = 2.0
 FIRST_AEVIS = 4729317
@@ -182,26 +189,29 @@ YELLS = {
     [5032848] = { 2270, 2271 }, [5118448] = { 2270, 2271 },
 }
 
--- The small sprites before the cave (BNpcBase 3385): 3156 (3.7 s, round it), and it's gone with it.
+-- The small sprites before the cave (BNpcBase 3385): 3156 (3.7 s, round it, itself too), and it falls 2.05 s after
+-- it lands (five of five.)
 ACTION_SELF_DESTRUCT = 3156
+SPRITE_FALLS_AFTER = 1.55 -- from the script's hearing of it, 0.5 s after it lands
 SPRITES = { [5032840] = true, [5032841] = true, [5032842] = true, [5032843] = true, [5032844] = true }
 
--- The cutscenes: 648 as the party passes the second gate (the last boss there 2.35 s into it), 649 at the clear.
+-- The cutscenes: 648 as the party passes the second gate (the last boss there 2.1 to 2.4 s into it), 649 at the clear.
 CUTSCENE_BOSS3 = 648
 CUTSCENE_BOSS3_PARAMS = { 1, 107, 1, 0 }
-BOSS3_COMES_AFTER = 2.35
-PAST_GATE2_X = -48.5
+BOSS3_COMES_AFTER = 2.2
+-- (-48.2, -49.7 and -49.5 as it began.)
+PAST_GATE2_X = -50.0
 CUTSCENE_CLEAR = 649
 CUTSCENE_CLEAR_PARAMS = { 1, 18, 0, 0 }
 AFTER_CLEAR = { 9415669, 9415668, 9415667 }
 AFTER_CLEAR_AFTER = 3.4
 
--- What the coffers held in the run (item IDs.)
+-- What the coffers held in the three runs (item IDs.)
 LOOT = {
     [392] = { { 9391 } },
-    [393] = { { 9389 } },
-    [394] = { { 6237 } },
-    [395] = { { 9388 } },
+    [393] = { { 9389 }, { 6248 }, { 6247 } },
+    [394] = { { 6237 }, { 9387 }, { 6241 } },
+    [395] = { { 9388 }, { 9388 }, { 6245 } },
 }
 COFFER_BOSS1 = 392
 COFFERS_BOSS2 = { 394, 393 }
@@ -210,12 +220,13 @@ COFFER_CLEAR = 395
 -- ---- The first boss ----
 -- Snow Drift (3080, 4.7 s) at 14.2, 48.8 and 85.5, from the room's middle, where he stays till his next Cold Wave:
 -- 2.05 s after it lands a helper's 3079 on everyone, and whoever isn't moving then is Frozen (3286, 120 s) once more;
--- the fourth is Deep Freeze (the guide). Ice Guillotine (3084) on the tank 2.13 s after that. Then the frost bomb,
--- 13.0 s from the Snow Drift's start; once he's under a third of his health (32 % as it began; the guide says 30)
--- Tundra (3082) at 15.8 s instead, the once: ice round the room 5.0 s after it begins, Frozen for whoever touches it.
--- Cold Wave (3083, 2.7 s; 22.6 s, or 24.7 after a Tundra) with his helpers' 3111 (3.7 s) under two of the party but the
--- tank (two in the first, one in the second: two picks that can fall on the same one is a guess), Frozen once more for
--- whoever it hits (0.6 s after); and the next Snow Drift 12.0 s after it.
+-- the fourth is Deep Freeze (the guide). Ice Guillotine (3084), a cone at the tank, 2.13 s after that. Then, 13.0 s
+-- from the Snow Drift's start, the frost bomb; or once, Tundra (3082; at 12.7, 12.9 and 15.8 s): ice round the room
+-- 5.0 s after it begins, Frozen for whoever touches it. It was the second round's all three times, with him at 35, 38
+-- and 37 % when the bomb would have come, and the third round had its bomb again (at 4 %): so it goes by his health, as
+-- the guide has it (30 %, it says), and the line is somewhere from 38 % up. Cold Wave (3083, 2.7 s) 22.6 s from the Snow
+-- Drift, or 8.9 from the Tundra (8.8, 8.9, 9.9), with his helpers' 3111 (3.7 s) under some of the party but the tank,
+-- Frozen once more for whoever it hits (0.6 s after); and the next Snow Drift 12.0 s after it.
 ACTION_SNOW_DRIFT = 3080
 ACTION_SNOW_DRIFT_LANDS = 3079
 ACTION_GUILLOTINE = 3084
@@ -227,19 +238,20 @@ SNOW_DRIFT_FIRST = 14.2
 SNOW_DRIFT_LANDS_AT = 7.04
 GUILLOTINE_AT = 9.17
 BOMB_AT = 13.0
-TUNDRA_AT = 15.8
-TUNDRA_BELOW = 33
--- (No bomb came in the round of the Tundra, 2.8 s before it, with him at 37 %: where that line is is a guess.)
-NO_BOMB_BELOW = 40
+-- (A guess: anything from 38 to about 75 % would do for the three runs.)
+TUNDRA_BELOW = 40
 TUNDRA_ICE_AFTER = 5.04
 COLD_WAVE_AT = 22.6
-COLD_WAVE_AFTER_TUNDRA_AT = 24.7
+COLD_WAVE_AFTER_TUNDRA = 8.9
 COLD_WAVE_LANDS_AFTER = 4.6
 COLD_WAVE_RADIUS = 8.0
-COLD_WAVE_PICKS = 2
+-- The first fell on two, three and one of them, every later one (three) on one: three picks that can fall on the same
+-- one is a guess that fits.
+COLD_WAVE_FIRST_PICKS = 3
+COLD_WAVE_PICKS = 1
 NEXT_SNOW_DRIFT = 12.0
 BOMB = 4979783
--- (Broken 4.0 s after it came in the run; when it goes off is a guess, and its cast, 3 s, Boss Mod's.)
+-- (Broken 2.4 to 4.0 s after it came, all three; when it goes off is a guess, and its cast, 3 s, Boss Mod's.)
 BOMB_GOES_OFF_AFTER = 20.0
 BOMB_CAST = 3.3
 TUNDRA_ICE = 4979784
@@ -253,12 +265,12 @@ DEEP_FREEZE_SECONDS = 10.0
 DEEP_FREEZE_TICK = 345
 -- Standing still: no further than this between two looks (half a second; a walk is 1.2 yalms.)
 STILL = 0.15
--- Duty Support's spots (the same each time; the healer's, the player's place there, is by the others' measure.) They
--- shuffle a step and back as the Snow Drift lands, gather before the Cold Wave and run out of it.
-DRIFT_SPOTS = { tank = { 56.2, -92.3 }, melee = { 52.2, -86.4 }, ranged = { 60.2, -86.4 }, healer = { 56.2, -83.8 } }
-DRIFT_STEP = { tank = { 58.7, -91.5 }, melee = { 50.0, -90.0 }, ranged = { 62.4, -90.0 }, healer = { 52.5, -82.5 } }
+-- Duty Support's spots (the same each time.) They step to one side and back, twice, as the Snow Drift lands, gather
+-- before the Cold Wave and run out of it.
+DRIFT_SPOTS = { tank = { 56.2, -92.3 }, melee = { 52.2, -86.4 }, ranged = { 60.2, -86.4 }, healer = { 56.2, -84.3 } }
+DRIFT_STEP = { tank = { 59.2, -91.4 }, melee = { 52.2, -89.3 }, ranged = { 58.2, -85.4 }, healer = { 53.1, -85.3 } }
 WAVE_GATHER = { tank = { 56.2, -89.3 }, melee = { 56.2, -87.3 }, ranged = { 57.1, -87.3 }, healer = { 55.2, -87.3 } }
-WAVE_OUT = { tank = { 56.2, -98.3 }, melee = { 46.2, -87.3 }, ranged = { 66.1, -87.3 }, healer = { 56.2, -78.2 } }
+WAVE_OUT = { tank = { 56.2, -98.3 }, melee = { 46.2, -87.3 }, ranged = { 66.1, -87.3 }, healer = { 56.2, -78.4 } }
 
 -- ---- The second boss ----
 -- Buffet (29585) at 4.1; Northerlies (29582) from the room's middle at 13.7, which brings snowballs 6.15 s after it
@@ -305,29 +317,38 @@ SIX_BALLS = {
     { x = -108.5, z = -110.5, helper = 9269506 },
 }
 BALLS_Y = 10.5
--- The two of the six he breathes on: 2 then 5, and 3 then 6 (two and two of the four times seen.) The third pair across
--- from each other, 1 and 4, wasn't seen.
-LARGE_PAIRS = { { 2, 5 }, { 3, 6 } }
+-- The two of the six he breathes on: one and the one across from it, 2 then 5 or 3 then 6 the first time (two and two of
+-- four pulls), and each time after the next one round (3 then 6 after the first, 4 then 1 after the second: four of
+-- four.)
+LARGE_STARTS = { 2, 3 }
 FOUR = { wind = { 8.4 }, updrift = 10.5, spin = 25.4, next = 44.4 }
 SIX = { wind = { 8.6, 12.2 }, updrift = 14.3, buffet = 25.4, spin = 38.4, next = 57.4 }
 BUFFET_FIRST = 4.1
 NORTHERLIES_FIRST = 13.7
 -- Duty Support's spots: for the Northerlies, by which snowball is large, before the Spin and inside its ring.
 NORTHERLIES_SPOTS = {
-    tank = { -102.5, -117.5 }, melee = { -99.5, -111.5 }, ranged = { -95.5, -118.5 }, healer = { -94.5, -112.5 },
+    tank = { -102.5, -117.5 }, melee = { -99.5, -111.5 }, ranged = { -95.5, -118.5 }, healer = { -94.5, -113.5 },
 }
--- (By symmetry from the two large ones seen, the first and the second: the tank by the small one on the large one's
--- side, the others by the two away from it, each past its snowball's far corner.)
-CORNER_OUT = 2.5
+-- Of the four, each has a corner of their own past its snowball, and goes to another's when it's theirs that's large
+-- (`moved`). (Seen with the first, second and third large; the healer's `moved` is a guess.)
+FOUR_SPOTS = {
+    { role = "melee", ball = 1, own = { -108.5, -105.5 }, moved = { -90.5, -103.5 } },
+    { role = "tank", ball = 2, own = { -108.5, -125.5 }, moved = { -110.5, -107.5 } },
+    { role = "ranged", ball = 3, own = { -88.5, -125.5 }, moved = { -86.5, -107.5 } },
+    { role = "healer", ball = 4, own = { -88.5, -105.5 }, moved = { -86.5, -123.5 } },
+}
+-- Of the six, by the pair (1 and 4, 2 and 5, 3 and 6.) The first pair's melee and the second's healer weren't there:
+-- theirs are the others' across the room.
 SIX_SPOTS = {
-    { tank = { -93.5, -126.5 }, melee = { -105.5, -104.5 }, ranged = { -91.5, -126.5 }, healer = { -103.5, -103.5 } },
-    { tank = { -103.5, -126.5 }, melee = { -94.5, -102.5 }, ranged = { -91.5, -104.5 }, healer = { -105.5, -126.5 } },
+    { tank = { -110.5, -116.5 }, melee = { -110.5, -113.5 }, ranged = { -86.5, -116.5 }, healer = { -86.5, -113.5 } },
+    { tank = { -93.5, -126.5 }, melee = { -105.5, -104.5 }, ranged = { -91.5, -126.5 }, healer = { -105.5, -102.5 } },
+    { tank = { -103.5, -126.5 }, melee = { -94.5, -102.5 }, ranged = { -91.5, -104.5 }, healer = { -91.5, -102.5 } },
 }
 SPIN_OUT = {
-    tank = { -108.5, -121.5 }, melee = { -103.5, -104.5 }, ranged = { -91.5, -124.5 }, healer = { -88.5, -107.5 },
+    tank = { -108.5, -121.5 }, melee = { -103.5, -104.5 }, ranged = { -91.5, -124.5 }, healer = { -90.5, -103.5 },
 }
 SPIN_IN = {
-    tank = { -104.1, -118.7 }, melee = { -101.6, -110.0 }, ranged = { -94.5, -122.5 }, healer = { -93.0, -111.8 },
+    tank = { -104.1, -118.7 }, melee = { -101.6, -110.0 }, ranged = { -94.5, -122.5 }, healer = { -91.5, -111.5 },
 }
 
 -- ---- The last boss ----
@@ -338,8 +359,10 @@ SPIN_IN = {
 -- 46.5, Heavensward Roar (29593) at one of the party at 60.3, and from 74.2 a round of 68.15 s: Howling Moon, three of
 -- its four shards glowing (ActorControl 62 [0, 1], 5.25 s after they came) and bursting early (29648, with the Lunar
 -- Cry, 5.7 s, so 2.0 s before it), the fourth 10.45 s after it as before; Ecliptic Bite at 32.6, Thousand-year Storm at
--- 40.3, Heavensward Roar at 54.2. The shards' two sets take turns (corners, then sides, or the other way: one each.)
--- Which three glow: the fourth was the one that didn't both times; any of them, here.
+-- 40.3, Heavensward Roar at 54.2 (the same to 0.4 s in all five pulls.) The shards' two sets: either first, then the
+-- other, and the sides again the third time, whichever it had been (four of four; no fight went on longer.)
+-- Which three glow: the one that didn't was the second (four times), the third (once) or the fourth (three times); any
+-- of them, here. Whatever of his ice hits someone is Deep Freeze (3479) too: 29593, 29599, 29601 and 29648.
 ACTION_STORM = 29594
 ACTION_STORM_LANDS = 29595
 ACTION_MOON = 29598
@@ -377,30 +400,61 @@ CRY_CAST = 7.97
 SHARD_BURSTS_AT = 19.6
 SHARD_GONE_AFTER = 6.15 -- from the burst's cast
 EARLY_GONE_AFTER = 10.15
--- Duty Support's spots: by him while the shards fall and between his attacks; behind a shard for the Lunar Cry (2.1
--- yalms past it, a yalm aside), close in as they burst.
-STORM_SPOTS = { tank = { 7.0, 65.0 }, melee = { -4.0, 62.0 }, ranged = { -4.0, 68.0 }, healer = { -6.0, 65.0 } }
+-- Duty Support's spots: by him while the shards fall and between his attacks; behind a shard for the Lunar Cry, close in
+-- as they burst.
+STORM_SPOTS = { tank = { 7.0, 65.0 }, melee = { -4.0, 62.0 }, ranged = { -4.0, 68.0 }, healer = { -5.0, 65.0 } }
 CLOSE_IN = { tank = { 4.0, 65.0 }, melee = { -1.0, 62.0 }, ranged = { -1.0, 68.0 }, healer = { -2.0, 65.0 } }
-BEHIND = 2.1
-ASIDE = { tank = 0.0, melee = 1.0, ranged = -1.0, healer = 0.4 }
+-- Behind each shard, from it (`SHARD_SETS`' order; the two corners to the east, never seen used, are the west's across.)
+BEHIND = {
+    {
+        { tank = { 1.5, 1.5 }, melee = { 2.5, 1.5 }, ranged = { 1.5, 2.5 }, healer = { 2.5, 2.5 } },
+        { tank = { -1.5, 1.5 }, melee = { -2.5, 1.5 }, ranged = { -1.5, 2.5 }, healer = { -2.5, 2.5 } },
+        { tank = { 1.5, -1.5 }, melee = { 1.5, -2.5 }, ranged = { 2.5, -1.5 }, healer = { 2.5, -2.5 } },
+        { tank = { -1.5, -1.5 }, melee = { -1.5, -2.5 }, ranged = { -2.5, -1.5 }, healer = { -2.5, -2.5 } },
+    },
+    {
+        { tank = { 2.0, 0.0 }, melee = { 2.0, 1.0 }, ranged = { 2.0, -1.0 }, healer = { 3.0, 0.0 } },
+        { tank = { 0.0, 2.0 }, melee = { 1.0, 2.0 }, ranged = { -1.0, 2.0 }, healer = { 0.0, 3.0 } },
+        { tank = { 0.0, -2.0 }, melee = { 1.0, -2.0 }, ranged = { -1.0, -2.0 }, healer = { 0.0, -3.0 } },
+        { tank = { -2.0, 0.0 }, melee = { -2.0, 1.0 }, ranged = { -2.0, -1.0 }, healer = { -3.0, 0.0 } },
+    },
+}
+-- When all four shelter: the tank to the one on his own side, the rest to one behind them (the corner's tank a guess.)
+FIRST_SHELTERS = { { tank = 1, others = 2 }, { tank = 1, others = 4 } }
 
 -- ---- Duty Support's story lines (NpcYell), when retail's said them ----
--- `at`: as a player comes within `near` yalms of where Bob was then.
+-- `at`: as a player comes within `near` yalms of where Bob was then. Who says what goes by who's there (`D:says`): the
+-- three sets of three that the runs had (no healer of theirs, no tank, no melee) between them give every one of these.
 LINES = {
-    { name = "line_start", at = { 86.0, 97.0 }, near = 6.0, says = { { "melee", 15001, 0 } } },
-    { name = "line_wolves", at = { 68.6, -8.5 }, near = 6.0, says = { { "tank", 15003, 0 }, { "melee", 15005, 3.0 } } },
+    { name = "line_start", at = { 86.0, 97.0 }, near = 6.0,
+        says = { { "healer", 15000, 0 }, { "melee", 15001, 0, without = "healer" },
+                 { "tank", 15002, 3.0, with = "healer" } } },
+    { name = "line_wolves", at = { 68.6, -8.5 }, near = 6.0,
+        says = { { "tank", 15003, 0 }, { "melee", 15005, 3.0, with = "tank" },
+                 { "ranged", 15004, 0, without = "tank" } } },
     { name = "line_boss1", at = { 45.4, -68.8 }, near = 6.0,
-        says = { { "melee", 15007, 0 }, { "ranged", 15008, 3.0 } } },
-    { name = "line_wall", at = { 33.9, -121.7 }, near = 6.0, says = { { "ranged", 15013, 0 }, { "tank", 15011, 0 } } },
-    { name = "line_boss2", at = { -73.9, -110.5 }, near = 6.0, says = { { "melee", 15017, 0 } } },
-    { name = "line_cave", at = { -60.7, -31.7 }, near = 6.0, says = { { "tank", 15023, 0 }, { "melee", 15025, 3.0 } } },
+        says = { { "melee", 15007, 0 }, { "ranged", 15008, 3.0, with = "melee" },
+                 { "healer", 15006, 0, without = "melee" } } },
+    { name = "line_wall", at = { 33.9, -121.7 }, near = 6.0,
+        says = { { "ranged", 15013, 0, with = "tank" }, { "tank", 15011, 0 },
+                 { "melee", 15012, 0, without = "tank" } } },
+    { name = "line_boss2", at = { -75.9, -111.0 }, near = 6.0,
+        says = { { "melee", 15017, 0 }, { "healer", 15018, 3.0, with = "melee" },
+                 { "tank", 15016, 0, without = "melee" } } },
+    { name = "line_cave", at = { -60.7, -31.7 }, near = 6.0,
+        says = { { "tank", 15023, 0 }, { "melee", 15025, 3.0, with = "tank" },
+                 { "healer", 15024, 0, without = "tank" } } },
     { name = "line_harriers", at = { -62.8, 25.5 }, near = 6.0, after = FIRST_AEVIS,
-        says = { { "melee", 15027, 0 }, { "ranged", 15028, 3.0 } } },
-    { name = "line_boss3", at = { -23.2, 65.7 }, near = 6.0, says = { { "ranged", 15029, 0 } } },
+        says = { { "melee", 15027, 0 }, { "ranged", 15028, 3.0, with = "melee" },
+                 { "tank", 15026, 0, without = "melee" } } },
+    { name = "line_boss3", at = { -23.2, 65.7 }, near = 6.0,
+        says = { { "ranged", 15029, 0 }, { "healer", 15031, 3.0 } } },
 }
-LINE_BOSS1_FALLS = 15009
+LINE_BOSS1_FALLS = { { "ranged", 15009, 0 }, { "healer", 15010, 3.0 } }
 LINE_WIND = { { "ranged", 15014, 0.4 }, { "melee", 15015, 3.3 } }
-LINE_BOSS2_FALLS = 15020
+LINE_BOSS2_FALLS = {
+    { "healer", 15019, 0 }, { "tank", 15022, 3.0, with = "healer" }, { "ranged", 15020, 0, without = "healer" },
+}
 
 DUNGEON = Dungeon.new()
 D = DUNGEON
@@ -418,9 +472,12 @@ last_seen = {}
 still = {}
 tundra = nil
 tundra_done = false
+waves = 0
+large_start = nil
 balls = {}
 shards = {}
 shard_set = 1
+shard_round = 0
 yelled = {}
 -- The harriers that finished their cast.
 turned = {}
@@ -466,18 +523,6 @@ local function facing(from, x, z)
     return math.atan(x - from.x, z - from.z)
 end
 
-local function shuffled(count)
-    local order = {}
-    for i = 1, count do
-        order[i] = i
-    end
-    for i = count, 2, -1 do
-        local j = math.random(i)
-        order[i], order[j] = order[j], order[i]
-    end
-    return order
-end
-
 -- A boss goes to his room's middle over `seconds` (retail's walked there just before each attack from it.)
 local function toTheMiddle(director, boss, middle, seconds)
     local it = D.info and D.info[boss]
@@ -490,6 +535,10 @@ local function toTheMiddle(director, boss, middle, seconds)
     if away > 0.3 then
         director:sweep_bnpc(boss, middle.x, middle.y, middle.z, away / seconds)
     end
+end
+
+function shortcutTo(director, at)
+    director:update_shortcut_spot(at.x, at.y, at.z, at.rotation)
 end
 
 -- Ice comes down on its spot and bursts there.
@@ -519,14 +568,13 @@ for _, line in ipairs(LINES) do
         ready = line.after and function() return D.dead[line.after] end or nil,
         where = function(m) return m.player and within(m, line.at[1], line.at[2], line.near) end,
         run = function(d)
-            for _, said in ipairs(line.says) do
-                d:party_npc_yell(said[1], said[2], said[3])
-            end
+            D:says(d, line.says)
         end })
 end
 
 for _, ice in ipairs(ICE_ON_THE_WAY) do
-    D:step({ name = "ice" .. ice.layout, where = function(m) return within(m, ice.x, ice.z, ICE_NEAR) end,
+    D:step({ name = "ice" .. ice.layout,
+        where = function(m) return m.player and within(m, ice.x, ice.z, ice.near) end,
         run = function(d) dropIce(d, ice.layout) end })
 end
 
@@ -550,9 +598,7 @@ for index, wind in ipairs(WINDS) do
             winds[index] = { blows = false }
             blow(d, index)
             if index == 1 then
-                for _, said in ipairs(LINE_WIND) do
-                    d:party_npc_yell(said[1], said[2], said[3])
-                end
+                D:says(d, LINE_WIND)
             end
         end })
 end
@@ -592,8 +638,6 @@ D:step({ name = "cave", ready = function() return D.dead[BOSS2] end,
                 end
             end
         end)
-        -- (The first wind drops for good about now.)
-        stopWind(d, 1)
     end })
 
 D:step({ name = "last_room", ready = function() return gate2_open end,
@@ -654,17 +698,19 @@ function blow(director, index)
         return
     end
     wind.blows = not wind.blows
+    wind.dropped = false
     director:eobj_timeline(WINDS[index].eobj, wind.blows and STATE_CRUMBLES or STATE_BACK)
     D:inSeconds(WIND_FOR, function(d) blow(d, index) end, true)
 end
 
-function stopWind(director, index)
+-- Told to drop: a still one stays so, a blowing one drops and keeps its beat (`WINDS`.)
+function dropWind(director, index)
     local wind = winds[index]
     if wind == nil or wind.stopped then
         return
     end
-    wind.stopped = true
-    wind.blows = false
+    wind.stopped = not wind.blows
+    wind.dropped = wind.blows
     director:eobj_timeline(WINDS[index].eobj, STATE_BACK)
 end
 
@@ -681,7 +727,7 @@ end
 function frostbite(director)
     local now_in = {}
     for index, wind in pairs(winds) do
-        if wind.blows then
+        if wind.blows and not wind.dropped then
             for _, member in ipairs(standing()) do
                 if member.id ~= nil and inWind(member, index) then
                     now_in[member.id] = true
@@ -761,34 +807,28 @@ function snowDrift(director)
     D:after(SNOW_DRIFT_LANDS_AT + 0.2, function(d) d:party_positions(DRIFT_SPOTS, 5.0) end)
     D:after(GUILLOTINE_AT, function(d) d:actor_use_action(boss, ACTION_GUILLOTINE, tankOf(BOSS1)) end)
 
-    local wave = COLD_WAVE_AT
     -- (A bomb or the Tundra is settled as it comes due, by his health then.)
     D:after(BOMB_AT, function(d)
         local health = D.health[BOSS1]
-        if tundra_done or health == nil or health >= NO_BOMB_BELOW then
-            frostBomb(d)
-        end
-    end)
-    D:after(TUNDRA_AT, function(d)
-        local health = D.health[BOSS1]
+        local wave = COLD_WAVE_AT - BOMB_AT
         if not tundra_done and health ~= nil and health < TUNDRA_BELOW then
             tundra_done = true
-            wave = COLD_WAVE_AFTER_TUNDRA_AT
+            wave = COLD_WAVE_AFTER_TUNDRA
             d:actor_use_action(boss, ACTION_TUNDRA)
             D:after(TUNDRA_ICE_AFTER, function(d2)
                 tundra = {}
                 d2:eobj_timeline(TUNDRA_ICE, STATE_CRUMBLES)
             end)
+        else
+            frostBomb(d)
         end
-        D:after(wave - 3.2 - TUNDRA_AT, function(d2) d2:party_positions(WAVE_GATHER, 5.2) end)
-        D:after(wave - TUNDRA_AT, function(d2) coldWave(d2, boss) end)
-        D:after(wave + NEXT_SNOW_DRIFT - TUNDRA_AT, snowDrift)
-        D:after(wave + NEXT_SNOW_DRIFT - 0.8 - TUNDRA_AT, function(d2)
-            toTheMiddle(d2, BOSS1, BOSS1_MIDDLE, 0.8)
-        end)
+        D:after(wave - 3.2, function(d2) d2:party_positions(WAVE_GATHER, 5.2) end)
+        D:after(wave, function(d2) coldWave(d2, boss) end)
+        D:after(wave + NEXT_SNOW_DRIFT, snowDrift)
+        D:after(wave + NEXT_SNOW_DRIFT - 0.8, function(d2) toTheMiddle(d2, BOSS1, BOSS1_MIDDLE, 0.8) end)
     end)
     -- He stands there till his Cold Wave has landed.
-    D:after(0.1, function(d) d:root_bnpc(BOSS1, COLD_WAVE_AFTER_TUNDRA_AT + 4.0) end)
+    D:after(0.1, function(d) d:root_bnpc(BOSS1, COLD_WAVE_AT + 4.0) end)
 end
 
 function coldWave(director, boss)
@@ -802,7 +842,8 @@ function coldWave(director, boss)
     end
     local spots = {}
     local picked = {}
-    for _ = 1, COLD_WAVE_PICKS do
+    waves = waves + 1
+    for _ = 1, waves == 1 and COLD_WAVE_FIRST_PICKS or COLD_WAVE_PICKS do
         local index = #others > 0 and math.random(#others) or 0
         if index > 0 and not picked[index] then
             picked[index] = true
@@ -876,6 +917,7 @@ function endBoss1(director)
     end
     tundra = nil
     tundra_done = false
+    waves = 0
     director:despawn_bnpc(BOMB)
 end
 
@@ -884,8 +926,7 @@ D:boss({ id = 1, layout = BOSS1, wall = BOSS1_WALL, line = BOSS1_LINE, place = B
     ready = function() return gate1_open end,
     bgm = BGM_BOSS, after_bgm = BGM,
     on_pull = function(director)
-        local at = SHORTCUTS[1]
-        director:update_shortcut_spot(at.x, at.y, at.z, at.rotation)
+        shortcutTo(director, SHORTCUTS[1])
         D:after(SNOW_DRIFT_FIRST - 0.9, function(d) toTheMiddle(d, BOSS1, BOSS1_MIDDLE, 0.8) end)
         D:after(SNOW_DRIFT_FIRST, snowDrift)
     end,
@@ -895,7 +936,8 @@ D:boss({ id = 1, layout = BOSS1, wall = BOSS1_WALL, line = BOSS1_LINE, place = B
         sendVars(director)
         director:hide_eobj(BOSS1_WAY_ON)
         director:spawn_treasure(COFFER_BOSS1)
-        director:party_npc_yell("ranged", LINE_BOSS1_FALLS, 0)
+        shortcutTo(director, SHORTCUTS_AFTER[1])
+        D:says(director, LINE_BOSS1_FALLS)
         D:inSeconds(AFTER_BOSS1_AFTER, function(d)
             for _, layout in ipairs(AFTER_BOSS1) do
                 d:spawn_bnpc(layout)
@@ -939,18 +981,24 @@ function icyWind(director, boss, index)
     end)
 end
 
--- Where the party goes with this one of the four large (`CORNER_OUT`.)
+-- Where the party goes with this one of the four large (`FOUR_SPOTS`.)
 function fourSpots(large)
-    local ball = FOUR_BALLS[large]
-    local function corner(x, z, aside)
-        local out_x = x < BOSS2_MIDDLE.x and -CORNER_OUT or CORNER_OUT
-        local out_z = z < BOSS2_MIDDLE.z and -CORNER_OUT or CORNER_OUT
-        return { x + out_x * (aside and -0.8 or 1), z + out_z }
+    local spots = {}
+    for _, one in ipairs(FOUR_SPOTS) do
+        spots[one.role] = one.ball == large and one.moved or one.own
     end
-    local far_x = ball.x == -106.0 and -91.0 or -106.0
-    local far_z = ball.z == -108.0 and -123.0 or -108.0
-    return { tank = corner(ball.x, far_z), melee = corner(far_x, ball.z), ranged = corner(far_x, far_z),
-             healer = corner(far_x, far_z, true) }
+    return spots
+end
+
+-- The six's two large ones this time (`LARGE_STARTS`), and where the party goes then.
+function sixLarge()
+    if large_start == nil then
+        large_start = LARGE_STARTS[math.random(#LARGE_STARTS)]
+    else
+        large_start = large_start % #SIX_BALLS + 1
+    end
+    local across = (large_start + 2) % #SIX_BALLS + 1
+    return { large_start, across }, SIX_SPOTS[(large_start - 1) % 3 + 1]
 end
 
 function updrift(director, boss, spots)
@@ -998,9 +1046,13 @@ function northerlies(director, first)
     end
     local turn = first and FOUR or SIX
     local spots = first and FOUR_BALLS or SIX_BALLS
-    local pair = math.random(#LARGE_PAIRS)
-    local large = first and { math.random(#FOUR_BALLS) } or LARGE_PAIRS[pair]
-    local go = first and fourSpots(large[1]) or SIX_SPOTS[pair]
+    local large, go
+    if first then
+        large = { math.random(#FOUR_BALLS) }
+        go = fourSpots(large[1])
+    else
+        large, go = sixLarge()
+    end
     director:actor_use_action(boss, ACTION_NORTHERLIES)
     director:root_bnpc(BOSS2, turn.updrift + 7.0)
     D:after(0.8, function(d) d:party_positions(NORTHERLIES_SPOTS, turn.updrift) end)
@@ -1023,6 +1075,7 @@ end
 
 function endBoss2(director)
     takeBallsAway(director)
+    large_start = nil
     director:party_positions(nil)
 end
 
@@ -1030,13 +1083,9 @@ D:boss({ id = 2, layout = BOSS2, wall = BOSS2_WALL, line = BOSS2_LINE, place = B
     middle = { x = -105.709, y = 10.238, z = -119.616 }, helpers = { layout = HELPER, count = 5 }, comes_later = true,
     bgm = BGM_BOSS, after_bgm = BGM,
     on_pull = function(director)
-        local at = SHORTCUTS[2]
-        director:update_shortcut_spot(at.x, at.y, at.z, at.rotation)
-        -- (Retail's third wind blew on through the first pull and dropped with the second.)
-        stopWind(director, 2)
-        if not D:once("boss2_pulled") then
-            stopWind(director, 3)
-        end
+        shortcutTo(director, SHORTCUTS[2])
+        dropWind(director, 2)
+        dropWind(director, 3)
         D:after(BUFFET_FIRST, function(d)
             local boss = idOf(BOSS2)
             if boss ~= nil then
@@ -1048,14 +1097,14 @@ D:boss({ id = 2, layout = BOSS2, wall = BOSS2_WALL, line = BOSS2_LINE, place = B
     end,
     on_death = function(director)
         endBoss2(director)
-        stopWind(director, 3)
         done = done | 4
         sendVars(director)
         director:hide_eobj(BOSS2_WAY_ON)
         for _, coffer in ipairs(COFFERS_BOSS2) do
             director:spawn_treasure(coffer)
         end
-        director:party_npc_yell("ranged", LINE_BOSS2_FALLS, 0)
+        shortcutTo(director, SHORTCUTS_AFTER[2])
+        D:says(director, LINE_BOSS2_FALLS)
     end,
     on_wipe = endBoss2 })
 
@@ -1101,26 +1150,41 @@ function roar(director, boss)
     director:actor_use_action(boss, ACTION_ROAR)
 end
 
--- Behind a shard from him: past it, each a step aside of the line.
-function behind(shard)
-    local dx, dz = shard.x - BOSS3_MIDDLE.x, shard.z - BOSS3_MIDDLE.z
-    local away = math.sqrt(dx * dx + dz * dz)
-    dx, dz = dx / away, dz / away
+-- Behind the shard that shelters (`BEHIND`): this one for everyone, or with all four, one for the tank and one for the
+-- rest.
+function behind(set, safe)
     local spots = {}
-    for role, aside in pairs(ASIDE) do
-        spots[role] = { shard.x + dx * BEHIND - dz * aside, shard.z + dz * BEHIND + dx * aside }
+    for _, role in ipairs({ "tank", "melee", "ranged", "healer" }) do
+        local index = safe
+        if index == nil then
+            index = role == "tank" and FIRST_SHELTERS[set].tank or FIRST_SHELTERS[set].others
+        end
+        local at, from = SHARD_SETS[set][index], BEHIND[set][index][role]
+        spots[role] = { at[1] + from[1], at[2] + from[2] }
     end
     return spots
+end
+
+-- Which of the two sets falls this time: either, the other, the sides again, and in turn from there.
+function nextShards()
+    shard_round = shard_round + 1
+    if shard_round == 1 then
+        shard_set = math.random(#SHARD_SETS)
+    elseif shard_round == 3 then
+        shard_set = 2
+    else
+        shard_set = shard_set % #SHARD_SETS + 1
+    end
+    return shard_set
 end
 
 function howlingMoon(director, boss, glowing)
     director:actor_use_action(boss, ACTION_MOON)
     director:party_positions(STORM_SPOTS, CRY_AT)
-    local set = SHARD_SETS[shard_set]
-    shard_set = shard_set % #SHARD_SETS + 1
-    -- The one that doesn't glow (without a glow, one to hide behind.)
-    local order = shuffled(#set)
-    local safe = order[1]
+    local which = nextShards()
+    local set = SHARD_SETS[which]
+    -- The one that doesn't glow.
+    local safe = glowing and math.random(#set) or nil
     D:after(SHARDS_AT, function(d)
         takeShardsAway(d)
         for index, at in ipairs(set) do
@@ -1164,9 +1228,7 @@ function howlingMoon(director, boss, glowing)
         d:actor_use_action(boss, ACTION_CRY)
     end)
     D:after(CRY_AT + 0.2, function(d)
-        if shards[safe] ~= nil then
-            d:party_positions(behind(shards[safe]), CRY_CAST + 0.9)
-        end
+        d:party_positions(behind(which, safe), CRY_CAST + 0.9)
     end)
     D:after(CRY_AT + CRY_CAST + 1.2, function(d) d:party_positions(CLOSE_IN, 7.0) end)
     D:after(CRY_AT + EARLY_GONE_AFTER, function(d)
@@ -1209,9 +1271,8 @@ D:boss({ id = 3, layout = BOSS3, wall = BOSS3_WALL, line = BOSS3_LINE, place = B
     comes_later = true, last = true, bgm = false,
     ready = function() return boss3_came end,
     on_pull = function(director)
-        local at = SHORTCUTS[3]
-        director:update_shortcut_spot(at.x, at.y, at.z, at.rotation)
-        shard_set = math.random(#SHARD_SETS)
+        shortcutTo(director, SHORTCUTS[3])
+        shard_round = 0
         local with = function(run)
             return function(d)
                 local boss = idOf(BOSS3)
@@ -1287,7 +1348,11 @@ function ownActionLanded(director, layout_id, action_id, caster)
             end
         end)
     elseif action_id == ACTION_SELF_DESTRUCT and SPRITES[layout_id] and not D.dead[layout_id] then
-        director:kill_bnpc(caster or layout_id)
+        D:inSeconds(SPRITE_FALLS_AFTER, function(d)
+            if not D.dead[layout_id] then
+                d:kill_bnpc(caster or layout_id)
+            end
+        end)
     end
 end
 

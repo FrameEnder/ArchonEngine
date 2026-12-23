@@ -1,0 +1,30 @@
+{
+  "quest": 75,
+  "script": "GaiUse408_00075",
+  "source": "Bob's Chronofoil capture ae9f13ce (2026-12-23)",
+  "params": {
+      "ACTOR0": 1006444,
+      "ACTOR1": 1010001,
+      "ACTOR2": 1009996,
+      "ACTOR3": 1010002,
+      "ACTOR4": 1009997,
+      "ACTOR5": 1010054,
+      "INSTANCEDUNGEON0": 27,
+      "ACTOR6": 5010000,
+      "POPRANGE0": 5039666,
+      "TERRITORYTYPE0": 155,
+      "CUT_SCENE_N_01": 611,
+      "CUT_SCENE_N_02": 612,
+      "UNLOCK_DUNGEON_SNOWCLOAK": 254,
+      "UNLOCK_ADD_NEW_CONTENT_TO_CF": 3702
+  },
+  "steps": [
+    {"talk": 1006444, "layout": 4261568, "what": "ACTOR0", "scenes": [{"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}, {"scene": 1, "flags": "0x2000", "results": [0, 0]}], "expect": {"sequence": 1, "vars": "000000000000", "notices": []}},
+    {"talk": 1010001, "layout": 5036005, "what": "ACTOR1", "scenes": [{"scene": 2, "flags": "0x2000", "results": [0, 0]}], "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}},
+    {"talk": 1009996, "layout": 5036018, "what": "ACTOR2", "scenes": [{"scene": 8, "flags": "0xf8406efb", "results": [0, 0]}], "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}},
+    {"talk": 1010054, "layout": 5041719, "what": "ACTOR5", "scenes": [{"scene": 14, "flags": "0x2000", "results": [0, 0]}], "effects": [{"content": 27}], "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, []]]}},
+    {"what": "Snowcloak cleared (retail moved the quest on as the player used the exit after the clear)", "duty_cleared": 27, "expect": {"sequence": 5, "vars": "000000000000", "notices": []}},
+    {"enter_territory": 155, "scenes": [{"scene": 26, "flags": "0xf8406efb", "results": [0, 0]}], "expect": {"sequence": 255, "vars": "000000000000", "notices": [[4, []]]}},
+    {"talk": 1009996, "layout": 5036018, "what": "ACTOR2", "scenes": [{"scene": 27, "flags": "0x2000", "results": [1, 0, 0, 0]}], "expect": {"completed": true, "notices": []}}
+  ]
+}

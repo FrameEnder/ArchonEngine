@@ -2,8 +2,7 @@
     "autoattack_action_id": 872,
     "recorded_amounts": {
         "872": {
-            "players": 174,
-            "npcs": 62
+            "players": 148
         },
         "3085": {
             "players": 3000
@@ -11,5 +10,5 @@
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "The first boss's frost bomb (BNpcBase 3337, layout 4979783, 2951 HP): it goes for the tank; 3085 (Boss Mod: 3 s, on everyone) if it isn't broken in time, which never happened here: when, and its 3000, are guesses. Snowcloak (territory 1062, ContentFinderCondition 27, level 50). Bob's Chronofoil capture 44b21690 (2026-12-23, visit 0.4: one run with Duty Support, a White Mage; `questkit chronofoil --battle`, `npc-audit`). ONE RUN: what varies from pull to pull isn't known. `npcs` is what Duty Support's tank took; `players` what the player took or, where the comment says so, the tank's times 2.8 (physical) or 2.5 (magic): the tank took 0.35-0.36 of what the player did from the same auto-attacks (3362's 343 to 957, 3364's 227 to 641) and 0.39-0.41 from the same spells (2225, 29582, 3079, 967)."
+    "comment": "The first boss's frost bomb (BNpcBase 3337, layout 4979783, 2951 HP): it goes for the tank; 3085 (Boss Mod: 3 s, on everyone) if it isn't broken in time, which never happened here: when, and its 3000, are guesses. Snowcloak (territory 1062, ContentFinderCondition 27, level 50). Bob's Chronofoil captures 44b21690, ae9f13ce and 7cf9b2be (2026-12-23: three runs with Duty Support, a White Mage, a Paladin and a Summoner; `questkit chronofoil --battle`, `npc-audit`). `players` is what an action does to one geared like his casters and healers: the median of every hit on them and on Duty Support's members, each over its share of a player's (`Member::damage_taken`), or the Paladin's over 0.6 where only he was hit."
 }

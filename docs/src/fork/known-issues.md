@@ -5,25 +5,26 @@ add one when something is found.
 
 ## Snowcloak and The Path of the Righteous (2026-12-23, unplayed)
 
-From one run of Bob's (44b21690) and a guide ([Dungeons](dungeons.md#snowcloak)). More captures of both are coming.
+From three runs of Bob's (44b21690, ae9f13ce, 7cf9b2be) and a guide ([Dungeons](dungeons.md#snowcloak)).
 
 **Guesses**, each marked where it stands in `content/cfc_27.lua` or its action's script:
 
-* How near anyone has to come for the falling ice (15 yalms), the walls of snow (25 and 20) and the winds (12 to 20):
-  ranges of the layout's on retail, put where the party was when they went.
-* The first boss's bomb: it was broken 4.0 s after it came, so when it goes off (20 s) and what it does are guesses.
-  So are the health it stops coming at (40 %) and how soon the ice round the room freezes someone again (3 s). Deep
-  Freeze at the fourth Frozen is the guide's.
-* Whether his Cold Wave's two circles can fall on the same one (two in the first, one in the second).
-* Which of the last boss's shards glow (the fourth was the one that didn't, both times), and in what order their two
-  sets come; the second boss's third pair of snowballs, which wasn't seen.
-* The damage of 331, 3098, 3156, 3259 and 29593, which the run didn't show or showed too little of.
-* The shortcut's first spot; the player's place among the party's spots.
+* The first boss's bomb was broken within 4 s in all three, so when it goes off (20 s) and what it does are guesses.
+* The health his Tundra comes at: 40 % here; anything from 38 to about 75 % fits the runs, and the guide says 30.
+* That his first Cold Wave is three picks that can fall on the same one (it fell on two, three and one).
+* How soon the ice round the room freezes someone again (3 s). Deep Freeze at the fourth Frozen is the guide's.
+* Whether the second boss's first six can start anywhere but the second or third ball; what the last boss's shards do
+  after the third time (no fight lasted). Which shard doesn't glow is any of the four; the first never was, in eight.
+* What 3098, 3258 and 3261 do to someone they hit (none did); 331, 3259, 575, 936 and 29593 are from one to three hits.
+* The shortcut's first spot; the healer's corner when the fourth snowball is the large one; the tank's shelter when the
+  first shards are at the corners.
+* 3156's `npcs` amount is the members' but the tank's, who took 113 where the others took 280.
 
-**Not built**: the walks of 3359 and 3385 before they're fought; the fifth set's Conjurer (55), not recorded; the
-members' 25136, 29295 to 29297, 29763, 29777 and 29778, as in the other sets.
+**Not built**: the walks of 3359, 3385 and the aevises before they're fought; the members' 25136, 29291, 29294 to 29297,
+29763, 29777 and 29778, as in the other sets.
 
-**Not known**: why retail sent none of the usual wipe events in this duty's two wipes.
+**Not known**: why retail sent none of the usual wipe events in this duty's seven wipes; why Tundra came 3 s later in
+44b21690.
 
 **Quest 75**: its script hasn't been checked against the client's (`questkit clientcheck`), which needs its dump from
 the harness (`/dashboard/harness/quest/75`): the ControlPanel couldn't be reached. Scenes 3 to 7, 9 to 13 and 15 to 25

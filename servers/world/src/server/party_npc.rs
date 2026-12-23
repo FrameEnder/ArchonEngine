@@ -572,14 +572,14 @@ pub const FOURTH_MEMBERS: [Member; 4] = [
     },
 ];
 
-/// The fifth set (DawnQuestMember 52-54; Snowcloak with Duty Support, DawnContent 213: Bob's Chronofoil capture 44b21690
-/// of 2026-12-23, visit 0.4, registered as 52, 54, 53, the player a White Mage): the Marauder on a base of its own (14733),
-/// the Lancer and the Thaumaturge on the fourth set's (14659, 14660), under the trials' names (11330-11332), level 50 with
-/// 7043, 5042 and 4459 HP, ActorControlSelf 276/1525 values 10016-10018 and 1043427-1043429. They fight as the fourth set
-/// does (the Marauder's 86, 77 and 67 fillers to 44 bursts, the Lancer's 94, 49, 47, 39 and 35 to 38, the Thaumaturge's 81,
-/// 74 and 70 to 60 of 29313), harder (`hits`). The Conjurer who'd come with a tank (55, by the others' order) hasn't been
-/// recorded: a party bot takes its place.
-pub const FIFTH_MEMBERS: [Member; 3] = [
+/// The fifth set (DawnQuestMember 52-55; Snowcloak with Duty Support, DawnContent 213: Bob's Chronofoil captures
+/// 44b21690, a White Mage, registered with 52, 54 and 53; ae9f13ce, a Paladin, with the Conjurer for the Marauder; and
+/// 7cf9b2be, a Summoner, with it for the Lancer; 2026-12-23): the Marauder on a base of its own (14733), the others on the
+/// fourth set's (14659 to 14661), under the trials' names (11330-11333), level 50 with 7043, 5042, 4459 and 4501 HP,
+/// ActorControlSelf 276/1525 values 10016-10019 and 1043427-1043430. They fight as the fourth set does (the Marauder's 86,
+/// 77 and 67 fillers to 44 bursts, the Lancer's 94, 49, 47, 39 and 35 to 38, the Thaumaturge's 81, 74 and 70 to 60 of
+/// 29313, the Conjurer's 190 of 29323 to 76 of 29325), harder (`hits`).
+pub const FIFTH_MEMBERS: [Member; 4] = [
     Member {
         dawn_quest_member: 52,
         base_id: 14733,
@@ -636,6 +636,25 @@ pub const FIFTH_MEMBERS: [Member; 3] = [
         chatter: &[13978, 13979, 13980],
         ..FOURTH_MEMBERS[2]
     },
+    Member {
+        dawn_quest_member: 55,
+        base_id: 14661,
+        name_id: 11333,
+        hp: 4501,
+        slot_member: 10019,
+        slot_resident: 1043430,
+        // Its heals are the fourth set's (29318 1675, 29320 835, 29321 525 in the median of 191, 26 and 32), its blows
+        // 214 and 249 (29323) and 2354 and 2770 (29325) in the two runs.
+        hits: &[(17235, 1.0), (29323, 231.0), (29325, 2562.0)],
+        // 13988, twice in the one run and never in the other.
+        chatter: &[13988],
+        kit: Kit {
+            // 29325 every 14.6 s (136 uses.)
+            burst_every: 14.6,
+            ..FOURTH_MEMBERS[3].kit
+        },
+        ..FOURTH_MEMBERS[3]
+    },
 ];
 
 /// The level the members come at in a duty (its ContentFinderCondition) and each one's HP there, by
@@ -675,8 +694,8 @@ pub const DUTY_LEVELS: [(u16, u8, &[(u8, u32)]); 11] = [
     // 2026-11-17, visit 0.18): the fourth set at 50, the Marauder with 4375 in both, the Lancer 3132 (Connor's), the
     // Thaumaturge 2770 in both, the Conjurer 2796 (Bob's).
     (830, 50, &[(48, 4375), (49, 3132), (50, 2770), (51, 2796)]),
-    // Snowcloak (Bob's capture 44b21690 of 2026-12-23, visit 0.4): the fifth set at 50.
-    (27, 50, &[(52, 7043), (53, 5042), (54, 4459)]),
+    // Snowcloak (Bob's captures 44b21690, ae9f13ce and 7cf9b2be of 2026-12-23): the fifth set at 50.
+    (27, 50, &[(52, 7043), (53, 5042), (54, 4459), (55, 4501)]),
 ];
 
 impl Member {
@@ -1333,7 +1352,15 @@ mod tests {
         assert_eq!(level_and_hp(lancer, 27), (50, 5042));
         assert!(lancer.hits.contains(&(29305, 357.5)));
         assert!(member(49).unwrap().hits.is_empty());
-        assert!(member(55).is_none());
+        // Its Conjurer (his ae9f13ce and 7cf9b2be): 4501 HP, the fourth's kit with 29325 sooner.
+        let conjurer = member(55).unwrap();
+        assert_eq!(
+            (conjurer.base_id, conjurer.name_id, conjurer.slot_member),
+            (14661, 11333, 10019)
+        );
+        assert_eq!(level_and_hp(conjurer, 27), (50, 4501));
+        assert_eq!(conjurer.kit.heal, member(51).unwrap().kit.heal);
+        assert_eq!(conjurer.kit.burst_every, 14.6);
         // The Porta Decumana (Connor's capture af05916c: 48, 50, 49 under DawnContent 212; Bob's 9ba7d981: 48, 51,
         // 50), the fourth set at 50 there.
         assert_eq!(chosen_members([0x0031_3230, 0, 0, 0]), vec![48, 50, 49]);

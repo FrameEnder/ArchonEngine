@@ -1,9 +1,9 @@
 -- Quest: The Path of the Righteous
 --
--- Written from Bob's Chronofoil capture 44b21690 (2026-12-23, the whole quest, with Snowcloak through Duty Support; its
--- fixture is tools/questkit/fixtures/75.json). The client's own script hasn't been read yet (his server was off): its
--- scenes that retail didn't play in that run (3 to 7, 9 to 13, 15 to 25) aren't answered. The parameters are the
--- Quest sheet's.
+-- Written from Bob's Chronofoil captures 44b21690, ae9f13ce and 7cf9b2be (2026-12-23, the whole quest in each, with
+-- Snowcloak through Duty Support; the same step for step; fixtures 75, 75-ae9f13ce and 75-7cf9b2be in
+-- tools/questkit/fixtures). The client's own script hasn't been read yet (his server was off): its scenes that retail
+-- didn't play in them (3 to 7, 9 to 13, 15 to 25) aren't answered. The parameters are the Quest sheet's.
 -- Sequence 0:   ACTOR0 offers it (scene 0, a yield: 1 when accepted), then scene 1, where the client accepts it:
 --               sequence 1.
 -- Sequence 1:   ACTOR1 (scene 2): notice 0, sequence 2.

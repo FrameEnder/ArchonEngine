@@ -1738,6 +1738,91 @@ class FrameworkScriptTest(unittest.TestCase):
         return [args for n, args in self.calls if n == name]
 
 
+class SnowcloakTest(FrameworkScriptTest):
+    """Snowcloak (`cfc_27.lua`), the rules its three runs gave (Bob's Chronofoil captures 44b21690, ae9f13ce and 7cf9b2be
+    of 2026-12-23): what follows from what, not one run's picks."""
+
+    SCRIPT = "cfc_27.lua"
+
+    def with_members(self, *classes):
+        party = [self.lua.table_from({"player": True, "class_job": 24, "id": 1, "x": 0, "z": 0})]
+        party += [self.lua.table_from({"player": False, "class_job": c, "id": 10 + c, "x": 0, "z": 0}) for c in classes]
+        self.lua.globals().D.party = self.lua.table_from(party)
+
+    def test_who_speaks_goes_by_who_came(self):
+        lua = self.lua.globals()
+        lines = {line.name: line.says for line in lua.LINES.values()}
+        lines["falls1"], lines["falls2"], lines["wind"] = lua.LINE_BOSS1_FALLS, lua.LINE_BOSS2_FALLS, lua.LINE_WIND
+        # Marauder 3, Lancer 4, Conjurer 6, Thaumaturge 7: the sets of a healer, a tank and a damage dealer.
+        retail = {
+            (3, 4, 7): {"line_start": [15001], "line_wolves": [15003, 15005], "line_boss1": [15007, 15008],
+                        "falls1": [15009], "line_wall": [15013, 15011], "wind": [15014, 15015],
+                        "line_boss2": [15017], "falls2": [15020], "line_cave": [15023, 15025],
+                        "line_harriers": [15027, 15028], "line_boss3": [15029]},
+            (4, 6, 7): {"line_start": [15000], "line_wolves": [15004], "line_boss1": [15007, 15008],
+                        "falls1": [15009, 15010], "line_wall": [15012], "wind": [15014, 15015],
+                        "line_boss2": [15017, 15018], "falls2": [15019], "line_cave": [15024],
+                        "line_harriers": [15027, 15028], "line_boss3": [15029, 15031]},
+            (3, 6, 7): {"line_start": [15000, 15002], "line_wolves": [15003], "line_boss1": [15006],
+                        "falls1": [15009, 15010], "line_wall": [15013, 15011], "wind": [15014],
+                        "line_boss2": [15016], "falls2": [15019, 15022], "line_cave": [15023],
+                        "line_harriers": [15026], "line_boss3": [15029, 15031]},
+        }
+        # (`party_npc_yell` drops a line nobody of the role is there to say.)
+        roles = {"tank": 3, "melee": 4, "healer": 6, "ranged": 7}
+        for members, expected in retail.items():
+            self.with_members(*members)
+            for name, ids in expected.items():
+                self.calls.clear()
+                lua.D.says(lua.D, self.director, lines[name])
+                heard = [args[1] for args in self.named("party_npc_yell") if roles[args[0]] in members]
+                self.assertEqual(sorted(heard), sorted(ids), (members, name))
+
+    def test_each_six_snowballs_are_the_next_round(self):
+        lua = self.lua.globals()
+        for _ in range(8):
+            lua.large_start = None
+            first, _ = lua.sixLarge()
+            second, spots = lua.sixLarge()
+            first, second = list(first.values()), list(second.values())
+            self.assertIn(first, [[2, 5], [3, 6]])
+            self.assertEqual(second, {2: [3, 6], 3: [4, 1]}[first[0]])
+            # Nobody's spot is within a large one's 15 yalms.
+            balls = [lua.SIX_BALLS[n] for n in second]
+            for role in ("tank", "melee", "ranged", "healer"):
+                for ball in balls:
+                    x, z = spots[role][1], spots[role][2]
+                    self.assertGreater(math.hypot(x - ball.x, z - ball.z), 15.0, (second, role))
+
+    def test_the_shards_come_in_turn_and_shelter_who_hides(self):
+        lua = self.lua.globals()
+        for _ in range(8):
+            lua.shard_round = 0
+            sets = [lua.nextShards() for _ in range(3)]
+            self.assertEqual({sets[0], sets[1]}, {1, 2})
+            self.assertEqual(sets[2], 2)
+        middle = lua.BOSS3_MIDDLE
+        for which in (1, 2):
+            for safe in (1, 2, 3, 4):
+                shard = lua.SHARD_SETS[which][safe]
+                for role, spot in lua.behind(which, safe).items():
+                    # Past the shard, within its 2.5 yalms of the line from him.
+                    dx, dz = spot[1] - middle.x, spot[2] - middle.z
+                    far = math.hypot(dx, dz)
+                    sx, sz = shard[1] - middle.x, shard[2] - middle.z
+                    self.assertGreater(far, math.hypot(sx, sz), (which, safe, role))
+                    self.assertLess(abs(dx * sz - dz * sx) / far, 2.5, (which, safe, role))
+
+    def test_a_wind_told_to_drop_as_it_blows_keeps_its_beat(self):
+        lua = self.lua.globals()
+        for blows, stopped in ((True, False), (False, True)):
+            lua.winds[3] = self.lua.table_from({"blows": blows})
+            self.calls.clear()
+            lua.dropWind(self.director, 3)
+            self.assertEqual([list(args[1].values()) for args in self.named("eobj_timeline")], [[1, 2]])
+            self.assertEqual(bool(lua.winds[3].stopped), stopped)
+
+
 class StrikingTreeHardTest(FrameworkScriptTest):
     """The Striking Tree (Hard) (`cfc_77.lua`), what `duty-sim` can't play (Bob's Chronofoil capture a36714ff of
     2026-12-15): the storm's helpers and orbs, the orbs' three, the pair's Causality and what ends or moves it, and

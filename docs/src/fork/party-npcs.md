@@ -110,19 +110,20 @@ runs, a Summoner synced to 43): slots 0-2 held the Marauder, the Conjurer and th
 in slot 0 in Sastasha, the Conjurer 1 in slot 0 with a tank; the Thaumaturge 5 and the Lancer 9 in slots 1 and 2 in
 every run).
 
-**The fifth set, in Snowcloak** (Bob's capture 44b21690 of 2026-12-23, visit 0.4, a White Mage): DawnContent 213,
-registered as 52, 54, 53, level 50.
+**The fifth set, in Snowcloak** (Bob's captures 44b21690, ae9f13ce and 7cf9b2be of 2026-12-23: a White Mage, a
+Paladin, a Summoner): DawnContent 213, level 50.
 
 | DawnQuestMember | BNpcBase | BNpcName | Class | HP | 276 | 1525 |
 |---|---|---|---|---|---|---|
 | 52 | 14733 | 11330 | Marauder | 7043 | 10016 | 1043427 |
 | 53 | 14659 | 11331 | Lancer | 5042 | 10017 | 1043428 |
 | 54 | 14660 | 11332 | Thaumaturge | 4459 | 10018 | 1043429 |
+| 55 | 14661 | 11333 | Conjurer | 4501 | 10019 | 1043430 |
 
-`party_npc::FIFTH_MEMBERS`. They fight as the fourth set does but hit 2.4 to 2.7 times as hard, and two of them are on
-the fourth set's bases, so their own amounts are the member's (`Member::hits`), not the base's timeline's. The Marauder
-takes 0.4 of what a player does, the Lancer 0.86. The Conjurer who would come with a tank (55, by the others' order)
-isn't recorded: a Player NPC takes its place. Seen and not built, as in the other sets: 25136, 29295 to 29297, 29763,
+`party_npc::FIFTH_MEMBERS`. They fight as the fourth set does but hit 2.4 to 2.7 times as hard, and three of them are on
+the fourth set's bases, so their own amounts are the member's (`Member::hits`), not the base's timeline's. The
+Conjurer's 29325 comes every 14.6 s here (19 there); its heals are the same (1675, 835, 525). The Marauder takes 0.4 of
+what a player does, the Lancer 0.86. Seen and not built, as in the other sets: 25136, 29291, 29294 to 29297, 29763,
 29777 and 29778.
 
 ## Registering

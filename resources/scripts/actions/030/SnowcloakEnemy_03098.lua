@@ -1,4 +1,4 @@
--- Snowcloak's bear's (BNpcBase 3353) 2.2 s cast in front of it; it caught no one in the run.
+-- Snowcloak's bear's (BNpcBase 3353) 2.2 s cast in front of it; it caught no one in three runs.
 -- From Bob's Chronofoil capture 44b21690 (2026-12-23, visit 0.4: Snowcloak, territory 1062, one run with Duty
 -- Support). Its area and cast are the Action sheet's; the timeline's `recorded_amounts` scale it.
 
