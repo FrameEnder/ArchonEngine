@@ -1,6 +1,6 @@
 -- Quest: The Path of the Righteous
 --
--- Written from Bob's Chronofoil capture 44b21690 (2026-12-21, the whole quest, with Snowcloak through Duty Support; its
+-- Written from Bob's Chronofoil capture 44b21690 (2026-12-23, the whole quest, with Snowcloak through Duty Support; its
 -- fixture is tools/questkit/fixtures/75.json). The client's own script hasn't been read yet (his server was off): its
 -- scenes that retail didn't play in that run (3 to 7, 9 to 13, 15 to 25) aren't answered. The parameters are the
 -- Quest sheet's.

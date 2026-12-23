@@ -318,7 +318,7 @@ pub fn healing_received_multiplier(statuses: &[u16]) -> f32 {
 /// its bearer (`Instance::hit_ends`; Bob's Chronofoil capture a36714ff of 2026-12-15.)
 ///
 /// Snowcloak's Deep Freeze (3479, 10 s with a tick every 3 s) and a second wind's 2955 too: the player's Condition had
-/// the same two afflictions, and they stayed targetable (`stays_targetable`; his capture 44b21690 of 2026-12-21, two of
+/// the same two afflictions, and they stayed targetable (`stays_targetable`; his capture 44b21690 of 2026-12-23, two of
 /// the first and one of the second.)
 const INCAPACITATED: &[u16] = &[
     PETRIFICATION,

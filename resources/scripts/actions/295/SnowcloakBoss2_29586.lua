@@ -1,5 +1,5 @@
 -- Spin: Snowcloak's second boss's (BNpcBase 14711) 4.7 s cast round himself: 2285 to the player. From Bob's Chronofoil
--- capture 44b21690 (2026-12-21, visit 0.4: Snowcloak, territory 1062, one run with Duty Support). Its area and cast
+-- capture 44b21690 (2026-12-23, visit 0.4: Snowcloak, territory 1062, one run with Duty Support). Its area and cast
 -- are the Action sheet's; the timeline's `recorded_amounts` scale it.
 
 local POTENCY = 400

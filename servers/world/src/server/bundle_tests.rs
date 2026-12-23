@@ -5626,7 +5626,7 @@ fn an_event_npc_wears_its_own_row_s_over_its_npc_equip() {
 /// Duty Support's second wind (`second_wind.rs`), as Bob's Chronofoil captures have it: the first fall at a boss is a
 /// fall; pulled again, status 2954 with how many wipes it cost, and the hit that would fell them leaves them at 1 HP,
 /// 2955 on them 0.8 s later, two heals of half their HP, and whole with Transcendent 6 s after it (Snowcloak's last
-/// boss, capture 44b21690 of 2026-12-21: 0.80, 2.13, 5.15 and 5.95 s.)
+/// boss, capture 44b21690 of 2026-12-23: 0.80, 2.13, 5.15 and 5.95 s.)
 #[test]
 fn a_boss_lost_to_is_faced_with_a_second_wind() {
     use crate::server::second_wind::{CAUGHT, SECOND_WIND, follow, lost_to};

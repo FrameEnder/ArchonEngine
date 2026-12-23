@@ -26,7 +26,7 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | The Jade Stoa (Byakko) | 290 | 746 | `content/cfc_290.lua` | one run unsynced (Bob's 84700114, a level 88 White Mage and a friend's level 86 Gunbreaker, 2026-11-24): Byakko's two parts, Hakutei, the intermission, the seizings and throws, the orbs, the eight circles. **Unplayed** ([below](#the-jade-stoa)) |
 | Thornmarch (Hard) | 66 | 1067 | `content/cfc_66.lua` | two runs of eight players (Bob's a6893e03, a level 50 Summoner, and Connor's af05916c, a level 50 White Mage): the seven moogles in four waves, their king and the three times he brings some of them back, the towers, the spread, the stack and the three rounds. **Unplayed** ([below](#thornmarch-hard)) |
 | The Whorleater (Hard) | 72 | 281 | `content/cfc_72.lua` | three runs of eight players (Bob's 1890bb0c: three wipes and a clear; 2f153964: a clear; a992d4c2: a wipe and a clear; seven pulls), 2026-12-09: Leviathan's head and tail with one health, what each turns back, the dives and where he comes up, the adds and their puddles, the converter's power and barrier, Tidal Wave and the dive when it's wasted, a bot at the converter; gone over three more times against the wikis' pages and the game's sheets. **Unplayed** ([below](#the-whorleater-hard)) |
-| Snowcloak | 27 | 1062 | `content/cfc_27.lua` | **one run** with Duty Support (Bob's 44b21690 of 2026-12-21, a White Mage at 50: one pull of the first boss, two each of the others) and The Scrub's guide: the keys and gates, the falling ice, the winds, the walls of snow, the cave's waves, the harriers who turn, three bosses, the members' spots and lines. **Unplayed** ([below](#snowcloak)) |
+| Snowcloak | 27 | 1062 | `content/cfc_27.lua` | **one run** with Duty Support (Bob's 44b21690 of 2026-12-23, a White Mage at 50: one pull of the first boss, two each of the others) and The Scrub's guide: the keys and gates, the falling ice, the winds, the walls of snow, the cave's waves, the harriers who turn, three bosses, the members' spots and lines. **Unplayed** ([below](#snowcloak)) |
 
 Every duty script in this table is checked against AutoDuty's route for its territory (`questkit autoduty`, see
 [questkit](questkit.md)): on 2026-11-13 each names every object AutoDuty uses, and Sastasha's keys are the one
@@ -2878,7 +2878,7 @@ nothing.
 ContentFinderCondition 27, territory 1062, for quest 75. `content/cfc_27.lua`, the drop-in `territory_1062.json`, the
 timelines `Snowcloak*_<base>.json`, the action scripts `actions/*/Snowcloak*_<id>.lua`.
 
-**What it's from.** Bob's Chronofoil capture 44b21690 (2026-12-21, visit 0.4: 23.6 minutes with Duty Support, a White
+**What it's from.** Bob's Chronofoil capture 44b21690 (2026-12-23, visit 0.4: 23.6 minutes with Duty Support, a White
 Mage at 50), The Scrub's guide of the dungeon (its transcript, sent by Bob the same day) for what the run didn't show,
 and Boss Mod's modules (BossmodReborn, BSD-3-Clause) for the arenas and where the winds blow. **It's one run: one pull
 of the first boss and two each of the second and third, a wipe between.** So every time and spot below is what one or

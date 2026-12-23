@@ -1,6 +1,6 @@
 -- Snowcloak
 --
--- From Bob's Chronofoil capture 44b21690 of 2026-12-21, visit 0.4 (23.6 minutes with Duty Support, a White Mage at 50,
+-- From Bob's Chronofoil capture 44b21690 of 2026-12-23, visit 0.4 (23.6 minutes with Duty Support, a White Mage at 50,
 -- during quest 75, which unlocks it), read with `questkit chronofoil --battle`, `npc-audit` and packet by packet; and
 -- The Scrub's guide of the dungeon (his transcript, sent by Bob the same day) for what the run didn't show. ONE RUN:
 -- one pull of the first boss, two each of the others. What a second capture would settle is said where it stands and

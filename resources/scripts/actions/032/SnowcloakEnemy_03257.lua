@@ -1,5 +1,5 @@
 -- Snowcloak's bombs' (BNpcBase 3364) 2.7 s cast round themselves: 609 to the Lancer, 282 to the tank.
--- From Bob's Chronofoil capture 44b21690 (2026-12-21, visit 0.4: Snowcloak, territory 1062, one run with Duty
+-- From Bob's Chronofoil capture 44b21690 (2026-12-23, visit 0.4: Snowcloak, territory 1062, one run with Duty
 -- Support). Its area and cast are the Action sheet's; the timeline's `recorded_amounts` scale it.
 
 local POTENCY = 250

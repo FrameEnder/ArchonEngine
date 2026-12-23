@@ -1,7 +1,7 @@
 {
   "quest": 75,
   "script": "GaiUse408_00075",
-  "source": "Bob's Chronofoil capture 44b21690 (2026-12-21); its parameters and its NPCs' base IDs from the Quest and Level sheets (XIVAPI v2, 2026-12-23), the client's script not read yet",
+  "source": "Bob's Chronofoil capture 44b21690 (2026-12-23); its parameters and its NPCs' base IDs from the Quest and Level sheets (XIVAPI v2, 2026-12-23), the client's script not read yet",
   "params": {
       "ACTOR0": 1006444,
       "ACTOR1": 1010001,

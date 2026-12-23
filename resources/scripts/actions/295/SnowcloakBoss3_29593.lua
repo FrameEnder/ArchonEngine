@@ -1,6 +1,6 @@
 -- Heavensward Roar: Snowcloak's last boss's (BNpcBase 14713) 4.7 s cast in front of him, at one of the party; it
 -- caught no one in the run. That it freezes too is the public guides' ("any avoidable AoE that you get hit by"). From
--- Bob's Chronofoil capture 44b21690 (2026-12-21, visit 0.4: Snowcloak, territory 1062, one run with Duty Support). Its
+-- Bob's Chronofoil capture 44b21690 (2026-12-23, visit 0.4: Snowcloak, territory 1062, one run with Duty Support). Its
 -- area and cast are the Action sheet's; the timeline's `recorded_amounts` scale it.
 
 local POTENCY = 400

@@ -573,7 +573,7 @@ pub const FOURTH_MEMBERS: [Member; 4] = [
 ];
 
 /// The fifth set (DawnQuestMember 52-54; Snowcloak with Duty Support, DawnContent 213: Bob's Chronofoil capture 44b21690
-/// of 2026-12-21, visit 0.4, registered as 52, 54, 53, the player a White Mage): the Marauder on a base of its own (14733),
+/// of 2026-12-23, visit 0.4, registered as 52, 54, 53, the player a White Mage): the Marauder on a base of its own (14733),
 /// the Lancer and the Thaumaturge on the fourth set's (14659, 14660), under the trials' names (11330-11332), level 50 with
 /// 7043, 5042 and 4459 HP, ActorControlSelf 276/1525 values 10016-10018 and 1043427-1043429. They fight as the fourth set
 /// does (the Marauder's 86, 77 and 67 fillers to 44 bursts, the Lancer's 94, 49, 47, 39 and 35 to 38, the Thaumaturge's 81,
@@ -675,7 +675,7 @@ pub const DUTY_LEVELS: [(u16, u8, &[(u8, u32)]); 11] = [
     // 2026-11-17, visit 0.18): the fourth set at 50, the Marauder with 4375 in both, the Lancer 3132 (Connor's), the
     // Thaumaturge 2770 in both, the Conjurer 2796 (Bob's).
     (830, 50, &[(48, 4375), (49, 3132), (50, 2770), (51, 2796)]),
-    // Snowcloak (Bob's capture 44b21690 of 2026-12-21, visit 0.4): the fifth set at 50.
+    // Snowcloak (Bob's capture 44b21690 of 2026-12-23, visit 0.4): the fifth set at 50.
     (27, 50, &[(52, 7043), (53, 5042), (54, 4459)]),
 ];
 

@@ -1,6 +1,6 @@
 -- Lunar Cry: Snowcloak's last boss's (BNpcBase 14713) 7.7 s cast on whoever isn't behind a shard
 -- (`action_areas.json`'s `sheltered_by`): 4736 and 4932 to the player. From Bob's Chronofoil capture 44b21690
--- (2026-12-21, visit 0.4: Snowcloak, territory 1062, one run with Duty Support). Its area and cast are the Action
+-- (2026-12-23, visit 0.4: Snowcloak, territory 1062, one run with Duty Support). Its area and cast are the Action
 -- sheet's; the timeline's `recorded_amounts` scale it.
 
 local POTENCY = 700

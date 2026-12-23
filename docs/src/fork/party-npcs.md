@@ -110,7 +110,7 @@ runs, a Summoner synced to 43): slots 0-2 held the Marauder, the Conjurer and th
 in slot 0 in Sastasha, the Conjurer 1 in slot 0 with a tank; the Thaumaturge 5 and the Lancer 9 in slots 1 and 2 in
 every run).
 
-**The fifth set, in Snowcloak** (Bob's capture 44b21690 of 2026-12-21, visit 0.4, a White Mage): DawnContent 213,
+**The fifth set, in Snowcloak** (Bob's capture 44b21690 of 2026-12-23, visit 0.4, a White Mage): DawnContent 213,
 registered as 52, 54, 53, level 50.
 
 | DawnQuestMember | BNpcBase | BNpcName | Class | HP | 276 | 1525 |
