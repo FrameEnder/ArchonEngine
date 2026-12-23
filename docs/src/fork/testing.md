@@ -62,6 +62,10 @@ five minutes; a push runs one run of each script (`CONTRACT_ONE_EACH=1`), master
 `CONTRACT_ONLY="27 830"` runs those alone. Checked by putting the door fault back: `onEventActionCast` failed for
 Snowcloak, Sastasha and the Stone Vigil.
 
+**A script has to do the same twice** (2026-12-23): a list built with `pairs` comes in another order in each Lua state, and
+a roll into it then picks someone else on the server than in the simulator. `Dungeon:update` did so with the party's NPCs,
+and Snowcloak's test failed about every other time. `test_a_duty_plays_the_same_twice` compares two runs; sort such a list.
+
 **What it can't see**: whether the client takes what's sent, and what NPCs do by themselves (moving, fighting, dodging):
 those are `bundle_tests.rs`'s, `npc-audit`'s and Bob's.
 

@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from questkit import battle, battle_sim, capture, chronofoil, chronofoil_battle, chronofoil_quest, compare, duty_sim, duty_sources, fixtures, ledger, ledger_facts, lint, public_sources, recording, replay, rotation_sim, scaffold, transcribe, triage  # noqa: E402
 from questkit import autoduty, fishing_data, questionable, repo  # noqa: E402
+from questkit import contract  # noqa: E402
 from questkit import chronofoil_layers  # noqa: E402
 from questkit import chronofoil_entrances  # noqa: E402
 from questkit import triggers  # noqa: E402
@@ -4861,6 +4862,16 @@ class TranscribeTest(unittest.TestCase):
                    "   fields   DEFAULT_NO, CancelEventScene\n"
                    "== SubTst001:OnScene00007  [function 0.0.7, 3 params]\n   methods  Talk\n")
         return dump, fixture, listing
+
+    def test_a_duty_plays_the_same_twice(self):
+        """Snowcloak's contract, two runs: the same hooks doing as much with the same rolls. The party's NPCs came in the
+        table's own order, another one each run (red on master, green on upstream-sync, 2026-12-23.)"""
+        def play():
+            lines = []
+            contract.write("duties", lines.append, [27])
+            hooks = [json.loads(line) for line in lines]
+            return [(line.get("hook"), line.get("at"), line.get("did"), line.get("rolls")) for line in hooks]
+        self.assertEqual(play(), play())
 
     def test_no_is_an_answer(self):
         """The offer turned down, the reward window closed and a scene the client cancelled: the quest stays put. Five

@@ -811,10 +811,20 @@ local function members(info)
     if #keys == 0 and info.player ~= nil then
         table.insert(keys, "player")
     end
+    -- (In their numbers' order: a table's own order changes from one Lua state to the next, so a script's roll picked
+    -- someone else each time, and the contract tests of Snowcloak passed or failed by it, 2026-12-23.)
+    local npcs = {}
     for key, _ in pairs(info) do
         if type(key) == "string" and key:sub(1, 5) == "party" then
-            table.insert(keys, key)
+            table.insert(npcs, key)
         end
+    end
+    table.sort(npcs, function(a, b)
+        local first, second = tonumber(a:sub(6)) or 0, tonumber(b:sub(6)) or 0
+        return first < second or (first == second and a < b)
+    end)
+    for _, key in ipairs(npcs) do
+        table.insert(keys, key)
     end
     return keys
 end
