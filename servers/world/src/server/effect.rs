@@ -121,9 +121,11 @@ fn set_crafting_state(
     send_effects_list(network, instance, from_actor_id);
 }
 
+/// Everyone near is told this actor's statuses, and its HP and MP with them: they count as the last sent
+/// (`Instance::last_hp_mp`), as an UpdateHpMpTp's do.
 pub fn send_effects_list(
     network: Arc<Mutex<NetworkState>>,
-    instance: &Instance,
+    instance: &mut Instance,
     from_actor_id: ObjectId,
 ) {
     let Some(actor) = instance.find_actor(from_actor_id) else {
@@ -134,6 +136,11 @@ pub fn send_effects_list(
         return;
     };
     let common_spawn = actor.get_common_spawn();
+    let numbers = (
+        common_spawn.health_points,
+        common_spawn.resource_points,
+        common_spawn.max_resource_points,
+    );
 
     let mut statuses = [StatusEffect::default(); 30];
     let status_data = status_effects.data();
@@ -151,6 +158,14 @@ pub fn send_effects_list(
         max_resource_points: common_spawn.max_resource_points,
         ..Default::default()
     }));
+    // A player's food: their connection works their stats out, so it hears what Well Fed is now.
+    let well_fed = matches!(actor, NetworkedActor::Player { .. }).then(|| {
+        status_data
+            .iter()
+            .find(|status| status.effect_id == STATUS_WELL_FED)
+            .map(|status| status.param)
+    });
+    instance.last_hp_mp.insert(from_actor_id, numbers);
 
     let mut network = network.lock();
     network.send_in_range_inclusive_instance(
@@ -159,12 +174,7 @@ pub fn send_effects_list(
         FromServer::PacketSegment(ipc, from_actor_id),
         DestinationNetwork::ZoneClients,
     );
-    // A player's food: their connection works their stats out, so it hears what Well Fed is now.
-    if matches!(actor, NetworkedActor::Player { .. }) {
-        let well_fed = status_data
-            .iter()
-            .find(|status| status.effect_id == STATUS_WELL_FED)
-            .map(|status| status.param);
+    if let Some(well_fed) = well_fed {
         network.send_to_by_actor_id(
             from_actor_id,
             FromServer::WellFed(well_fed),

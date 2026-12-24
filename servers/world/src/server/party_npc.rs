@@ -1245,7 +1245,7 @@ pub fn fill_duty_support(
 /// Tells the leader's client about its party NPCs as retail did on entering (per slot, last first: ActorControlSelf
 /// 257 with the slot and the member, 276 with the slot and its member number, 1525 with the slot and its ENpcResident),
 /// then sends each member's StatusEffectList, from which the client's party list shows its class, level and HP.
-pub fn announce(network: &Arc<Mutex<NetworkState>>, instance: &Instance, leader: ObjectId) {
+pub fn announce(network: &Arc<Mutex<NetworkState>>, instance: &mut Instance, leader: ObjectId) {
     let mut members: Vec<(ObjectId, &MemberState)> = instance
         .party_bots
         .iter()
@@ -1296,8 +1296,9 @@ pub fn announce(network: &Arc<Mutex<NetworkState>>, instance: &Instance, leader:
             param5: 0,
         });
     }
-    for (actor_id, _) in &members {
-        send_effects_list(network.clone(), instance, *actor_id);
+    let members: Vec<ObjectId> = members.into_iter().map(|(actor_id, _)| actor_id).collect();
+    for actor_id in members {
+        send_effects_list(network.clone(), instance, actor_id);
     }
 }
 

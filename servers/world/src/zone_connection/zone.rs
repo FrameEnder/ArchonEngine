@@ -730,6 +730,22 @@ impl ZoneConnection {
         }
     }
 
+    /// Dead out in the world, back to the home point. No teleport: nothing to pay, and none to offer the party.
+    pub async fn revive_at_homepoint(&mut self) {
+        self.teleport_reason = TeleportReason::NotSpecified;
+        self.handle
+            .send(ToServer::Warp(
+                self.player_data.character.actor_id,
+                WarpInfo {
+                    target: WarpTarget::Aetheryte(self.player_data.aetheryte.homepoint as u32),
+                    warp_type: WarpType::Resurrection,
+                    ..Default::default()
+                },
+                None,
+            ))
+            .await;
+    }
+
     /// What teleporting from here to this aetheryte costs: free to the character's free destination, half to a
     /// favourite (retail; see `GameData::teleport_cost`.)
     pub fn teleport_cost(&self, aetheryte_id: u32) -> u32 {

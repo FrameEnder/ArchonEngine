@@ -1212,6 +1212,8 @@ pub(crate) fn zoning_look(warp_type: WarpType, same_zone: bool) -> Option<Zoning
             (hide, 1, PrepareZoningFlag::HIDE_TERRITORY_NAME | unk2, 0)
         }
         WarpType::TownTranslate => (PlayerVisibility::FadeOut, 1, unk2, 112),
+        // Back from the dead: in a duty (four in Bob's captures) and home from the field (4178e9bd, two.)
+        WarpType::Resurrection => (PlayerVisibility::FadeOut, 1, unk2, 113),
         _ => return None,
     };
     if !same_zone {

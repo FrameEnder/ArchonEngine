@@ -2997,6 +2997,15 @@ after a wipe, before its wall had crumbled; the rest are respawns after a wipe, 
 script); `npc-audit 1062 --script cfc_27.lua` over all three: nothing; `SnowcloakTest` (4),
 `a_burst_shard_shelters_no_one`, `an_attack_that_lands_behind_goes_out_the_other_way`. Played to the last boss, not yet cleared.
 
+### Bob's third run (2026-12-23)
+
+Cleared, a White Mage with three Player NPCs. His mark at the end: "the party bots are showing here at the end even when in
+a basic duty with player bots ... they should only appear here during a support duty queue". They were Duty Support's three
+as event NPCs (`AFTER_CLEAR`), which the script brings out if the party has NPCs, and his bots are NPCs too. **To a duty's
+script only Duty Support's members have a BNpcBase now** (`info.party1.base_id`; a bot's and a player's is 0), and
+`Dungeon.duty_support` says whether any came. Brayflox's Longstop had the same fault and goes by it as well; the Porta
+Decumana went by the BNpcBase already. Test `test_duty_support_s_farewell_is_theirs_alone`.
+
 ## At a wipe, duty by duty (2026-11-10)
 
 Every dungeon script has an `onPartyWipe` now (found missing by `questkit duty-sim`'s rehearsed wipes,

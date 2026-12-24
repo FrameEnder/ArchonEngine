@@ -467,6 +467,11 @@ thread_local! {
 }
 
 impl Instance {
+    /// Out in the world: neither a duty nor a quest battle.
+    pub fn is_open_world(&self) -> bool {
+        self.content_id == 0 && self.content_finder_condition_id == 0
+    }
+
     pub fn new(id: u16, query: InstanceQuery, game_data: &mut GameData, lua: &KawariLua) -> Self {
         tracing::info!("Creating new instance for zone {id} for query {query:#?}!");
 

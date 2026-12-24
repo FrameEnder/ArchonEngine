@@ -240,6 +240,8 @@ pub enum FromServer {
     TargetSignToggled(u32, ObjectId, ObjectTypeId),
     /// Request the client to begin preparing to leave this content.
     LeaveContent,
+    /// The player, dead out in the world, goes back to their home point.
+    ReviveAtHomepoint,
     /// The duty the player is in was cleared: its InstanceContent ID, and whether someone there hadn't cleared it
     /// before (`Instance::newcomers`: the first-timer bonus is everyone's then.)
     DutyCleared(u16, bool),

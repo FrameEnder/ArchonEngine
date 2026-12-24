@@ -831,9 +831,15 @@ Retail's falls (Bob's Chronofoil captures, 2026-10-28: 49 falls that hurt and 47
   capture e834e436 has a mounted fall (character mode 4) of about 12 yalms for 241, and no capture has a mounted
   drop of 10 yalms that didn't hurt. Kawari spared the mounted, with nothing behind it, and Bob rode off a cliff in
   the Central Shroud (55.9 to 16.7 yalms' height, 39.6 from where he last stood, in 2.05 s) for nothing ("no fall
-  damage from cliff"). What the client sends while flying wasn't looked at, so a mounted drop that took much
-  longer than a fall of its height would (1.6 times and 0.6 s more, by a fall's 18.7 yalms a second each second:
-  `fell_freely`) is taken for a flight and spared: a guess. Test `a_mounted_fall_hurts`.
+  damage from cliff"). Test `a_mounted_fall_hurts`.
+* **A flight is no fall** (2026-12-24). A mount takes off with a jump: LeavingCollision as for any jump, then on every move
+  the animation type's 0x01, for as long as it flies, and client trigger 616 (StartFlying) with the first; coming down
+  tells of no landing. Retail, all of Bob's Chronofoil captures: 92 flights, 10,410 moves with 0x01, 84 begun with
+  LeavingCollision, 90 triggers, none ended in EnteringCollision. Kawari waited for that landing and kept the height of
+  the take-off, so Bob's jump off Camp Dragonhead (312.0) was still under way an hour later when he hopped off a ledge
+  of 0.9 yalms, in combat: "fell 100.2 yalms and took 3668" (his mark: "I died from an embarressingly low fall"). A
+  flying move ends the jump now, and a drop out of the air counts from where the flight ended (`FallState::moved`).
+  It replaces the guess by how long a mounted drop took. Test `a_take_off_is_not_a_fall_that_never_ends`.
 
 **A mounted player isn't attacked** (since 2026-11-10, `npc_behavior`'s `mounted_players`): an enemy after one waits,
 neither casting nor swinging, until they're off (retail's ambush ridden into, capture 1fac2416: the enemies came out
@@ -1031,7 +1037,8 @@ Second Wind, Bloodbath, True North, Addle, Leg Sweep, Sleep, Rescue, Esuna). How
   stand as it's accepted: retail put the raised player within a yalm of the raiser in every one of 44 raises in Bob's
   captures, up to 21 yalms from where they died; Kawari had them get up where they lay, Bob's bundle of 2026-10-25) with 20 % of their HP and MP, Weakness
   (43, 100 s; Brink of Death 44 if already weakened) and status 418 (Transcendent, 5 s), through a warp with the raise's effect (181,
-  warp type 5); returning to the starting point (8) gives full HP and MP and takes Weakness and Brink away. From
+  warp type 5); returning to the starting point (8) gives full HP and MP and takes Weakness and Brink away (**out in the world that's
+  the home point**, [Travel](travel.md#dead-out-in-the-world)). From
   Bob's captures (19 raises, 7 returns). Retail also lowers main stats by about 26 % under Weakness and 50 % under
   Brink (not done), stands the player up 3 s after the warp, and keeps Weakness through a death.
 * **Aetherflow** (Arcanist/Summoner, 2026-10-22): Energy Drain fills it to two stacks (`gain_aetherflow`), Fester and

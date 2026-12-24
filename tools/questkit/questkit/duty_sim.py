@@ -76,6 +76,9 @@ ACTION_TIMELINE = 407  # ActorControl: an NPC plays an ActionTimeline (its first
 # fixture has them.
 FIGHT_KINDS = ("talk", "timeline", "appear")
 HELPER_BASE = 9020
+# One of Duty Support's members' BNpcBases (the Marauder's), for a fixture's party members that weren't players: a
+# fixture doesn't keep whose is whose.
+DUTY_SUPPORT_BASE = 14646
 # A player's summoned pets (the Summoner's and Scholar's: BNpcBases 13498 to 13504): not of the party. A fixture made
 # before 2026-11-17 from a Summoner's run has them as members (Castrum Meridianum's ambush came 15 s early in the
 # simulator: a pet had run ahead.)
@@ -606,7 +609,10 @@ class World:
         info["player1"] = lua.table_from(me)
         for index, (key, path) in enumerate(sorted(self.fixture.get("party", {}).items()), 2):
             x, y, z = _position_then(path, retail_t)
-            info[key] = lua.table_from({"hp": 100, "max_hp": 100, "x": x, "y": y, "z": z, "id": index})
+            # Duty Support's members have a BNpcBase and players none, as on the server (`Dungeon`'s `duty_support`.)
+            base = 0 if key in self.fixture.get("players", ()) else DUTY_SUPPORT_BASE
+            info[key] = lua.table_from({"hp": 100, "max_hp": 100, "x": x, "y": y, "z": z, "id": index,
+                                        "base_id": base})
             # A member who was a player (a Duty Finder run) is one to the script too, as on the server.
             if key in self.fixture.get("players", ()):
                 info[f"player{index}"] = info[key]

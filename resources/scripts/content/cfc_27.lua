@@ -220,6 +220,7 @@ BOSS3_COMES_AFTER = 2.2
 PAST_GATE2_X = -50.0
 CUTSCENE_CLEAR = 649
 CUTSCENE_CLEAR_PARAMS = { 1, 18, 0, 0 }
+-- Duty Support's members as event NPCs once it's cleared: theirs only, not for a party of bots (Bob, 2026-12-23.)
 AFTER_CLEAR = { 9415669, 9415668, 9415667 }
 AFTER_CLEAR_AFTER = 3.4
 
@@ -1308,9 +1309,8 @@ D:boss({ id = 3, layout = BOSS3, wall = BOSS3_WALL, line = BOSS3_LINE, place = B
         sendVars(director)
         director:spawn_treasure(COFFER_CLEAR)
         director:play_cutscene(CUTSCENE_CLEAR, CUTSCENE_CLEAR_PARAMS)
-        local with_party_npcs = D.info ~= nil and D.info.party1 ~= nil
         director:complete_duty()
-        if with_party_npcs then
+        if D.duty_support then
             D:inSeconds(AFTER_CLEAR_AFTER, function(d)
                 for _, layout in ipairs(AFTER_CLEAR) do
                     d:spawn_bnpc(layout)

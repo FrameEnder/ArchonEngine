@@ -1178,7 +1178,7 @@ pub struct ActorInfo {
     /// fell on his second both times (the other tank, with 20 and 54 of the first's 100 on the EnmityList), not on
     /// the one he was hitting (Bob's Chronofoil capture a6893e03, Connor's af05916c.)
     pub second_id: u32,
-    /// An NPC's BNpcBase (0 for a player): which of retail's Duty Support members one of the party is (the Porta
+    /// An NPC's BNpcBase (0 for a player and a party bot): which of retail's Duty Support members one of the party is (the Porta
     /// Decumana's event NPCs after the fight are theirs, one for each who fought it.)
     pub base_id: u32,
     /// Its class or job (`info[…].class_job`): The Whorleater (Hard)'s Waterspout came down on the party's two healers,
@@ -3715,7 +3715,12 @@ fn update_director(instance: &mut Instance) {
                 actor_id: id.0,
                 target_id: target.0,
                 second_id: 0,
-                base_id: common.base_id,
+                // (A party bot's own is nobody's: only Duty Support's members have one to the script.)
+                base_id: if instance.party_bots[id].party_npc.is_some() {
+                    common.base_id
+                } else {
+                    0
+                },
                 class_job: common.classjob_id,
             },
         );

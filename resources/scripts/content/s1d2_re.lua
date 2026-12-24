@@ -307,7 +307,6 @@ has_key = false
 key_given = false
 progress = 0
 cleared = 0
-with_party_npcs = false
 boss1_pulled_at = nil
 boss1_waves = 0
 runner_target_dead = false
@@ -497,7 +496,7 @@ D:boss({ id = 4, layout = BNPC_FINAL, wall = FINAL_WALL, line = FINAL_LINE, plac
         director:spawn_treasure(COFFER_FINAL)
         director:play_cutscene(CUTSCENE_END, CUTSCENE_END_PARAMS)
         director:complete_duty()
-        if with_party_npcs then
+        if D.duty_support then
             director:delay(AFTER_CLEAR_NPCS_AFTER)
             for _, id in ipairs(AFTER_CLEAR_NPCS) do
                 director:spawn_bnpc(id)
@@ -567,9 +566,6 @@ end
 -- After the pulls: the first boss's waves, the second's add, the third's dragon.
 local function between(director)
     local health = D.health
-    if D.info.party1 ~= nil then
-        with_party_npcs = true
-    end
     if D.fight == 1 and D.clock - boss1_pulled_at >= BOSS1_FIRST_WAVE + boss1_waves * BOSS1_WAVE_EVERY then
         sendWave(director, BOSS1_WAVE_SPOTS[boss1_waves % #BOSS1_WAVE_SPOTS + 1])
         boss1_waves = boss1_waves + 1

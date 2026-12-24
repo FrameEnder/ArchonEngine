@@ -853,6 +853,11 @@ function Dungeon:update(director, health, player_health, info, between)
                 if actor.id ~= nil then
                     listed[actor.id] = true
                 end
+                -- (A player and a party bot have no BNpcBase; only Duty Support's members do. Kept once seen: one who
+                -- fell isn't listed.)
+                if (actor.base_id or 0) ~= 0 then
+                    self.duty_support = true
+                end
                 table.insert(self.party, { x = actor.x, y = actor.y or 0, z = actor.z, id = actor.id,
                                            hp = actor.hp, base_id = actor.base_id or 0,
                                            class_job = actor.class_job,

@@ -681,12 +681,11 @@ fn walk_to_caster(
 /// captures of Haukke Manor); Kawari has no name for it.
 const ACTOR_CONTROL_POSE: u32 = 82;
 
-fn return_to_start(
+/// Someone dead goes back to where they start from: whole again, without the raise they were offered or its weakness.
+pub(crate) fn back_to_full(
     network: &Arc<Mutex<NetworkState>>,
-    game_data: &Arc<Mutex<GameData>>,
     instance: &mut Instance,
     actor_id: ObjectId,
-    prepare: PrepareZoning,
 ) {
     if let Some(actor) = instance.find_actor_mut(actor_id) {
         let common = actor.get_common_spawn_mut();
@@ -699,6 +698,16 @@ fn return_to_start(
         }
     }
     update_actor_hp_mp(network.clone(), instance, actor_id);
+}
+
+fn return_to_start(
+    network: &Arc<Mutex<NetworkState>>,
+    game_data: &Arc<Mutex<GameData>>,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+    prepare: PrepareZoning,
+) {
+    back_to_full(network, instance, actor_id);
 
     let mut network = network.lock();
     let mut game_data = game_data.lock();
@@ -1585,8 +1594,7 @@ fn server_logic_tick(
             let now = Instant::now();
             let regen_now = instance.next_regen_tick.is_none_or(|next| now >= next);
             // Idle enemies only regenerate out in the world (in content scripts set their health.)
-            let instance_is_open_world =
-                instance.content_id == 0 && instance.content_finder_condition_id == 0;
+            let instance_is_open_world = instance.is_open_world();
             if regen_now {
                 instance.next_regen_tick = Some(now + PLAYER_REGEN_INTERVAL);
             }
@@ -2871,7 +2879,8 @@ pub async fn server_main_loop(
                         }
                         if is_player {
                             fall::player_moved(
-                                &network, instance, actor_id, position, anim_state, jump_state,
+                                &network, instance, actor_id, position, anim_type, anim_state,
+                                jump_state,
                             );
                             status_floor::player_moved(&network, instance, actor_id, position);
                         }
@@ -3744,22 +3753,34 @@ pub async fn server_main_loop(
                             } else if let Some(instance) =
                                 data.find_actor_instance_mut(from_actor_id)
                             {
-                                // Otherwise back to the starting point.
-                                return_to_start(
-                                    &network,
-                                    &game_data,
-                                    instance,
-                                    from_actor_id,
-                                    PrepareZoning {
-                                        territory_type_id: instance.zone.id,
-                                        warp_type: WarpType::Resurrection,
-                                        vfx_id: 113,
-                                        player_visibility: PlayerVisibility::FadeOut,
-                                        fade_out_length: 1,
-                                        flags: PrepareZoningFlag::UNK2,
-                                        ..Default::default()
-                                    },
-                                );
+                                // Out in the world, home (retail: Bob's Chronofoil capture 4178e9bd, twice from the
+                                // Central Shroud to New Gridania, his home point's city.) A duty's rule put him at
+                                // a random spot of the zone he fell in (his mark of 2026-12-24.)
+                                if instance.is_open_world() {
+                                    back_to_full(&network, instance, from_actor_id);
+                                    network.lock().send_to(
+                                        from_id,
+                                        FromServer::ReviveAtHomepoint,
+                                        DestinationNetwork::ZoneClients,
+                                    );
+                                } else {
+                                    // Otherwise back to the starting point.
+                                    return_to_start(
+                                        &network,
+                                        &game_data,
+                                        instance,
+                                        from_actor_id,
+                                        PrepareZoning {
+                                            territory_type_id: instance.zone.id,
+                                            warp_type: WarpType::Resurrection,
+                                            vfx_id: 113,
+                                            player_visibility: PlayerVisibility::FadeOut,
+                                            fade_out_length: 1,
+                                            flags: PrepareZoningFlag::UNK2,
+                                            ..Default::default()
+                                        },
+                                    );
+                                }
                             }
                         }
                         ClientTriggerCommand::DirectorTrigger {

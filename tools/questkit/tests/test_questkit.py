@@ -4873,6 +4873,17 @@ class TranscribeTest(unittest.TestCase):
             return [(line.get("hook"), line.get("at"), line.get("did"), line.get("rolls")) for line in hooks]
         self.assertEqual(play(), play())
 
+    def test_duty_support_s_farewell_is_theirs_alone(self):
+        """Snowcloak's and Brayflox's three event NPCs after the clear are Duty Support's members: none for a party of
+        bots or players, who have no BNpcBase (Bob's mark of 2026-12-23.)"""
+        for duty, farewell in ((27, {9415667, 9415668, 9415669}), (8, {9303244, 9303246, 9303247})):
+            fixtures_of = (json.loads(path.read_text()) for path in duty_sim.all_fixtures())
+            fixture = next(f for f in fixtures_of if f.get("duty") == duty and f.get("party") and not f.get("players"))
+            for players, comes in (([], True), (sorted(fixture["party"]), False)):
+                calls = duty_sim.simulate({**fixture, "players": players}).calls
+                came = {layout for layout in farewell if f"{layout}" in repr([c for c in calls if "spawn_bnpc" in repr(c)])}
+                self.assertEqual(came, farewell if comes else set(), (duty, bool(players)))
+
     def test_no_is_an_answer(self):
         """The offer turned down, the reward window closed and a scene the client cancelled: the quest stays put. Five
         scripts transcribed on 2026-12-23 took any answer for a yes, and twelve older ones a cancelled scene."""

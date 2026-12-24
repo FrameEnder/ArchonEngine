@@ -4791,6 +4791,15 @@ fn prepare_zoning_looks_as_retail_s_for_its_warp_type() {
     // Teleport and Return, as before.
     assert_eq!(zoning_look(WarpType::Teleport, true), look(1, 1, 0x02, 0));
     assert_eq!(zoning_look(WarpType::Return, false), look(1, 1, 0x0A, 0));
+    // Back from the dead, in a duty and home from the field.
+    assert_eq!(
+        zoning_look(WarpType::Resurrection, true),
+        look(2, 1, 0x02, 113)
+    );
+    assert_eq!(
+        zoning_look(WarpType::Resurrection, false),
+        look(2, 1, 0x0A, 113)
+    );
     // Into a duty and out of it.
     assert_eq!(
         zoning_look(WarpType::EnterInstanceContent, false),

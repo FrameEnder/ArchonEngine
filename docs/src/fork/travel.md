@@ -449,3 +449,18 @@ weather now moves on at each 1400 s boundary (retail: 161 of 161 within 3 s), se
 fade; before, an instance kept the weather it started with. (Retail also re-sends the weather as a WeatherId after
 every zone-in; Kawari doesn't.) EorzeanTimeOffset was never sent on retail: clients work Eorzean time out from the
 server's.
+
+## Dead out in the world
+
+Whoever dies outside a duty and takes "Return" goes to their **home point** (since 2026-12-24). Retail, Bob's Chronofoil
+capture 4178e9bd: he died twice in the Central Shroud and both times client trigger 200 (AcceptRevive, 8) was answered
+with PrepareZoning to 132, New Gridania, his home point's city: warp type 8, FadeOut, fade 1, effect 113, flags 0x0A
+(0x02 in a duty, where it's the same territory: four more in his captures), then a ZoneInit there. Kawari treated the
+world as a duty and put him at its entrance; 155 has none, so at a random spot of it ("what did I revive here").
+`Instance::is_open_world`, `FromServer::ReviveAtHomepoint`, `ZoneConnection::revive_at_homepoint`; it costs nothing and
+isn't offered to the party. In a duty it's the starting point as before.
+
+**Back at full HP, and told so.** Every packet with HP and MP counts as the last sent (`Instance::last_hp_mp`), the
+StatusEffectList too: a fall's death went out in one that wasn't, so at the return the server took his HP for unchanged,
+sent nothing, and his client stood at 0 HP and 0 MP. The same hid any change back to the number last sent by
+UpdateHpMpTp. Test `one_who_fell_to_their_death_is_sent_their_hp_when_back`.

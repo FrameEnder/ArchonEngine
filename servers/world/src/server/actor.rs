@@ -1220,6 +1220,7 @@ pub fn update_actor_hp_mp(
             common_spawn.max_resource_points,
         );
         let unchanged = instance.last_hp_mp.get(&target_actor_id) == Some(&numbers);
+        let died = common_spawn.health_points == 0 && common_spawn.mode != CharacterMode::Dead;
 
         if unchanged {
             // Nothing new to tell anyone.
@@ -1247,7 +1248,7 @@ pub fn update_actor_hp_mp(
             );
         }
 
-        if common_spawn.health_points == 0 && common_spawn.mode != CharacterMode::Dead {
+        if died {
             send_kill_actor = true;
         }
         instance.last_hp_mp.insert(target_actor_id, numbers);
