@@ -655,6 +655,7 @@ mod tests {
             timeline,
             Timeline {
                 autoattack_action_id: 872,
+                autoattacks_with: BTreeMap::default(),
                 timeline_always_plays: false,
                 on_death: Vec::default(),
                 attack_range: crate::common::MINIMUM_PATHFINDING_DISTANCE,
