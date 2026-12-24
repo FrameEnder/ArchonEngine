@@ -164,3 +164,7 @@ For every new duty, and for every change to one:
   audit clean each time. What one run had wrong is a table on the [duty's page](dungeons.md#what-the-second-and-third-runs-changed-2026-12-23):
   most of it was a rule taken for chance (which snowballs, which shards) or chance taken for a rule (the bomb), which no
   single run can tell apart.
+* 2026-12-24: The Akh Afah Amphitheatre (Hard) (377), from one capture's one pull (d47efb6a) and a guide. Its facts made,
+  its timelines written by hand from them, `--aims` (eight), the audit clean, every action and control in the facts in the script. What
+  the guide has and the pull doesn't is a table on the [duty's page](dungeons.md#the-akh-afah-amphitheatre-hard), each
+  marked a guess. The freeze's ticks led to a fault in every duty: an area an NPC casts on itself ticked on nobody.

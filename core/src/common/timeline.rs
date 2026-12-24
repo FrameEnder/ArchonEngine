@@ -9,6 +9,11 @@ use serde_derive::{Deserialize, Serialize};
 pub struct Timeline {
     /// Which action is used for the auto-attack. Index into the Action Excel sheet.
     pub autoattack_action_id: u32,
+    /// Its auto-attack while it has a status, by status ID: retail's Shiva (the Akh Afah Amphitheatre (Hard)) swung
+    /// 2459 while Frost Brand (527) was on her, 2463 with Frost Blade (526) and 2458 with neither, 21 of 21 (Bob's
+    /// Chronofoil capture d47efb6a of 2026-12-24.)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub autoattacks_with: BTreeMap<u16, u32>,
     /// Whether the timeline always plays.
     pub timeline_always_plays: bool,
     /// The timeline points.
@@ -298,6 +303,22 @@ impl RecordedAmount {
 }
 
 impl Timeline {
+    /// What it swings with now, these statuses on it (`autoattacks_with`.)
+    pub fn autoattack_with(&self, mut statuses: impl Iterator<Item = u16>) -> u32 {
+        statuses
+            .find_map(|status| self.autoattacks_with.get(&status).copied())
+            .unwrap_or(self.autoattack_action_id)
+    }
+
+    /// Whether an action is its auto-attack, whatever status it goes with.
+    pub fn is_autoattack(&self, action_id: u32) -> bool {
+        self.autoattack_action_id == action_id
+            || self
+                .autoattacks_with
+                .values()
+                .any(|with| *with == action_id)
+    }
+
     /// What retail's recording says this NPC's `action_id` does to a player (`to_player`) or another NPC, if known.
     pub fn recorded_amount(&self, action_id: u32, to_player: bool) -> Option<f32> {
         let recorded = self.recorded_amounts.get(&action_id)?;

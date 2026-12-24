@@ -2200,15 +2200,15 @@ fn an_npc_that_stands_still_gets_no_further_along_its_path() {
     assert!(stands_still(true, None, now));
     assert!(!stands_still(false, None, now));
     // In a cast (28868; its auto-attack is 6499), and for a moment after its bar.
-    assert!(stands_still(false, Some((28868, now + second, 6499)), now));
+    assert!(stands_still(false, Some((now + second, false)), now));
     assert!(stands_still(
         false,
-        Some((28868, now - Duration::from_millis(300), 6499)),
+        Some((now - Duration::from_millis(300), false)),
         now
     ));
-    assert!(!stands_still(false, Some((28868, now - second, 6499)), now));
+    assert!(!stands_still(false, Some((now - second, false)), now));
     // An auto-attack's swing holds no one once it's swung.
-    assert!(!stands_still(false, Some((6499, now, 6499)), now));
+    assert!(!stands_still(false, Some((now, true)), now));
 }
 
 /// Bob's second and third tests of Cape Westwind ("he is showing his boss aoe in the right spot then shooting it in
@@ -3517,7 +3517,7 @@ fn a_quest_s_escort_follows_and_never_fights() {
 #[test]
 fn vulnerability_up_counts_up_and_each_is_a_fifth_more() {
     use crate::server::action::status_as_taken;
-    use crate::server::modifiers::{VULNERABILITY_UP, vulnerability_multiplier};
+    use crate::server::modifiers::{VULNERABILITY_UP, counted_taken_multiplier};
     use kawari::ipc::zone::{TargetEffect, TargetEffectKind};
     let mut world = TestWorld::new();
     let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
@@ -3543,9 +3543,12 @@ fn vulnerability_up_counts_up_and_each_is_a_fifth_more() {
             .unwrap()
             .add(VULNERABILITY_UP, param, 60.0, ObjectId(0));
     }
-    assert_eq!(vulnerability_multiplier(0), 1.0);
-    assert!((vulnerability_multiplier(1) - 1.2).abs() < 0.001);
-    assert!((vulnerability_multiplier(3) - 1.6).abs() < 0.001);
+    let mut statuses = crate::StatusEffects::default();
+    assert_eq!(counted_taken_multiplier(&statuses), 1.0);
+    for (count, times) in [(1, 1.2), (3, 1.6)] {
+        statuses.add(VULNERABILITY_UP, count, 60.0, ObjectId(0));
+        assert!((counted_taken_multiplier(&statuses) - times).abs() < 0.001);
+    }
 }
 
 /// The same going over: Thornmarch (Hard)'s king's 29206 fell on the second on his enmity list both times (the other
@@ -5810,4 +5813,95 @@ fn whoever_walks_with_someone_does_not_hate_them() {
     let now = haters(&world);
     assert_eq!(now.get(&player), Some(&vec![enemy]));
     assert_eq!(now.get(&enemy), Some(&vec![bot]));
+}
+
+/// The Akh Afah Amphitheatre (Hard)'s Shiva (Bob's Chronofoil capture d47efb6a of 2026-12-24): which auto-attack goes
+/// with which weapon (2458 with none, 2459 with her staff's 527, 2463 with her sword's 526: 21 of 21), and what her
+/// statuses do.
+#[test]
+fn shiva_swings_with_the_weapon_she_has() {
+    use crate::server::modifiers::{
+        counted_dealt_multiplier, counted_taken_multiplier, damage_dealt_multiplier,
+        damage_taken_multiplier, is_incapacitated, stays_targetable,
+    };
+    use kawari::{common::Timeline, ipc::zone::DamageType};
+    let path = format!(
+        "{}/../../resources/timelines/AkhAfahHardShiva_3100.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let timeline: Timeline = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut statuses = crate::StatusEffects::default();
+    assert_eq!(timeline.autoattack_with(statuses.ids()), 2458);
+    statuses.add(443, 2, 0.0, ObjectId(0));
+    assert_eq!(timeline.autoattack_with(statuses.ids()), 2458);
+    assert!((counted_dealt_multiplier(&statuses) - 1.06).abs() < 0.001);
+    assert_eq!(counted_taken_multiplier(&statuses), 1.0);
+    statuses.add(527, 0, 0.0, ObjectId(0));
+    assert_eq!(timeline.autoattack_with(statuses.ids()), 2459);
+    statuses.remove(527);
+    statuses.add(526, 0, 0.0, ObjectId(0));
+    assert_eq!(timeline.autoattack_with(statuses.ids()), 2463);
+    for action in [2458, 2459, 2463] {
+        assert!(timeline.is_autoattack(action));
+    }
+    assert!(!timeline.is_autoattack(2454));
+    assert!((damage_dealt_multiplier(&[527], DamageType::Blunt) - 1.1).abs() < 0.001);
+    assert!((damage_taken_multiplier(&[526], 0, false) - 0.9).abs() < 0.001);
+
+    // Her freeze: nobody acts, and all stay targetable.
+    let mut frozen = crate::StatusEffects::default();
+    frozen.add(487, 1, 20.0, ObjectId(0));
+    assert!(is_incapacitated(&frozen) && stays_targetable(&frozen));
+}
+
+/// An NPC's area cast on itself lands on the others in it: what it gives them ticks on them (Snowcloak's shards' and
+/// Shiva's freeze ticked on nobody until 2026-12-24), a status that counts up does so on each, and what it takes off
+/// goes (her 2442 breaks the freeze.)
+#[test]
+fn an_area_s_statuses_are_those_it_caught() {
+    use crate::server::action::{count_up, given_a_status, statuses_taken_off};
+    use kawari::ipc::zone::{TargetEffect, TargetEffectKind};
+    let mut world = TestWorld::new();
+    let first = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let second = world.player(PLAYER + 1, [1.0, 0.0, 0.0]);
+    let gain = |effect_id| {
+        TargetEffect(TargetEffectKind::GainEffect {
+            unk1: 20,
+            unk2: 0,
+            param: 1,
+            unk3: 0,
+            effect_id,
+            duration: 60.0,
+        })
+    };
+    let lose = TargetEffect(TargetEffectKind::LoseEffect {
+        param: 1,
+        unk: [0; 3],
+        effect_id: 487,
+    });
+    let miss = TargetEffect(TargetEffectKind::Miss);
+    let shown = vec![(first, vec![gain(487)]), (second, vec![miss])];
+    assert_eq!(given_a_status(&shown), vec![first]);
+    assert!(statuses_taken_off(&shown).is_empty());
+    let shown = vec![(first, vec![lose]), (second, vec![lose])];
+    assert_eq!(
+        statuses_taken_off(&shown),
+        vec![(first, 487), (second, 487)]
+    );
+
+    // One who has a 202 takes a second, one who hasn't a first; any other status is as it was.
+    world
+        .instance
+        .find_actor_mut(first)
+        .and_then(|actor| actor.status_effects_mut())
+        .unwrap()
+        .add(202, 1, 60.0, ObjectId(0));
+    for (who, status, expected) in [(first, 202, 2), (second, 202, 1), (first, 487, 1)] {
+        let mut effect = gain(status);
+        count_up(&world.instance, who, &mut effect);
+        let TargetEffectKind::GainEffect { param, .. } = effect.0 else {
+            panic!("not a status");
+        };
+        assert_eq!(param, expected, "{status}");
+    }
 }

@@ -5274,6 +5274,8 @@ mod area_tests {
         assert_eq!(cone_angle_from_omen("general_1bf"), None);
         // Swinge's, recorded (the Stone Vigil.)
         assert_eq!(super::recorded_cone_angle(903), Some(60.0));
+        // Shiva's 2454, the guide's.
+        assert_eq!(super::recorded_cone_angle(2454), Some(120.0));
         assert_eq!(super::recorded_cone_angle(1), None);
         assert_eq!(super::action_spared_while(28731), Some(2656));
         assert_eq!(super::action_spared_while(903), None);

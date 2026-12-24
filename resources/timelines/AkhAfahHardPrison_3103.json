@@ -1,0 +1,8 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {},
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "fixed": true,
+    "comment": "The ice round whoever touches the frozen edge (BNpcBase 3103, BNpcName 3218): a guess, for no capture shows one. The Scrub's guide of the trial has the ice jail and its boulder to break; 3103 stands among Shiva's own rows of the BNpcBase sheet, and its model is that of the Navel's granite gaol (ModelChara 249, model 72) in another variant (835). Its 6000 HP are a guess."
+}

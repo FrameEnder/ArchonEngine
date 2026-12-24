@@ -793,6 +793,21 @@ impl UserData for EffectsBuilder {
             }));
             Ok(())
         });
+        // `effects:model_state(value)`: kind 56 with that value: retail's Shiva's change of weapon had it after the status
+        // (86 with her staff, 84 with her sword, 87 as either melts away; the Akh Afah Amphitheatre (Hard), Bob's
+        // Chronofoil capture d47efb6a of 2026-12-24.) What the client does with it isn't known.
+        methods.add_method_mut("model_state", |_, this, value: u16| {
+            this.effects.push(TargetEffect(TargetEffectKind::Unknown {
+                magic: 56,
+                param0: 0,
+                param1: 0,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                value,
+            }));
+            Ok(())
+        });
         methods.add_method_mut("summon_companion", |_, this, _: ()| {
             this.effects
                 .push(TargetEffect(TargetEffectKind::SummonCompanion {
@@ -843,11 +858,20 @@ impl UserData for EffectsBuilder {
         // Gives the target(s) a status effect that heals `tick_amount` every 3 seconds while it lasts.
         methods.add_method_mut(
             "heal_over_time",
-            |_, this, (effect_id, duration, tick_amount): (u16, f32, u32)| {
+            // (`unk1` and `unk2`, the effect's first two bytes, where retail's had something: Shiva's sword's 526.)
+            |_,
+             this,
+             (effect_id, duration, tick_amount, unk1, unk2): (
+                u16,
+                f32,
+                u32,
+                Option<u8>,
+                Option<u8>,
+            )| {
                 this.effects
                     .push(TargetEffect(TargetEffectKind::GainEffect {
-                        unk1: 0,
-                        unk2: 0,
+                        unk1: unk1.unwrap_or(0),
+                        unk2: unk2.unwrap_or(0),
                         unk3: 0,
                         effect_id,
                         duration,

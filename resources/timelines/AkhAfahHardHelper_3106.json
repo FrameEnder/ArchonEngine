@@ -1,0 +1,15 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "2456": {
+            "players": 1627
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "animation_locks": {
+        "2456": 3.1,
+        "3094": 8.1
+    },
+    "comment": "Eight of Shiva's helpers (BNpcBase 3106, layout 4772231), never seen: put beside her as she marks the party, they turn to whom each is for; the last four cast 2456, the eighth 3094 (content/cfc_79.lua.) `players`: 1575 to 1651, 2048 critical (a tank 1267). Bob's Chronofoil capture d47efb6a of 2026-12-24 (The Akh Afah Amphitheatre (Hard), one pull, a clear), `questkit chronofoil --battle` and the visit's packets."
+}

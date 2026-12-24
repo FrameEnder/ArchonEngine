@@ -1825,6 +1825,150 @@ class SnowcloakTest(FrameworkScriptTest):
             self.assertEqual(bool(lua.winds[3].stopped), stopped)
 
 
+class AkhAfahHardTest(FrameworkScriptTest):
+    """The Akh Afah Amphitheatre (Hard) (`cfc_79.lua`), what `duty-sim` can't play (Bob's Chronofoil capture d47efb6a
+    of 2026-12-24 and The Scrub's guide): each weapon first, whom the marks go to, a soldier left standing, the ice
+    round the edge, the ring's order and the bots' spots, and the round again."""
+
+    SCRIPT = "cfc_79.lua"
+    SHIVA, SOLDIER, PRISON = 4738615, 4738618, 99377001
+    PARTY = {"player": (0.0, 5.0, 1), "party2": (0.0, -5.0, 2), "party3": (4.0, 5.0, 3), "party4": (-4.0, 5.0, 4),
+             "party5": (2.0, 7.0, 5), "party6": (-2.0, 7.0, 6)}
+
+    def setUp(self):
+        super().setUp()
+        self.at = {key: [x, z] for key, (x, z, _) in self.PARTY.items()}
+        self.down = set()
+
+    def tick(self, seconds, hp=100.0):
+        for _ in range(int(seconds * 2)):
+            info = {key: {"x": self.at[key][0], "y": 0.0, "z": self.at[key][1], "id": actor, "hp": 5000,
+                          "class_job": 19 if actor == 2 else 6}
+                    for key, (_, _, actor) in self.PARTY.items()}
+            info[self.SHIVA] = {"hp": hp * 1000, "max_hp": 100000, "x": 0.0, "y": 0.0, "z": 0.0, "target": 2,
+                                "target_id": 2}
+            for soldier in self.lua.globals().soldiers.values():
+                info[f"actor{soldier.id}"] = {"hp": 0 if soldier.id in self.down else 13411}
+            self.update(info, {self.SHIVA: hp})
+
+    def used(self):
+        return [args[1] for args in self.named("actor_use_action")]
+
+    def pull(self, first):
+        """A pull with `first` her first weapon, and the same whenever it's either."""
+        self.lua.globals().either = lambda: first
+        self.tick(0.5)
+
+    def fell(self, count=4):
+        for soldier in list(self.lua.globals().soldiers.values())[:count]:
+            self.down.add(soldier.id)
+            self.lua.globals().onActorDeath(self.director, self.SOLDIER, self.lua.table_from({"x": 0, "y": 0, "z": 0}))
+
+    def test_each_weapon_comes_once_before_the_soldiers(self):
+        for first, order in (("staff", [2453, 2455, 3199, 2451, 2454, 2452]),
+                             ("sword", [2451, 2454, 2452, 2453, 2455, 3199])):
+            self.setUp()
+            self.pull(first)
+            self.tick(47.0)
+            hers = [action for action in self.used() if action not in (2456, 2462)]
+            self.assertEqual(hers, order)
+            self.assertEqual(self.used().count(2462), 5)
+            # Four marked, never her tank, each with a helper's circle of its own.
+            marked = [args[2] for args in self.named("actor_use_action") if args[1] == 2456]
+            self.assertEqual(len(set(marked)), 4)
+            self.assertNotIn(2, marked)
+            self.assertEqual(sorted(args[0] for args in self.named("actor_control") if args[1] == 34), sorted(marked))
+            self.assertEqual([args[1] for args in self.named("lose_effect")], [527, 526] if first == "staff" else
+                             [526, 527])
+
+    def test_the_bots_keep_out_of_the_five_circles(self):
+        self.pull("staff")
+        self.tick(27.5)
+        spots = {args[0]: (args[1], args[2]) for args in self.named("member_position")}
+        self.assertEqual(set(spots), {2, 3, 4, 5, 6})
+        for x, z in spots.values():
+            for _, cx, cz in (list(circle.values()) for circle in self.lua.globals().CIRCLES.values()):
+                self.assertGreater(math.hypot(x - cx, z - cz), 11.0)
+
+    def test_a_soldier_left_standing_is_the_end(self):
+        for fallen, expected in ((4, 2466), (3, 2460)):
+            self.setUp()
+            self.pull("sword")
+            self.tick(60.0)
+            self.assertEqual(self.lua.globals().soldiers_left, 4)
+            self.assertEqual(len(self.named("join_fight")), 4)
+            self.fell(fallen)
+            self.tick(36.0)
+            # (Each crystal goes with its own soldier.)
+            gone = [args[0] for args in self.named("eobj_timeline") if list(args[1].values()) == [1, 2]]
+            self.assertEqual(gone, [2004351, 2004350, 2004349, 2004240][:fallen])
+            self.assertIn(expected, self.used())
+            self.assertNotIn(2466 + 2460 - expected, self.used())
+
+    def to_the_last_part(self):
+        self.pull("sword")
+        self.tick(60.0)
+        self.fell()
+        self.tick(53.0)
+        self.assertIn(2442, self.used())
+
+    def test_the_edge_holds_whoever_touches_it_once_it_is_ice(self):
+        self.pull("sword")
+        self.tick(50.0)
+        self.at["player"] = [0.0, 19.6]
+        self.tick(2.0)
+        self.assertEqual([args for args in self.named("gain_effect") if args[1] == 487], [])
+        self.at["player"] = [0.0, 5.0]
+        self.tick(8.0)
+        self.fell()
+        self.tick(55.0)
+        self.calls.clear()
+        self.at["player"] = [0.0, 19.6]
+        self.at["party3"] = [18.0, 0.0]
+        self.tick(0.5)
+        self.assertEqual([args[:2] for args in self.named("gain_effect")], [[1, 487]])
+        # A bot too near is turned back.
+        self.assertEqual([args[:3] for args in self.named("member_position") if args[0] == 3][-1], [3, 14.0, 0.0])
+        self.tick(2.0)
+        self.assertEqual([args[0] for args in self.named("spawn_bnpc")], [self.PRISON])
+        self.assertEqual(len([args for args in self.named("gain_effect") if args[1] == 487]), 1)
+        self.assertEqual(self.named("lose_effect"), [args for args in self.named("lose_effect") if args[1] != 487])
+        self.at["player"] = [0.0, 17.0]
+        self.lua.globals().onActorDeath(self.director, self.PRISON, self.lua.table_from({"x": 0, "y": 0, "z": 19.6}))
+        self.assertIn([1, 487], [args[:2] for args in self.named("lose_effect")])
+
+    def test_the_ring_goes_round_and_it_all_comes_again(self):
+        self.to_the_last_part()
+        self.calls.clear()
+        self.tick(20.0)
+        warps = [args for args in self.named("warp_bnpc") if args[0] != self.SHIVA]
+        ring = [(args[1], args[3]) for args in warps][-9:]
+        self.assertEqual(ring[-1], (0.0, 0.0))
+        angles = [math.degrees(math.atan2(x, z)) for x, z in ring[:-1]]
+        for before, after in zip(angles, angles[1:]):
+            self.assertAlmostEqual((before - after) % 360, 45.0, places=3)
+        # The bots: where the eighth lands till the first has, then where the first did.
+        spots = [tuple(args[0].tank.values()) for args in self.named("party_positions") if args and args[0]][-2:]
+        for spot, circle in zip(spots, (ring[7], ring[0])):
+            self.assertAlmostEqual(spot[0], circle[0])
+            self.assertAlmostEqual(spot[1], circle[1])
+        self.assertEqual(self.used().count(2461), 1)
+        self.tick(35.0)
+        self.assertIn(2465, self.used())
+        self.assertEqual(self.used().count(2461), 2)
+
+    def test_a_wipe_puts_the_floor_back(self):
+        self.to_the_last_part()
+        self.calls.clear()
+        self.lua.globals().onPartyWipe(self.director)
+        back = {args[0]: list(args[1].values()) for args in self.named("eobj_timeline")}
+        self.assertEqual(set(back.values().__iter__().__next__()), {1, 2})
+        self.assertEqual(set(back), {2004351, 2004350, 2004349, 2004240, 2004238, 2004239})
+        self.assertFalse(self.lua.globals().edge_ice)
+        self.assertEqual(self.named("set_bgm"), [[230]])
+        self.assertEqual([args[0] for args in self.named("spawn_bnpc")].count(self.SHIVA), 1)
+
+
 class StrikingTreeHardTest(FrameworkScriptTest):
     """The Striking Tree (Hard) (`cfc_77.lua`), what `duty-sim` can't play (Bob's Chronofoil capture a36714ff of
     2026-12-15): the storm's helpers and orbs, the orbs' three, the pair's Causality and what ends or moves it, and

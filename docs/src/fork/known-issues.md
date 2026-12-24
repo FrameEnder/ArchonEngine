@@ -3,6 +3,27 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## The Akh Afah Amphitheatre (Hard) (2026-12-24; not played)
+
+From one pull (Bob's Chronofoil capture d47efb6a) and a guide ([Dungeons](dungeons.md#the-akh-afah-amphitheatre-hard)).
+
+**Guesses**, each marked where it stands in `content/cfc_79.lua` or its action's script:
+
+* Everything is on the clock from the pull. Talk 7101 came with her at 63.8 % and the freeze at 40 %: if her health
+  calls them, a stronger or weaker party will see them at the wrong time.
+* Which weapon comes with the soldiers and in the last part (either, by the guide), and where the ring starts (any of
+  eight; southeast once). It always goes clockwise here, as it did.
+* The end for a soldier left standing: that it's 2460, when, and its 9999999.
+* The frozen edge: where it begins (19 yalms from the middle), the 1.5 s to the boulder, its 6000 HP, and that it's BNpcBase 3103
+  (it shares the model of Titan's gaol in another variant, and stands among Shiva's rows.) Its Deep Freeze has no
+  ticks here.
+* What 2465 does as it lands, what follows it, and what ends a staff in the last part; then the round again from 2461.
+* Whom 2442 is aimed at (once, the one nearest the middle.) It hits everyone either way.
+* How the floor, its edge and the crystals are put back at a wipe.
+
+**Not built, for nothing shows it:** 2457 and 2467, two more actions of hers the sheet has (a 20-yalm area on the ground; one
+of the frozen floor's), her lines 2294 and 2298, and what the eight helpers of BNpcBase 3107 are for.
+
 ## Snowcloak and The Path of the Righteous (2026-12-23; played to the last boss)
 
 From three runs of Bob's (44b21690, ae9f13ce, 7cf9b2be) and a guide ([Dungeons](dungeons.md#snowcloak)).

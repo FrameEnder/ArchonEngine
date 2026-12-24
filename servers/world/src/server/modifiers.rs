@@ -55,6 +55,9 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
     // Support members' 17235: 1 before, 3 with it, 20 of 20; 17058 9.4 to 28.6; the player's auto-attack 64.6 to
     // 196.9), in Bob's Chronofoil captures 9ba7d981 and 6320ae56. 3013 before it (its three counts) changed nothing.
     (3014, 3.0, 3.0),
+    // Shiva's Frost Brand (527, her 2453 on herself, its effect's first byte 10), the Akh Afah Amphitheatre (Hard):
+    // Bob's Chronofoil capture d47efb6a of 2026-12-24.
+    (527, 1.10, 1.10),
     // The Ultimate Weapon's last battle's ally's 3123 (its effect's first byte is 150, its second 100: HP doubles,
     // `MAX_HP`): the player's hits after it against before, by action, in Bob's Chronofoil captures 9ba7d981,
     // 6320ae56 and 50e72631: the highest of each 2.41 to 2.57 times the highest before (2.49 or 2.50 for 9 of 14
@@ -69,6 +72,9 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
 /// Statuses on whoever takes the damage: (status, multiplier.)
 const DAMAGE_TAKEN: &[(u16, f32)] = &[
     (1191, 0.80), // Rampart
+    // Shiva's Frost Blade (526, her 2451 on herself): its effect's second byte is 246, -10 as a signed one, and the
+    // Status sheet's text takes damage off (the same capture as 527, above.)
+    (526, 0.90),
     (74, 0.70),   // Sentinel
     (1856, 0.85), // Sheltron (retail's status, Bob's Chronofoil captures)
     (89, 0.70),   // Vengeance
@@ -276,13 +282,70 @@ pub fn damage_taken_multiplier(statuses: &[u16], classjob: u8, is_player: bool) 
 /// next two hits on everyone (1453 for their 1209 from 29192, 1389 for 1109 from 29211: 1.00 and 1.04 without it.)
 /// The captures' fact table has it from 48 actions of other duties, counted the same way, up to 6.
 pub const VULNERABILITY_UP: u16 = 1789;
-const VULNERABILITY_EACH: f32 = 0.20;
-/// The most it's counted to here (retail's most isn't known: 6 was seen.)
-pub const VULNERABILITY_MOST: u16 = 16;
 
-/// How much more someone with this many of Vulnerability Up takes.
-pub fn vulnerability_multiplier(count: u16) -> f32 {
-    1.0 + VULNERABILITY_EACH * count.min(VULNERABILITY_MOST) as f32
+/// A status whose parameter is how many of it its bearer has: given again it's one more (`action::status_as_taken`), up
+/// to `most`, and each is `taken` more of the damage its bearer takes or `dealt` more of what they deal.
+pub struct Counted {
+    pub status: u16,
+    pub most: u16,
+    pub taken: f32,
+    pub dealt: f32,
+}
+
+/// The Akh Afah Amphitheatre (Hard)'s two (Bob's Chronofoil capture d47efb6a of 2026-12-24): the first byte of each
+/// one's effect is its percent, as 1789's is; `most` is the Status sheet's.
+///
+/// 202: Shiva's helpers' 2462 gave it (20, for 60 s.)
+/// 443: her 2461 gave it her (3, no time; 1 and then 2.)
+pub const COUNTED: &[Counted] = &[
+    // (Retail's most isn't known: 6 was seen.)
+    Counted {
+        status: VULNERABILITY_UP,
+        most: 16,
+        taken: 0.20,
+        dealt: 0.0,
+    },
+    Counted {
+        status: 202,
+        most: 8,
+        taken: 0.20,
+        dealt: 0.0,
+    },
+    Counted {
+        status: 443,
+        most: 16,
+        taken: 0.0,
+        dealt: 0.03,
+    },
+];
+
+impl Counted {
+    /// How many of it these statuses have (one without a count is one.)
+    pub fn on(&self, statuses: &StatusEffects) -> u16 {
+        statuses
+            .get(self.status)
+            .map_or(0, |status| status.param.max(1).min(self.most))
+    }
+}
+
+pub fn counted(status: u16) -> Option<&'static Counted> {
+    COUNTED.iter().find(|counted| counted.status == status)
+}
+
+/// How much more someone with these statuses takes, by how many of each counted one they have.
+pub fn counted_taken_multiplier(statuses: &StatusEffects) -> f32 {
+    COUNTED
+        .iter()
+        .map(|counted| 1.0 + counted.taken * counted.on(statuses) as f32)
+        .product()
+}
+
+/// How much more someone with these statuses deals, by how many of each counted one they have.
+pub fn counted_dealt_multiplier(statuses: &StatusEffects) -> f32 {
+    COUNTED
+        .iter()
+        .map(|counted| 1.0 + counted.dealt * counted.on(statuses) as f32)
+        .product()
 }
 
 /// How much more someone with these statuses heals for.
@@ -320,6 +383,10 @@ pub fn healing_received_multiplier(statuses: &[u16]) -> f32 {
 /// Snowcloak's Deep Freeze (3479, 10 s with a tick every 3 s) and a second wind's 2955 too: the player's Condition had
 /// the same two afflictions, and they stayed targetable (`stays_targetable`; his capture 44b21690 of 2026-12-23, two of
 /// the first and one of the second.)
+///
+/// Shiva's Deep Freeze (487, 20 s with a tick every 3 s, till her 2442 breaks it) too: nobody of the eight did anything
+/// for the 4.9 s they had it, and none was sent SetTargetable (the Akh Afah Amphitheatre (Hard), his capture d47efb6a
+/// of 2026-12-24.)
 const INCAPACITATED: &[u16] = &[
     PETRIFICATION,
     2,
@@ -328,10 +395,13 @@ const INCAPACITATED: &[u16] = &[
     PORTA_DECUMANA_GAOL,
     TERROR,
     DEEP_FREEZE,
+    SHIVA_DEEP_FREEZE,
     crate::server::second_wind::CAUGHT,
 ];
 /// Snowcloak's Deep Freeze.
 pub const DEEP_FREEZE: u16 = 3479;
+/// Shiva's, in the Akh Afah Amphitheatre (Hard).
+pub const SHIVA_DEEP_FREEZE: u16 = 487;
 /// Terror.
 pub const TERROR: u16 = 66;
 /// The Porta Decumana's gaol.
@@ -355,7 +425,10 @@ pub fn stays_targetable(statuses: &StatusEffects) -> bool {
     statuses
         .ids()
         .filter(|id| INCAPACITATED.contains(id))
-        .all(|id| id == DEEP_FREEZE || id == crate::server::second_wind::CAUGHT)
+        .all(|id| {
+            matches!(id, DEEP_FREEZE | SHIVA_DEEP_FREEZE)
+                || id == crate::server::second_wind::CAUGHT
+        })
 }
 
 /// Statuses that keep a player where they stand, free to act: Cape Westwind's boss's 28879's (3134, the chain of his

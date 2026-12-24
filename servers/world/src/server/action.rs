@@ -1203,7 +1203,7 @@ pub fn execute_action(
         // a lock of their own, the same every use (the timeline's `animation_locks`). Kawari sent 0.6 and swing 0.
         (npc_animation_lock, npc_auto_attack) = match actor {
             NetworkedActor::Npc { timeline, .. } => {
-                let auto = timeline.autoattack_action_id == request.action_id
+                let auto = timeline.is_autoattack(request.action_id)
                     && request.action_type == ActionType::Action;
                 // (Leviathan's auto-attack locked for 2.1: `Timeline::animation_locks`.)
                 let lock = match timeline.animation_locks.get(&request.action_id) {
@@ -1626,7 +1626,7 @@ pub fn execute_action(
                     status_effects,
                     ..
                 } = actor
-                    && request.action_id == timeline.autoattack_action_id
+                    && timeline.is_autoattack(request.action_id)
                     && status_effects.get(STATUS_SWORD_OATH).is_some()
                 {
                     sword_oath_swing(&mut effects_builder.effects);
@@ -1718,6 +1718,9 @@ pub fn execute_action(
         if let Some(effects_builder) = &mut effects_builder {
             let target = instance.find_actor(request.target.object_id);
             let caster_statuses = status_ids(actor);
+            let caster_counted = actor
+                .status_effects()
+                .map_or(1.0, modifiers::counted_dealt_multiplier);
             let as_player = plays_as_player(instance, from_actor_id);
             match actor {
                 NetworkedActor::Player { parameters, .. }
@@ -1820,13 +1823,14 @@ pub fn execute_action(
                                     defender.get_common_spawn().classjob_id,
                                     defences_of(defender),
                                 );
-                                // Vulnerability Up, by how many they have (`modifiers::vulnerability_multiplier`.)
-                                let vulnerable = vulnerability_count(defender);
-                                if vulnerable > 0 {
-                                    scale_damage(
-                                        effects,
-                                        modifiers::vulnerability_multiplier(vulnerable),
-                                    );
+                                // The statuses counted up, each by how many there are (`modifiers::COUNTED`):
+                                // their Vulnerability Up, its Damage Up.
+                                let counted = defender
+                                    .status_effects()
+                                    .map_or(1.0, modifiers::counted_taken_multiplier)
+                                    * caster_counted;
+                                if counted != 1.0 {
+                                    scale_damage(effects, counted);
                                 }
                             }
                             _ => {}
@@ -2394,6 +2398,13 @@ pub fn execute_action(
                     request.target.object_id != from_actor_id
                         && !effects_builder.effects.is_empty(),
                 );
+                // Each one more of a status that counts up, as its target's is (`status_as_taken`): Vulnerability Up
+                // stayed at one for whoever a helper's circle caught twice, until 2026-12-24.
+                for (target_id, effects) in &mut area_bystanders {
+                    for effect in effects {
+                        count_up(instance, *target_id, effect);
+                    }
+                }
                 for (index, (target_id, effects)) in area_bystanders.iter().enumerate() {
                     hit_area_bystander(
                         network.clone(),
@@ -2441,6 +2452,9 @@ pub fn execute_action(
         let shown_on: Vec<ObjectId>;
         // Those it landed on (not missed: a gaze looked away from), for what lasts on them (`walk_to_caster`.)
         let landed_on: Vec<ObjectId>;
+        // An NPC's: whom it gave a status, and the ones it took off.
+        let mut npc_gave: Option<Vec<ObjectId>> = None;
+        let mut npc_took: Vec<(ObjectId, u16)> = Vec::new();
         {
             let mut network = network.lock();
 
@@ -2698,6 +2712,14 @@ pub fn execute_action(
                     .unwrap()
                 };
                 effect_sequence = network.global_action_sequence;
+                if npc_cast_rotation.is_some() {
+                    let on: Vec<(ObjectId, Vec<TargetEffect>)> = shown
+                        .iter()
+                        .map(|(target, effects)| (target.object_id, effects.clone()))
+                        .collect();
+                    npc_gave = Some(given_a_status(&on));
+                    npc_took = statuses_taken_off(&on);
+                }
                 landed_on = shown
                     .iter()
                     .filter(|(_, effects)| {
@@ -2756,6 +2778,15 @@ pub fn execute_action(
                         from_actor_id,
                         ActorControlCategory::NpcShout { line },
                     );
+                }
+            }
+        }
+
+        if !npc_took.is_empty() {
+            let mut data = data.lock();
+            if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
+                for (target, status) in npc_took {
+                    effect::lose_effect_instance(network.clone(), instance, target, status);
                 }
             }
         }
@@ -3153,7 +3184,7 @@ pub fn execute_action(
             &request,
             action_info,
             has_cast_time,
-            aoe_result.map(|aoe| aoe.status_targets),
+            aoe_result.map(|aoe| aoe.status_targets).or(npc_gave),
             &effects_builder,
         );
     }
@@ -3253,17 +3284,53 @@ pub(crate) fn beyond_area_actions(
                 if !spawn.character_data_flags.contains(CharacterDataFlag::HOSTILE)))
 }
 
-/// How many of Vulnerability Up someone has (its parameter; one without a count is one.)
-fn vulnerability_count(actor: &NetworkedActor) -> u16 {
-    actor
-        .status_effects()
-        .and_then(|statuses| statuses.get(modifiers::VULNERABILITY_UP))
-        .map_or(0, |status| status.param.max(1))
+/// A status that counts up (`modifiers::COUNTED`), as `target` takes it: as many as they had and one more.
+pub(crate) fn count_up(instance: &Instance, target: ObjectId, effect: &mut TargetEffect) {
+    if let TargetEffectKind::GainEffect {
+        effect_id, param, ..
+    } = &mut effect.0
+        && let Some(counted) = modifiers::counted(*effect_id)
+    {
+        let had = instance
+            .find_actor(target)
+            .and_then(|actor| actor.status_effects())
+            .map_or(0, |statuses| counted.on(statuses));
+        *param = (had + (*param).max(1)).min(counted.most);
+    }
+}
+
+/// Whom an NPC's action gave a status, of those it landed on: whoever its damage over time ticks on. An area cast on
+/// itself lands on everyone in it but itself, and its ticks went to itself, where they ended at once: the freeze of
+/// Snowcloak's shards hurt nobody (until 2026-12-24).
+pub(crate) fn given_a_status(shown: &[(ObjectId, Vec<TargetEffect>)]) -> Vec<ObjectId> {
+    shown
+        .iter()
+        .filter(|(_, effects)| {
+            effects
+                .iter()
+                .any(|effect| matches!(effect.0, TargetEffectKind::GainEffect { .. }))
+        })
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+/// The statuses an NPC's action takes off those it landed on (effect 16): Shiva's 2442 breaks the freeze on all eight
+/// (the Akh Afah Amphitheatre (Hard), Bob's Chronofoil capture d47efb6a of 2026-12-24.) Only shown until then.
+pub(crate) fn statuses_taken_off(shown: &[(ObjectId, Vec<TargetEffect>)]) -> Vec<(ObjectId, u16)> {
+    shown
+        .iter()
+        .flat_map(|(id, effects)| {
+            effects.iter().filter_map(|effect| match effect.0 {
+                TargetEffectKind::LoseEffect { effect_id, .. } => Some((*id, effect_id)),
+                _ => None,
+            })
+        })
+        .collect()
 }
 
 /// A status as the enemy `target` takes it from a player's action: for its time, for less (a second and third Stun),
-/// or not at all, when the packet says so in the status's place (`resistance::Resistance`). Anyone's Vulnerability Up
-/// is one more than they had (`modifiers::VULNERABILITY_UP`: retail's effect and status carried the new count.)
+/// or not at all, when the packet says so in the status's place (`resistance::Resistance`). Anyone's status that counts
+/// up is one more than they had (`modifiers::COUNTED`: retail's effect and status carried the new count.)
 /// Anyone else's, and anything but a status, is as it was.
 pub(crate) fn status_as_taken(
     instance: &mut Instance,
@@ -3271,15 +3338,7 @@ pub(crate) fn status_as_taken(
     effect: TargetEffect,
 ) -> TargetEffect {
     let mut effect = effect;
-    if let TargetEffectKind::GainEffect {
-        effect_id: modifiers::VULNERABILITY_UP,
-        param,
-        ..
-    } = &mut effect.0
-    {
-        let had = instance.find_actor(target).map_or(0, vulnerability_count);
-        *param = (had + (*param).max(1)).min(modifiers::VULNERABILITY_MOST);
-    }
+    count_up(instance, target, &mut effect);
     let TargetEffectKind::GainEffect {
         effect_id,
         duration,

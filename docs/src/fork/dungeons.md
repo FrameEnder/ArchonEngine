@@ -2874,6 +2874,72 @@ the judgment with none, one and two 2614, his invulnerability, his fall, the wip
 `a_caster_dying_cuts_its_cast_with_retails_number_for_it` (`bundle_tests.rs`); `npc-audit 374 --script cfc_77.lua`:
 nothing.
 
+## The Akh Afah Amphitheatre (Hard)
+
+ContentFinderCondition 79, territory 377, InstanceContent 20024 (director 0x80034E38), level 50, **a full party of
+eight**. Built on 2026-12-24 from **one retail run, one pull**, a clear in 159 s (Bob's Chronofoil capture d47efb6a, visit
+0.2), and The Scrub's guide of the trial (Bob's transcript, the same day) for what that run didn't show. Read with
+`questkit chronofoil --battle`, the ledger, `npc-audit 377` and the visit's packets, the game's sheets through the
+ControlPanel's harness. **One pull: every time and amount below is a single sighting** (or as many as the pull had of
+it), and what looks like a clock may be her health's doing. **Untested in game.** The script is `content/cfc_79.lua`, on the
+dungeon framework; drop-in `territory_377.json`; timelines `AkhAfahHard*`; action scripts `actions/024/AkhAfah*`,
+`030/AkhAfahHelper_03094`, `031/AkhAfahShiva_03199`.
+
+**Who's there.** Shiva (BNpcBase 3100, 305372 HP) at (0.15, -8.82). Nobody sees the rest: nine helpers (3105), which cast
+the circles, eight (3106), of which the last four cast the staff's marks and the eighth 3094, and eight (3107) that did
+nothing. Her four soldiers of ice (3104, 13411 HP) come from the corners. Players come in at (-0.257, 17.605) facing
+north; the entrance circle is EObj 2000182, layout 4738602 (`entrance_circles.json`.)
+
+**The fight**, seconds from the pull (talk 7100), in the capture's order:
+
+| Seconds | What |
+|---|---|
+| 1.16, 4.29, 7.41 | auto-attacks |
+| 10.6 | **her staff** (2453, line 2296): status 527, a tenth more damage. Lockon 29 on four of the party, never her tank, at 15.7; her 2455 and a helper's 2456 on each, 6 yalms round them as it lands (2.98 s) |
+| 23.0 | it melts (3199); 527 gone 1.02 s after |
+| 27.2 | **five circles** (2462, 4.98 s, 10 yalms): the middle and 15 yalms out north, south, east and west. Vulnerability Up (202) on whoever is hit |
+| 35.0 | **her sword** (2451, line 2295): status 526, a tenth less damage taken and about 300 HP back every 3 s. 2454 at 40.2, a cone of 12 yalms at her tank with no cast; melts (2452) at 45.4 |
+| 46.5 | talk 7101. Four crystals at 52.2, **the soldiers** from them at 52.4; 2461 at 53.7: Damage Up (443), one more each time and for good |
+| 69.5 | a weapon for 21.2 s (the staff again): marks at 74.5, four auto-attacks, melted at 90.7 |
+| 91.8 | gone: untargetable. Talk 7102 at 93.9 and from the middle **2466** (8.7 s) on everyone: Deep Freeze (487), nobody moves or acts |
+| 107.9 | talk 7103, **2442** on everyone, 4.93 s after the freeze landed; it breaks the freeze. The floor and its edge are ice at 110.5; she's targetable at 115.1 |
+| 116.3 | 2461 again |
+| 122.5 | **the ring**: a 2462 every 0.49 s on eight spots 15 yalms out, clockwise from the southeast, the ninth in the middle |
+| 134.8 | a weapon again (the sword): 2454 at 140.1, 2464 on everyone at 146.4 (a small hit and the Knockback sheet's row 2), 2465 at 156.0, in whose cast she fell |
+
+Her auto-attack is 2458 (ice) with no weapon, 2459 with the staff, 2463 with the sword (21 of 21): a timeline's
+`autoattacks_with` ([Combat](combat.md)). They came 3.12 s apart before the soldiers and mostly 2.1 s apart after, so the
+script gives each its time.
+
+**The guide against the capture:**
+
+| The guide | The capture | Here |
+|---|---|---|
+| staff or sword first, the other after the circles | staff, then sword | the first at random |
+| the sword's cone is 120 degrees | the sheet's 12 yalms and no angle | 120 (`action_areas.json`) |
+| a sword or staff mechanic with the soldiers, and another after the ring | staff, then sword | each at random |
+| Heavenly Strike with the soldiers | 2464, 11.6 s after the sword of the last part | 11.56 s after any sword she keeps 21 s |
+| a soldier alive as she disappears: she enrages and wipes the party | all four were down | 2460 in 2466's place, 9999999 to everyone |
+| the edge entombs whoever touches it after the freeze, until the boulder is broken | nobody touched it | 487 past 19 yalms and an ice boulder (BNpcBase 3103) round them to break |
+| she repeats her mechanics | she fell first | the last part from its 2461 |
+
+**The bots** follow the guide. The four marked spread to a spot of their own 12 yalms out, leaving a marked player the one
+nearest them; whoever stands where the cone will go moves behind her 2 s before it; between the five circles each goes to the nearest of the
+four gaps at the edge; the soldiers are fought one at a time; all gather in the middle for the freeze; in the ring they stand where the
+eighth circle lands until the first has, then go where that was; they turn back from the frozen edge at 17.5 yalms, and a
+prisoner's boulder is what they hit first.
+
+**What a wipe does here** (not seen on retail): everything of hers goes, the crystals, the floor and its edge are put back,
+the music starts over, and she and her helpers come as at the start.
+
+**Checked:** `questkit duty-sim 79` (17 events, and a wipe rehearsed); `AkhAfahHardTest` (6: each weapon first, the marks,
+the gaps, a soldier left standing, the edge and its prison, the ring and the round again, a wipe);
+`shiva_swings_with_the_weapon_she_has` and `an_area_s_statuses_are_those_it_caught` (`bundle_tests.rs`); the server's contract test;
+`npc-audit 377 --script cfc_79.lua`: nothing.
+
+**What another capture would settle:** the sword first; a soldier alive as she goes; someone caught at the edge; a fight that lasts past the
+second long weapon; a wipe; and whether her soldiers and her freeze come by the clock or by her health.
+
 ## Snowcloak
 
 ContentFinderCondition 27, territory 1062, for quest 75. `content/cfc_27.lua`, the drop-in `territory_1062.json`, the

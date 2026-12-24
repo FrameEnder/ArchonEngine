@@ -239,20 +239,22 @@ pub fn set_auto_attack_due(instance: &mut Instance, id: ObjectId, due: Instant) 
     let Some(NetworkedActor::Npc { timeline, .. }) = instance.find_actor(id) else {
         return;
     };
-    let auto = timeline.autoattack_action_id;
+    let timeline = timeline.clone();
     let now = Instant::now();
     let on_its_way = |task: &crate::server::task::QueuedTask| {
         task.from_actor_id == id
             && task.point > now
             && matches!(&task.data, QueuedTaskData::CastAction { request, .. }
-                if request.action_id == auto && request.action_type == ActionType::Action)
+                if timeline.is_autoattack(request.action_id) && request.action_type == ActionType::Action)
     };
     if !instance.queued_tasks.iter().any(on_its_way) {
         return;
     }
     instance.queued_tasks.retain(|task| !on_its_way(task));
     if let Some(NetworkedActor::Npc { cast, .. }) = instance.find_actor_mut(id)
-        && cast.as_ref().is_some_and(|cast| cast.action_id == auto)
+        && cast
+            .as_ref()
+            .is_some_and(|cast| timeline.is_autoattack(cast.action_id))
     {
         *cast = None;
     }
@@ -854,19 +856,15 @@ pub(crate) fn begins_now(stepped: bool, cast_time: u32) -> bool {
 }
 
 /// Whether an NPC stays where it is this tick: held by its director or an action's lock (`busy_bnpc`, `root_bnpc`,
-/// `action::stand_through_lock`) or a status, or in a cast (`cast`: its action, when its bar ends, and the NPC's
+/// `action::stand_through_lock`) or a status, or in a cast (`cast`: when its bar ends, and whether it's an
 /// auto-attack, whose swing holds no one) and `KEEP_CAST_FACING` after it. Both passes ask: the one that moves it,
 /// and the one that takes it further along its path for the next tick. Only the first did until 2026-11-18, so an
 /// NPC held for a few seconds had its whole path behind it when it was let go and covered it in one ActorMove: Cape
 /// Westwind's boss, 5.5 s after beginning 28868 in the middle, was on the player's own spot 13.9 yalms away (Bob's
 /// mark: "still teleporting to ring end and ring center".)
-pub(crate) fn stands_still(held: bool, cast: Option<(u32, Instant, u32)>, now: Instant) -> bool {
-    held || cast.is_some_and(|(action, until, autoattack)| {
-        let keep = if action == autoattack {
-            0.0
-        } else {
-            KEEP_CAST_FACING
-        };
+pub(crate) fn stands_still(held: bool, cast: Option<(Instant, bool)>, now: Instant) -> bool {
+    held || cast.is_some_and(|(until, autoattack)| {
+        let keep = if autoattack { 0.0 } else { KEEP_CAST_FACING };
         until + Duration::from_secs_f32(keep) > now
     })
 }
@@ -1150,7 +1148,7 @@ pub fn npc_behavior(
             && !stands_still(
                 false,
                 cast.as_ref()
-                    .map(|cast| (cast.action_id, cast.until, timeline.autoattack_action_id)),
+                    .map(|cast| (cast.until, timeline.is_autoattack(cast.action_id))),
                 Instant::now(),
             )
             // Stunned, asleep or bound: it doesn't move.
@@ -1938,7 +1936,7 @@ pub fn npc_behavior(
                         || instance.rooted_npcs.contains_key(id)
                         || modifiers::is_rooted(status_effects),
                     cast.as_ref()
-                        .map(|cast| (cast.action_id, cast.until, timeline.autoattack_action_id)),
+                        .map(|cast| (cast.until, timeline.is_autoattack(cast.action_id))),
                     Instant::now(),
                 )
             {
@@ -2753,19 +2751,20 @@ pub fn npc_behavior(
                         .auto_attack_due
                         .insert(*id, from + Duration::from_secs_f32(every));
                 }
+                let auto_attack = timeline.autoattack_with(status_effects.ids());
                 // Casters' "auto-attacks" are spells with a cast bar.
                 let cast_time;
                 {
                     let mut game_data = game_data.lock();
                     cast_time = game_data
-                        .get_casttime(timeline.autoattack_action_id)
+                        .get_casttime(auto_attack)
                         .map(|(category, cast_time)| {
                             parameters.get_adjusted_cast_time(category, cast_time)
                         })
                         .unwrap_or(0);
                 }
                 let request = ActionRequest {
-                    action_id: timeline.autoattack_action_id,
+                    action_id: auto_attack,
                     action_type: ActionType::Action,
                     rotation1: spawn.common.rotation,
                     target: spawn.common.target_id,
@@ -2781,7 +2780,7 @@ pub fn npc_behavior(
                         .copied()
                         .unwrap_or(spawn.common.position.0),
                     rotation: spawn.common.rotation,
-                    action_id: timeline.autoattack_action_id,
+                    action_id: auto_attack,
                     target: spawn.common.target_id.object_id,
                 });
                 if swing_delay > 0.0 {
