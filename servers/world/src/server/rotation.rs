@@ -349,12 +349,14 @@ impl RotationState {
             self.last_gcd = Some((action, now));
             self.weaved = false;
             self.weaves = 0;
-            if self.next == Some(action) {
-                self.next = None;
-            }
         } else {
             self.weaved = true;
             self.weaves = self.weaves.saturating_add(1);
+        }
+        // (What had to come next has, on the GCD or not: a kit with nothing on it would use its follow-up for ever, The
+        // Reason Roaille's 535 after its 538.)
+        if self.next == Some(action) {
+            self.next = None;
         }
         if let Some(then) = rotation
             .actions
@@ -1059,5 +1061,54 @@ mod tests {
             with_yodomi.target_for(&rotation.actions[1]),
             Some(ObjectId(1))
         );
+    }
+
+    /// The Reason Roaille's colossus (BNpcBase 3510): nothing of its on the GCD, one of its specials every 10.6 s, and
+    /// 535 straight after each 538, once (it used 535 for ever.)
+    #[test]
+    fn a_follow_up_off_the_gcd_comes_once() {
+        let off_the_gcd = |_| {
+            Some(ActionMechanics {
+                gcd: false,
+                recast: 6.0,
+                combo_from: 0,
+                combo: false,
+            })
+        };
+        let rotation = Rotation {
+            pace: 2.0,
+            actions: vec![RotationAction {
+                action: 538,
+                every: Some(10.6),
+                then: Some(535),
+                ..Default::default()
+            }],
+        };
+        let mut state = RotationState::default();
+        let start = Instant::now();
+        let mut used = Vec::new();
+        for half_second in 0..44 {
+            let situation = Situation {
+                now: start + Duration::from_millis(500 * half_second),
+                target: ObjectId(1),
+                target_hp: 100.0,
+                self_hp: 100.0,
+                allies: HashMap::new(),
+                side: Vec::new(),
+                random_foe: None,
+            };
+            let mut mechanics = off_the_gcd;
+            if let Some(action) = state.choose(&rotation, &situation, &mut mechanics) {
+                used.push(action);
+                state.record(
+                    &rotation,
+                    action,
+                    situation.target,
+                    situation.now,
+                    off_the_gcd(action),
+                );
+            }
+        }
+        assert_eq!(used, vec![538, 535, 538, 535]);
     }
 }

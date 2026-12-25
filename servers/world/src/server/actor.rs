@@ -474,6 +474,25 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         });
         crate::server::effect::process_effects_list(network.clone(), instance, actor_id);
     }
+    // Whomever it held is let go (`modifiers::ENDS_WITH_ITS_SOURCE`.)
+    let held: Vec<(ObjectId, u16)> = instance
+        .actors
+        .iter()
+        .filter_map(|(id, actor)| Some((*id, actor.status_effects()?)))
+        .flat_map(|(id, effects)| {
+            crate::server::modifiers::ENDS_WITH_ITS_SOURCE
+                .iter()
+                .filter(move |status| {
+                    effects
+                        .get(**status)
+                        .is_some_and(|held| held.source_actor_id == actor_id)
+                })
+                .map(move |status| (id, *status))
+        })
+        .collect();
+    for (id, status) in held {
+        crate::server::effect::lose_effect_instance(network.clone(), instance, id, status);
+    }
     // An NPC that dies mid-cast: the cast is cut off, and everyone sees its bar go (retail: ActorControl 15 with 540, 1,
     // the action, 1, just before the death animation; the Copperbell Mines' second boss, Bob's captures of 2026-10-25.)
     let cancelled = if matches!(

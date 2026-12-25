@@ -3,6 +3,24 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## Quests 86 to 89 and quest battle 101 (2026-12-25, unplayed)
+
+From Bob's Chronofoil captures 5458beb9, 7c9fbc6d, 2541c877 and 19a5a856. All of it follows retail's three wins
+([Quest Battles](quest-battles.md#quest-battle-101--the-reason-roaille-contentquestbattle101lua)); what they don't show:
+
+* **Losing.** No run lost. You falling loses it, as everywhere; so does the captain (BNpcBase 3494) here, a guess: he was
+  never under 38 %. The conjurer, the lancer and the third gladiator fell in one run and it went on.
+* **What the other five say as they fall** (the archer, the pugilist, the thaumaturge and the two who are seized):
+  nothing here.
+* **What these would do to the player**, who was never hit by them: 1098 (3502), 866 and 91 (3503), 97 (3504), anything of
+  3506's, 1204 (3507), 525 and 526 (3508), 534, 535 and 537 (3510). Their timelines have what they did to NPCs, less by as
+  much as the same NPC's auto-attack was (0.45 to 0.71.) A guess.
+* **What EObj 2004967 does**, there from 0.4 s after the first ninja's 3207 to the end: nothing was seen to come of it.
+* **What moves the Rising Stones to layer key 105607**: it was first seen with 87 at 255, and nothing was captured there
+  between 84's offer and then, so it could be 84's or 86's end.
+* **The statuses these give that do nothing yet**: 158, 3285, 65, 489 and 500 (the last two are in the ninjas' recorded
+  amounts and swings.)
+
 ## The Akh Afah Amphitheatre (Hard) (2026-12-24; not played)
 
 From three pulls (Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09) and a guide

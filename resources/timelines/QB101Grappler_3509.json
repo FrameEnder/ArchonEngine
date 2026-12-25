@@ -1,0 +1,27 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 24.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "3086": {
+            "players": 500,
+            "npcs": 500
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 3086,
+                "every": 600.0,
+                "comment": "once each, as soon as its target was within reach (23.7 and 23.9 yalms off), 4.8 to 7.2 s after it came out: it holds them till it falls"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the two grappling machines (BNpcName 3115, layouts 5069486 and 5069487): level 50, 1190 HP. It never auto-attacked. From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "3086": 2.1
+    }
+}

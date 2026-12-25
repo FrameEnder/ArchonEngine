@@ -1,0 +1,101 @@
+{
+    "autoattack_action_id": 871,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "91": {
+            "npcs": 266,
+            "players": 124
+        },
+        "866": {
+            "npcs": 570,
+            "players": 266
+        },
+        "871": {
+            "players": 77,
+            "npcs": 165
+        }
+    },
+    "rotation": {
+        "pace": 2.6,
+        "actions": [
+            {
+                "action": 866,
+                "every": 10.4,
+                "first_uses": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    2.6,
+                    2.7,
+                    3.0,
+                    4.0,
+                    5.0,
+                    5.6,
+                    5.9,
+                    6.2,
+                    6.8,
+                    7.1,
+                    9.0,
+                    9.5,
+                    10.1,
+                    10.2,
+                    10.2,
+                    10.4,
+                    10.5,
+                    13.2,
+                    14.1,
+                    18.4
+                ],
+                "comment": "46 uses: a 2.2 s cast, 3 yalms before them"
+            },
+            {
+                "action": 83,
+                "every": 60.0,
+                "chance": 0.63,
+                "comment": "20 uses by 19 of 30, on itself"
+            },
+            {
+                "action": 477,
+                "every": 120.0,
+                "first_uses": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    2.4,
+                    6.4,
+                    7.6,
+                    8.6,
+                    13.6,
+                    15.2,
+                    16.8,
+                    19.8
+                ],
+                "chance": 0.4,
+                "comment": "12 of 30, on itself"
+            },
+            {
+                "action": 91,
+                "every": 120.0,
+                "first_uses": [
+                    0.0,
+                    20.7,
+                    38.6
+                ],
+                "chance": 0.1,
+                "comment": "3 of 30"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the lancers against you (BNpcName 2120, 13 layouts from 5068288): level 50, 2407 HP (ClassJob 4). They stand 4.9 s where they come out. What 866, 91 would do to the player wasn't seen: their amount is what they did to NPCs, less by as much as its auto-attack was (a guess). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "866": 1.6
+    }
+}

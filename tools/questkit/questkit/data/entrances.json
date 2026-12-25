@@ -522,6 +522,54 @@
    "circle": null
   },
   {
+   "capture": "19a5a856",
+   "territory": 410,
+   "content_finder_condition": 387,
+   "position": [
+    -205.727,
+    70.784,
+    -127.512
+   ],
+   "facing": -2.7562,
+   "circle": null
+  },
+  {
+   "capture": "2541c877",
+   "territory": 410,
+   "content_finder_condition": 387,
+   "position": [
+    -205.727,
+    70.784,
+    -127.512
+   ],
+   "facing": -2.7562,
+   "circle": null
+  },
+  {
+   "capture": "5458beb9",
+   "territory": 410,
+   "content_finder_condition": 387,
+   "position": [
+    -205.727,
+    70.784,
+    -127.512
+   ],
+   "facing": -2.7562,
+   "circle": null
+  },
+  {
+   "capture": "7c9fbc6d",
+   "territory": 410,
+   "content_finder_condition": 387,
+   "position": [
+    -205.727,
+    70.784,
+    -127.512
+   ],
+   "facing": -2.7562,
+   "circle": null
+  },
+  {
    "capture": "6a0d8d92",
    "territory": 768,
    "content_finder_condition": 536,

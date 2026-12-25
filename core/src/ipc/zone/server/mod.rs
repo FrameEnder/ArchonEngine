@@ -1415,6 +1415,22 @@ pub enum ServerZoneIpcData {
         #[brw(pad_after = 48)]
         unk2: u32,
     },
+    /// (FrameEnder fork.) An NPC rushes to somewhere, for everyone round it: the way it faces, how long it takes, 2, and
+    /// where to. Retail's six (Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 of 2026-12-25) came 0.63 s
+    /// after the action whose effect took their NPC to its target (`TargetEffectKind::RushToTarget`), the time the
+    /// way's length at the Attract row's speed, and its ActorMove to the same spot 0.1 s after it was over.
+    NpcRush {
+        #[br(map = read_quantized_rotation)]
+        #[bw(map = write_quantized_rotation)]
+        #[brw(pad_after = 2)]
+        rotation: f32,
+        duration: f32,
+        /// 2 in all six.
+        unk1: u16,
+        #[br(map = read_packed_position)]
+        #[bw(map = write_packed_position)]
+        position: Position,
+    },
     /// The answer to the player's `LootRoll` (the same capture): `result` 1 with the `roll` (need or greed), 4 passed,
     /// 8 refused (a unique item they had already.)
     LootRollResult {
@@ -2235,6 +2251,33 @@ mod tests {
             write(ServerZoneIpcData::NpcTradeTaken { unk1: 0, unk2: 18 }),
             taken
         );
+    }
+
+    /// Retail's first NpcRush of Bob's Chronofoil capture 5458beb9: 20 yalms in 1.33 s.
+    #[test]
+    fn a_rush_as_retail_sent_it() {
+        use binrw::BinWrite;
+        let bytes = hex("a8430000 aaaaaa3f 0200 6765 6f89 846d");
+        let rotation = 0x43a8 as f32 / 65535.0 * std::f32::consts::TAU - std::f32::consts::PI;
+        let at = |packed: u16| packed as f32 * 2000.0 / 65535.0 - 1000.0;
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        ServerZoneIpcData::NpcRush {
+            rotation,
+            // (20 yalms at 15 a second, as retail rounded it.)
+            duration: f32::from_bits(0x3faa_aaaa),
+            unk1: 2,
+            position: Position(glam::Vec3A::new(at(0x6567), at(0x896f), at(0x6d84))),
+        }
+        .write_le(&mut cursor)
+        .unwrap();
+        // (The packing may round a place's last bit the other way.)
+        let written = cursor.into_inner();
+        assert_eq!(written.len(), bytes.len());
+        assert_eq!(written[2..10], bytes[2..10]);
+        for index in [0, 10, 12, 14] {
+            let read = |data: &[u8]| u16::from_le_bytes([data[index], data[index + 1]]) as i32;
+            assert!((read(&written) - read(&bytes)).abs() <= 1, "{index}");
+        }
     }
 
     fn hex(bytes: &str) -> Vec<u8> {

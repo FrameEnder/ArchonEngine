@@ -869,3 +869,11 @@ ServerZoneIpcType:
   size: 56
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, hand a quest's key item to its NPC - the 56-byte packet (0, 18, zeros) before the quest's update.
+- name: NpcRush
+  comment: An NPC rushes somewhere - the way it faces, how many seconds it takes, 2 and where to.
+  # 749 on 2026.11.25 (Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877, 2026-12-25: six, 16 bytes, each 0.63 s
+  # after BNpcBase 3509's 3086, whose effect of kind 33 takes it to its target.) No finder yet.
+  opcode: 749
+  size: 16
+  found_on: 2026.11.25.0000.0000
+  how_to_find: On retail with Chronofoil, play The Reason Roaille's quest battle - the 16-byte packet from each of the two grappling machines (BNpcBase 3509) 0.6 s after its action 3086.

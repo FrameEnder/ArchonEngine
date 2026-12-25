@@ -1,0 +1,37 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 20.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "120": {
+            "npcs": 918
+        },
+        "121": {
+            "players": 67
+        },
+        "127": {
+            "npcs": 394
+        },
+        "135": {
+            "npcs": 1468
+        }
+    },
+    "rotation": {
+        "pace": 5.6,
+        "actions": [
+            {
+                "action": 121,
+                "every": 30.0,
+                "comment": "once in the three runs"
+            },
+            {
+                "action": 127,
+                "every": 15.0,
+                "comment": "once: a 1.2 s cast"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the conjurer against you (BNpcName 3111, layout 5068290): level 50, 1915 HP (ClassJob 6). The Cures (120, 135) are the director's; 135's amount is BNpcBase 3511's (each of this one's was cut off as it fell). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action."
+}

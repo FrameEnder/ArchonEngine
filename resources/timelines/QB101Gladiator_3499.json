@@ -1,0 +1,83 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "9": {
+            "npcs": 196
+        },
+        "11": {
+            "npcs": 270
+        },
+        "21": {
+            "npcs": 127
+        },
+        "1098": {
+            "npcs": 382
+        }
+    },
+    "rotation": {
+        "pace": 4.6,
+        "actions": [
+            {
+                "action": 17,
+                "every": 130.0,
+                "first_uses": [
+                    8.4,
+                    54.0,
+                    5.6
+                ],
+                "comment": "4 uses"
+            },
+            {
+                "action": 12,
+                "every": 120.0,
+                "not_before": 81.0,
+                "chance": 0.3,
+                "comment": "once"
+            },
+            {
+                "action": 1098,
+                "every": 19.0,
+                "first_uses": [
+                    13.2,
+                    27.9,
+                    127.7
+                ],
+                "comment": "10 uses: a 2.2 s cast, 3 yalms before them"
+            },
+            {
+                "action": 21,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 11,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 9,
+                "every": 36.0,
+                "first_uses": [
+                    0.0,
+                    29.7,
+                    66.2
+                ],
+                "comment": "12 uses, its three-step combo every 36 s"
+            },
+            {
+                "action": 14,
+                "every": 7.0,
+                "comment": "Flash"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the third gladiator on your side (BNpcName 3124, layout 5068299): level 50, 8466 HP (ClassJob 1). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "1098": 1.6
+    }
+}

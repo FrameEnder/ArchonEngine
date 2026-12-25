@@ -1,0 +1,73 @@
+{
+    "autoattack_action_id": 871,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "91": {
+            "npcs": 1177,
+            "players": 553
+        },
+        "866": {
+            "npcs": 1519,
+            "players": 714
+        },
+        "871": {
+            "npcs": 466,
+            "players": 219
+        }
+    },
+    "rotation": {
+        "pace": 2.6,
+        "actions": [
+            {
+                "action": 866,
+                "every": 10.1,
+                "first_uses": [
+                    8.6,
+                    8.6,
+                    0.0
+                ],
+                "comment": "40 uses: a 2.2 s cast, 3 yalms before him, on himself"
+            },
+            {
+                "action": 83,
+                "every": 66.0,
+                "first_uses": [
+                    9.6,
+                    9.6,
+                    65.3
+                ],
+                "comment": "8 uses, on himself"
+            },
+            {
+                "action": 477,
+                "every": 85.0,
+                "first_uses": [
+                    0.0,
+                    24.4,
+                    34.5
+                ],
+                "comment": "5 uses, on himself"
+            },
+            {
+                "action": 91,
+                "every": 100.0,
+                "first_uses": [
+                    40.9,
+                    93.6,
+                    94.1
+                ],
+                "comment": "3 uses"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the one who leads the other side (BNpcName 3112, layout 5068285): level 50, 29048 HP (ClassJob 4). His hits are three times his lancers' (BNpcBase 3503). His health stays at 1 (the director's). What 871, 866, 91 would do to the player wasn't seen: their amount is what they did to NPCs, less by as much as his lancers' was (BNpcBase 3503) (a guess). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "866": 1.6
+    }
+}

@@ -1801,6 +1801,19 @@ impl GameData {
         })
     }
 
+    /// An Attract sheet row (`TargetEffectKind::RushToTarget`): how far it takes someone at the most (yalms) and how
+    /// fast (yalms a second.)
+    pub fn get_attract(&mut self, row: u16) -> Option<Attract> {
+        let sheet = self.kept_sheet(|resource| {
+            icarus::Attract::AttractSheet::read_from(resource, Language::None)
+        })?;
+        let row = sheet.row(row as u32)?;
+        Some(Attract {
+            max_distance: row.MaxDistance as f32,
+            speed: row.Speed as f32,
+        })
+    }
+
     pub fn get_casttime(&mut self, action_id: u32) -> Option<(ActionCategory, u32)> {
         let row = self.action_sheet.row(action_id)?;
 
@@ -5505,6 +5518,13 @@ pub fn stays_at_a_death(status_id: u16, never_ends: bool) -> bool {
         Some(permanent) => permanent.contains(&status_id),
         None => never_ends,
     }
+}
+
+/// An Attract sheet row (`GameData::get_attract`.)
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Attract {
+    pub max_distance: f32,
+    pub speed: f32,
 }
 
 /// A Knockback sheet row (`GameData::get_knockback`.)

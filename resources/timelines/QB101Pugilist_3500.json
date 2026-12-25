@@ -1,0 +1,120 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "53": {
+            "npcs": 416
+        },
+        "54": {
+            "npcs": 402
+        },
+        "56": {
+            "npcs": 554
+        },
+        "57": {
+            "npcs": 1000
+        },
+        "61": {
+            "npcs": 533
+        },
+        "64": {
+            "npcs": 231
+        },
+        "66": {
+            "npcs": 424
+        },
+        "68": {
+            "npcs": 30
+        }
+    },
+    "rotation": {
+        "pace": 4.6,
+        "actions": [
+            {
+                "action": 60,
+                "every": 120.0,
+                "comment": "4 uses, on itself"
+            },
+            {
+                "action": 59,
+                "every": 68.0,
+                "comment": "9 uses, on itself"
+            },
+            {
+                "action": 55,
+                "every": 98.0,
+                "first_uses": [
+                    7.2,
+                    7.7,
+                    25.3
+                ],
+                "comment": "5 uses, on itself"
+            },
+            {
+                "action": 57,
+                "every": 60.0,
+                "self_hp_below": 60,
+                "comment": "2 uses, on itself, 1000 HP, hurt both times"
+            },
+            {
+                "action": 68,
+                "every": 60.0,
+                "not_before": 20.0,
+                "chance": 0.5,
+                "comment": "6 uses"
+            },
+            {
+                "action": 64,
+                "every": 75.0,
+                "not_before": 20.0,
+                "chance": 0.5,
+                "comment": "2 uses"
+            },
+            {
+                "action": 53,
+                "every": 20.6,
+                "not_before": 11.0,
+                "comment": "24 uses: the first of its three forms"
+            },
+            {
+                "action": 61,
+                "every": 20.6,
+                "slot": "second",
+                "weight": 12,
+                "not_before": 17.0,
+                "comment": "12 uses: the second form, or 54"
+            },
+            {
+                "action": 54,
+                "every": 20.6,
+                "slot": "second",
+                "weight": 10,
+                "not_before": 17.0,
+                "comment": "10 uses"
+            },
+            {
+                "action": 56,
+                "every": 20.6,
+                "slot": "third",
+                "weight": 11,
+                "not_before": 22.0,
+                "comment": "11 uses: the third form, or 66"
+            },
+            {
+                "action": 66,
+                "every": 20.6,
+                "slot": "third",
+                "weight": 10,
+                "not_before": 22.0,
+                "comment": "10 uses"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the pugilist on your side (BNpcName 3125, layout 5068300): level 50, 7249 HP (ClassJob 2). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action."
+}

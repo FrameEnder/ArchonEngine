@@ -1,0 +1,97 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "9": {
+            "npcs": 270
+        },
+        "11": {
+            "npcs": 350
+        },
+        "21": {
+            "npcs": 150
+        },
+        "23": {
+            "npcs": 219
+        },
+        "120": {
+            "npcs": 1143
+        },
+        "870": {
+            "npcs": 153
+        }
+    },
+    "rotation": {
+        "pace": 4.6,
+        "actions": [
+            {
+                "action": 23,
+                "every": 45.0,
+                "first_uses": [
+                    19.0,
+                    26.5
+                ],
+                "comment": "5 uses: everyone within 5 yalms"
+            },
+            {
+                "action": 17,
+                "every": 110.0,
+                "first_uses": [
+                    2.5,
+                    21.9,
+                    84.5
+                ],
+                "comment": "4 uses"
+            },
+            {
+                "action": 29167,
+                "every": 120.0,
+                "first_uses": [
+                    11.7,
+                    13.7,
+                    128.7
+                ],
+                "comment": "3 uses"
+            },
+            {
+                "action": 12,
+                "every": 120.0,
+                "not_before": 85.0,
+                "comment": "2 uses"
+            },
+            {
+                "action": 21,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 11,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 9,
+                "every": 95.0,
+                "first_uses": [
+                    34.3,
+                    34.9,
+                    35.4
+                ],
+                "comment": "4 uses, its three-step combo about every 95 s"
+            },
+            {
+                "action": 14,
+                "every": 7.0,
+                "comment": "Flash"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the second gladiator on your side (BNpcName 3120, layout 5068295): level 50, 15715 HP (ClassJob 1). The Cures (120) are the director's. From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "29167": 0.2
+    }
+}

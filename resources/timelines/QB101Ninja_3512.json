@@ -1,0 +1,122 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "npcs": 174
+        },
+        "2240": {
+            "npcs": 312
+        },
+        "2242": {
+            "npcs": 442
+        },
+        "2255": {
+            "npcs": 168
+        },
+        "2266": {
+            "npcs": 553
+        },
+        "2267": {
+            "npcs": 1087
+        },
+        "3157": {
+            "npcs": 499
+        },
+        "3202": {
+            "npcs": 507
+        },
+        "3207": {
+            "npcs": 251
+        }
+    },
+    "rotation": {
+        "pace": 2.6,
+        "actions": [
+            {
+                "action": 2255,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 2242,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 9445,
+                "every": 70.0,
+                "lead_in": [
+                    2263,
+                    2261,
+                    2259
+                ],
+                "comment": "three mudras (Jin, Chi, Ten), then Huton on itself: 9 of 9, first 9.8 to 18 s after coming out"
+            },
+            {
+                "action": 2266,
+                "every": 18.0,
+                "slot": "ninjutsu",
+                "weight": 8,
+                "lead_in": [
+                    2261,
+                    2259
+                ],
+                "not_before": 10.0,
+                "comment": "Katon, two mudras (Chi, Ten): 9 uses of the three ninjas"
+            },
+            {
+                "action": 2267,
+                "every": 18.0,
+                "slot": "ninjutsu",
+                "weight": 1,
+                "lead_in": [
+                    2259,
+                    2261
+                ],
+                "not_before": 10.0,
+                "comment": "Raiton, two mudras (Ten, Chi): once"
+            },
+            {
+                "action": 2262,
+                "every": 60.0,
+                "not_before": 5.0,
+                "chance": 0.6,
+                "comment": "6 uses by the three"
+            },
+            {
+                "action": 3157,
+                "every": 17.0,
+                "chance": 0.5,
+                "comment": "6 uses: a 1.8 s cast, everyone within 5 yalms"
+            },
+            {
+                "action": 2240,
+                "every": 20.0,
+                "comment": "10 uses, its three-step combo"
+            }
+        ]
+    },
+    "timepoints": [
+        {
+            "time": 4.7,
+            "data": {
+                "type": "action",
+                "action_id": 2243,
+                "target": "itself"
+            },
+            "comment": "on itself 4.7 to 4.9 s after it came out, nine of nine"
+        }
+    ],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 2.6
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the first ninja who comes to help (BNpcName 3127, layout 5069516): level 50, 16932 HP (ClassJob 30). 3207 and the heal 3202 are the director's. From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "2259": 0.35,
+        "2261": 0.35,
+        "2263": 0.35,
+        "3202": 1.1,
+        "3207": 2.1
+    }
+}

@@ -1,0 +1,45 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "525": {
+            "npcs": 910,
+            "players": 648
+        },
+        "526": {
+            "npcs": 1082,
+            "players": 770
+        },
+        "870": {
+            "players": 272,
+            "npcs": 382
+        }
+    },
+    "rotation": {
+        "pace": 4.0,
+        "actions": [
+            {
+                "action": 526,
+                "every": 18.0,
+                "comment": "9 uses: a 2.2 s cast down a line 6 yalms long"
+            },
+            {
+                "action": 525,
+                "every": 18.0,
+                "not_before": 8.0,
+                "comment": "7 uses: a 1.7 s cast down a line 30 yalms long, 6.4 to 9.9 s after 526"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the three magitek machines of the last wave (BNpcName 3118, layouts 5069521 to 5069523): level 50, 4841 HP. They stand 4.9 s where they come out. What 525, 526 would do to the player wasn't seen: their amount is what they did to NPCs, less by as much as its auto-attack was (a guess). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "525": 2.4,
+        "526": 2.4
+    }
+}

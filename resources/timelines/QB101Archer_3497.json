@@ -1,0 +1,92 @@
+{
+    "autoattack_action_id": 873,
+    "attack_range": 20.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "97": {
+            "npcs": 308
+        },
+        "100": {
+            "npcs": 200
+        },
+        "106": {
+            "npcs": 214
+        },
+        "113": {
+            "npcs": 111
+        },
+        "873": {
+            "npcs": 164
+        },
+        "18190": {
+            "npcs": 271
+        }
+    },
+    "rotation": {
+        "pace": 6.5,
+        "actions": [
+            {
+                "action": 101,
+                "every": 130.0,
+                "first_uses": [
+                    6.1,
+                    16.0,
+                    16.7
+                ],
+                "comment": "6 uses, on itself"
+            },
+            {
+                "action": 107,
+                "every": 120.0,
+                "first_uses": [
+                    4.0,
+                    4.0,
+                    12.7,
+                    19.3
+                ],
+                "comment": "7 uses, on itself"
+            },
+            {
+                "action": 106,
+                "every": 8.3,
+                "weight": 38,
+                "slot": "shot",
+                "comment": "one of these every 8.3 s or so, 106 38 times of 61: everyone in its cone"
+            },
+            {
+                "action": 18190,
+                "every": 8.3,
+                "weight": 8,
+                "slot": "shot",
+                "comment": "8 times"
+            },
+            {
+                "action": 100,
+                "every": 8.3,
+                "weight": 6,
+                "slot": "shot",
+                "comment": "6 times"
+            },
+            {
+                "action": 97,
+                "every": 8.3,
+                "weight": 5,
+                "slot": "shot",
+                "comment": "5 times"
+            },
+            {
+                "action": 113,
+                "every": 8.3,
+                "weight": 4,
+                "slot": "shot",
+                "comment": "4 times"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the archer on your side (BNpcName 3122, layout 5068297): level 50, 8207 HP (ClassJob 5). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action."
+}

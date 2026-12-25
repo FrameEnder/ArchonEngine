@@ -227,10 +227,19 @@ pub struct RotationAction {
     /// five retail runs, `questkit rates`), not once by each.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chance: Option<f32>,
+    /// What it uses on itself right before this one, in order, `LEAD_IN_EVERY` apart: a ninja's mudras before the
+    /// ninjutsu they make. The Reason Roaille's three ninjas (BNpcBases 3512 and 3513): Jin, Chi and Ten (2263, 2261,
+    /// 2259) then 9445, Chi and Ten then Katon (2266), Ten and Chi then Raiton (2267), 0.31 s from each to the next
+    /// (Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 of 2026-12-25.) For one with no cast.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lead_in: Vec<u32>,
     /// Where the numbers came from (ignored by the server.)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
 }
+
+/// Seconds from one of an entry's `lead_in` to the next, and from the last to the action itself.
+pub const LEAD_IN_EVERY: f32 = 0.31;
 
 /// See `Timeline::recorded_amounts`.
 #[derive(Deserialize, Serialize, PartialEq, Debug, Clone, Default)]

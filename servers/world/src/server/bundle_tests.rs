@@ -2571,6 +2571,7 @@ fn a_knockback_throws_an_npc() {
         to: landing,
         rotation: 0.0,
         started: false,
+        rush: None,
     });
     world.sent(player);
     let moves = |world: &mut TestWorld| -> Vec<MoveAnimationType> {
@@ -5904,4 +5905,116 @@ fn an_area_s_statuses_are_those_it_caught() {
         };
         assert_eq!(param, expected, "{status}");
     }
+}
+
+/// The Reason Roaille's grappling machines (BNpcBase 3509) go to whom they seize: retail's three ways, as their
+/// NpcRush gave them (Bob's Chronofoil captures 5458beb9 and 7c9fbc6d of 2026-12-25), then the packet 0.63 s after the
+/// action, the place 0.1 s after the time it names, and nothing else done meanwhile.
+#[test]
+fn a_rush_goes_as_retail_s_did() {
+    use crate::gamedata::Attract;
+    use crate::server::action::update_knockbacks;
+    use crate::server::rush::{begin, rush};
+    use glam::Vec3A;
+    use kawari::ipc::zone::ServerZoneIpcData;
+    use std::time::Instant;
+    // Attract row 51.
+    let attract = Attract {
+        max_distance: 20.0,
+        speed: 15.0,
+    };
+    for (from, target, landed, seconds) in [
+        (
+            [-187.88, 72.68, -146.17],
+            [-210.28, 73.78, -144.15],
+            [-207.78, 73.72, -144.4],
+            1.333,
+        ),
+        (
+            [-200.82, 73.69, -151.72],
+            [-217.24, 72.98, -136.34],
+            [-215.41, 73.17, -138.05],
+            1.333,
+        ),
+    ] {
+        let (to, takes) = rush(Vec3A::from(from), Vec3A::from(target), attract).unwrap();
+        assert!((to - Vec3A::from(landed)).length() < 0.3, "{to}");
+        assert!((takes - seconds).abs() < 0.03, "{takes}");
+    }
+    assert!(rush(Vec3A::ZERO, Vec3A::new(2.0, 0.0, 0.0), attract).is_none());
+
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 14.5]);
+    let machine = world.enemy(ENEMY, [0.0, 0.0, 0.0], 1190);
+    world.sent(player);
+    let now = Instant::now();
+    begin(&mut world.instance, machine, player, attract, now);
+    assert!(world.instance.busy_npcs[&machine] > now + Duration::from_millis(1500));
+    let at = |world: &mut TestWorld, millis| {
+        update_knockbacks(
+            &mut world.network.lock(),
+            &mut world.instance,
+            now + Duration::from_millis(millis),
+        );
+        world.sent(player)
+    };
+    assert!(at(&mut world, 600).is_empty());
+    let sent = at(&mut world, 640);
+    let [FromServer::PacketSegment(ipc, from)] = sent.as_slice() else {
+        panic!("{} messages", sent.len());
+    };
+    assert_eq!(*from, machine);
+    let ServerZoneIpcData::NpcRush {
+        duration, position, ..
+    } = &ipc.data
+    else {
+        panic!("not an NpcRush");
+    };
+    assert!((duration - 0.8).abs() < 0.001 && (position.0.z - 12.0).abs() < 0.001);
+    assert!(at(&mut world, 1400).is_empty());
+    let sent = at(&mut world, 1540);
+    assert!(
+        matches!(sent.as_slice(), [FromServer::ActorMove(id, to, ..)] if *id == machine && (to.0.z - 12.0).abs() < 0.001)
+    );
+}
+
+/// Whom one of them holds does nothing, stays targetable, and is let go the moment it falls; someone held by another
+/// stays held (609; and 279, which their healer gives its colossus.)
+#[test]
+fn a_hold_ends_as_its_holder_falls() {
+    use crate::server::modifiers::{is_incapacitated, stays_targetable};
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let first = world.enemy(ENEMY, [1.0, 0.0, 1.0], 1190);
+    let second = world.enemy(ENEMY + 1, [2.0, 0.0, 1.0], 1190);
+    let captain = world.player_npc(ENEMY + 2, player, [1.0, 0.0, 0.0]);
+    let other = world.player_npc(ENEMY + 3, player, [2.0, 0.0, 0.0]);
+    for (held, by) in [(captain, first), (other, second)] {
+        let effects = world
+            .instance
+            .find_actor_mut(held)
+            .and_then(|actor| actor.status_effects_mut())
+            .unwrap();
+        effects.add(609, 0, 0.0, by);
+        assert!(is_incapacitated(effects) && stays_targetable(effects));
+    }
+    let has = |world: &TestWorld, who| {
+        world
+            .instance
+            .find_actor(who)
+            .and_then(|actor| actor.status_effects())
+            .is_some_and(|effects| effects.get(609).is_some())
+    };
+    kill_actor(world.network.clone(), &mut world.instance, first);
+    assert!(!has(&world, captain) && has(&world, other));
+}
+
+/// The colossus's Boost (203 at 150): two and a half times, retail's 1940 for its 826.
+#[test]
+fn a_boost_is_its_parameter_more() {
+    use crate::server::modifiers::{BOOST, boost};
+    let mut statuses = crate::StatusEffects::default();
+    assert_eq!(boost(&statuses), None);
+    statuses.add(BOOST, 150, 30.0, ObjectId(0));
+    assert_eq!(boost(&statuses), Some(2.5));
 }

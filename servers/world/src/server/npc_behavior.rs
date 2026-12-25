@@ -2927,7 +2927,28 @@ pub fn npc_behavior(
         // the lock (0.6) and swing (0) its NPC ActionEffects carried then, now retail's (`action.rs`.)
         if cast_time == 0.0 {
             // (An auto-attack on retail's clock swings when it's due: `swing_in`.)
-            let delay = swing_delays.get(&id).copied().unwrap_or(0.0);
+            let mut delay = swing_delays.get(&id).copied().unwrap_or(0.0);
+            // What it does right before it (`RotationAction::lead_in`: a ninja's mudras.)
+            for lead in lead_in_of(instance, id, request.action_id) {
+                let on_itself = ObjectTypeId {
+                    object_id: id,
+                    object_type: ObjectTypeKind::None,
+                };
+                instance.insert_task(
+                    ClientId::default(),
+                    id,
+                    Duration::from_secs_f32(delay),
+                    QueuedTaskData::CastAction {
+                        request: ActionRequest {
+                            action_id: lead,
+                            target: on_itself,
+                            ..request.clone()
+                        },
+                        interruptible: false,
+                    },
+                );
+                delay += kawari::common::LEAD_IN_EVERY;
+            }
             instance.insert_task(
                 ClientId::default(),
                 id,
@@ -3727,6 +3748,20 @@ mod wall_tests {
         assert!(by_the_footsteps(&only_here, here, foe, none).is_none());
         assert!(by_the_footsteps(&[], here, foe, none).is_none());
     }
+}
+
+/// What the NPC uses right before `action_id` (`RotationAction::lead_in`), nothing for most.
+pub(crate) fn lead_in_of(instance: &Instance, actor_id: ObjectId, action_id: u32) -> Vec<u32> {
+    let Some(NetworkedActor::Npc { timeline, .. }) = instance.find_actor(actor_id) else {
+        return Vec::new();
+    };
+    timeline
+        .rotation
+        .iter()
+        .flat_map(|rotation| &rotation.actions)
+        .find(|entry| entry.action == action_id)
+        .map(|entry| entry.lead_in.clone())
+        .unwrap_or_default()
 }
 
 /// If `action_id` is a leap (`NPC_LEAPS`), lands `actor_id` beside `target_id` when retail's would.

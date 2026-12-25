@@ -1,0 +1,68 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 20.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "119": {
+            "npcs": 289
+        },
+        "120": {
+            "npcs": 931.5
+        },
+        "127": {
+            "npcs": 392
+        },
+        "132": {
+            "npcs": 102
+        },
+        "135": {
+            "npcs": 1464
+        }
+    },
+    "rotation": {
+        "pace": 5.6,
+        "actions": [
+            {
+                "action": 3669,
+                "every": 120.0,
+                "first_uses": [
+                    0.0,
+                    34.8,
+                    55.5
+                ],
+                "comment": "4 uses, on itself"
+            },
+            {
+                "action": 127,
+                "every": 7.6,
+                "weight": 15,
+                "slot": "spell",
+                "comment": "15 times, one of these every 7.6 s while no one needs a heal"
+            },
+            {
+                "action": 119,
+                "every": 7.6,
+                "weight": 11,
+                "slot": "spell",
+                "comment": "11 times"
+            },
+            {
+                "action": 132,
+                "every": 7.6,
+                "weight": 3,
+                "slot": "spell",
+                "comment": "3 times"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the conjurer on your side (BNpcName 3123, layout 5068298): level 50, 3624 HP (ClassJob 6). It never auto-attacked. The Cures (120, 135) and 129 are the director's. From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "132": 0.6,
+        "3669": 2.1
+    }
+}

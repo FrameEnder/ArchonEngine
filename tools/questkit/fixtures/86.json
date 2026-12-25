@@ -1,0 +1,59 @@
+{
+  "quest": 86,
+  "script": "GaiUse416_00086",
+  "source": "Bob's Chronofoil capture 7c9fbc6d (2026-12-25)",
+  "params": {
+    "ACTOR0": 1010042,
+    "ACTOR1": 1009984,
+    "ACTOR2": 1006444,
+    "ACTOR3": 1009985,
+    "ACTOR4": 1010065,
+    "ACTOR5": 1006384,
+    "ACTOR6": 1009977,
+    "ACTOR7": 1007603,
+    "POPRANGE0": 5036025,
+    "CUT_SCENE_N_01": 624,
+    "LEVEL_ID_NPC01": 4261568,
+    "LEVEL_ID_NPC02": 5033542,
+    "LEVEL_ID_NPC03": 5033544,
+    "LEVEL_ID_NPC04": 5032467,
+    "ACTION_TIMELINE_EVENT_SPECIAL_JOY": 1059
+  },
+  "steps": [
+    {
+      "talk": 1010042, "layout": 5036060, "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2001", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009984, "layout": 5033541, "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1006384, "layout": 4261335, "what": "ACTOR5",
+      "scenes": [
+        {"scene": 6, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "territory": 155,
+      "talk": 1007603, "layout": 5419594, "what": "ACTOR7",
+      "scenes": [
+        {"scene": 8, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 9, "flags": "0xf8402efb", "results": [1, 0, 0, 0]}
+      ],
+      "effects": [
+        {"zone": 155}
+      ],
+      "arrivals": [[263.18, 302.14, -220.5, -1.396]],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

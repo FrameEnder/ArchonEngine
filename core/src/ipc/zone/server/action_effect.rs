@@ -158,6 +158,17 @@ pub enum TargetEffectKind {
     /// row until then, which pushed Bob 5 yalms the other way.
     #[brw(magic = 32u8)]
     Attract { unk: [u8; 5], attract_id: u16 },
+    /// (FrameEnder fork.) Takes the action's source to its target, by the Attract sheet's row: BNpcBase 3509's 3086 in
+    /// The Reason Roaille's battle, `21 00 00 00 00 80 33 00`: row 51 (15 yalms a second, 20 at the most, measured
+    /// between their hitboxes). 0.6 s later retail's `NpcRush` told where to and for how long, six of six, the target
+    /// where they stood (Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 of 2026-12-25;
+    /// `server/rush.rs`.)
+    #[brw(magic = 33u8)]
+    RushToTarget { unk: [u8; 5], attract_id: u16 },
+    /// (FrameEnder fork.) Ties the action's source and its target with a Channeling sheet's row's line: the same 3086,
+    /// `38 00 00 00 00 80 37 00`, row 55, till the source fell (the same six.)
+    #[brw(magic = 56u8)]
+    Channel { unk: [u8; 5], channeling_id: u16 },
     /// (FrameEnder fork.) Kind 50, meaning unknown: first on the fallen player in The Ultimate Weapon's last battle's
     /// ally's 29344, `32 00 00 00 00 00 01 00`, ahead of the status that doubles their HP (Bob's Chronofoil captures
     /// 9ba7d981, 6320ae56 and 50e72631.)
@@ -352,6 +363,33 @@ mod tests {
     use crate::server_zone_tests_dir;
 
     use super::*;
+
+    #[test]
+    fn a_rush_and_its_line_are_retails_bytes() {
+        use binrw::BinWrite;
+        for (bytes, kind) in [
+            (
+                [0x21, 0, 0, 0, 0, 0x80, 0x33, 0],
+                TargetEffectKind::RushToTarget {
+                    unk: [0, 0, 0, 0, 0x80],
+                    attract_id: 51,
+                },
+            ),
+            (
+                [0x38, 0, 0, 0, 0, 0x80, 0x37, 0],
+                TargetEffectKind::Channel {
+                    unk: [0, 0, 0, 0, 0x80],
+                    channeling_id: 55,
+                },
+            ),
+        ] {
+            let effect = TargetEffect::read_le(&mut Cursor::new(&bytes)).unwrap();
+            assert_eq!(effect.0, kind);
+            let mut written = Cursor::new(Vec::new());
+            effect.write_le(&mut written).unwrap();
+            assert_eq!(written.into_inner(), bytes);
+        }
+    }
 
     #[test]
     fn read_actionresult() {

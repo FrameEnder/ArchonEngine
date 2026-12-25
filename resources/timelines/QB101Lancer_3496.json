@@ -1,0 +1,119 @@
+{
+    "autoattack_action_id": 871,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "75": {
+            "npcs": 326
+        },
+        "76": {
+            "npcs": 244
+        },
+        "78": {
+            "npcs": 480
+        },
+        "81": {
+            "npcs": 514
+        },
+        "82": {
+            "npcs": 240
+        },
+        "84": {
+            "npcs": 746
+        },
+        "86": {
+            "npcs": 206
+        },
+        "87": {
+            "npcs": 189
+        },
+        "91": {
+            "npcs": 325
+        },
+        "871": {
+            "npcs": 197
+        }
+    },
+    "rotation": {
+        "pace": 2.6,
+        "actions": [
+            {
+                "action": 84,
+                "every": 6.0,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 78,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 75,
+                "every": 24.9,
+                "comment": "18 uses: its three-step combo every 24.9 s"
+            },
+            {
+                "action": 83,
+                "every": 59.6,
+                "first_uses": [
+                    21.7,
+                    33.1,
+                    90.3
+                ],
+                "comment": "6 uses, on itself"
+            },
+            {
+                "action": 85,
+                "every": 81.5,
+                "first_uses": [
+                    17.2,
+                    19.1,
+                    55.5
+                ],
+                "comment": "7 uses, on itself"
+            },
+            {
+                "action": 82,
+                "every": 75.0,
+                "not_before": 95.0,
+                "comment": "2 uses"
+            },
+            {
+                "action": 76,
+                "every": 120.0,
+                "not_before": 65.0,
+                "comment": "2 uses"
+            },
+            {
+                "action": 91,
+                "every": 120.0,
+                "not_before": 46.0,
+                "chance": 0.3,
+                "comment": "once"
+            },
+            {
+                "action": 81,
+                "every": 100.0,
+                "chance": 0.5,
+                "comment": "2 uses, 87 2.6 s after"
+            },
+            {
+                "action": 87,
+                "every": 100.0,
+                "chance": 0.5,
+                "comment": "2 uses"
+            },
+            {
+                "action": 86,
+                "every": 120.0,
+                "not_before": 170.0,
+                "comment": "once"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the lancer on your side (BNpcName 3121, layout 5068296): level 50, 8207 HP (ClassJob 4). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action."
+}

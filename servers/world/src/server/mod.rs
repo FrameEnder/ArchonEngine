@@ -137,6 +137,7 @@ mod first_attack;
 mod npc_behavior;
 mod placement;
 mod rotation;
+mod rush;
 mod second_wind;
 mod social;
 mod spawn_allocator;

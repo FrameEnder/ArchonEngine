@@ -2298,6 +2298,32 @@ changed is marked. Not played on the server.
 * **Not built or not known** ([Known issues](known-issues.md)): the second's status 3870, his 17, ActorControl 13,
   what statuses 158, 293 and 294 do, a lost run.
 
+### Quest battle 101 — The Reason Roaille (`content/questbattle/101.lua`)
+
+The main scenario's (88), patch 2.4, level 50, territory 410 (ContentFinderCondition 387); its NPCs are layer
+`QB_GaiUse418_001` of `territory_410.json`. From Bob's Chronofoil captures of 2026-12-25: 5458beb9 (a White Mage),
+7c9fbc6d (a Paladin) and 2541c877 (a Summoner), three wins, and 19a5a856, whose client crashed 12 s in. Not played.
+
+* **Who.** Eight on your side from the start, a captain (BNpcBase 3494, 60530 HP) and seven of as many classes (3495 to
+  3501), and three ninjas later (3512, two 3513). Against you the one who leads them (3506, 29048 HP): he went to 1 HP in
+  two runs and stayed there for a minute and more, fighting on (`set_health_floor`), and never falls.
+* **The flow** is the script's header: eleven sequences, the same in all three. What moves each on: the machine by the
+  boss down (3); 10.1 s (4) and 8.1 s (5) later; four of the second wave's six down (6); the colossus at half (7); 15.1 s
+  after or the colossus down, whichever is first (8); the colossus down (9); all seven of the last wave down, whoever
+  else stands (10, and won.) The third run killed the colossus 12.4 s after 7, which is what tells 8's two ways apart.
+* **The grapplers** (3509) seize the captain and the second gladiator from 24 yalms off, rush to them and hold them (see
+  [Combat](combat.md#what-an-npcs-action-does-to-its-user-and-whom-it-holds)): 7.6 to 57.6 s in the three runs, by when
+  you kill them. Freed, they say so (NpcYell 2358, 2359) and begin to Cure.
+* **Whom each enemy goes for** is the target its spawn packet named, all but two of the last wave an ally; the player
+  took them off with their own hits.
+* **Cures**: 71 of 72 went to an ally at half its health or less, never to the player (at 63 % at the lowest.)
+* **Their yells as they fall**: the conjurer and the lancer 2360, the third gladiator 2361 (the third run.) It goes on
+  without them.
+* **Checked** with `questkit battle-sim 101` against the three wins (`101.json`, `101-5458beb9.json`,
+  `101-2541c877.json`): 54, 57 and 54 events, each within 0.8 s; and `npc-audit 410` clean.
+* **Guessed** ([known issues](known-issues.md#quests-86-to-89-and-quest-battle-101-2026-12-25-unplayed)): the captain's
+  fall loses it; what some of the enemies' attacks would do to the player.
+
 ### Cape Westwind (InstanceContent 5060) (`content/questbattle/5060.lua`)
 
 Operation Archon's (4521) battle isn't a QuestBattle: the quest's QUESTBATTLE0 is **InstanceContent 5060** (director

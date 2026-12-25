@@ -1,0 +1,128 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 20.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "141": {
+            "npcs": 537
+        },
+        "142": {
+            "npcs": 503
+        },
+        "144": {
+            "npcs": 297
+        },
+        "147": {
+            "npcs": 221
+        },
+        "148": {
+            "npcs": 146
+        },
+        "152": {
+            "npcs": 1160
+        },
+        "153": {
+            "npcs": 354
+        },
+        "154": {
+            "npcs": 780
+        },
+        "156": {
+            "npcs": 294
+        }
+    },
+    "rotation": {
+        "pace": 6.1,
+        "actions": [
+            {
+                "action": 151,
+                "every": 40.7,
+                "first_uses": [
+                    14.3,
+                    16.7,
+                    99.5
+                ],
+                "comment": "7 uses"
+            },
+            {
+                "action": 157,
+                "every": 75.0,
+                "not_before": 15.0,
+                "chance": 0.5,
+                "comment": "3 uses, on itself"
+            },
+            {
+                "action": 141,
+                "every": 8.0,
+                "weight": 13,
+                "slot": "spell",
+                "comment": "one of these every 8 s or so, 13 times of 66"
+            },
+            {
+                "action": 142,
+                "every": 8.0,
+                "weight": 12,
+                "slot": "spell",
+                "comment": "12 times"
+            },
+            {
+                "action": 147,
+                "every": 8.0,
+                "weight": 8,
+                "slot": "spell",
+                "comment": "8 times"
+            },
+            {
+                "action": 152,
+                "every": 8.0,
+                "weight": 8,
+                "slot": "spell",
+                "comment": "8 times"
+            },
+            {
+                "action": 154,
+                "every": 8.0,
+                "weight": 8,
+                "slot": "spell",
+                "comment": "8 times"
+            },
+            {
+                "action": 144,
+                "every": 8.0,
+                "weight": 5,
+                "slot": "spell",
+                "comment": "5 times"
+            },
+            {
+                "action": 148,
+                "every": 8.0,
+                "weight": 4,
+                "slot": "spell",
+                "comment": "4 times"
+            },
+            {
+                "action": 153,
+                "every": 8.0,
+                "weight": 4,
+                "slot": "spell",
+                "comment": "4 times"
+            },
+            {
+                "action": 156,
+                "every": 8.0,
+                "weight": 4,
+                "slot": "spell",
+                "comment": "4 times"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the thaumaturge on your side (BNpcName 3126, layout 5068301): level 50, 6757 HP (ClassJob 7). It never auto-attacked. From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "151": 0.6
+    }
+}

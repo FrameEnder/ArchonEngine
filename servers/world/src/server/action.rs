@@ -1688,6 +1688,24 @@ pub fn execute_action(
             }
         }
 
+        // Boost, spent on this one (`modifiers::boost`.)
+        if let Some(effects_builder) = &mut effects_builder
+            && matches!(actor, NetworkedActor::Npc { .. })
+            && effects_builder.consumed_effects.contains(&modifiers::BOOST)
+            && let Some(boost) = actor.status_effects().and_then(modifiers::boost)
+        {
+            // (One that lands on no one leaves it for the next: a 535 that hit nobody, and the 537 after it had it.)
+            if effects_builder.effects.is_empty() && area_bystanders.is_empty() {
+                effects_builder
+                    .consumed_effects
+                    .retain(|status| *status != modifiers::BOOST);
+            }
+            scale_damage(&mut effects_builder.effects, boost);
+            for (_, effects) in &mut area_bystanders {
+                scale_damage(effects, boost);
+            }
+        }
+
         // What the director makes of an action for now (`director:scale_action`): The Whorleater (Hard)'s Tidal Wave
         // under the converter's barrier did 425 to 1632 for 9824 to 10622 without it (Bob's Chronofoil captures of
         // 2026-12-09.)
@@ -2432,6 +2450,13 @@ pub fn execute_action(
                             &effects_builder.effects,
                         );
                     }
+                    crate::server::rush::rush_to_target(
+                        instance,
+                        &mut game_data,
+                        from_actor_id,
+                        request.target.object_id,
+                        &effects_builder.effects,
+                    );
                     for (target_id, effects) in &area_bystanders {
                         knock_back_npc(
                             instance,
@@ -5093,6 +5118,7 @@ fn is_hostile_effect(effect: &TargetEffect, on_the_other_side: bool) -> bool {
         // 2026-12-09); Kawari's knocker threw itself and no one else (Bob's mark of 2026-12-12: "the action effect
         // to slam on the barge doesn't move anyone like it does in retail".)
         TargetEffectKind::Knockback { .. } => true,
+        TargetEffectKind::RushToTarget { .. } => true,
         TargetEffectKind::GainEffect { .. } => on_the_other_side,
         _ => false,
     }
@@ -6009,6 +6035,8 @@ pub struct Knockback {
     pub to: Vec3A,
     pub rotation: f32,
     pub started: bool,
+    /// One rushing somewhere by itself (`server/rush.rs`), not thrown: how many seconds it takes.
+    pub rush: Option<f32>,
 }
 
 /// An NPC hit by an action's knockback (`TargetEffectKind::Knockback`) goes where it throws them, as a player's client
@@ -6088,6 +6116,7 @@ pub fn knock_back_npc(
         to: landed,
         rotation,
         started: false,
+        rush: None,
     });
     instance.busy_npcs.insert(target_id, lands);
 }
@@ -6104,6 +6133,10 @@ pub fn update_knockbacks(network: &mut NetworkState, instance: &mut Instance, no
     pending.retain_mut(|knockback| {
         if !knockback.started && knockback.starts <= now {
             knockback.started = true;
+            if let Some(duration) = knockback.rush {
+                crate::server::rush::sets_off(network, instance, knockback, duration);
+                return true;
+            }
             moves.push((*knockback, kawari::common::MoveAnimationType::KNOCKBACK));
         }
         if knockback.lands <= now {

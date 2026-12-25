@@ -1,0 +1,83 @@
+{
+    "autoattack_action_id": 873,
+    "attack_range": 20.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "97": {
+            "npcs": 340,
+            "players": 170
+        },
+        "100": {
+            "players": 57
+        },
+        "106": {
+            "players": 108,
+            "npcs": 226
+        },
+        "873": {
+            "players": 84,
+            "npcs": 168
+        },
+        "18190": {
+            "players": 148,
+            "npcs": 154
+        }
+    },
+    "rotation": {
+        "pace": 6.5,
+        "actions": [
+            {
+                "action": 101,
+                "every": 120.0,
+                "comment": "all ten that fought, on itself as the first thing it did"
+            },
+            {
+                "action": 106,
+                "every": 13.2,
+                "first_uses": [
+                    1.3,
+                    1.7,
+                    2.3,
+                    6.4,
+                    7.2,
+                    9.2,
+                    10.5,
+                    13.9,
+                    13.9
+                ],
+                "comment": "16 uses by 9 of 10"
+            },
+            {
+                "action": 18190,
+                "every": 120.0,
+                "first_uses": [
+                    8.0,
+                    13.8,
+                    15.8
+                ],
+                "chance": 0.3,
+                "comment": "3 of 10"
+            },
+            {
+                "action": 97,
+                "every": 120.0,
+                "not_before": 20.0,
+                "chance": 0.1,
+                "comment": "once"
+            },
+            {
+                "action": 100,
+                "every": 120.0,
+                "not_before": 20.0,
+                "chance": 0.1,
+                "comment": "once"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the archers against you (BNpcName 3114, layouts 5068293, 5069492 and 5069495): level 50, 2407 HP (ClassJob 5). What 97 would do to the player wasn't seen: their amount is what they did to NPCs, less by as much as its auto-attack was (a guess). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action."
+}

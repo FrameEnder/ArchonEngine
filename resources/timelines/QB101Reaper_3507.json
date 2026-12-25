@@ -1,0 +1,51 @@
+{
+    "autoattack_action_id": 1172,
+    "from_pull": true,
+    "recorded_amounts": {
+        "1172": {
+            "players": 73,
+            "npcs": 159
+        },
+        "1204": {
+            "npcs": 592,
+            "players": 272
+        }
+    },
+    "timepoints": [
+        {
+            "time": 15.6,
+            "every": 15.7,
+            "data": {
+                "type": "action",
+                "action_id": 1204,
+                "target": "target"
+            },
+            "comment": "a 2.7 s cast where its target stands, once in each run: 15.6, 16.3 and 21.6 s after the pull (it fell before a second; every 15.7 s is quest battle 63's of the same machine)"
+        },
+        {
+            "time": 0.0,
+            "hp_below": 35,
+            "data": {
+                "type": "action",
+                "action_id": 1286,
+                "target": "itself"
+            },
+            "comment": "a 2.7 s cast on itself (status 61) at 34, 29 and 20 % of its health; it fell 2 to 3 s after, three of three"
+        }
+    ],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 2.05,
+        "first": 5.6,
+        "after": {
+            "1204": 2.1,
+            "1286": 4.1
+        }
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the magitek machine by the boss at the start (BNpcName 3113, layout 5068286): level 50, 7249 HP. It swings with 1172 (everyone down a line 10 yalms long) every 2.05 s in place of an auto-attack, the first 5.4 to 6.0 s after its pull. What 1204 would do to the player wasn't seen: their amount is what they did to NPCs, less by as much as its auto-attack was (a guess). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "1172": 2.1,
+        "1204": 2.1,
+        "1286": 4.1
+    }
+}

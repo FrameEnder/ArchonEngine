@@ -793,6 +793,7 @@ Every tick (500 ms) the first ready entry is used:
 | `first_uses` | (2026-11-21, Bob: "can you have every caster of a kind vary like retail does") Retail's first uses of the action after the pull, one per NPC that used it: each fight the NPC draws one of them at random as its `not_before` (`RotationState::wait_for`; drawn again when a new fight begins, shared by a `slot`), so those of a kind begin at retail's spread of seconds, not one. Castrum Meridianum's 14570 first cast 29171 at 14.0, 16.2, 26.0, 33.4, 36.6, 37.6, 40.1 and 42.8 s in five retail runs; with `not_before` 35 (the median) every one began at 35 s. `questkit rates --fix` writes it, leaving out first uses past three times the median (an NPC that had a target long before it fought: the Praetorium's 14560, 14562 and 14563 in Bob's 6320ae56, 94 to 128 s). Test `first_uses_vary_from_npc_to_npc_and_fight_to_fight` |
 | `slot`, `weight` | (2026-11-21) Entries with the same `slot` are one turn between them: it comes every `every`, counted from the last use of any of them (`not_before` as each has it), and one of them is used then, picked at random by `weight` (1 when not given; `rotation::pick_by_weight`). Castrum Meridianum's BNpcBase 14578 and 14663 cast 29181 or 29182, and 14664 29183 or 29184 (43 to 18 times: `weight` 2.4), every 17.2 to 17.4 s, which of the two at random, in all five retail runs (`questkit rates`); each had an `every` of its own and both came, twice as often as retail's. Test `a_slot_is_one_turn_for_its_entries` |
 | `chance` | (2026-11-21) 0 to 1: how likely it is to be used each time it comes due; when the roll passes it by, it waits `every` again as if it had been used (`RotationState`'s `passed`). Castrum Meridianum's packs of three 14577 cast 29175 once, by one of the three in most runs: 7 of the 15 lives in five retail runs that fought past its first use (0.47); `questkit rates --fix` gives it where fewer than 80 % of four or more such lives used it. Test `a_chance_passed_by_waits_its_every_again` |
+| `lead_in` | (2026-12-25) What the NPC uses on itself right before this action, in order, 0.31 s from one to the next (`LEAD_IN_EVERY`): a ninja's mudras before the ninjutsu they make (quest battle 101's 3512 and 3513). For an action with no cast. |
 | (a cast waits for a step) | (2026-11-21, Bob: "the enemies aren't waiting to cast their area of effect action before moving") A rotation action with a cast doesn't begin on a tick the NPC took a step (`npc_behavior::begins_now`): that step's ActorMove went out with the ActorCast and the client walked it half a second into its cast bar. It begins the next tick, standing. Retail's casters had stopped: the last step before every cast of 29171, 29173, 29174, 29181 and 29182 in Bob's captures 50e72631 and 9ba7d981 came at least 0.09 s before it, none with it. Test `an_area_retail_put_on_its_caster_is_cast_there` |
 | (facing) | (2026-11-21, Bob: "enemies and allies don't always follow the policy of facing the target of their attack unless their doing AOE's") A single-target action's ActionEffect goes out turned to its target (`facing_towards`, `action.rs`), whichever way its user faced or began its cast, and an NPC or party bot stays turned to it (the server's rotation for it, so its next move and a respawn keep it). An area attack keeps the way it was aimed as its cast began (Kottos' Catapult, 2026-10-26). Test `an_attack_faces_its_target` |
 | `at_random_foe` | (2026-11-20) On one of those it's fighting (its enmity list), picked at random each turn (`Situation::random_foe`), instead of its target: a spot action lands where they stood as it began. Castrum Meridianum's BNpcBase 14572 and its 29176 (a 2.7 s cast on a spot): nine uses in five retail runs, each on the spot a member of the party stood on (0.0 to 0.1 yalms off: the tank, the player or another), once by each that cast it, 43.3 to 46.4 s into its fight (`not_before` 43, `every` 600). It had no `every` and went on its target every turn, at a set place (Bob's mark: "they're supposed to resemble cannon bombardment"). Test `a_bombardment_goes_on_one_of_those_it_fights` |
@@ -1211,3 +1212,21 @@ the Samurai's Hakaze 6, Shinten 6.7, Gekko 3, Yukikaze 3, Kasha 2.7, Midare 2.3 
 3. Skill script: `resources/scripts/actions/<id / 100>/<Name>_<id>.lua`, potency relative to its auto-attack.
 4. Drops: `Drops.lua` by BNpcName.
 5. Fixed spawns: the zone's drop-in.
+
+## What an NPC's action does to its user, and whom it holds
+
+(2026-12-25, from The Reason Roaille's battle, Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877.)
+
+* **A rush** (`effects:rush_to_target(row)`, effect kind 33, `server/rush.rs`): the action takes its user to its target by
+  the Attract sheet's row. Retail's grappling machine (BNpcBase 3509, action 3086, row 51: 15 yalms a second, 20 at the
+  most), six times: the ActionEffect; 0.63 s later the packet `NpcRush` (the way it faces, how long, where to), which the
+  client moves it by; an ActorMove to the same spot 0.1 s after that time. It stopped 2.42 to 2.51 yalms short of its
+  target's middle. It does nothing else meanwhile (`Instance::busy_npcs`.)
+* **A line between two** (`effects:channel(row)`, kind 56): the Channeling sheet's row, from the action's user to its
+  target, till the user falls.
+* **A hold that ends with its holder** (`modifiers::ENDS_WITH_ITS_SOURCE`): 609 (Seized) stops its bearer
+  (`is_incapacitated`; retail sent no SetTargetable) and ticks for 500, and goes the moment whoever gave it falls; 279
+  (Rehabilitation, 1000 a tick) the same way.
+* **Boost** (203, its parameter a percent): the next special attack its bearer lands does that much more, and spends it
+  (`modifiers::boost`; the attack's script calls `effects:consume_effect(203)`.) One that hits no one leaves it, and an
+  auto-attack neither has it nor spends it.

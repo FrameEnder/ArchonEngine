@@ -348,6 +348,20 @@ pub fn counted_dealt_multiplier(statuses: &StatusEffects) -> f32 {
         .product()
 }
 
+/// Boost: its bearer's next special attack, the one whose script spends it (`effects:consume_effect(203)`), does its
+/// parameter's percent more. The Reason Roaille's magitek colossus (BNpcBase 3510) gave himself it at 150 with 538
+/// before each 535 and one 537: that 537 did 1940 where three without it did 691 to 932 (826, the median; 2.35 times),
+/// the auto-attack between the two was as any other, and the hit took it off him (its effect 17 names 203; Bob's
+/// Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 of 2026-12-25.)
+pub const BOOST: u16 = 203;
+
+/// What `BOOST` makes of the hit it's spent on.
+pub fn boost(statuses: &StatusEffects) -> Option<f32> {
+    statuses
+        .get(BOOST)
+        .map(|status| 1.0 + status.param as f32 / 100.0)
+}
+
 /// How much more someone with these statuses heals for.
 pub fn healing_dealt_multiplier(statuses: &[u16]) -> f32 {
     HEALING_DEALT
@@ -387,6 +401,10 @@ pub fn healing_received_multiplier(statuses: &[u16]) -> f32 {
 /// Shiva's Deep Freeze (487, 20 s with a tick every 3 s, till her 2442 breaks it) too: nobody of the eight did anything
 /// for the 4.9 s they had it, and none was sent SetTargetable (the Akh Afah Amphitheatre (Hard), his capture d47efb6a
 /// of 2026-12-24.)
+///
+/// Seized (609, "held in a vicelike grip and cannot act"; no timer, a tick every 3 s) too: The Reason Roaille's two held
+/// by the grappling machines (BNpcBase 3509) did nothing from 7.6 to 57.6 s, till their machine fell (`ENDS_WITH_ITS_SOURCE`),
+/// and none was sent SetTargetable (Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 of 2026-12-25, six of six.)
 const INCAPACITATED: &[u16] = &[
     PETRIFICATION,
     2,
@@ -396,8 +414,17 @@ const INCAPACITATED: &[u16] = &[
     TERROR,
     DEEP_FREEZE,
     SHIVA_DEEP_FREEZE,
+    SEIZED,
     crate::server::second_wind::CAUGHT,
 ];
+/// Statuses that hold only as long as whoever gave them stands: LoseEffect for each as they fall. Seized 0.00 to 0.05 s
+/// after the death animation, six of six; Rehabilitation (279, no timer, 1000 a tick on the battle's colossus from its
+/// healer's 3197) as the healer fell, two of two (the same captures.)
+pub const ENDS_WITH_ITS_SOURCE: &[u16] = &[SEIZED, REHABILITATION];
+/// Rehabilitation.
+pub const REHABILITATION: u16 = 279;
+/// Seized.
+pub const SEIZED: u16 = 609;
 /// Snowcloak's Deep Freeze.
 pub const DEEP_FREEZE: u16 = 3479;
 /// Shiva's, in the Akh Afah Amphitheatre (Hard).
@@ -426,7 +453,7 @@ pub fn stays_targetable(statuses: &StatusEffects) -> bool {
         .ids()
         .filter(|id| INCAPACITATED.contains(id))
         .all(|id| {
-            matches!(id, DEEP_FREEZE | SHIVA_DEEP_FREEZE)
+            matches!(id, DEEP_FREEZE | SHIVA_DEEP_FREEZE | SEIZED)
                 || id == crate::server::second_wind::CAUGHT
         })
 }

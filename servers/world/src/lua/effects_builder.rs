@@ -744,6 +744,25 @@ impl UserData for EffectsBuilder {
             }));
             Ok(())
         });
+        // Takes the action's source to its target by the Attract sheet's row (`TargetEffectKind::RushToTarget`,
+        // `server/rush.rs`.)
+        methods.add_method_mut("rush_to_target", |_, this, attract_id: u16| {
+            this.effects
+                .push(TargetEffect(TargetEffectKind::RushToTarget {
+                    unk: [0, 0, 0, 0, EFFECT_ON_SOURCE],
+                    attract_id,
+                }));
+            Ok(())
+        });
+        // Ties the action's source and its target with the Channeling sheet's row's line
+        // (`TargetEffectKind::Channel`.)
+        methods.add_method_mut("channel", |_, this, channeling_id: u16| {
+            this.effects.push(TargetEffect(TargetEffectKind::Channel {
+                unk: [0, 0, 0, 0, EFFECT_ON_SOURCE],
+                channeling_id,
+            }));
+            Ok(())
+        });
         methods.add_method_mut("play_vfx", |_, this, effect_id: u16| {
             this.effects.push(TargetEffect(TargetEffectKind::PlayVFX {
                 unk: [0; 5],

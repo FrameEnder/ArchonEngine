@@ -25,8 +25,8 @@ pub use dropin::*;
 
 mod timeline;
 pub use timeline::{
-    AutoAttackClock, DyingAction, PoseLine, RecordedAmount, Rotation, RotationAction, Shouts,
-    Timeline, Timepoint, TimepointData, TimepointFacing, TimepointTarget,
+    AutoAttackClock, DyingAction, LEAD_IN_EVERY, PoseLine, RecordedAmount, Rotation,
+    RotationAction, Shouts, Timeline, Timepoint, TimepointData, TimepointFacing, TimepointTarget,
 };
 
 use crate::constants::{GRIDANIA_POS_START, LIMSA_POS_START, ULDAH_POS_START};

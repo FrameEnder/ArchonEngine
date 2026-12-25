@@ -1,0 +1,151 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "9": {
+            "players": 92,
+            "npcs": 220
+        },
+        "11": {
+            "players": 124,
+            "npcs": 254
+        },
+        "21": {
+            "players": 43,
+            "npcs": 149
+        },
+        "870": {
+            "players": 60,
+            "npcs": 132
+        },
+        "1098": {
+            "npcs": 390,
+            "players": 177
+        }
+    },
+    "rotation": {
+        "pace": 2.6,
+        "actions": [
+            {
+                "action": 12,
+                "every": 120.0,
+                "first_uses": [
+                    0.8,
+                    4.4,
+                    5.4,
+                    6.3,
+                    7.9,
+                    9.6,
+                    9.8,
+                    10.4,
+                    11.9,
+                    12.0,
+                    12.2,
+                    13.3,
+                    14.1,
+                    15.0,
+                    16.1,
+                    16.3,
+                    17.4,
+                    17.6,
+                    17.9,
+                    22.5,
+                    32.1
+                ],
+                "chance": 0.7,
+                "comment": "21 of 30 that fought"
+            },
+            {
+                "action": 17,
+                "every": 120.0,
+                "first_uses": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.6,
+                    1.8,
+                    3.8,
+                    9.4,
+                    10.8,
+                    11.3,
+                    11.7,
+                    12.8,
+                    16.0,
+                    16.6,
+                    22.6,
+                    25.1,
+                    49.7
+                ],
+                "chance": 0.53,
+                "comment": "16 of 30"
+            },
+            {
+                "action": 1098,
+                "every": 60.0,
+                "first_uses": [
+                    3.8,
+                    4.0,
+                    4.3,
+                    4.5,
+                    5.2,
+                    6.6,
+                    8.8,
+                    13.4,
+                    13.7,
+                    28.5
+                ],
+                "chance": 0.33,
+                "comment": "11 uses by 10 of 30: a 2.2 s cast, 3 yalms before them"
+            },
+            {
+                "action": 21,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 11,
+                "comment": "its combo's next step"
+            },
+            {
+                "action": 9,
+                "every": 30.0,
+                "chance": 0.37,
+                "comment": "12 uses by 11 of 30, its three-step combo"
+            },
+            {
+                "action": 14,
+                "every": 9.0,
+                "first_uses": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    1.6,
+                    1.7,
+                    1.8,
+                    3.8,
+                    6.1,
+                    7.1,
+                    7.6,
+                    8.2,
+                    8.8,
+                    11.6,
+                    17.6,
+                    19.9,
+                    45.0
+                ],
+                "chance": 0.57,
+                "comment": "29 uses by 17 of 30"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.04
+    },
+    "comment": "The Reason Roaille's quest battle (101, quest 88): the gladiators against you (BNpcName 3110, 13 layouts from 5068287): level 50, 2407 HP (ClassJob 1). They stand 4.9 s where they come out. What 1098 would do to the player wasn't seen: their amount is what they did to NPCs, less by as much as its auto-attack was (a guess). From Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 (three wins: a White Mage, a Paladin and a Summoner, all level 50) and 19a5a856 (its first 12 s) of 2026-12-25, `questkit chronofoil --battle`: `players`/`npcs` are the median amounts to the player and to the other side's NPCs (a heal's on its own side); `first_uses` count from its first action.",
+    "animation_locks": {
+        "1098": 1.6
+    }
+}
