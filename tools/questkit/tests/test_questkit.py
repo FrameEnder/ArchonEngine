@@ -1826,9 +1826,10 @@ class SnowcloakTest(FrameworkScriptTest):
 
 
 class AkhAfahHardTest(FrameworkScriptTest):
-    """The Akh Afah Amphitheatre (Hard) (`cfc_79.lua`), what `duty-sim` can't play (Bob's Chronofoil capture d47efb6a
-    of 2026-12-24 and The Scrub's guide): each weapon first, whom the marks go to, a soldier left standing, the ice
-    round the edge, the ring's order and the bots' spots, and the round again."""
+    """The Akh Afah Amphitheatre (Hard) (`cfc_79.lua`), what `duty-sim` can't play (Bob's Chronofoil captures
+    d47efb6a, 0053823a and 6064cd09 of 2026-12-24 and The Scrub's guide): that her health moves her on, each weapon
+    first, whom the marks go to, a soldier left standing, the ice round the edge, the ring's order and the bots' spots,
+    and the round again."""
 
     SCRIPT = "cfc_79.lua"
     SHIVA, SOLDIER, PRISON = 4738615, 4738618, 99377001
@@ -1839,8 +1840,10 @@ class AkhAfahHardTest(FrameworkScriptTest):
         super().setUp()
         self.at = {key: [x, z] for key, (x, z, _) in self.PARTY.items()}
         self.down = set()
+        self.hp = 100.0
 
-    def tick(self, seconds, hp=100.0):
+    def tick(self, seconds, hp=None):
+        self.hp = hp = self.hp if hp is None else hp
         for _ in range(int(seconds * 2)):
             info = {key: {"x": self.at[key][0], "y": 0.0, "z": self.at[key][1], "id": actor, "hp": 5000,
                           "class_job": 19 if actor == 2 else 6}
@@ -1858,18 +1861,28 @@ class AkhAfahHardTest(FrameworkScriptTest):
         """A pull with `first` her first weapon, and the same whenever it's either."""
         self.lua.globals().either = lambda: first
         self.tick(0.5)
+        self.tick(0.5, 94.0)
 
     def fell(self, count=4):
         for soldier in list(self.lua.globals().soldiers.values())[:count]:
             self.down.add(soldier.id)
             self.lua.globals().onActorDeath(self.director, self.SOLDIER, self.lua.table_from({"x": 0, "y": 0, "z": 0}))
 
+    def until(self, action, hp):
+        for _ in range(100):
+            if action in self.used():
+                return
+            self.tick(0.5, hp)
+        self.fail(f"no {action} at {hp} %")
+
     def test_each_weapon_comes_once_before_the_soldiers(self):
         for first, order in (("staff", [2453, 2455, 3199, 2451, 2454, 2452]),
                              ("sword", [2451, 2454, 2452, 2453, 2455, 3199])):
             self.setUp()
             self.pull(first)
-            self.tick(47.0)
+            for action, hp in ((order[2], 84.0), (2462, 78.0), (order[3], 74.0), (order[5], 64.0)):
+                self.until(action, hp)
+            self.tick(1.5)
             hers = [action for action in self.used() if action not in (2456, 2462)]
             self.assertEqual(hers, order)
             self.assertEqual(self.used().count(2462), 5)
@@ -1881,47 +1894,80 @@ class AkhAfahHardTest(FrameworkScriptTest):
             self.assertEqual([args[1] for args in self.named("lose_effect")], [527, 526] if first == "staff" else
                              [526, 527])
 
+    def test_her_health_moves_her_on(self):
+        """A slow party: three auto-attacks past 95 %, the weapon's moves over and over past 85 %; a quick one: no
+        circles (capture 0053823a.) Each line once a pull."""
+        self.lua.globals().either = lambda: "staff"
+        self.tick(30.0)
+        self.assertEqual(self.used(), [])
+        self.tick(60.0, 90.0)
+        self.assertEqual(self.used().count(2453), 1)
+        self.assertGreaterEqual(self.used().count(2455), 2)
+        self.assertGreaterEqual(self.used().count(2460), 1)
+        self.assertNotIn(3199, self.used())
+        self.tick(20.0, 74.0)
+        self.assertIn(2451, self.used())
+        self.assertNotIn(2462, self.used())
+        self.assertNotIn(2297, [args[1] for args in self.named("yell")])
+        self.tick(50.0, 64.0)
+        self.fell()
+        self.tick(80.0, 39.0)
+        yells = [args[1] for args in self.named("yell")]
+        self.assertIn(2297, yells)
+        self.assertEqual(len(yells), len(set(yells)))
+
     def test_the_bots_keep_out_of_the_five_circles(self):
-        self.pull("staff")
-        self.tick(27.5)
-        spots = {args[0]: (args[1], args[2]) for args in self.named("member_position")}
-        self.assertEqual(set(spots), {2, 3, 4, 5, 6})
-        for x, z in spots.values():
-            for _, cx, cz in (list(circle.values()) for circle in self.lua.globals().CIRCLES.values()):
-                self.assertGreater(math.hypot(x - cx, z - cz), 11.0)
+        for turned in (0, 45):
+            self.setUp()
+            self.lua.execute(f"local r = math.random; math.random = function(n) if n == 2 then return "
+                             f"{1 if turned == 0 else 2} end; return n and r(n) or r() end")
+            self.pull("staff")
+            self.tick(12.0, 84.0)
+            self.tick(8.5, 80.0)
+            spots = {args[0]: (args[1], args[2]) for args in self.named("member_position")}
+            self.assertEqual(set(spots), {2, 3, 4, 5, 6})
+            circles = [list(circle.values())[1:] for circle in self.lua.globals().circleSpots(turned).values()]
+            self.assertAlmostEqual(math.hypot(*circles[1]), 15.0)
+            for x, z in spots.values():
+                for cx, cz in circles:
+                    self.assertGreater(math.hypot(x - cx, z - cz), 11.0)
 
     def test_a_soldier_left_standing_is_the_end(self):
-        for fallen, expected in ((4, 2466), (3, 2460)):
+        for fallen in (4, 3):
             self.setUp()
-            self.pull("sword")
-            self.tick(60.0)
+            self.to_the_soldiers()
             self.assertEqual(self.lua.globals().soldiers_left, 4)
             self.assertEqual(len(self.named("join_fight")), 4)
             self.fell(fallen)
-            self.tick(36.0)
+            self.tick(55.0, 39.0)
             # (Each crystal goes with its own soldier.)
             gone = [args[0] for args in self.named("eobj_timeline") if list(args[1].values()) == [1, 2]]
             self.assertEqual(gone, [2004351, 2004350, 2004349, 2004240][:fallen])
-            self.assertIn(expected, self.used())
-            self.assertNotIn(2466 + 2460 - expected, self.used())
+            self.assertIn(2466, self.used())
+            self.assertIn(2442, self.used())
+            factors = [args[1] if len(args) > 1 else None for args in self.named("scale_action")]
+            self.assertEqual(factors, [None] if fallen == 4 else [100.0, None])
+
+    def to_the_soldiers(self):
+        self.pull("sword")
+        self.tick(18.0, 74.0)
+        self.tick(24.0, 64.0)
 
     def to_the_last_part(self):
-        self.pull("sword")
-        self.tick(60.0)
+        self.to_the_soldiers()
         self.fell()
-        self.tick(53.0)
-        self.assertIn(2442, self.used())
+        self.until(2442, 39.0)
+        self.tick(3.5)
+        self.assertTrue(self.lua.globals().edge_ice)
 
     def test_the_edge_holds_whoever_touches_it_once_it_is_ice(self):
-        self.pull("sword")
-        self.tick(50.0)
+        self.to_the_soldiers()
         self.at["player"] = [0.0, 19.6]
         self.tick(2.0)
         self.assertEqual([args for args in self.named("gain_effect") if args[1] == 487], [])
         self.at["player"] = [0.0, 5.0]
-        self.tick(8.0)
-        self.fell()
-        self.tick(55.0)
+        self.setUp()
+        self.to_the_last_part()
         self.calls.clear()
         self.at["player"] = [0.0, 19.6]
         self.at["party3"] = [18.0, 0.0]
@@ -1953,8 +1999,11 @@ class AkhAfahHardTest(FrameworkScriptTest):
             self.assertAlmostEqual(spot[0], circle[0])
             self.assertAlmostEqual(spot[1], circle[1])
         self.assertEqual(self.used().count(2461), 1)
+        # The weapon she didn't have with the soldiers.
         self.tick(35.0)
-        self.assertIn(2465, self.used())
+        self.assertIn(2453, self.used())
+        self.assertIn(2460, self.used())
+        self.assertNotIn(2451, self.used())
         self.assertEqual(self.used().count(2461), 2)
 
     def test_a_wipe_puts_the_floor_back(self):

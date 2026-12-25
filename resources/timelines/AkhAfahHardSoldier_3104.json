@@ -3,17 +3,17 @@
     "attack_range": 4.4,
     "recorded_amounts": {
         "872": {
-            "players": 440
+            "players": 400
         }
     },
     "timeline_always_plays": false,
     "timepoints": [],
     "auto_attack": {
-        "every": 3.4,
-        "first": 3.6
+        "every": 3.02,
+        "first": 1.5
     },
     "animation_locks": {
         "872": 0.1
     },
-    "comment": "The four soldiers of ice (BNpcBase 3104, BNpcName 2995, 13411 HP), one from each corner: they go for the party and only auto-attack, 3.04 to 4.07 s apart, the first 3.6 s after they come. `players`: 440 to 613 to those who weren't tanks, 215 to the tank. Bob's Chronofoil capture d47efb6a of 2026-12-24 (The Akh Afah Amphitheatre (Hard), one pull, a clear), `questkit chronofoil --battle` and the visit's packets."
+    "comment": "The four soldiers of ice (BNpcBase 3104, BNpcName 2995, 13411 HP), one from each corner: they go for the party and only auto-attack, 3.0 to 3.04 s apart where they needn't walk, the first 1.5 s after they come to one who stood by them. `players`: 440 and, critical, 613 to those who weren't tanks, 138 to 229 to the tanks. Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09 of 2026-12-24 (The Akh Afah Amphitheatre (Hard), one pull each, all clears), `questkit chronofoil --battle` and the visits' packets."
 }

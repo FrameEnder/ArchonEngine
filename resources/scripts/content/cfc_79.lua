@@ -1,26 +1,31 @@
 -- The Akh Afah Amphitheatre (Hard) (ContentFinderCondition 79, InstanceContent 20024, territory 377, director
 -- 0x80034E38): a trial for a full party of eight, level 50, with Shiva.
 --
--- One retail run, one pull, a clear in 159 s (Bob's Chronofoil capture d47efb6a of 2026-12-24; `questkit chronofoil
--- --battle`, the ledger and the visit's packets), and The Scrub's guide of the trial (his transcript, the same day) for
--- what it didn't show. Numbers only. Every time below is that one pull's; what's a guess says so, and is listed in
+-- Three retail runs, one pull each, all clears (Bob's Chronofoil captures of 2026-12-24: d47efb6a, 159 s; 0053823a,
+-- 136 s; 6064cd09, 158 s), read side by side with her health (`questkit chronofoil --battle`, the ledgers and the
+-- visits' packets), and The Scrub's guide of the trial (his transcript, the same day) for what they didn't show.
+-- Numbers only. "Three of three" and the like are of those pulls. What's a guess says so, and is listed in
 -- docs/src/fork/known-issues.md. The game's sheets were read through the ControlPanel's harness for what the actions,
 -- statuses and NPCs are.
 --
 -- Who's there (drop-in `territory_377.json`, all the director's): Shiva (base 3100, 305372 HP); nine helpers (3105),
 -- eight (3106) and eight more that did nothing (3107), nobody seeing any; her four soldiers of ice (3104).
 --
--- The fight is one clock from the pull (talk 7100), each part begun where the one before it ends:
---   * Three auto-attacks, then one weapon, five circles (2462), then the other weapon. Her staff (2453, status 527):
---     Lockon 29 on four of the party and 6 yalms round each (2456). Her sword (2451, status 526): a cone at her tank
---     (2454). Which is first is at random (the guide's; the staff in the capture.)
---   * Talk 7101: her four soldiers, 2461 (one more of status 443, for good), and a weapon for 21 s: the staff's marks
---     again, or the sword's cone and 2464 on everyone (seen after the freeze.)
---   * She vanishes. A soldier still standing: 2460, the end (the guide's.) Else from the middle 2466 freezes everyone,
---     and 4.93 s after, 2442 breaks it. The edge of the floor is ice from then on: whoever touches it is held in it
---     till the ice is broken (the guide's.)
---   * 2461 again, eight circles one after another round the floor and a ninth in the middle, and a weapon for 21 s.
---     She fell there; it goes round again from 2461 (a guess: "before she repeats mechanics".)
+-- Her health moves her on, asked at each move she'd make next (`HEALTH`):
+--   * Auto-attacks till 95 %, then a weapon till 85 %. Her staff (2453, status 527): Lockon 29 on four of the party and
+--     6 yalms round each (2456). Her sword (2451, status 526): a cone at her tank (2454). Which is first is at random
+--     (the guide's; the staff three times of three.)
+--   * Five circles (2462), unless she's at 75 % already (one of three went without), and at 75 % the other weapon, till
+--     65 %.
+--   * Talk 7101: her four soldiers, 2461 (one more of status 443, for good), five auto-attacks and either weapon, kept
+--     till 40 %.
+--   * She vanishes; from the middle 2466 freezes everyone, and 4.93 s after, 2442 breaks it: the end if a soldier still
+--     stood as she went (the guide's.) The edge of the floor is ice from then on: whoever touches it is held in it till
+--     the ice is broken (the guide's.)
+--   * 2461 again, eight circles one after another round the floor and a ninth in the middle, and the weapon she didn't
+--     have with the soldiers. She fell there; it goes round again from 2461 (a guess: "before she repeats mechanics".)
+-- A weapon is the same list of moves however long she keeps it (`MOVES`.) Each of her lines comes once a pull, with the
+-- first of its action.
 
 ENTRANCE_ROTATION = -3.1416 -- north, at her (the client's first position update, at (-0.257, 0, 17.605))
 
@@ -64,7 +69,7 @@ ACTION_CIRCLE = 2462
 ACTION_FREEZE = 2466
 ACTION_FREEZE_SHOWN = 3094
 ACTION_SHATTER = 2442
-ACTION_END = 2460
+ACTION_BURST = 2460
 
 STATUS_STAFF = 527
 STATUS_SWORD = 526
@@ -90,77 +95,92 @@ MARKS_AFTER = 0.09
 MARK_BY = { { 5, 0.6 }, { 6, 0.4 }, { 7, 0.2 }, { 8, 0.3 } }
 MARK_BESIDE = 1.5
 
--- ---- The clock ----
+-- ---- Her health ----
 
-FIRST_WEAPON = 10.53
-OPENING_AUTOS = { 1.16, 4.29, 7.41 }
+-- Where each part ends, in percent. Seen: 95.4 to 96.4 one more auto-attack, 91.7 to 93.4 her first weapon; 81.4, 78.9
+-- the circles, 76.3 to 74.4 none; 75.5 one more auto-attack, 72.5 to 74.4 her second weapon; 65.6 one more move, 65.0
+-- to 62.5 her soldiers; 41.3, 40.6 and 40.1 one more auto-attack, 40.0 to 38.6 the freeze. The first weapon's 85 is a
+-- guess from the others: it ended at 82.6, 76.3 and 81.4, each at the first chance.
+HEALTH = { first = 95, first_ends = 85, second = 75, second_ends = 65, freeze = 40 }
+
 NO_AUTO = 600.0
+-- How long an auto-attack may wait for its target to be in reach before the next move.
+SWING_WAITS = 1.5
+AUTO_FIRST = 1.16
+AUTO_EVERY = 3.13
+LINE_BEFORE = 0.09
 
--- From a melting: the five circles' line, her helpers put there, her timeline, their casts, an auto-attack, the next.
+-- What she does with a weapon: { seconds since the move before (the first since she took it), the move, seconds till
+-- the weapon melts if it goes after this one }. The same in every pull, whatever part it's in, to a few hundredths
+-- where she needn't walk.
+MOVES = {
+    staff = {
+        { 5.01, "marks", 7.34 }, { 6.22, "swing", 2.14 }, { 2.11, "swing", 2.14 }, { 2.1, "swing", 2.14 },
+        { 3.14, "swing", 2.14 }, { 3.17, "burst", 3.17 }, { 3.13, "swing", 2.14 },
+    },
+    sword = {
+        { 5.1, "cone", 3.17 }, { 3.12, "swing", 2.14 }, { 3.17, "knock", 3.17 }, { 3.12, "swing", 2.14 },
+        { 2.1, "swing", 2.14 }, { 2.1, "swing", 2.14 }, { 2.14, "bash", 6.08 },
+    },
+}
+
+-- From the first weapon's melting: whether the circles come; their line and her helpers put there; her timeline; their
+-- casts; her next move.
+CIRCLES_OR_NOT = 2.19
 CIRCLES_LINE = 3.08
 CIRCLES_TIMELINE = 3.17
-CIRCLES_CAST = 4.19
-CIRCLES_AUTOS = { 8.84 }
-SECOND_WEAPON = 11.96
+CIRCLES_CAST = 4.2
+CIRCLES_NEXT = 7.87
 TIMELINE_CIRCLES = 3219
 CIRCLE_LANDS = 4.98
--- { helper, x, z }
-CIRCLES = { { 5, 0.0, 0.0 }, { 6, -15.0, 0.0 }, { 7, 0.0, 15.0 }, { 8, 15.0, 0.0 }, { 9, 0.0, -15.0 } }
+CIRCLE_FROM_MIDDLE = 15.0
+-- The middle's helper and the four round it, a quarter apart: north, south, east and west, or between them (one each.)
+CIRCLE_MIDDLE_HELPER = 5
+CIRCLE_ROUND_HELPERS = { 6, 7, 8, 9 }
 
--- The soldiers, from talk 7101, 1.07 s after the second weapon melts (her health at 63.8 % then: whether that has any
--- part in it, one pull doesn't say.) Each comes out of a crystal in its corner: { the crystal's EObj, x, z }.
+-- The soldiers, from talk 7101, 1.07 s after the second weapon melts. Each comes out of a crystal in its corner:
+-- { the crystal's EObj, x, z }.
 SOLDIERS_AFTER = 1.07
-SOLDIERS_TIMELINE = 1.12
+SOLDIERS_TIMELINE = 1.08
 TIMELINE_SOLDIERS = 3211
-CRYSTALS_UP = 5.67
-SOLDIERS_COME = 5.94
-MIGHT_LINE = 7.1
-SOLDIERS_MIGHT = 7.19
-SOLDIERS_AUTOS = { 12.47, 14.61, 16.71, 18.81, 20.91 }
-SOLDIERS_WEAPON = 23.05
+CRYSTALS_UP = 5.6
+SOLDIERS_COME = 6.0
+SOLDIERS_MIGHT = 6.8
+SOLDIERS_AUTOS = { 12.12, 14.22, 16.33, 18.43, 20.53 }
+SOLDIERS_WEAPON = 22.67
 CORNERS = { { 2004351, -9.0, -9.0 }, { 2004350, -9.0, 9.0 }, { 2004349, 9.0, 9.0 }, { 2004240, 9.0, -9.0 } }
 
--- A weapon kept 21.2 s, from her taking it: the staff's as it went with the soldiers, the sword's as it went after the
--- freeze. The soldiers' ends as it melts; the other with 2465 if it's the sword (she fell in its cast.)
-LONG_WEAPON = 21.2
-STAFF_MARKS = 5.0
-STAFF_AUTOS = { 11.7, 13.84, 15.93, 19.06 }
-SWORD_CONE = 5.27
-SWORD_AUTOS = { 8.39 }
-SWORD_KNOCK = 11.56
-SWORD_AUTOS_AFTER = { 14.86, 16.96, 19.06 }
-
--- The freeze, from the melting before it: untargetable, her timeline; and from talk 7102, 2.11 s on.
+-- The freeze, from the melting before it: untargetable, her timeline; and from talk 7102 on (three of three.)
 VANISHES = 1.07
 TIMELINE_VANISHES = 140
 VANISHES_TIMELINE = 1.16
-FREEZE_AFTER = 3.18
-FREEZE_CASTS = 0.12
-FREEZE_LANDS = 9.08
-FLOOR_FROZEN = 9.61
-SHATTER_LINE = 13.92
-SHATTER = 14.01
-SHATTER_BACK = 19.03
-EDGE_FROZEN = 16.59
+FREEZE_AFTER = 3.22
+FREEZE_CASTS = 0.09
+FREEZE_LANDS = 9.06
+FLOOR_FROZEN = 9.6
+SHATTER_LINE = 13.89
+SHATTER = 13.97
+SHATTER_BACK = 19.0
+EDGE_FROZEN = 16.56
 TIMELINE_BACK = 141
-BACK_TIMELINE = 19.13
-BACK = 21.19
-LAST_PART = 22.35
+BACK_TIMELINE = 19.1
+BACK = 21.16
+LAST_PART = 22.32
 AWAY_FOR = 24.5 -- (from her vanishing till she's free to move)
+-- 2442's damage with a soldier still standing as she vanished: the end of everyone.
+SHATTER_IS_THE_END = 100.0
 
--- The last part, from its 2461: her timeline, the ring of circles, auto-attacks, her weapon.
-RING_TIMELINE = 5.18
-RING_CAST = 6.21
+-- The last part, from its 2461: her timeline, the ring of circles, auto-attacks, her weapon (three of three.)
+RING_TIMELINE = 5.19
+RING_CAST = 6.22
 RING_EVERY = 0.49
 RING_PUT_BEFORE = 0.54
-RING_AUTOS = { 10.84, 12.93, 15.39 }
-LAST_WEAPON = 18.56
+RING_AUTOS = { 10.87, 12.97, 15.07 }
+LAST_WEAPON = 18.25
 RING_RADIUS = 15.0
 RING_HELPERS = { 6, 5, 4, 3, 2, 9, 8, 7 }
 RING_MIDDLE_HELPER = 1
--- After it, till it all comes again (none of this was seen: guesses.)
-BASH_LANDS = 2.98
-MELTS_AFTER_BASH = 3.1
+-- After its weapon, till it all comes again (not seen: a guess.)
 AGAIN_AFTER_MELT = 5.0
 
 -- ---- The arena ----
@@ -201,8 +221,9 @@ CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
 -- The marked four spread out: a spot each, twelve yalms out, off the middle where her tank and the rest are.
 MARK_SPOTS = { { 8.5, 8.5 }, { -8.5, 8.5 }, { -8.5, -8.5 }, { 8.5, -8.5 } }
 MARK_SPREAD_FOR = 3.6
--- Between the five circles, towards the floor's edge (the guide's four safe spots): 11.4 yalms or more from each.
-SAFE_SPOTS = { { 10.5, 10.5 }, { -10.5, 10.5 }, { -10.5, -10.5 }, { 10.5, -10.5 } }
+-- Between the five circles, towards the floor's edge (the guide's four safe spots), this far from the middle: 11.4
+-- yalms or more from each circle's.
+SAFE_FROM_MIDDLE = 14.85
 -- Out of her cone before it comes (it has no cast): behind her. (12 yalms by the sheet, 120
 -- degrees by the guide.)
 CONE_WARNING = 2.0
@@ -213,6 +234,8 @@ CONE_BEHIND = 5.0
 shiva = nil
 first_weapon = "staff"
 weapon = nil
+last_weapon = "sword"
+said = {}
 attempt = 1
 soldiers = {}
 soldiers_left = 0
@@ -252,6 +275,7 @@ end
 
 function reset()
     weapon = nil
+    said = {}
     soldiers = {}
     soldiers_left = 0
     edge_ice = false
@@ -288,20 +312,49 @@ function acts(timeline)
     return function(d) d:play_action_timeline(SHIVA, timeline) end
 end
 
+-- A line of hers, the first time she has it in a pull: the pull without the five circles had theirs at the ring.
 function says(line)
-    return function(d) d:yell(SHIVA, line) end
+    return function(d)
+        if not said[line] then
+            said[line] = true
+            d:yell(SHIVA, line)
+        end
+    end
 end
 
--- Her auto-attacks at these seconds from now, and none after the last till the next are given.
-function swings(director, times)
-    local rows, from = {}, 0
-    for _, at in ipairs(times) do
-        local set, wait = from, at - from
-        table.insert(rows, { set, function(d) d:auto_attack_in(SHIVA, wait) end })
-        from = at + 1.0
+-- Her health, in percent.
+function health()
+    local it = D.info and D.info[SHIVA]
+    if it == nil or it.hp == nil or (it.max_hp or 0) <= 0 then
+        return 100.0
     end
-    table.insert(rows, { from, function(d) d:auto_attack_in(SHIVA, NO_AUTO) end })
+    return it.hp * 100.0 / it.max_hp
+end
+
+-- One auto-attack now, and none after it till the next (her clock has none of its own here.)
+function swing(director)
+    director:auto_attack_in(SHIVA, 0.0)
+    play(director, { { SWING_WAITS, function(d) d:auto_attack_in(SHIVA, NO_AUTO) end } })
+end
+
+function swings(director, times)
+    local rows = {}
+    for i, at in ipairs(times) do
+        rows[i] = { at, swing }
+    end
     play(director, rows)
+end
+
+-- Auto-attacks from `first` seconds on till she's at `below` percent, and then `after` in the next one's place.
+function swingsTill(director, first, below, after)
+    play(director, { { first, function(d)
+        if health() <= below then
+            after(d)
+        else
+            swing(d)
+            swingsTill(d, AUTO_EVERY, below, after)
+        end
+    end } })
 end
 
 function alive(id)
@@ -377,51 +430,50 @@ function melt(director)
     })
 end
 
--- The two short ones, from her line: `after` as it melts.
-function shortWeapon(director, kind, after)
-    says(WEAPONS[kind].yell)(director)
-    local rows = { { 0.09, function(d) take(d, kind) end } }
-    local melts
-    if kind == "staff" then
-        table.insert(rows, { 5.12, marks })
-        melts = 12.43
-    else
-        table.insert(rows, { 5.23 - CONE_WARNING, outOfTheCone })
-        table.insert(rows, { 5.23, uses(ACTION_CONE) })
-        swings(director, { 8.35 })
-        melts = 10.49
-    end
-    table.insert(rows, { melts, function(d)
-        melt(d)
-        after(d)
-    end })
-    play(director, rows)
+MOVE = {
+    swing = swing,
+    marks = function(d) marks(d) end,
+    cone = uses(ACTION_CONE),
+    knock = uses(ACTION_KNOCK),
+    burst = uses(ACTION_BURST),
+    bash = uses(ACTION_BASH),
+}
+
+-- A weapon taken and its moves in turn, till she's at `below` percent (round again if they run out first), or once
+-- through without one: it melts then, and `after`.
+function keep(director, kind, below, after)
+    take(director, kind)
+    move(director, kind, 1, MOVES[kind][1][1], below, after)
 end
 
--- The two long ones, from her taking it: `after` when it's to end.
-function longWeapon(director, kind, after)
-    take(director, kind)
-    local rows
-    if kind == "staff" then
-        swings(director, STAFF_AUTOS)
-        rows = { { STAFF_MARKS, marks } }
-    else
-        swings(director, SWORD_AUTOS)
-        rows = {
-            { SWORD_CONE - CONE_WARNING, outOfTheCone },
-            { SWORD_CONE, uses(ACTION_CONE) },
-            { SWORD_KNOCK, function(d)
-                uses(ACTION_KNOCK)(d)
-                local times = {}
-                for i, at in ipairs(SWORD_AUTOS_AFTER) do
-                    times[i] = at - SWORD_KNOCK
-                end
-                swings(d, times)
-            end },
-        }
+function move(director, kind, i, wait, below, after)
+    local it = MOVES[kind][i]
+    if it[2] == "cone" then
+        play(director, { { math.max(wait - CONE_WARNING, 0.0), outOfTheCone } })
     end
-    table.insert(rows, { LONG_WEAPON, after })
-    play(director, rows)
+    play(director, { { wait, function(d)
+        MOVE[it[2]](d)
+        local last = i == #MOVES[kind]
+        local then_ = last and 1 or i + 1
+        local next_after = MOVES[kind][then_][1]
+        local asks = math.min(next_after, it[3])
+        play(d, { { asks, function(d2)
+            if (below ~= nil and health() <= below) or (below == nil and last) then
+                play(d2, { { it[3] - asks, function(d3)
+                    melt(d3)
+                    after(d3)
+                end } })
+            else
+                move(d2, kind, then_, next_after - asks, below, after)
+            end
+        end } })
+    end } })
+end
+
+-- A weapon after its line.
+function weaponNow(director, kind, below, after)
+    says(WEAPONS[kind].yell)(director)
+    play(director, { { LINE_BEFORE, function(d) keep(d, kind, below, after) end } })
 end
 
 -- Four of the party marked, not her tank, and struck where they are then.
@@ -509,8 +561,26 @@ end
 
 function opening(director)
     first_weapon = either()
-    swings(director, OPENING_AUTOS)
-    play(director, { { FIRST_WEAPON, function(d) shortWeapon(d, first_weapon, circles) end } })
+    director:auto_attack_in(SHIVA, NO_AUTO)
+    swingsTill(director, AUTO_FIRST, HEALTH.first, function(d)
+        weaponNow(d, first_weapon, HEALTH.first_ends, afterFirst)
+    end)
+end
+
+function afterFirst(director)
+    play(director, { { CIRCLES_OR_NOT, function(d)
+        if health() <= HEALTH.second then
+            secondWeapon(d)
+        else
+            circles(d)
+        end
+    end } })
+end
+
+function secondWeapon(director)
+    weaponNow(director, other(first_weapon), HEALTH.second_ends, function(d)
+        play(d, { { SOLDIERS_AFTER, soldiersPart } })
+    end)
 end
 
 function helper(n)
@@ -526,45 +596,58 @@ function put(director, n, x, z)
     end
 end
 
+-- The five circles, `turned` 0 for north, south, east and west, 45 for between them (from CIRCLES_OR_NOT on.)
+function circleSpots(turned)
+    local spots = { { CIRCLE_MIDDLE_HELPER, 0.0, 0.0 } }
+    for i, by in ipairs(CIRCLE_ROUND_HELPERS) do
+        local x, z = quarter(i, turned, CIRCLE_FROM_MIDDLE)
+        table.insert(spots, { by, x, z })
+    end
+    return spots
+end
+
+function quarter(i, turned, out)
+    local angle = math.rad(i * 90 + turned)
+    return out * math.sin(angle), out * math.cos(angle)
+end
+
 function circles(director)
-    swings(director, CIRCLES_AUTOS)
+    local turned = math.random(2) == 1 and 0 or 45
+    local spots = circleSpots(turned)
     play(director, {
-        { CIRCLES_LINE, function(d)
+        { CIRCLES_LINE - CIRCLES_OR_NOT, function(d)
             says(YELL_CIRCLES)(d)
-            for _, circle in ipairs(CIRCLES) do
+            for _, circle in ipairs(spots) do
                 put(d, circle[1], circle[2], circle[3])
             end
         end },
-        { CIRCLES_TIMELINE, acts(TIMELINE_CIRCLES) },
-        { CIRCLES_CAST, function(d)
-            for _, circle in ipairs(CIRCLES) do
+        { CIRCLES_TIMELINE - CIRCLES_OR_NOT, acts(TIMELINE_CIRCLES) },
+        { CIRCLES_CAST - CIRCLES_OR_NOT, function(d)
+            for _, circle in ipairs(spots) do
                 if helper(circle[1]) ~= nil then
                     d:actor_use_action(helper(circle[1]), ACTION_CIRCLE)
                 end
             end
-            between(d)
+            between(d, turned)
         end },
-        { SECOND_WEAPON, function(d) shortWeapon(d, other(first_weapon), soldiersNext) end },
     })
+    swingsTill(director, CIRCLES_NEXT - CIRCLES_OR_NOT, HEALTH.second, secondWeapon)
 end
 
--- The bots each to the nearest safe spot.
-function between(director)
+-- The bots each to the nearest safe spot, an eighth round from the circles.
+function between(director, turned)
     for _, one in ipairs(standing()) do
         if not one.player and one.x ~= nil then
-            local best = SAFE_SPOTS[1]
-            for _, spot in ipairs(SAFE_SPOTS) do
-                if apart(one, spot) < apart(one, best) then
-                    best = spot
+            local best
+            for i = 1, 4 do
+                local x, z = quarter(i, turned + 45, SAFE_FROM_MIDDLE)
+                if best == nil or apart(one, { x, z }) < apart(one, best) then
+                    best = { x, z }
                 end
             end
             director:member_position(one.id, best[1], best[2], CIRCLE_LANDS + 0.1)
         end
     end
-end
-
-function soldiersNext(director)
-    play(director, { { SOLDIERS_AFTER, soldiersPart } })
 end
 
 function soldiersPart(director)
@@ -578,13 +661,12 @@ function soldiersPart(director)
             end
         end },
         { SOLDIERS_COME, bringSoldiers },
-        { MIGHT_LINE, says(YELL_MIGHT) },
+        { SOLDIERS_MIGHT - LINE_BEFORE, says(YELL_MIGHT) },
         { SOLDIERS_MIGHT, uses(ACTION_MIGHT) },
         { SOLDIERS_WEAPON, function(d)
-            longWeapon(d, either(), function(d2)
-                melt(d2)
-                freeze(d2)
-            end)
+            local kind = either()
+            last_weapon = other(kind)
+            keep(d, kind, HEALTH.freeze, freeze)
         end },
     })
 end
@@ -629,8 +711,10 @@ end
 
 function freeze(director)
     local this = attempt
+    local failed = false
     play(director, {
         { VANISHES, function(d)
+            failed = soldiers_left > 0
             vanish(d, true)
             d:busy_bnpc(SHIVA, AWAY_FOR)
             -- In at the middle, off the floor's edge.
@@ -644,16 +728,11 @@ function freeze(director)
             if with ~= nil then
                 d:warp_bnpc(with, 0.0, FLOOR, 0.0, 0.0)
             end
-            local failed = soldiers_left > 0
             play(d, {
                 { FREEZE_CASTS, function(d2)
-                    if failed then
-                        uses(ACTION_END)(d2)
-                    else
-                        uses(ACTION_FREEZE)(d2)
-                        if with ~= nil then
-                            d2:actor_use_action(with, ACTION_FREEZE_SHOWN)
-                        end
+                    uses(ACTION_FREEZE)(d2)
+                    if with ~= nil then
+                        d2:actor_use_action(with, ACTION_FREEZE_SHOWN)
                     end
                 end },
                 { FLOOR_FROZEN, function(d2)
@@ -661,7 +740,13 @@ function freeze(director)
                     D:music(d2, BGM_FROZEN)
                 end },
                 { SHATTER_LINE, function(d2) talk(d2, TALK_SHATTER) end },
-                { SHATTER, shatter },
+                { SHATTER, function(d2)
+                    if failed then
+                        d2:scale_action(ACTION_SHATTER, SHATTER_IS_THE_END)
+                    end
+                    shatter(d2)
+                end },
+                { EDGE_FROZEN - 0.5, function(d2) d2:scale_action(ACTION_SHATTER) end },
                 { EDGE_FROZEN, function(d2)
                     d2:eobj_timeline(EOBJ_FLOOR, FLOOR_ICE)
                     d2:eobj_timeline(EOBJ_EDGE, EDGE_ICE)
@@ -677,16 +762,11 @@ function freeze(director)
     })
 end
 
--- 2442 from where one of the party stands, at them: the nearest to the middle (as it was once; whom it goes for isn't
--- known), and on everyone.
+-- 2442 from where one of the party stands, at them, and on everyone. Whom isn't known: a healer, a melee and a healer,
+-- the nearest to the middle twice and not the third time.
 function shatter(director)
-    local at
-    for _, one in ipairs(standing()) do
-        if one.x ~= nil and (at == nil or fromMiddle(one) < fromMiddle(at)) then
-            at = one
-        end
-    end
-    if at == nil then
+    local at = some(standing(), 1)[1]
+    if at == nil or at.x == nil then
         return
     end
     director:warp_bnpc(SHIVA, at.x, FLOOR, at.z, 0.0, true)
@@ -695,7 +775,8 @@ end
 
 -- ---- The last part, over and over ----
 
--- The `n`th of the ring's eight spots, from `start` and on clockwise, as the one ring seen went (from the southeast.)
+-- The `n`th of the ring's eight spots, from `start` and on clockwise, as it went three times of three
+-- (from the southeast, the north and the northwest.)
 function ringSpot(start, n)
     local angle = math.rad((start - (n - 1)) * 45)
     return { RING_RADIUS * math.sin(angle), RING_RADIUS * math.cos(angle) }
@@ -705,7 +786,10 @@ function lastPart(director)
     uses(ACTION_MIGHT)(director)
     swings(director, RING_AUTOS)
     local start = math.random(8)
-    local rows = { { RING_TIMELINE, acts(TIMELINE_CIRCLES) } }
+    local rows = {
+        { RING_TIMELINE - LINE_BEFORE, says(YELL_CIRCLES) },
+        { RING_TIMELINE, acts(TIMELINE_CIRCLES) },
+    }
     for n = 1, #RING_HELPERS + 1 do
         local by, spot = RING_HELPERS[n], nil
         if by == nil then
@@ -732,16 +816,9 @@ function lastPart(director)
         d:party_positions(everyone(ringSpot(start, 1)), last_landed - first_landed, true)
     end })
     table.insert(rows, { LAST_WEAPON, function(d)
-        longWeapon(d, either(), function(d2)
-            local melts = 0.0
-            if weapon == "sword" then
-                uses(ACTION_BASH)(d2)
-                melts = BASH_LANDS + MELTS_AFTER_BASH
-            end
-            play(d2, {
-                { melts, melt },
-                { melts + AGAIN_AFTER_MELT, lastPart },
-            })
+        keep(d, last_weapon, nil, function(d2)
+            last_weapon = other(last_weapon)
+            play(d2, { { AGAIN_AFTER_MELT, lastPart } })
         end)
     end })
     play(director, rows)
@@ -903,6 +980,7 @@ function onPartyWipe(director)
     director:eobj_timeline(EOBJ_FLOOR, OBJECT_GONE)
     director:eobj_timeline(EOBJ_EDGE, OBJECT_GONE)
     director:party_positions(nil)
+    director:scale_action(ACTION_SHATTER)
     D:music(director, BGM_START)
     D:wipe(director)
     attempt = attempt + 1

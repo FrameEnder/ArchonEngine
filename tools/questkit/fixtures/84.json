@@ -1,0 +1,74 @@
+{
+  "quest": 84,
+  "script": "GaiUse415_00084",
+  "source": "Bob's Chronofoil capture 6064cd09 (2026-12-24)",
+  "params": {
+    "ACTOR0": 1008969,
+    "ACTOR1": 1009996,
+    "ACTOR2": 1010042,
+    "ACTOR3": 1010054,
+    "INSTANCEDUNGEON0": 20024,
+    "ACTOR4": 5010000,
+    "POPRANGE0": 5039666,
+    "TERRITORYTYPE0": 155,
+    "CUT_SCENE_N_01": 621,
+    "CUT_SCENE_N_02": 622,
+    "CUT_SCENE_N_03": 623,
+    "UNLOCK_DUNGEON_SIVA_HARD": 255,
+    "UNLOCK_ADD_NEW_CONTENT_TO_CF": 3702
+  },
+  "steps": [
+    {
+      "talk": 1008969, "layout": 4725177, "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009996, "layout": 5036018, "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1009996, "layout": 5036018, "what": "ACTOR1",
+      "scenes": [
+        {"scene": 5, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1010054, "layout": 5041719, "what": "ACTOR3",
+      "scenes": [
+        {"scene": 7, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "effects": [
+        {"content": 20024}
+      ],
+      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "what": "The Akh Afah Amphitheatre (Hard) cleared (retail moved the quest on as the player used the exit after the clear)",
+      "duty_cleared": 20024,
+      "expect": {"sequence": 5, "vars": "000000000000", "notices": []}
+    },
+    {
+      "enter_territory": 155,
+      "scenes": [
+        {"scene": 12, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[4, []]]}
+    },
+    {
+      "talk": 1010042, "layout": 5036060, "what": "ACTOR2",
+      "scenes": [
+        {"scene": 13, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

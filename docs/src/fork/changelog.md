@@ -7,7 +7,8 @@ commit, under today's date. A commit can't contain its own hash, so write `—` 
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-24 | — | (the timeline test given `autoattacks_with`) |
+| 2026-12-25 | — | Dungeons (The Akh Afah Amphitheatre (Hard), rewritten from three pulls), Quests (84), Known Issues, Building a Duty from Captures |
+| 2026-12-24 | `1c81aa4` | (the timeline test given `autoattacks_with`) |
 | 2026-12-24 | `e0951c8` | Dungeons (The Akh Afah Amphitheatre (Hard), new), Combat (statuses that count up; what an NPC's area leaves; `autoattacks_with`), Building a Duty from Captures, Known Issues |
 | 2026-12-24 | `bc9b31b` | Combat (a flight is no fall), Travel (dead out in the world), Dungeons (Snowcloak: Bob's third run) |
 | 2026-12-23 | `832bfbc` | Testing (runs the same each time) |
@@ -798,7 +799,8 @@ Commits on `Latest-Quest` (and, since 2026-11-03, `test-pending`) since the fork
 
 | Commit | Change |
 |---|---|
-| — | The core crate's timeline test names the new field (`e0951c8` left the checks red) |
+| — | **Shiva goes by her health, and quest 84** (Bob, 2026-12-24, with captures 0053823a and 6064cd09). `content/cfc_79.lua`: each part ends at a share of her health (95, 85, 75, 65, 40 %) where one pull had looked like a clock; a weapon is one list of moves; the circles may be skipped and may lie between north, south, east and west; the last weapon is the one she didn't have with the soldiers; each line once a pull; 2460 is her staff's hit on everyone, not the wipe, which is 2442 with a soldier left standing. Amounts from three pulls. Quest 84, The Instruments of Our Deliverance, which unlocks the trial |
+| `1c81aa4` | The core crate's timeline test names the new field (`e0951c8` left the checks red) |
 | `e0951c8` | **The Akh Afah Amphitheatre (Hard)** (Bob, 2026-12-24, with capture d47efb6a and The Scrub's guide). `content/cfc_79.lua` and all it uses, from one pull; what only the guide has is built and marked a guess. **For every duty:** a damage over time from an area an NPC casts on itself ticks on those it caught (three of Snowcloak's four Deep Freezes never did); Vulnerability Up counts up for everyone an area catches, not only its target; a status an NPC's action takes off comes off (`given_a_status`, `count_up`, `statuses_taken_off`). An NPC's auto-attack can go by a status it has (`autoattacks_with`); statuses that count up are a table (`modifiers::COUNTED`: 1789, 202, 443); 526, 527 and 487; `effects:model_state` (kind 56) |
 | `bc9b31b` | **A flight is no fall; the dead go home; Duty Support's farewell is theirs alone** (Bob's marks of 2026-12-23 and 24). A mount's take-off was a jump that never landed, and a hop off a ledge an hour later a fall of 100 yalms: every move in flight says so (retail's 92 flights), and ends the jump (`fall.rs`). Who dies out in the world returns to their home point (retail's two), not to a random spot of the zone, and is sent their HP and MP: a StatusEffectList's now count as the last sent. Duty Support's members no longer stand at the end of Snowcloak and Brayflox's Longstop when the party was of bots (`Dungeon.duty_support`) |
 | `832bfbc` | **The party's NPCs in a fixed order** (`Dungeon:update`, `content/lib/Dungeon.lua`): "party1", "party2"... were taken in the table's own order, which changes from one Lua state to the next, so a script's roll picked another of them each time. Nothing to see in game (the pick is random), but the contract tests of Snowcloak passed or failed by it: `85bb43b` was green on `upstream-sync` and red on `master`. Every duty's run is now the same twice. |

@@ -5,24 +5,27 @@ add one when something is found.
 
 ## The Akh Afah Amphitheatre (Hard) (2026-12-24; not played)
 
-From one pull (Bob's Chronofoil capture d47efb6a) and a guide ([Dungeons](dungeons.md#the-akh-afah-amphitheatre-hard)).
+From three pulls (Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09) and a guide
+([Dungeons](dungeons.md#the-akh-afah-amphitheatre-hard)).
 
 **Guesses**, each marked where it stands in `content/cfc_79.lua` or its action's script:
 
-* Everything is on the clock from the pull. Talk 7101 came with her at 63.8 % and the freeze at 40 %: if her health
-  calls them, a stronger or weaker party will see them at the wrong time.
-* Which weapon comes with the soldiers and in the last part (either, by the guide), and where the ring starts (any of
-  eight; southeast once). It always goes clockwise here, as it did.
-* The end for a soldier left standing: that it's 2460, when, and its 9999999.
-* The frozen edge: where it begins (19 yalms from the middle), the 1.5 s to the boulder, its 6000 HP, and that it's BNpcBase 3103
-  (it shares the model of Titan's gaol in another variant, and stands among Shiva's rows.) Its Deep Freeze has no
-  ticks here.
-* What 2465 does as it lands, what follows it, and what ends a staff in the last part; then the round again from 2461.
-* Whom 2442 is aimed at (once, the one nearest the middle.) It hits everyone either way.
+* That the first weapon ends at 85 % (it ended at 82.6, 76.3 and 81.4), and 95 % rather than three auto-attacks for its start.
+* What a slow party sees: a weapon's moves begin again when they run out, and between the circles and 75 % she only
+  auto-attacks. No pull was slow enough.
+* That the first weapon may be the sword (the guide's; the staff three times of three.)
+* The end for a soldier left standing: that it's 2442, a hundred times as hard.
+* The frozen edge: where it begins (19 yalms from the middle), the 1.5 s to the boulder, its 6000 HP, and that it's
+  BNpcBase 3103 (it shares the model of Titan's gaol in another variant, and stands among Shiva's rows.) Its Deep Freeze
+  has no ticks here.
+* What 2465 does as it lands, when the last weapon goes, and then the round again from 2461.
+* Whom 2442 is aimed at (one at random here: a healer, a melee and a healer were seen.) It hits everyone either way.
 * How the floor, its edge and the crystals are put back at a wipe.
 
-**Not built, for nothing shows it:** 2457 and 2467, two more actions of hers the sheet has (a 20-yalm area on the ground; one
-of the frozen floor's), her lines 2294 and 2298, and what the eight helpers of BNpcBase 3107 are for.
+**Not built:** her waiting for a target out of reach: an auto-attack that waits holds the next move back on retail, and here
+only its own 1.5 s. In 6064cd09 she took her weapon with the soldiers 4.2 s after the auto-attack before it, not 2.1: why
+isn't known. **For nothing shows it:** 2457 and 2467, two more actions of hers the sheet has (a 20-yalm area on the
+ground; one of the frozen floor's), her lines 2294 and 2298, and what the eight helpers of BNpcBase 3107 are for.
 
 ## Snowcloak and The Path of the Righteous (2026-12-23; played to the last boss)
 

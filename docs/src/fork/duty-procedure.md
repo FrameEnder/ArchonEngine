@@ -168,3 +168,8 @@ For every new duty, and for every change to one:
   its timelines written by hand from them, `--aims` (eight), the audit clean, every action and control in the facts in the script. What
   the guide has and the pull doesn't is a table on the [duty's page](dungeons.md#the-akh-afah-amphitheatre-hard), each
   marked a guess. The freeze's ticks led to a fault in every duty: an area an NPC casts on itself ticked on nobody.
+* 2026-12-25: The Akh Afah Amphitheatre (Hard) again, with two more captures (0053823a, 6064cd09). One pull had made
+  a clock of what is her health: set beside each other, **with her health at every move**, three pulls gave the thresholds (one
+  move more just above, none just below) and one list of moves per weapon. The action taken for the wipe (2460) is an ordinary
+  one. So: a boss read from one pull is a clock until a second pull says otherwise; read the second before
+  playing the first.

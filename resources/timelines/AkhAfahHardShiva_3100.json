@@ -12,16 +12,16 @@
             "players": 2190
         },
         "2459": {
-            "players": 1883
+            "players": 2165
         },
         "2463": {
-            "players": 1893
+            "players": 2020
         },
         "2454": {
             "players": 5610
         },
         "2464": {
-            "players": 210
+            "players": 226
         },
         "2465": {
             "players": 5000
@@ -30,7 +30,10 @@
             "players": 69
         },
         "2442": {
-            "players": 1641
+            "players": 1650
+        },
+        "2460": {
+            "players": 823
         }
     },
     "timeline_always_plays": false,
@@ -48,11 +51,12 @@
         "2455": 3.1,
         "2458": 2.1,
         "2459": 2.1,
+        "2460": 3.1,
         "2461": 3.1,
         "2463": 2.1,
         "2464": 3.1,
         "2466": 2.4,
         "3199": 1.1
     },
-    "comment": "Shiva (BNpcBase 3100, BNpcName 2994, 305372 HP). Everything she does is on the director's clock (content/cfc_79.lua), her auto-attacks' times too (`auto_attack_in`); only which one it is is here (`autoattacks_with`.) `players` is what a damage dealer or healer takes, her statuses' share taken off: where only a tank was hit (2458, 2459, 2463, 2454) the tank's over 0.6, the share a tank took of what the others did where both were hit (2442: 1000 of 1690). 2454 did 9139 to the one other it hit, two of 443 on her and one of 202 on them: 7185 without, more than the 5610 here. 2466's is its tick. 2465's wasn't seen: a guess. She stopped 4.5 yalms from her tank (median of 8). `hitbox_radius` isn't recorded: her 2459 (3 yalms by the sheet) landed from 5.35 yalms, so 1.85 at the least. Bob's Chronofoil capture d47efb6a of 2026-12-24 (The Akh Afah Amphitheatre (Hard), one pull, a clear), `questkit chronofoil --battle` and the visit's packets."
+    "comment": "Shiva (BNpcBase 3100, BNpcName 2994, 305372 HP). Everything she does is the director's (content/cfc_79.lua, by her health), her auto-attacks' times too (`auto_attack_in`); only which one it is is here (`autoattacks_with`.) `players` is what a damage dealer or healer takes, her statuses' share and their Vulnerability Up's taken off: where only a tank was hit (2458, 2459, 2463, 2454) the tank's over 0.6, the share a tank took of what the others did where both were hit (2442: 1000 of 1690). 2454 did 9139 to a healer it hit, two of 443 on her and one of 202 on them: 7185 without, more than the 5610 here. 2460 landed once: 960 to a healer, two of 443 and 527 on her. 2466's is its tick. 2465's wasn't seen: a guess. She stopped 4.5 yalms from her tank (median of 8 in the first). `hitbox_radius` isn't recorded: her 2459 (3 yalms by the sheet) landed from 5.35 yalms, so 1.85 at the least. Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09 of 2026-12-24 (The Akh Afah Amphitheatre (Hard), one pull each, all clears), `questkit chronofoil --battle` and the visits' packets."
 }
