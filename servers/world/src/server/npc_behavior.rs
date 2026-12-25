@@ -1389,7 +1389,7 @@ pub fn npc_behavior(
                 let (anim_type, speed) = if walking {
                     (MoveAnimationType::WALKING_OR_LANDING, NPC_WALK_SPEED)
                 } else {
-                    (MoveAnimationType::empty(), NPC_RUN_SPEED)
+                    (MoveAnimationType::empty(), run_speed(timeline))
                 };
                 actor_moves.push((
                     *id,
@@ -1947,14 +1947,25 @@ pub fn npc_behavior(
                 {
                     NPC_WALK_SPEED
                 } else {
-                    NPC_RUN_SPEED
+                    run_speed(timeline)
                 };
+                let mut step = speed * BEHAVIOR_TICK_SECONDS;
+                // A faster runner stops at its reach, as retail's Shiva did (4.4 to 4.6 yalms from her tank each time):
+                // half a second of hers is six yalms, onto whom she's after.
+                if timeline.run_speed.is_some()
+                    && placement.is_empty()
+                    && pending_action.is_none()
+                    && let Some(NpcTarget::Actor(actor)) = current_target.as_ref()
+                    && let Some(after) = positions.get(actor)
+                {
+                    step = step_to_reach(
+                        step,
+                        Vec3A::distance(spawn.common.position.0, *after),
+                        timeline.attack_range,
+                    );
+                }
 
-                *current_path_lerp = f32::clamp(
-                    *current_path_lerp + (speed * BEHAVIOR_TICK_SECONDS / distance),
-                    0.0,
-                    1.0,
-                );
+                *current_path_lerp = f32::clamp(*current_path_lerp + (step / distance), 0.0, 1.0);
             }
 
             let mut reset_target = false;
@@ -3406,6 +3417,19 @@ pub fn end_fight(instance: &mut Instance, network: &mut NetworkState) {
     }
 }
 
+/// How fast an NPC runs (yalms a second): its timeline's, or an ordinary enemy's.
+fn run_speed(timeline: &kawari::common::Timeline) -> f32 {
+    timeline.run_speed.unwrap_or(NPC_RUN_SPEED)
+}
+
+/// How much of a tick's `step` towards someone `away` yalms off an NPC takes: no further than just inside its `reach`.
+fn step_to_reach(step: f32, away: f32, reach: f32) -> f32 {
+    step.min((away - reach + REACH_INSIDE).max(REACH_INSIDE))
+}
+
+/// How far inside its reach `step_to_reach` stops.
+const REACH_INSIDE: f32 = 0.1;
+
 /// Whether an NPC is walking rather than running: idle enemies wandering to a spot near home, and patrols.
 fn is_walking(state: &NpcState, returning_home: bool, target: &NpcTarget) -> bool {
     match state {
@@ -3437,6 +3461,36 @@ fn can_notice(from: Vec3A, rotation: f32, to: Vec3A) -> bool {
 #[cfg(test)]
 mod notice_tests {
     use super::*;
+
+    /// Bob's marks of 2026-12-25 (The Akh Afah Amphitheatre (Hard): "strange behaviors relating to the position, and
+    /// timings of shiva"): she ran at 6 yalms a second; retail's at 12, stopping 4.4 to 4.6 yalms from her tank. Half
+    /// a second of that is 6 yalms, so a whole step would put her on top of them.
+    #[test]
+    fn a_fast_runner_stops_at_its_reach() {
+        let read = |name: &str| -> kawari::common::Timeline {
+            let path = format!(
+                "{}/../../resources/timelines/{name}.json",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+        };
+        let shiva = read("AkhAfahHardShiva_3100");
+        assert_eq!(run_speed(&shiva), 12.0);
+        assert_eq!(run_speed(&read("AkhAfahHardSoldier_3104")), NPC_RUN_SPEED);
+        for from in [4.6_f32, 7.0, 10.4, 10.6, 22.9] {
+            let (mut away, mut ticks) = (from, 0);
+            while away > shiva.attack_range {
+                let step = run_speed(&shiva) * BEHAVIOR_TICK_SECONDS;
+                away -= step_to_reach(step, away, shiva.attack_range);
+                ticks += 1;
+            }
+            assert!(
+                (4.3..=4.5).contains(&away),
+                "from {from}: stopped {away} off"
+            );
+            assert!(ticks as f32 <= ((from - 4.5) / 6.0).ceil() + 1.0);
+        }
+    }
 
     /// Bob's mark of 2026-11-23: "the machinist doesn't seem to be using any moves". Hot Shot (a GCD weaponskill with
     /// 40 s of its own) held the bot's GCD 40 s; it starts the 2.5 s one, as Heat Blast its 1.5 s.

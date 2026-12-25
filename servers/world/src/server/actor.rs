@@ -639,7 +639,7 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         && !was_dying
         && let Some(director) = &mut instance.directors.first_mut()
     {
-        director.on_actor_death(npc_id, position.unwrap());
+        director.on_actor_death(npc_id, position.unwrap(), actor_id);
     }
 
     let is_player = matches!(
@@ -811,7 +811,7 @@ pub fn begin_dying(
         QueuedTaskData::FinishDying,
     );
     if let Some(director) = instance.directors.first_mut() {
-        director.on_actor_death(layout_id, position);
+        director.on_actor_death(layout_id, position, actor_id);
     }
     true
 }

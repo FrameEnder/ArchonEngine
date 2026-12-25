@@ -109,6 +109,12 @@ SWING_WAITS = 1.5
 AUTO_FIRST = 1.16
 AUTO_EVERY = 3.13
 LINE_BEFORE = 0.09
+-- How fast she runs (ActorMove's 120), how far off her tank she stops, and how far from the middle she strays (6.4 at
+-- the most in the three pulls) before her tank, a bot, brings her back.
+RUNS_AT = 12.0
+STOPS_AT = 4.5
+STRAYS = 6.5
+MIDDLE = { x = 0.0, z = 0.0 }
 
 -- What she does with a weapon: { seconds since the move before (the first since she took it), the move, seconds till
 -- the weapon melts if it goes after this one }. The same in every pull, whatever part it's in, to a few hundredths
@@ -138,9 +144,17 @@ CIRCLE_FROM_MIDDLE = 15.0
 CIRCLE_MIDDLE_HELPER = 5
 CIRCLE_ROUND_HELPERS = { 6, 7, 8, 9 }
 
--- The soldiers, from talk 7101, 1.07 s after the second weapon melts. Each comes out of a crystal in its corner:
+-- The soldiers, from talk 7101, 1.07 s after the second weapon melts: she runs to the middle, turns south and calls
+-- them from there (1.16 to 1.21 s after the melting, there within 0.9, 3211 at 2.10 to 2.19), and keeps so till they
+-- come, 4.6 to 4.7 s after 3211; then she's after her tank again (three of three.) Each comes out of a crystal in its
+-- corner:
 -- { the crystal's EObj, x, z }.
 SOLDIERS_AFTER = 1.07
+SOLDIERS_FROM = { x = 0.0, y = 0.0, z = 0.0 }
+SOLDIERS_FACING = 0.0
+SOLDIERS_KEPT = 5.75
+-- What of her run fits before her timeline; one from further off (not seen) puts everything after it back.
+SOLDIERS_RUN = 0.55
 SOLDIERS_TIMELINE = 1.08
 TIMELINE_SOLDIERS = 3211
 CRYSTALS_UP = 5.6
@@ -161,6 +175,7 @@ FLOOR_FROZEN = 9.6
 SHATTER_LINE = 13.89
 SHATTER = 13.97
 SHATTER_BACK = 19.0
+FREEZE_TURNS = 11.6 -- (to her target: 2.53 to 2.6 s after 2466 lands)
 EDGE_FROZEN = 16.56
 TIMELINE_BACK = 141
 BACK_TIMELINE = 19.1
@@ -224,6 +239,8 @@ MARK_SPREAD_FOR = 3.6
 -- Between the five circles, towards the floor's edge (the guide's four safe spots), this far from the middle: 11.4
 -- yalms or more from each circle's.
 SAFE_FROM_MIDDLE = 14.85
+-- Her tank no further than it must: she's after them (retail's stood 10.7 out in the gap, and she 6.4.)
+TANK_FROM_MIDDLE = 12.0
 -- Out of her cone before it comes (it has no cast): behind her. (12 yalms by the sheet, 120
 -- degrees by the guide.)
 CONE_WARNING = 2.0
@@ -244,6 +261,7 @@ idle_helpers = {}
 edge_ice = false
 prisons = {}
 prisoners = {}
+tank_told = 0 -- (the clock till which her tank has a spot to keep to)
 
 DUNGEON = Dungeon.new()
 D = DUNGEON
@@ -281,6 +299,7 @@ function reset()
     edge_ice = false
     prisons = {}
     prisoners = {}
+    tank_told = 0
 end
 
 function onSetup(director)
@@ -357,11 +376,6 @@ function swingsTill(director, first, below, after)
     end } })
 end
 
-function alive(id)
-    local it = D.info and D.info["actor" .. id]
-    return it ~= nil and (it.hp == nil or it.hp > 0)
-end
-
 function standing()
     local list = {}
     for _, one in ipairs(D.party) do
@@ -396,8 +410,13 @@ function herTarget()
     return it and it.target_id
 end
 
-function everyone(spot)
-    return { tank = spot, healer = spot, melee = spot, ranged = spot, dps = spot, dps2 = spot }
+-- Her tank has a spot of its own for so long: it isn't sent to bring her back meanwhile.
+function tellsTank(seconds)
+    tank_told = math.max(tank_told, D.clock + seconds)
+end
+
+function everyone(spot, tank)
+    return { tank = tank or spot, healer = spot, melee = spot, ranged = spot, dps = spot, dps2 = spot }
 end
 
 function other(kind)
@@ -636,11 +655,13 @@ end
 
 -- The bots each to the nearest safe spot, an eighth round from the circles.
 function between(director, turned)
+    local tank = herTarget()
+    tellsTank(CIRCLE_LANDS + 0.1)
     for _, one in ipairs(standing()) do
         if not one.player and one.x ~= nil then
             local best
             for i = 1, 4 do
-                local x, z = quarter(i, turned + 45, SAFE_FROM_MIDDLE)
+                local x, z = quarter(i, turned + 45, one.id == tank and TANK_FROM_MIDDLE or SAFE_FROM_MIDDLE)
                 if best == nil or apart(one, { x, z }) < apart(one, best) then
                     best = { x, z }
                 end
@@ -652,6 +673,22 @@ end
 
 function soldiersPart(director)
     talk(director, TALK_SOLDIERS)
+    local late = math.max(D:goesTo(director, SHIVA, SOLDIERS_FROM, SOLDIERS_FACING, RUNS_AT, SOLDIERS_KEPT)
+        - SOLDIERS_RUN, 0.0)
+    -- (Her tank, a bot, waits for her on the far side from the party's way in.)
+    local tank = D:foughtBy(SHIVA)
+    tellsTank(SOLDIERS_KEPT)
+    if tank ~= nil and not tank.player then
+        director:member_position(tank.id, 0.0, -STOPS_AT, SOLDIERS_KEPT)
+    end
+    if late > 0 then
+        play(director, { { late, soldiersCalled } })
+    else
+        soldiersCalled(director)
+    end
+end
+
+function soldiersCalled(director)
     swings(director, SOLDIERS_AUTOS)
     play(director, {
         { SOLDIERS_TIMELINE, acts(TIMELINE_SOLDIERS) },
@@ -692,10 +729,14 @@ function focusSoldier(director)
     end
 end
 
-function soldiersFallen(director)
+-- A soldier falls: its crystal goes (0.05 s after, twelve of twelve), and the party's bots are on the next. (Told by
+-- its death. Until 2026-12-25 this waited for one listed with no health, and the server lists only the living: no crystal
+-- ever went, the bots weren't sent on, and the last soldier still stood as she vanished, which ended Bob's party.)
+function soldierFell(director, id)
     for _, soldier in ipairs(soldiers) do
-        if not soldier.fell and D.info and D.info["actor" .. soldier.id] ~= nil and not alive(soldier.id) then
+        if soldier.id == id and not soldier.fell then
             soldier.fell = true
+            soldiers_left = soldiers_left - 1
             director:eobj_timeline(soldier.crystal, OBJECT_GONE)
             focusSoldier(director)
         end
@@ -717,6 +758,7 @@ function freeze(director)
             failed = soldiers_left > 0
             vanish(d, true)
             d:busy_bnpc(SHIVA, AWAY_FOR)
+            tellsTank(AWAY_FOR)
             -- In at the middle, off the floor's edge.
             d:party_positions(everyone({ 0.0, 1.5 }), FREEZE_AFTER - VANISHES + FREEZE_LANDS, true)
         end },
@@ -739,6 +781,12 @@ function freeze(director)
                     d2:eobj_timeline(EOBJ_FLOOR, FLOOR_WHITE)
                     D:music(d2, BGM_FROZEN)
                 end },
+                { FREEZE_TURNS, function(d2)
+                    local spot = whereHerTargetIs()
+                    if spot ~= nil then
+                        d2:move_bnpc(SHIVA, 0.0, FLOOR, 0.0, math.atan(spot.x, spot.z), RUNS_AT * 10)
+                    end
+                end },
                 { SHATTER_LINE, function(d2) talk(d2, TALK_SHATTER) end },
                 { SHATTER, function(d2)
                     if failed then
@@ -753,13 +801,24 @@ function freeze(director)
                     D:music(d2, BGM_LAST)
                     edge_ice = attempt == this
                 end },
-                { SHATTER_BACK, function(d2) d2:warp_bnpc(SHIVA, 0.0, FLOOR, 0.0, 0.0, true) end },
+                -- (Back onto where her tank stands: (0.23, -6.14), (1.59, -5.0) and, the tank on the move,
+                -- (0.06, -0.01).)
+                { SHATTER_BACK, function(d2)
+                    local spot = whereHerTargetIs() or MIDDLE
+                    d2:warp_bnpc(SHIVA, spot.x, FLOOR, spot.z, 0.0, true)
+                end },
                 { BACK_TIMELINE, acts(TIMELINE_BACK) },
                 { BACK, function(d2) vanish(d2, false) end },
                 { LAST_PART, lastPart },
             })
         end },
     })
+end
+
+-- Whoever she's after, where they stand.
+function whereHerTargetIs()
+    local one = D:foughtBy(SHIVA)
+    return one ~= nil and one.x ~= nil and one or nil
 end
 
 -- 2442 from where one of the party stands, at them, and on everyone. Whom isn't known: a healer, a melee and a healer,
@@ -777,9 +836,10 @@ end
 
 -- The `n`th of the ring's eight spots, from `start` and on clockwise, as it went three times of three
 -- (from the southeast, the north and the northwest.)
-function ringSpot(start, n)
+function ringSpot(start, n, out)
     local angle = math.rad((start - (n - 1)) * 45)
-    return { RING_RADIUS * math.sin(angle), RING_RADIUS * math.cos(angle) }
+    out = out or RING_RADIUS
+    return { out * math.sin(angle), out * math.cos(angle) }
 end
 
 function lastPart(director)
@@ -810,10 +870,13 @@ function lastPart(director)
     local first_landed = RING_CAST + CIRCLE_LANDS + 0.1
     local last_landed = RING_CAST + #RING_HELPERS * RING_EVERY + CIRCLE_LANDS + 0.2
     table.insert(rows, { RING_TIMELINE, function(d)
-        d:party_positions(everyone(ringSpot(start, #RING_HELPERS)), first_landed - RING_TIMELINE, true)
+        tellsTank(last_landed - RING_TIMELINE)
+        d:party_positions(everyone(ringSpot(start, #RING_HELPERS), ringSpot(start, #RING_HELPERS, TANK_FROM_MIDDLE)),
+            first_landed - RING_TIMELINE, true)
     end })
     table.insert(rows, { first_landed, function(d)
-        d:party_positions(everyone(ringSpot(start, 1)), last_landed - first_landed, true)
+        d:party_positions(everyone(ringSpot(start, 1), ringSpot(start, 1, TANK_FROM_MIDDLE)),
+            last_landed - first_landed, true)
     end })
     table.insert(rows, { LAST_WEAPON, function(d)
         keep(d, last_weapon, nil, function(d2)
@@ -902,15 +965,17 @@ end
 function onUpdate(director, health, player_health, info)
     D:update(director, health, player_health, info, function(d)
         if fighting() then
-            soldiersFallen(d)
             edge(d)
+            if D.clock >= tank_told then
+                D:bringsBack(d, SHIVA, MIDDLE, STRAYS, STOPS_AT)
+            end
         end
     end)
 end
 
-function onActorDeath(director, layout_id, position)
+function onActorDeath(director, layout_id, position, actor_id)
     if layout_id == SOLDIER then
-        soldiers_left = soldiers_left - 1
+        soldierFell(director, actor_id)
     elseif layout_id == PRISON then
         prisonBroken(director, position)
     else

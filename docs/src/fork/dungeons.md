@@ -47,6 +47,8 @@ gives its duty's facts:
 | `step({ name, ready, where, run })` | Somewhere the party's steps set something off, once: when `ready()` (if given) and anyone passes `where(member)`, `run(director)`; looked at in order every update. |
 | `boss({ id, layout, wall, line, place, middle, room, helpers, bgm, after_bgm, talker, waves, ready, last, comes_later, on_pull, on_cast, on_death, on_wipe, on_recommence })` | A boss and its room: `director:boss_room` at setup (`comes_later`: `bringBoss` brings it, with `spawn_boss`), the wall hidden and the line shown until a pull, `room` = { members, radius } kept to it (`director:keep_in_room`), its hidden `helpers` = { layout, count, release } brought and held (`release`: let go, ActorControl 417, before they go as it falls) (`helperAt`, `helpersCast`), pulled when hurt or after someone (never again after a wipe till it's home, whole and with no target), its music, `talker` = { name, pull, at = { { seconds, text } }, ms, still }: its talks at the pull and into its fight, `waves` = { action, after, list }: each cast of `action` brings the next wave `after` seconds on, each of it already in the boss's fight, with the party's enmity on the boss, so it goes for whoever holds the most (`director:join_fight`, 2026-11-23: retail's Black Eft's waves, 14 of 14 the moment they appeared), gone with its fall or a wipe; `last`: its fall ends the fights. |
 | `comesIn(director, layout, from, way, speed)` | (2026-12-23) One that comes in along its own way before it goes for anyone: spawned, it runs `way` (`{ x, y, z }` each, a fourth `true` for one it jumps down to) and at its end is after whoever is nearest. |
+| `goesTo(director, boss, spot, rotation, speed, keeps)` | (2026-12-25) A boss runs to a spot of its room for what it does next, turns to `rotation` once there and keeps to itself for `keeps` seconds (`busy_bnpc`); gives back how long the run takes. Shiva to the middle for her soldiers. |
+| `bringsBack(director, boss, middle, within, reach)` | (2026-12-25) Asked each update: the bot that holds `boss` brings it back once it's more than `within` yalms from `middle`, by standing `reach` past the middle till it's half as far. Not a player who tanks. `foughtBy(enemy)` is whom of the party it's fighting. |
 | `lead(director, layout, from, legs, on_end)` | An NPC leads the way from `from`, leg by leg: `{ to, speed }` runs there in a straight line (`director:sweep_bnpc`), `{ wait = s }` stands, `{ until_party = function(member) }` stands until anyone of the party is where the test says; then `on_end(director)`. Held all the while (`hold_bnpc`) and after (2026-11-23: Castrum Meridianum's Cid, who ran ahead, waited at a corner for the party and ran on to the generator). Legs one after another at one speed, none turning it but the last, are one run without a stop (`sweep_bnpc_path`, 2026-11-24: the Praetorium's Cid). |
 | `pursue(director, npc, target, { speed, after, reach, action, on_reach })` | (2026-11-24) An NPC (actor ID) goes for one of the party (`target`) and no one else: stands `after` s, walks at `speed` towards them, re-aimed every update (`sweep_bnpc` to just short of them), and within `reach` uses `action` on them once. Held: no auto-attack, no other target. Waits for its NPC to be there after its spawn; ends with it (once seen) or its quarry gone. The Praetorium's Death Claw. |
 | `wall_shut_at_start` (a boss's) | Its wall is a door retail spawned shut (Haukke Manor's last room); every other boss's wall must be opened at the start (`BossWallsOpenAtTheStartTest`, 2026-11-24: the Praetorium's stood shut, its first room sealed before anyone came). |
@@ -2881,7 +2883,7 @@ eight**. Built on 2026-12-24 from one retail run and rebuilt the same night from
 (Bob's Chronofoil captures d47efb6a, 159 s, a Paladin; 0053823a, 136 s, a White Mage; 6064cd09, 158 s, a Summoner), with The
 Scrub's guide of the trial (Bob's transcript, 2026-12-24) for what they didn't show. Read with `questkit chronofoil
 --battle`, the ledgers, `npc-audit 377` and the visits' packets, the game's sheets through the ControlPanel's harness.
-**Untested in game.** The script is `content/cfc_79.lua`, on the dungeon framework; drop-in `territory_377.json`; timelines
+Bob's first run was on 2026-12-25 (below). The script is `content/cfc_79.lua`, on the dungeon framework; drop-in `territory_377.json`; timelines
 `AkhAfahHard*`; action scripts `actions/024/AkhAfah*`, `030/AkhAfahHelper_03094`, `031/AkhAfahShiva_03199`. Quest 84
 unlocks it and needs it cleared ([Quests](quests.md)).
 
@@ -2941,17 +2943,35 @@ Her auto-attack is 2458 (ice) with no weapon, 2459 with the staff, 2463 with the
 
 **The bots** follow the guide. The four marked spread to a spot of their own 12 yalms out, leaving a marked player the one
 nearest them; whoever stands where the cone will go moves behind her 2 s before it; between the five circles each goes
-to the nearest of the four gaps at the edge; the soldiers are fought one at a time; all gather in the middle for the
+to the nearest of the four gaps (14.85 yalms out, her tank 12); the soldiers are fought one at a time; all gather in the middle for the
 freeze; in the ring they stand where the eighth circle lands until the first has, then go where that was; they turn back
 from the frozen edge at 17.5 yalms, and a prisoner's boulder is what they hit first.
+
+**Bob's first run** (2026-12-25, with seven bots; his two marks and the server's capture zone-1798219145, read against the
+three pulls). He wiped to 2442 at 126 s.
+
+| What he saw | What it was | Now |
+|---|---|---|
+| the soldiers' crystals never vanished | the script waited for a soldier listed with no health, and the server lists only the living | a death names its actor (`onActorDeath`'s `actor_id`): the crystal goes with its soldier, 0.05 s after on retail (12 of 12) |
+| the freeze killed everyone | the same: the bots were never sent on from the first soldier, the four fell 13, 23, 26.5 and 50.5 s after they came (retail's by 18 s), the last 4.2 s after she vanished, so 2442 came as the end for a soldier left standing (the guide's rule) | the bots go on to the next as each falls |
+| she summoned them from the wrong place | she stood 12.5 yalms out, beside her tank. Retail's **runs to the middle and faces south** 1.16 to 1.21 s after the second weapon melts, does 3211 there at 2.10 to 2.19, and keeps so till they come (three of three) | `goesTo` |
+| her positions | the tank bot went 14.85 yalms out between the circles and stayed there, and she went after it; 2464 knocked it further, to 19.8. Retail's strayed 6.4 yalms at the most, its tank 10.7 out in the gap | the tank goes 12 out, and brings her back when she's over 6.5 from the middle (`bringsBack`) |
+| her timings | she ran at 6 yalms a second, **retail's at 12**, and swings were lost with her tank out of reach (three of her five with the soldiers late or missing) | `run_speed` ([Combat](combat.md)) |
+
+Found on the way: after 2442 she comes back **onto where her tank stands** ((0.23, -6.14) and (1.59, -5.0), its spot then; the
+third time (0.06, -0.01), her tank on the move), not to the middle; 2.53 to 2.6 s after 2466 she turns to her target; and she
+refuses Stun (15 of 15 Holys, `status_resistance.json`.)
 
 **What a wipe does here** (not seen on retail): everything of hers goes, the crystals, the floor and its edge are put back,
 the music starts over, and she and her helpers come as at the start.
 
 **Checked:** `questkit duty-sim 79`: the three pulls with their own health and weapons, 16 or 17 events each and a wipe
-rehearsed; 0053823a and 6064cd09 within 0.5 s from end to end, d47efb6a within 3.0 s (she waited a second for her
-tank to come within reach just as she crossed 75 %). `AkhAfahHardTest` (7: her health, each weapon first, the marks, the gaps, a soldier
-left standing, the edge and its prison, the ring and the round again, a wipe);
+rehearsed (it didn't show any of what Bob saw: she and her tank stand where retail's did in it); 0053823a and 6064cd09 within 0.5 s from end to end, d47efb6a within 3.0 s (she waited a second for her
+tank to come within reach just as she crossed 75 %). `AkhAfahHardTest` (11: her health, each weapon first, the marks, the gaps, a soldier
+left standing, each crystal with its soldier, the middle for the soldiers, her tank bringing her back, back to her tank
+after the freeze, the edge and its prison, the ring and the round again, a wipe), its updates listing only the living as
+the server's do (every framework script's test since 2026-12-25); `a_fast_runner_stops_at_its_reach`,
+`a_script_hears_which_of_a_layout_fell`;
 `shiva_swings_with_the_weapon_she_has` and `an_area_s_statuses_are_those_it_caught` (`bundle_tests.rs`); the server's
 contract test; `npc-audit 377 --script cfc_79.lua`: nothing.
 

@@ -21,5 +21,6 @@
     },
     "animation_locks": {
         "6499": 0.1
-    }
+    },
+    "run_speed": 9.0
 }

@@ -74,7 +74,7 @@ Callbacks:
 | `onPlayerAction(director, actor_id, action_id)` | (2026-12-06) A player used an action whose script asks for it (`effects:heard()`): the Path Infernal's duty's 34515, whose first use ends its hints. Optional. |
 | `onWalkInFinished(director, actor_id, argument)` | (2026-12-06) The client's ClientTrigger 606 as a walk the director sent the player on (`walk_in_event`) ends, with the walk's own argument. Optional. |
 | `onDirectorTrigger(director, actor_id, id, arg1, arg2, arg3)` | (2026-12-06) A ClientTrigger 808 for this director that the server has no name for: a quick time event's answer, `[0x80000002, which]`. Optional. |
-| `onActorDeath(director, layout_id, position)` | An NPC died. Optional (the server skips it when a script, or a FATE's, doesn't define it). |
+| `onActorDeath(director, layout_id, position, actor_id)` | An NPC died; `actor_id` (since 2026-12-25) says which of several brought out from one layout. `onUpdate`'s `info` lists only the living, so this is the way to know of a death. Optional (the server skips it when a script, or a FATE's, doesn't define it). |
 | `onPlayerDeath(director)` | The player fell. |
 | `onPartyWipe(director)` | A duty's party wipe (every player down, `server/wipe.rs`), as everyone is sent back to the start: reset the fight (the Bowl of Embers takes Ifrit away and brings him back). Whatever the script had `delay`ed is dropped first. Optional. |
 | `onDutyRecommence(director)` | The duty begins again after a wipe (DutyRecommence). Optional. |

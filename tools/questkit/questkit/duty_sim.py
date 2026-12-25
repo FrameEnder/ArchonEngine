@@ -506,6 +506,16 @@ class World:
             out[layout] = (life, then)
         return out
 
+    def twins(self, layout: int, life: dict) -> tuple[list, list]:
+        """The lives brought out of a layout with this one, and the script's actor IDs for them, in the same order."""
+        twins = [other for other in self.lives[layout] if other["spawn"] == life["spawn"]]
+        return twins, [actor for actor, of in self.stage.actor_layouts.items() if of == layout][-len(twins):]
+
+    def actor_of(self, layout: int, life: dict) -> int:
+        """The actor ID the script has for a life (its layout if it never got one), as the server gives a death's."""
+        twins, actors = self.twins(layout, life)
+        return next((actor for actor, twin in zip(actors, twins) if twin is life), layout)
+
     def tick_home(self, t: float) -> None:
         """An update while everyone is home after a wipe: each NPC there, whole and after nobody, and nothing else."""
         stage, lua = self.stage, self.stage.lua
@@ -541,7 +551,8 @@ class World:
                 if then >= life["death"]:
                     self.dead.add(key)
                     x, y, z = _position_then(life["pos"], life["death"])
-                    stage.call("onActorDeath", layout, lua.table_from({"x": x, "y": y, "z": z}))
+                    stage.call("onActorDeath", layout, lua.table_from({"x": x, "y": y, "z": z}),
+                               self.actor_of(layout, life))
                     self.follow_calls()
         present = self.present(t)
         for cast in self.fixture.get("casts", []):
@@ -587,11 +598,10 @@ class World:
         # too, as on the server (`info["actor" .. id]`): the script's spawns in order, retail's lives in the
         # fixture's, each for as long as retail's run has it.
         for layout, life in self.life.items():
-            twins = [other for other in self.lives[layout] if other["spawn"] == life["spawn"]]
+            twins, actors = self.twins(layout, life)
             if len(twins) < 2:
                 continue
             then = t - self.offset[layout]
-            actors = [actor for actor, of in stage.actor_layouts.items() if of == layout][-len(twins):]
             for actor, twin in zip(actors, twins):
                 if twin["death"] is not None and then >= twin["death"]:
                     continue

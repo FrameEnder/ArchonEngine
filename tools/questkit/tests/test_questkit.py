@@ -1732,6 +1732,9 @@ class FrameworkScriptTest(unittest.TestCase):
         g.onSetup(self.director)
 
     def update(self, info, health=None):
+        # (Only the living among the NPCs, as on the server (`director_tick`): a script that waited for one listed with
+        # no health passed here and never saw it there, Bob's run of the Akh Afah Amphitheatre (Hard) of 2026-12-25.)
+        info = {key: it for key, it in info.items() if it.get("hp", 1) > 0 or str(key).startswith(("player", "party"))}
         g = self.lua.globals()
         g.onUpdate(self.director, self.lua.table_from(health or {}), 100,
                    self.lua.table_from({k: self.lua.table_from(v) for k, v in info.items()}))
@@ -1841,6 +1844,7 @@ class AkhAfahHardTest(FrameworkScriptTest):
         self.at = {key: [x, z] for key, (x, z, _) in self.PARTY.items()}
         self.down = set()
         self.hp = 100.0
+        self.her = (0.0, 0.0)
 
     def tick(self, seconds, hp=None):
         self.hp = hp = self.hp if hp is None else hp
@@ -1848,8 +1852,8 @@ class AkhAfahHardTest(FrameworkScriptTest):
             info = {key: {"x": self.at[key][0], "y": 0.0, "z": self.at[key][1], "id": actor, "hp": 5000,
                           "class_job": 19 if actor == 2 else 6}
                     for key, (_, _, actor) in self.PARTY.items()}
-            info[self.SHIVA] = {"hp": hp * 1000, "max_hp": 100000, "x": 0.0, "y": 0.0, "z": 0.0, "target": 2,
-                                "target_id": 2}
+            info[self.SHIVA] = {"hp": hp * 1000, "max_hp": 100000, "x": self.her[0], "y": 0.0, "z": self.her[1],
+                                "target": 2, "target_id": 2}
             for soldier in self.lua.globals().soldiers.values():
                 info[f"actor{soldier.id}"] = {"hp": 0 if soldier.id in self.down else 13411}
             self.update(info, {self.SHIVA: hp})
@@ -1866,7 +1870,8 @@ class AkhAfahHardTest(FrameworkScriptTest):
     def fell(self, count=4):
         for soldier in list(self.lua.globals().soldiers.values())[:count]:
             self.down.add(soldier.id)
-            self.lua.globals().onActorDeath(self.director, self.SOLDIER, self.lua.table_from({"x": 0, "y": 0, "z": 0}))
+            self.lua.globals().onActorDeath(self.director, self.SOLDIER, self.lua.table_from({"x": 0, "y": 0, "z": 0}),
+                                            soldier.id)
 
     def until(self, action, hp):
         for _ in range(100):
@@ -1930,7 +1935,9 @@ class AkhAfahHardTest(FrameworkScriptTest):
             self.assertAlmostEqual(math.hypot(*circles[1]), 15.0)
             for x, z in spots.values():
                 for cx, cz in circles:
-                    self.assertGreater(math.hypot(x - cx, z - cz), 11.0)
+                    self.assertGreater(math.hypot(x - cx, z - cz), 10.6)
+            # Her tank no further out than it must be: she's after them.
+            self.assertAlmostEqual(math.hypot(*spots[2]), 12.0)
 
     def test_a_soldier_left_standing_is_the_end(self):
         for fallen in (4, 3):
@@ -1947,6 +1954,67 @@ class AkhAfahHardTest(FrameworkScriptTest):
             self.assertIn(2442, self.used())
             factors = [args[1] if len(args) > 1 else None for args in self.named("scale_action")]
             self.assertEqual(factors, [None] if fallen == 4 else [100.0, None])
+
+    def test_a_soldiers_crystal_goes_as_it_falls_and_the_bots_go_on(self):
+        """Bob's run of 2026-12-25: no crystal ever went and the bots stayed on the first (whose death was never seen),
+        so the last soldier stood as she vanished."""
+        self.to_the_soldiers()
+        ids = [soldier.id for soldier in self.lua.globals().soldiers.values()]
+        crystals = [2004351, 2004350, 2004349, 2004240]
+        self.assertEqual(self.named("focus_bnpc"), [[ids[0]]])
+        # The second falls first: its own crystal, and the bots stay on the one they're on.
+        for fell, gone, focus in ((1, [1], 0), (0, [1, 0], 2), (2, [1, 0, 2], 3), (3, [1, 0, 2, 3], None)):
+            self.calls.clear() if fell == 1 else None
+            self.down.add(ids[fell])
+            self.lua.globals().onActorDeath(self.director, self.SOLDIER,
+                                            self.lua.table_from({"x": 0, "y": 0, "z": 0}), ids[fell])
+            self.assertEqual([args[0] for args in self.named("eobj_timeline") if list(args[1].values()) == [1, 2]],
+                             [crystals[i] for i in gone])
+            if focus is not None:
+                self.assertEqual(self.named("focus_bnpc")[-1], [ids[focus]])
+            self.tick(1.0)
+        self.assertEqual(self.lua.globals().soldiers_left, 0)
+
+    def test_she_calls_her_soldiers_from_the_middle(self):
+        """Three pulls of three; in Bob's run of 2026-12-25 she did it 12.5 yalms out, where she'd followed her tank."""
+        self.pull("sword")
+        self.tick(18.0, 74.0)
+        self.her = (-9.4, 8.3)
+        self.calls.clear()
+        for _ in range(100):
+            if any(args[1] == 3211 for args in self.named("play_action_timeline")):
+                break
+            self.tick(0.5, 64.0)
+        order = [(name, args) for name, args in self.calls if name in ("sweep_bnpc", "move_bnpc") or
+                 name == "play_action_timeline" and args[1] == 3211]
+        self.assertEqual([name for name, _ in order], ["sweep_bnpc", "move_bnpc", "play_action_timeline"])
+        self.assertEqual(order[0][1][:5], [self.SHIVA, 0.0, 0.0, 0.0, 12.0])
+        self.assertEqual(order[1][1][:5], [self.SHIVA, 0.0, 0.0, 0.0, 0.0])
+        self.assertTrue(any(args[0] == self.SHIVA and args[1] >= 5.75 for args in self.named("busy_bnpc")))
+        self.assertIn([2, 0.0, -4.5, 5.75], self.named("member_position"))
+
+    def test_her_tank_brings_her_back(self):
+        """Off after her tank, a bot, she's brought back past the middle; retail's never strayed over 6.4 yalms."""
+        self.pull("staff")
+        self.her = (0.0, 6.0)
+        self.tick(2.0, 90.0)
+        self.assertEqual([args for args in self.named("member_position") if args[0] == 2], [])
+        self.her = (0.0, 10.0)
+        self.tick(0.5)
+        self.assertEqual(self.named("member_position")[-1][:3], [2, 0.0, -4.5])
+        self.her = (0.0, 3.0)
+        self.calls.clear()
+        self.tick(2.0)
+        self.assertEqual([args for args in self.named("member_position") if args[0] == 2], [])
+
+    def test_she_comes_back_to_her_tank_after_the_freeze(self):
+        self.to_the_soldiers()
+        self.fell()
+        self.at["party2"] = [1.6, -5.0]
+        self.until(2442, 39.0)
+        self.tick(6.0)
+        back = [args for args in self.named("warp_bnpc") if args[0] == self.SHIVA][-1]
+        self.assertEqual([back[1], back[3]], [1.6, -5.0])
 
     def to_the_soldiers(self):
         self.pull("sword")
@@ -1995,9 +2063,10 @@ class AkhAfahHardTest(FrameworkScriptTest):
             self.assertAlmostEqual((before - after) % 360, 45.0, places=3)
         # The bots: where the eighth lands till the first has, then where the first did.
         spots = [tuple(args[0].tank.values()) for args in self.named("party_positions") if args and args[0]][-2:]
+        # (Her tank's: the same way, three yalms nearer.)
         for spot, circle in zip(spots, (ring[7], ring[0])):
-            self.assertAlmostEqual(spot[0], circle[0])
-            self.assertAlmostEqual(spot[1], circle[1])
+            self.assertAlmostEqual(spot[0], circle[0] * 0.8)
+            self.assertAlmostEqual(spot[1], circle[1] * 0.8)
         self.assertEqual(self.used().count(2461), 1)
         # The weapon she didn't have with the soldiers.
         self.tick(35.0)
@@ -6377,6 +6446,17 @@ class NpcAuditTest(unittest.TestCase):
                                           "recorded_amounts": {"720": {"players": 55}},
                                           "rotation": {"pace": 9.5, "actions": [{"action": 403}]}})
         self.assertEqual(named, {870, 403})
+
+    def test_how_fast_an_npc_runs_is_a_fact(self):
+        """Shiva ran at 6 yalms a second, retail's at 12 (Bob's marks of 2026-12-25: her positions and timings); the
+        audit read no speeds then."""
+        from questkit import npc_audit
+        facts = npc_audit.load_facts(377)
+        self.assertEqual(npc_audit.run_speed(facts["bases"]["3100"]["speeds"]), 12.0)
+        self.assertIsNone(npc_audit.run_speed({"20": 40, "60": 5}))  # a walker, seen running too few times
+        self.assertIsNone(npc_audit.run_speed({"30": 129, "60": 93}))  # neither
+        ours = {3100: {**facts["bases"]["3100"], "speeds": {"60": 30}}}
+        self.assertIn("3100: ran at 6 yalms a second, retail's at 12", npc_audit.audit_run(377, ours, facts))
 
     def test_a_move_inside_a_lock_is_counted(self):
         from questkit import npc_audit

@@ -687,6 +687,59 @@ function Dungeon:pulled(boss)
     return by or (it ~= nil and it.target ~= nil) or (health ~= nil and health < 100)
 end
 
+-- A boss that goes to a spot of its room for what it does next: it runs there at `speed`, turns to `rotation` once
+-- there (retail's Shiva 0.3 s after), and keeps to itself for `keeps` seconds in all, turning to and following no one.
+-- Returns how long the run takes. (Shiva to the middle, facing south, for her soldiers: three pulls of three.)
+Dungeon.TURNS_AFTER = 0.3
+function Dungeon:goesTo(director, boss, spot, rotation, speed, keeps)
+    local it = self.info and self.info[boss]
+    local takes = 0
+    if it ~= nil and it.x ~= nil then
+        takes = math.sqrt((spot.x - it.x) ^ 2 + (spot.z - it.z) ^ 2) / speed
+    end
+    director:busy_bnpc(boss, math.max(keeps, takes + 2 * Dungeon.TURNS_AFTER))
+    if takes > 0 then
+        director:sweep_bnpc(boss, spot.x, spot.y, spot.z, speed)
+    end
+    self:after(takes + Dungeon.TURNS_AFTER, function(d)
+        d:move_bnpc(boss, spot.x, spot.y, spot.z, rotation, math.floor(speed * 10))
+    end)
+    return takes
+end
+
+-- Whoever of the party an enemy is fighting.
+function Dungeon:foughtBy(enemy)
+    local it = self.info and self.info[enemy]
+    for _, member in ipairs(self.party) do
+        if it ~= nil and member.id ~= nil and member.id == it.target_id then
+            return member
+        end
+    end
+end
+
+-- Asked each update: the bot that holds `boss` brings it back once it has strayed more than `within` yalms from
+-- `middle` ({ x, z }), by going `reach` (how far off the boss fights) past the middle till it's half as far. A knockback or an
+-- attack got out of takes a tank off, its boss after it, and nothing brought them back: Shiva fought from 12 to 15
+-- yalms out for a minute and a half (Bob's run of 2026-12-25; retail's was never more than 6.4 from it.) A player who
+-- tanks goes where they like.
+function Dungeon:bringsBack(director, boss, middle, within, reach)
+    local it, tank = self.info and self.info[boss], self:foughtBy(boss)
+    if it == nil or it.x == nil or tank == nil or tank.player then
+        self.straying = nil
+        return
+    end
+    local dx, dz = it.x - middle.x, it.z - middle.z
+    local away = math.sqrt(dx * dx + dz * dz)
+    if away > within then
+        self.straying = boss
+    elseif self.straying == boss and away <= within / 2 then
+        self.straying = nil
+    end
+    if self.straying == boss then
+        director:member_position(tank.id, middle.x - dx / away * reach, middle.z - dz / away * reach, 1.0)
+    end
+end
+
 -- The duty's music, said as it changes: a wipe leaves the fight's playing, and retail said nothing of it at the next
 -- pull (the Stone Vigil's first boss lost to and pulled again in Bob's captures 1cefedf4 and 216f28eb, Snowcloak's
 -- second in 44b21690: one BGM each, at the first pull.)

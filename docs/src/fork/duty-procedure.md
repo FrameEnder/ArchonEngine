@@ -36,7 +36,9 @@ For each base they hold:
   ActorMove more than 0.3 s after it and before the lock ran out);
 * its auto-attack: the seconds between two, from the pull to the first, and from each other action to the next swing;
 * each ActorControl category: how many per life, the parameters seen, and the seconds from its spawn;
-* SetTargets per minute of its fight.
+* SetTargets per minute of its fight;
+* its ActorMoves by speed byte (`speeds`, since 2026-12-25; only the ten territories whose captures were at hand then have
+  them: 225, 226, 227, 233, 377, 410, 1040, 1043, 1046 and 1062. The rest get them when their facts are made again.)
 
 Players' pets and chocobos are left out (SpawnNpc's owner.)
 
@@ -49,7 +51,8 @@ python3 tools/questkit npc-audit <territory> --script <cfc_N.lua>           # wh
 python3 tools/questkit npc-audit <territory> --run zone-…-ClientId2.jsonl   # one of Bob's runs against retail
 ```
 
-`--write` puts into the timelines what the facts settle: steady locks (none over 20 s: a scene's), `fixed`, and the
+`--write` puts into the timelines what the facts settle: steady locks (none over 20 s: a scene's), `fixed`, `run_speed`
+(nine moves in ten but its walks at one speed, eight at the least), and the
 auto-attack clock with its `first` and `after` (not a wait longer than the action's lock and a swing's: a phase).
 Review the diff, kind by kind. `--aims` puts each action's animation target into `cast_aims.json`, which the
 server uses for both casts and uncast effects (`action::animation_shown_on`). The audit itself reports:

@@ -55,6 +55,11 @@ AUTO_SLACK = 0.15
 FIRST_SLACK = 0.5
 # Kawari's defaults where a timeline says nothing (npc_behavior.rs, action.rs.)
 DEFAULT_AUTO_EVERY = 3.0
+DEFAULT_RUN = 6.0
+# ActorMove's speed byte (tenths of a yalm a second), a walk's, and how many runs settle a base's speed.
+MOVE_SPEED = 4
+WALK_BYTE = 20
+RUNS_SEEN = 8
 DEFAULT_AUTO = 870  # resources/timelines/Default.json's auto-attack
 # `--run`: how many uses retail's count of those an action landed on needs to be gone by; and a run's swings are short
 # when retail's would have been `SWINGS_DUE` or more by then and the run's are under a third of that.
@@ -134,7 +139,7 @@ def _rotation(raw: int) -> float:
 
 def _new_base() -> dict:
     return {"lives": 0, "moved": 0, "turned": 0, "actions": {}, "controls": {}, "auto": None,
-            "set_target": [], "_lives": []}
+            "set_target": [], "speeds": {}, "_lives": []}
 
 
 def read_visits(capture, tables: dict, territory: int, autos: dict[int, int] | None = None) -> dict[int, dict]:
@@ -174,6 +179,9 @@ def _read_visit(capture, names: Names, visit, bases: dict) -> None:
         me["last"] = segment.t
         if name == "ActorMove":
             me["moves"] += 1
+            if len(data) > MOVE_SPEED:
+                speeds = bases[me["base"]]["speeds"]
+                speeds[str(data[MOVE_SPEED])] = speeds.get(str(data[MOVE_SPEED]), 0) + 1
             # A move inside the lock of the action it last used (not one already on its way as it struck.)
             if me["locked"] is not None:
                 action, at, lock = me["locked"]
@@ -285,6 +293,9 @@ def merge(into: dict, more: dict) -> dict:
         for key in ("lives", "moved", "turned"):
             have[key] += facts[key]
         have["set_target"] += facts["set_target"]
+        for speed, count in facts.get("speeds", {}).items():
+            speeds = have.setdefault("speeds", {})
+            speeds[speed] = speeds.get(speed, 0) + count
         for action, entry in facts["actions"].items():
             mine = have["actions"].setdefault(action, {"count": 0, "packets": [], "locks": [], "aims": [], "casts": []})
             mine["count"] += entry["count"]
@@ -343,6 +354,16 @@ def _steady(values, slack, share=0.9):
     middle = statistics.median(values)
     near = sum(abs(v - middle) <= slack for v in values)
     return round(middle, 2) if near >= share * len(values) else None
+
+
+def run_speed(speeds: dict | None) -> float | None:
+    """How fast an NPC runs (yalms a second), by its ActorMoves' speed bytes (tenths; 20 is a walk): nine in ten of
+    them, `RUNS_SEEN` at least, or None."""
+    runs = {int(byte): count for byte, count in (speeds or {}).items() if int(byte) not in (0, WALK_BYTE)}
+    if sum(runs.values()) < RUNS_SEEN:
+        return None
+    byte, count = max(runs.items(), key=lambda kv: kv[1])
+    return byte / 10 if count >= 0.9 * sum(runs.values()) else None
 
 
 def moved_through(entry: dict) -> bool:
@@ -411,6 +432,9 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
             findings.append(f"{who}: never moved or turned in {f['lives']} lives: `fixed` should say so")
         if fixed and (f["moved"] or f["turned"]):
             findings.append(f"{who}: `fixed`, but retail's moved in {f['moved']} and turned in {f['turned']} lives")
+        runs, ours = run_speed(f.get("speeds")), timeline.get("run_speed", DEFAULT_RUN)
+        if runs is not None and abs(runs - ours) > 0.05:
+            findings.append(f"{who}: runs at {runs:g} yalms a second on retail, {ours:g} here (`run_speed`)")
         locks = {int(k): v for k, v in (timeline.get("animation_locks") or {}).items()}
         auto = timeline.get("autoattack_action_id") or (f["auto"] or {}).get("action")
         named = _named_actions(timeline)
@@ -513,6 +537,9 @@ def audit_run(territory: int, run_facts: dict, facts: dict | None = None) -> lis
             findings.append(f"{base}: moved in {ours['moved']} of {ours['lives']} lives; never on retail")
         if ours["turned"] and not theirs["turned"]:
             findings.append(f"{base}: turned in {ours['turned']} lives; never on retail")
+        runs, mine = run_speed(theirs.get("speeds")), run_speed(ours.get("speeds"))
+        if runs is not None and mine is not None and abs(runs - mine) > 0.05:
+            findings.append(f"{base}: ran at {mine:g} yalms a second, retail's at {runs:g}")
         for action, entry in ours["actions"].items():
             retail = theirs["actions"].get(action)
             if retail is None:
@@ -665,7 +692,7 @@ def _set_key(text: str, key: str, value) -> str:
 
 def write_timelines(territory: int, facts: dict | None = None) -> list[str]:
     """Puts what retail's facts settle into the territory's timelines (`animation_locks` for every action with a
-    steady lock, `fixed` for what never moved or turned in two lives or more, `auto_attack` where retail's swings
+    steady lock, `fixed` for what never moved or turned in two lives or more, `run_speed`, `auto_attack` where retail's swings
     weren't Kawari's 3 s, with `first` and `after` where retail's were steady); returns what it changed. A value
     already within the allowance of retail's stays as it is. What it can't settle (a lock that varied, a clock seen
     fewer than three times) stays for `audit_timelines` to report."""
@@ -693,6 +720,9 @@ def write_timelines(territory: int, facts: dict | None = None) -> list[str]:
         if f["lives"] >= 2 and f["moved"] == 0 and f["turned"] == 0 and not timeline.get("fixed") \
                 and not moves_elsewhere(int(base)):
             text = _set_key(text, "fixed", True)
+        runs = run_speed(f.get("speeds"))
+        if runs is not None and abs(runs - timeline.get("run_speed", DEFAULT_RUN)) > 0.05:
+            text = _set_key(text, "run_speed", runs)
         a = f["auto"]
         # (Only a clock retail kept, most swings within 0.3 s of the median: a boss's specials between them move some,
         # swings at all sorts of gaps were held up by something else.)

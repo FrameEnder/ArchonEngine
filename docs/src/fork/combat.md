@@ -479,7 +479,12 @@ never chasing nor walking into reach: `npc_behavior::holds_spot`; retail's Magit
 middle, Bob's marks of 2026-11-22; `questkit chronofoil --spots` finds those that did),
 `attack_range` (default 5 yalms; Papalymo 10: centre to centre, to a player-sized target; since 2026-11-12 a target
 with a bigger hitbox is reached that much further off, from its edge, `npc_behavior::reach_for_size`, as retail's
-Notorious Biggs allies stood 3.0-3.7 yalms from the small enemies and 5.4-6.2 from the big ones), `damage_to_players` (`{"level": damage}`), `recorded_amounts` (above),
+Notorious Biggs allies stood 3.0-3.7 yalms from the small enemies and 5.4-6.2 from the big ones), `run_speed` (yalms a
+second, 6 unless said: retail's ActorMove speed byte in tenths, which its steps bear out; since 2026-12-25, written by
+`npc-audit --write` from every base's moves: Shiva 12, Snowcloak's second and last bosses, Haukke Manor's last and nearly all of
+Castrum Meridianum's 9, Titan 8. One with it stops just inside its `attack_range` of whom it's after,
+`npc_behavior::step_to_reach`, as half a second of it could carry it onto them; the others still take whole steps and
+stop up to 3 yalms further in), `damage_to_players` (`{"level": damage}`), `recorded_amounts` (above),
 and `timepoints` (the
 skills an enemy uses in turn). An action timepoint can carry `lockon` (a Lockon row): the marker goes over the target as
 the cast begins (ActorControl 34 from the target, `ShowLockonVfx`), as retail marked the Copperbell bosses' tank-busters

@@ -315,7 +315,8 @@ impl Content {
                     .collect();
                 let axis = |name: &str| at.get(name).copied().unwrap_or_default() as f32;
                 let position = Position(Vec3A::new(axis("x"), axis("y"), axis("z")));
-                self.director().on_actor_death(id(arg(1)), position);
+                let actor = ObjectId(if arg(3).is_null() { 0 } else { id(arg(3)) });
+                self.director().on_actor_death(id(arg(1)), position, actor);
             }
             "onPlayerDeath" => self.director().on_player_death(),
             "onPartyWipe" | "onDutyRecommence" => self.director().call_hook(name),

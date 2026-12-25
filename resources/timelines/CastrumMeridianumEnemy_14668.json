@@ -12,5 +12,6 @@
     "rotation": {
         "pace": 8.0,
         "actions": []
-    }
+    },
+    "run_speed": 9.0
 }

@@ -30,6 +30,11 @@ pub struct Timeline {
     /// How close (in yalms) this NPC gets to its target before attacking, e.g. further away for casters.
     #[serde(default = "default_attack_range")]
     pub attack_range: f32,
+    /// How fast this NPC runs, in yalms a second, when that isn't the ordinary enemy's 6 (`npc_behavior`'s
+    /// `NPC_RUN_SPEED`): retail's ActorMove speed byte, in tenths. Shiva's 12 (The Akh Afah Amphitheatre (Hard), 249 of
+    /// 250 moves in Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09); most bosses' 9 or 6.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_speed: Option<f32>,
     /// How much this NPC's auto-attack hits players for on retail, by its level (an average, before critical hits.)
     /// Its other actions hit for this times their potency / 100. Levels in between or beyond are scaled by how
     /// ordinary enemies' health grows. Without any, NPC damage is worked out from its stats instead.
@@ -668,6 +673,7 @@ mod tests {
                 timeline_always_plays: false,
                 on_death: Vec::default(),
                 attack_range: crate::common::MINIMUM_PATHFINDING_DISTANCE,
+                run_speed: None,
                 damage_to_players: BTreeMap::default(),
                 recorded_amounts: BTreeMap::default(),
                 hitbox_radius: 0.0,

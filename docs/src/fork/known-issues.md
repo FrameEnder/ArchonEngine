@@ -21,7 +21,13 @@ From Bob's Chronofoil captures 5458beb9, 7c9fbc6d, 2541c877 and 19a5a856. All of
 * **The statuses these give that do nothing yet**: 158, 3285, 65, 489 and 500 (the last two are in the ninjas' recorded
   amounts and swings.)
 
-## The Akh Afah Amphitheatre (Hard) (2026-12-24; not played)
+## How fast enemies run (2026-12-25)
+
+* `run_speed` is in the 30 timelines whose moves settled it, in six territories; everyone else's runs at 6 yalms a second, retail's
+  most common, until their territories' facts are made again from their captures (release `1`).
+* Snowcloak's 3353 moved at 3 and at 6 by turns: left at 6, when it does which isn't known.
+
+## The Akh Afah Amphitheatre (Hard) (2026-12-24; played to the freeze once, 2026-12-25)
 
 From three pulls (Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09) and a guide
 ([Dungeons](dungeons.md#the-akh-afah-amphitheatre-hard)).
@@ -39,6 +45,11 @@ From three pulls (Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09) and
 * What 2465 does as it lands, when the last weapon goes, and then the round again from 2461.
 * Whom 2442 is aimed at (one at random here: a healer, a melee and a healer were seen.) It hits everyone either way.
 * How the floor, its edge and the crystals are put back at a wipe.
+* If she's far from the middle when she's to call her soldiers (over 6.6 yalms, not seen): that all of it waits for her.
+* How far out she may be before her tank, a bot, brings her back (6.5 yalms; retail's players let her go 6.4.)
+
+What was changed after Bob's first run (the soldiers' crystals, the bots on the soldiers, the middle, her speed, her tank)
+hasn't been played since.
 
 **Not built:** her waiting for a target out of reach: an auto-attack that waits holds the next move back on retail, and here
 only its own 1.5 s. In 6064cd09 she took her weapon with the soldiers 4.2 s after the auto-attack before it, not 2.1: why

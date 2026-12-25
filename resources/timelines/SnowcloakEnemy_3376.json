@@ -36,5 +36,6 @@
     "animation_locks": {
         "937": 2.3
     },
-    "comment": "The alligator of the cave's first wave (BNpcBase 3376). Snowcloak (territory 1062, ContentFinderCondition 27, level 50). Bob's Chronofoil captures 44b21690, ae9f13ce and 7cf9b2be (2026-12-23: three runs with Duty Support, a White Mage, a Paladin and a Summoner; `questkit chronofoil --battle`, `npc-audit`). `players` is what an action does to one geared like his casters and healers: the median of every hit on them and on Duty Support's members, each over its share of a player's (`Member::damage_taken`), or the Paladin's over 0.6 where only he was hit."
+    "comment": "The alligator of the cave's first wave (BNpcBase 3376). Snowcloak (territory 1062, ContentFinderCondition 27, level 50). Bob's Chronofoil captures 44b21690, ae9f13ce and 7cf9b2be (2026-12-23: three runs with Duty Support, a White Mage, a Paladin and a Summoner; `questkit chronofoil --battle`, `npc-audit`). `players` is what an action does to one geared like his casters and healers: the median of every hit on them and on Duty Support's members, each over its share of a player's (`Member::damage_taken`), or the Paladin's over 0.6 where only he was hit.",
+    "run_speed": 9.0
 }

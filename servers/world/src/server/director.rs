@@ -3292,7 +3292,8 @@ impl DirectorData {
         }
     }
 
-    pub fn on_actor_death(&mut self, bnpc_id: u32, position: Position) {
+    /// `actor_id` tells which of several brought out from one layout it was (`onActorDeath`'s last argument.)
+    pub fn on_actor_death(&mut self, bnpc_id: u32, position: Position, actor_id: ObjectId) {
         // A room with several bosses (`boss_room` called for each with the same wall: Haukke Manor's pair) opens as
         // the last of them falls (Bob's Chronofoil captures of 2026-11-02, four runs: whichever of the two died
         // last.)
@@ -3323,7 +3324,7 @@ impl DirectorData {
 
                 let func: Function = self.lua.0.globals().get("onActorDeath")?;
 
-                func.call::<()>((data, bnpc_id, position))?;
+                func.call::<()>((data, bnpc_id, position, actor_id.0))?;
 
                 Ok(())
             });
@@ -7225,6 +7226,32 @@ mod tests {
         assert!(moved_on(&director));
     }
 
+    /// A script hears which of several of one layout fell (The Akh Afah Amphitheatre (Hard)'s four soldiers, each with
+    /// a crystal of its own; Bob's run of 2026-12-25, whose crystals never went.)
+    #[test]
+    fn a_script_hears_which_of_a_layout_fell() {
+        let mut director = DirectorData::default();
+        director
+            .lua
+            .0
+            .load(
+                "function onActorDeath(director, layout_id, position, actor_id)
+                    if layout_id == 4738618 and actor_id == 0x40000007 then
+                        director:set_sequence(7)
+                    end
+                end",
+            )
+            .exec()
+            .unwrap();
+        director.on_actor_death(4738618, Position::default(), ObjectId(0x4000_0006));
+        assert!(director.tasks.is_empty());
+        director.on_actor_death(4738618, Position::default(), ObjectId(0x4000_0007));
+        assert!(matches!(
+            director.tasks[..],
+            [LuaDirectorTask::SetSequence { sequence: 7 }]
+        ));
+    }
+
     /// The Path Infernal's duty's quick time events (Bob's Chronofoil capture d9454551 of 2026-12-06): the director
     /// sends the player on a walk (WalkInEvent: ClientPath 10154315 to (-4, 0, 0), speed 150, argument 1, kind 6) and
     /// hears its end (ClientTrigger 606 `[1]`), then the client's answer to the event (ClientTrigger 808 `[director,
@@ -7345,9 +7372,9 @@ mod tests {
             .count();
         assert_eq!(sealing_again, 1);
 
-        director.on_actor_death(3633633, Position::default());
+        director.on_actor_death(3633633, Position::default(), ObjectId(2));
         assert!(!unsealed(&director));
-        director.on_actor_death(3633631, Position::default());
+        director.on_actor_death(3633631, Position::default(), ObjectId(3));
         assert!(unsealed(&director));
     }
 }
