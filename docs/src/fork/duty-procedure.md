@@ -37,6 +37,8 @@ For each base they hold:
 * its auto-attack: the seconds between two, from the pull to the first, and from each other action to the next swing;
 * each ActorControl category: how many per life, the parameters seen, and the seconds from its spawn;
 * SetTargets per minute of its fight;
+* the cutscenes its director played after the opening (`scenes`, since 2026-12-25, the five territories at hand: 377, 1040,
+  1043, 1046, 1062), which the script must name;
 * its ActorMoves by speed byte (`speeds`, since 2026-12-25; only the ten territories whose captures were at hand then have
   them: 225, 226, 227, 233, 377, 410, 1040, 1043, 1046 and 1062. The rest get them when their facts are made again.)
 

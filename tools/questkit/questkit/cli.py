@@ -680,14 +680,15 @@ def _npc_audit(args) -> int:
     territory = args.territory
     if args.captures:
         facts: dict = {}
-        sources = []
+        sources, scenes = [], []
         for capture in find_captures(args.captures):
             npc_audit.merge(facts, npc_audit.read_visits(capture, tables, territory))
+            scenes += [s for s in npc_audit.read_scenes(capture, tables, territory) if s not in scenes]
             sources.append(capture.id[:8])
         if not facts:
             print(f"No visits of territory {territory} in those captures")
             return 1
-        print(f"Wrote {npc_audit.save_facts(territory, facts, sources)}: {len(facts)} BNpcBases from "
+        print(f"Wrote {npc_audit.save_facts(territory, facts, sources, scenes)}: {len(facts)} BNpcBases from "
               f"{', '.join(sources)}")
     stored = npc_audit.load_facts(territory)
     if stored is None:

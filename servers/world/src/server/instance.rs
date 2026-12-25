@@ -249,6 +249,8 @@ pub struct Instance {
     /// Duty Finder's bots fought while he watched the Howling Eye's opening.)
     pub awaiting_commence: bool,
     pub ready_to_commence: HashSet<ObjectId>,
+    /// When the duty begins, once everyone has seen its opening (`director::begin_when_due`.)
+    pub commences_at: Option<std::time::Instant>,
     /// Players a director moved (`warp_player_within`: PrepareZoning, then their client's ZoneIn), until they're in, at
     /// most `ARRIVAL_PATIENCE`: meanwhile everyone waits, as before the duty begins (`everyone_waits`).
     pub arriving: HashMap<ObjectId, std::time::Instant>,

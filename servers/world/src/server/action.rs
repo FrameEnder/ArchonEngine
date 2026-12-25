@@ -1456,7 +1456,7 @@ pub fn execute_action(
             && effects_builder
                 .effects
                 .iter()
-                .any(|effect| is_hostile_effect(effect, false))
+                .any(|effect| is_for_those_around(effect, crate::gamedata::is_harmful_status))
         {
             let (rotation, aimed_at) = match own_cast(cast, request.action_id) {
                 Some(cast) => (cast.rotation, cast.target_position),
@@ -5046,11 +5046,6 @@ pub fn execute_ornament_action(
     None
 }
 
-/// An effect that makes an action hostile, and so spread over its area: damage, or a status put on someone of the
-/// other side (`on_the_other_side`: a debuff, the Akoman's paralysing gaze, 513, which does no damage and caught Sylphie
-/// and the player alike, Bob's Chronofoil capture df6f5af9). A status on the caster itself or on its own side is a buff
-/// (Like Mother, Like Daughter's 1683s and 1687 cast 416 on themselves, its sprite 313), and a heal isn't hostile
-/// either: taken for attacks (`801f36f`), buffs with an area went to the caster's enemies instead of it.
 /// Where the living battle NPCs that shelter from an area attack stand (`action_sheltered_by`), by actor ID.
 pub(crate) fn shelters_of(
     instance: &Instance,
@@ -5110,6 +5105,18 @@ fn is_heal_on_target(effect: &TargetEffect) -> bool {
     matches!(effect.0, TargetEffectKind::Heal { unk1, .. } if unk1[4] & EFFECT_ON_SOURCE == 0)
 }
 
+/// An effect that makes an action hostile, and so spread over its area: damage, a throw, or a status put on someone of
+/// the other side (`on_the_other_side`: a debuff, the Akoman's paralysing gaze, 513, which does no damage and caught
+/// Sylphie and the player alike, Bob's Chronofoil capture df6f5af9). A status on one's own side is a buff (Like Mother,
+/// Like Daughter's 1683s and 1687 cast 416 on themselves, its sprite 313), and a heal isn't hostile either: taken for
+/// attacks (`801f36f`), buffs with an area went to the caster's enemies instead of it.
+///
+/// Of an area cast on oneself no one is named, so what the status is tells (`gamedata::is_harmful_status`, the Status
+/// sheet's StatusCategory): a harmful one is for those around, as Shiva's 2466 froze all eight with 487 and not her
+/// (three of three, Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09); Kawari's froze her alone, and what
+/// shows her again (timeline 141) didn't play on her frozen (his marks of 2026-12-25: "we was not given the deep freeze
+/// effect", "she's gone vanished entirely".) Kind 61 (`effects:item_work()`), which only shows, is for those in the area too (her
+/// helper's 3094 on all eight, Leviathan's 1869 on two); on oneself without an area it isn't asked about.
 fn is_hostile_effect(effect: &TargetEffect, on_the_other_side: bool) -> bool {
     match effect.0 {
         TargetEffectKind::Damage { .. } => true,
@@ -5121,6 +5128,15 @@ fn is_hostile_effect(effect: &TargetEffect, on_the_other_side: bool) -> bool {
         TargetEffectKind::RushToTarget { .. } => true,
         TargetEffectKind::GainEffect { .. } => on_the_other_side,
         _ => false,
+    }
+}
+
+/// Whether an area cast on oneself is for those around the caster (`is_hostile_effect`); `harmful` tells of a status.
+fn is_for_those_around(effect: &TargetEffect, harmful: impl Fn(u16) -> bool) -> bool {
+    match effect.0 {
+        TargetEffectKind::GainEffect { effect_id, .. } => harmful(effect_id),
+        TargetEffectKind::Unknown { magic: 61, .. } => true,
+        _ => is_hostile_effect(effect, false),
     }
 }
 
@@ -5494,6 +5510,27 @@ mod area_tests {
         });
         assert!(is_hostile_effect(&knock, false));
         assert!(is_hostile_effect(&knock, true));
+    }
+
+    /// Bob's marks of 2026-12-25 in the Akh Afah Amphitheatre (Hard), "we was not given the deep freeze effect, or frozen
+    /// in place in the least" and "she's gone vanished entirely": Shiva's 2466, cast on herself over 60 yalms, only
+    /// gives a status. Harmful (487), it's for those around her; a buff (416) stays on its caster.
+    #[test]
+    fn an_area_on_oneself_that_only_harms_with_a_status_is_for_those_around() {
+        let gives = |effect_id| {
+            TargetEffect(TargetEffectKind::GainEffect {
+                unk1: 0,
+                unk2: 0,
+                param: 1,
+                unk3: 0,
+                effect_id,
+                duration: 20.0,
+            })
+        };
+        let harmful = |status| status == 487;
+        assert!(is_for_those_around(&gives(487), harmful));
+        assert!(!is_for_those_around(&gives(416), harmful));
+        assert!(!is_for_those_around(&TargetEffect::default(), harmful));
     }
 
     /// Snowcloak's last boss's glowing shards burst 2 s before his Lunar Cry lands and stand on for 2 s after it:

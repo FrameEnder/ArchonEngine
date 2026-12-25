@@ -5604,6 +5604,9 @@ async fn process_server_msg(
                     .target_sign_toggled(sign_id, from_actor_id, target_actor)
                     .await
             }
+            FromServer::DutyBossFell(content_id, index) => {
+                connection.duty_boss_exp(content_id, Some(index)).await
+            }
             FromServer::DutyCleared(content_id, newcomer_here) => {
                 connection.duty_cleared = Some(content_id);
                 // Its first clear's EXP and the first-timer bonus (`ZoneConnection::duty_clear_rewards`.)

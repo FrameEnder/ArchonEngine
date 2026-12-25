@@ -913,7 +913,7 @@ function Dungeon:update(director, health, player_health, info, between)
                 end
                 table.insert(self.party, { x = actor.x, y = actor.y or 0, z = actor.z, id = actor.id,
                                            hp = actor.hp, base_id = actor.base_id or 0,
-                                           class_job = actor.class_job,
+                                           class_job = actor.class_job, rotation = actor.rotation,
                                            player = key:sub(1, 6) == "player" })
             end
         end
@@ -992,6 +992,9 @@ function Dungeon:fell(director, boss, layout_id, position)
     end
     self.done["fell" .. boss.id] = true
     self.fight = boss.last and "over" or nil
+    if not boss.last then
+        director:boss_fell(boss.id) -- (its EXP; the last's comes with the clear)
+    end
     -- What was due in its fight goes (`after`); the clock's (`inSeconds`) stays: what a duty set off on it runs on
     -- after a boss falls (Brayflox's goblin's lines, the dragon flying off.)
     self.later = {}

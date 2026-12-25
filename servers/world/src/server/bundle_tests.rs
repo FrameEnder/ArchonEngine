@@ -733,6 +733,29 @@ fn a_duty_begins_when_everyone_has_seen_its_opening() {
     );
 }
 
+/// Retail's duties began 2 s after the last opening's end, not with it (36 of 47 in Bob's Chronofoil captures, the rest
+/// waiting for someone else): meanwhile everyone waits.
+#[test]
+fn a_duty_begins_two_seconds_after_its_opening() {
+    use crate::server::director::due_to_begin;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let seen = std::time::Instant::now();
+    world.instance.awaiting_commence = true;
+    assert_eq!(due_to_begin(&mut world.instance, seen), None);
+    world.instance.commences_at = Some(seen + std::time::Duration::from_secs(2));
+    let one_later = seen + std::time::Duration::from_secs(1);
+    assert_eq!(due_to_begin(&mut world.instance, one_later), None);
+    assert!(world.instance.awaiting_commence);
+    let two_later = seen + std::time::Duration::from_secs(2);
+    assert_eq!(
+        due_to_begin(&mut world.instance, two_later),
+        Some((vec![player], true))
+    );
+    assert!(!world.instance.awaiting_commence);
+    assert_eq!(due_to_begin(&mut world.instance, two_later), None);
+}
+
 /// Bundle 20261111-194208, "notorious bigs battle starts during cut-scene this should never happen": a quest battle's
 /// NPCs, spawned with whom they hate (Biggs' archers on the player, his side on them), fought through the opening and
 /// put the player in combat before it began. A quest battle waits for its opening as a duty does

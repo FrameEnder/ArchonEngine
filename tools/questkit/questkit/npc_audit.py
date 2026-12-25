@@ -59,6 +59,9 @@ DEFAULT_RUN = 6.0
 # ActorMove's speed byte (tenths of a yalm a second), a walk's, and how many runs settle a base's speed.
 MOVE_SPEED = 4
 WALK_BYTE = 20
+# A duty's director (HandlerType InstanceContent) and the scene it plays its cutscenes with.
+INSTANCE_CONTENT = 0x8003
+CUTSCENE_SCENE = 3
 RUNS_SEEN = 8
 DEFAULT_AUTO = 870  # resources/timelines/Default.json's auto-attack
 # `--run`: how many uses retail's count of those an action landed on needs to be gone by; and a run's swings are short
@@ -155,6 +158,31 @@ def read_visits(capture, tables: dict, territory: int, autos: dict[int, int] | N
     for base, facts in bases.items():
         _finish(facts, autos.get(base))
     return dict(bases)
+
+
+def read_scenes(capture, tables: dict, territory: int) -> list[list[int]]:
+    """The cutscenes a duty's director played after its opening in one capture (scene 3's parameters: the Cutscene row
+    first), each once."""
+    names = Names(tables, capture.game_version)
+    scenes = []
+    visits = [v for v in summarize(capture, tables).visits if v.territory == territory]
+    for position, segment in enumerate(capture.segments(protocols=("zone",))):
+        if segment.dir != "out" or not any(v.first <= position <= v.last for v in visits) \
+                or not (names.name(segment) or "").startswith("EventScene") or len(segment.data) < 44:
+            continue
+        handler, scene, _flags, _unk, count = struct.unpack_from("<5I", segment.data, 8)
+        if handler >> 16 == INSTANCE_CONTENT and scene == CUTSCENE_SCENE:
+            shown = list(struct.unpack_from(f"<{min(count, 5)}I", segment.data, 28))
+            if shown not in scenes:
+                scenes.append(shown)
+    return scenes
+
+
+def audit_scenes(scenes: list[list[int]], script_text: str) -> list[str]:
+    """Cutscenes retail played that the duty's script never names (The Akh Afah Amphitheatre (Hard)'s closing one was
+    written down as 520 for retail's 642: Bob's mark of 2026-12-25, "this cutscene is not the right one".)"""
+    return [f"cutscene {shown[0]}: retail played it {shown}, the script never does"
+            for shown in scenes if not re.search(rf"\b{shown[0]}\b", script_text)]
 
 
 def _read_visit(capture, names: Names, visit, bases: dict) -> None:
@@ -324,11 +352,13 @@ def facts_file(territory: int) -> Path:
     return FACTS_DIR / f"{territory}.json"
 
 
-def save_facts(territory: int, facts: dict, sources: list[str]) -> Path:
+def save_facts(territory: int, facts: dict, sources: list[str], scenes: list[list[int]] | None = None) -> Path:
     FACTS_DIR.mkdir(parents=True, exist_ok=True)
     path = facts_file(territory)
-    path.write_text(json.dumps({"territory": territory, "sources": sources, "bases": facts}, sort_keys=True,
-                               separators=(",", ":")) + "\n")
+    kept = {"territory": territory, "sources": sources, "bases": facts}
+    if scenes:
+        kept["scenes"] = sorted(scenes)
+    path.write_text(json.dumps(kept, sort_keys=True, separators=(",", ":")) + "\n")
     return path
 
 
@@ -415,7 +445,7 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
         return []
     timelines = timelines_by_base()
     script_text = Path(script).read_text() if script else scripts_text()
-    findings = []
+    findings = audit_scenes(facts.get("scenes", []), script_text)
     for base, f in sorted(facts["bases"].items(), key=lambda kv: int(kv[0])):
         if int(base) not in timelines:
             # (Default.json swings 870 every 3 s: one that did only that needs none, nor what its script has it do.)

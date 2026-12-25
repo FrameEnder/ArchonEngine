@@ -227,8 +227,8 @@ EDGE_BACK_TO = 14.0
 
 CAST_CUT_AT_DEATH = 541
 
--- The closing cutscene (scene 3: 520, then 1, 18, 0, 0, as retail sent it.)
-CUTSCENE_END = 520
+-- The closing cutscene (scene 3: 642, then 1, 18, 0, 0: three of three. It was written down as 520 until 2026-12-25.)
+CUTSCENE_END = 642
 CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
 
 -- ---- What the bots do ----
@@ -802,10 +802,10 @@ function freeze(director)
                     edge_ice = attempt == this
                 end },
                 -- (Back onto where her tank stands: (0.23, -6.14), (1.59, -5.0) and, the tank on the move,
-                -- (0.06, -0.01).)
+                -- (0.06, -0.01); facing as they do, as she faced as the other did for 2442.)
                 { SHATTER_BACK, function(d2)
                     local spot = whereHerTargetIs() or MIDDLE
-                    d2:warp_bnpc(SHIVA, spot.x, FLOOR, spot.z, 0.0, true)
+                    d2:warp_bnpc(SHIVA, spot.x, FLOOR, spot.z, spot.rotation or 0.0)
                 end },
                 { BACK_TIMELINE, acts(TIMELINE_BACK) },
                 { BACK, function(d2) vanish(d2, false) end },
@@ -828,7 +828,7 @@ function shatter(director)
     if at == nil or at.x == nil then
         return
     end
-    director:warp_bnpc(SHIVA, at.x, FLOOR, at.z, 0.0, true)
+    director:warp_bnpc(SHIVA, at.x, FLOOR, at.z, at.rotation or 0.0)
     director:actor_use_action(shiva, ACTION_SHATTER, at.id)
 end
 

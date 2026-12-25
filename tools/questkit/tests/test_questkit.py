@@ -2014,7 +2014,7 @@ class AkhAfahHardTest(FrameworkScriptTest):
         self.until(2442, 39.0)
         self.tick(6.0)
         back = [args for args in self.named("warp_bnpc") if args[0] == self.SHIVA][-1]
-        self.assertEqual([back[1], back[3]], [1.6, -5.0])
+        self.assertEqual([back[1], back[3], len(back)], [1.6, -5.0, 5])
 
     def to_the_soldiers(self):
         self.pull("sword")
@@ -6446,6 +6446,18 @@ class NpcAuditTest(unittest.TestCase):
                                           "recorded_amounts": {"720": {"players": 55}},
                                           "rotation": {"pace": 9.5, "actions": [{"action": 403}]}})
         self.assertEqual(named, {870, 403})
+
+    def test_a_duty_plays_retail_s_cutscenes(self):
+        """Bob's mark of 2026-12-25 as Shiva fell, "this cutscene is not the right one": 520, a Binding Coil's, written
+        down for retail's 642."""
+        from questkit import npc_audit, repo
+        for territory, script in ((377, "cfc_79"), (1040, "f1d2_re"), (1043, "w1d4_re"), (1046, "s1fa_re"),
+                                  (1062, "cfc_27")):
+            scenes = npc_audit.load_facts(territory)["scenes"]
+            self.assertTrue(scenes)
+            text = (repo.SCRIPTS / "content" / f"{script}.lua").read_text()
+            self.assertEqual(npc_audit.audit_scenes(scenes, text), [])
+        self.assertEqual(len(npc_audit.audit_scenes([[642, 1, 18, 0, 0]], "CUTSCENE_END = 520")), 1)
 
     def test_how_fast_an_npc_runs_is_a_fact(self):
         """Shiva ran at 6 yalms a second, retail's at 12 (Bob's marks of 2026-12-25: her positions and timings); the

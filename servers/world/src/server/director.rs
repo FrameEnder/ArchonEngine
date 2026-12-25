@@ -214,6 +214,10 @@ pub enum LuaDirectorTask {
     SetBGM {
         id: u32,
     },
+    /// A boss that isn't the duty's last fell: its EXP to every player (InstanceContent.BossExp, counted from 1.)
+    BossFell {
+        index: u8,
+    },
     /// One of the director's commands by number (ActorControlSelf 109 `[director, id, args…]`), for those with no
     /// name: Cape Westwind's `0x10000001 [text]` and `0x10000002 [text]`, InstanceContentTextData rows.
     Command {
@@ -1402,6 +1406,12 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        // `director:boss_fell(n)` gives every player the EXP of the duty's `n`th boss, not its last
+        // (`ZoneConnection::duty_boss_exp`; the last's comes with the clear.) `Dungeon:fell` says it.
+        methods.add_method_mut("boss_fell", |_, this, index: u8| {
+            this.tasks.push(LuaDirectorTask::BossFell { index });
+            Ok(())
+        });
         methods.add_method_mut("set_bgm", |_, this, id: u32| {
             this.tasks.push(LuaDirectorTask::SetBGM { id });
             Ok(())
@@ -4290,6 +4300,14 @@ fn run_director_tasks(
                 instance.attached_npcs.insert(child, (parent, *distance));
                 keep_attached(&network, instance);
             }
+            LuaDirectorTask::BossFell { index } => {
+                network.lock().send_to_instance(
+                    ObjectId::default(),
+                    instance,
+                    FromServer::DutyBossFell(instance.content_id, *index),
+                    DestinationNetwork::ZoneClients,
+                );
+            }
             LuaDirectorTask::SetBGM { id } => {
                 let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(
                     ActorControlSelf {
@@ -5160,6 +5178,9 @@ fn run_director_tasks(
                         ServerZoneIpcSegment::new(ServerZoneIpcData::ActorSetPos(ActorSetPos {
                             position: *position,
                             rotation: *rotation,
+                            // (Every one of retail's 20,215 from an NPC in the captures at hand on 2026-12-25;
+                            // Kawari's were Normal, the kind a player's house door uses.)
+                            warp_type: WarpType::None,
                             ..Default::default()
                         }));
                     network.send_to_instance(
@@ -6460,131 +6481,192 @@ pub fn handle_director_messages(
             // The duty begins once every player in it has finished its opening (retail's DutyCommence came to all
             // at once); until then its enemies and the party's bots wait (`Instance::awaiting_commence`.) Someone
             // coming in after it began gets it alone.
+            if instance.awaiting_commence && !instance.quest_solo_duty {
+                // Retail's began `COMMENCES_AFTER` the last opening's end (`begin_when_due`.)
+                if instance.commences_at.is_none() && everyone_has_seen_it(instance, *from_actor_id)
+                {
+                    instance.commences_at = Some(Instant::now() + COMMENCES_AFTER);
+                }
+                return true;
+            }
             let Some((to, first_time)) = ready_to_begin(instance, *from_actor_id) else {
                 return true;
             };
-
-            // A quest's solo duty gives its player a quest battle's role status too: retail's three players in The
-            // Ultimate Weapon's last battle (InstanceContent 5061) had theirs from their first status list in it (a
-            // Paladin 1264, a White Mage 1041, an Arcanist's job 1265: Bob's Chronofoil captures 6320ae56, 50e72631
-            // and 9ba7d981), and Kawari's had none (his run of 2026-11-29: Stone II for 260 where retail's did 473.)
-            if instance.quest_solo_duty {
-                for player in &to {
-                    give_quest_battle_role_status(&network, &game_data, instance, *player);
-                    give_quest_battle_echo(&network, instance, *player);
-                }
-            }
-
-            // Have the director commence the duty
-            let ipc =
-                ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
-                    category: ActorControlCategory::DirectorEvent {
-                        handler_id: instance.directors.first().unwrap().id,
-                        event: DirectorEvent::ContentDirector(
-                            ContentDirectorEvent::InstanceContent(
-                                InstanceContentDirectorEvent::DutyCommence {
-                                    time_limit: instance.duration.unwrap_or_default().as_secs()
-                                        as u32,
-                                },
-                            ),
-                        ),
-                    },
-                }));
-            let mut network = network.lock();
-            for player in &to {
-                network.send_to_by_actor_id(
-                    *player,
-                    FromServer::PacketSegment(ipc.clone(), *player),
-                    DestinationNetwork::ZoneClients,
-                );
-            }
-            // Its time flags: an unrestricted party's second is set as it begins; someone coming in later gets those
-            // already set (`DUTY_FLAG_TIMES`.)
-            if first_time
-                && Some(instance.content_settings()).is_some_and(|settings: DutyFinderSetting| {
-                    settings.contains(DutyFinderSetting::UNRESTRICTED_PARTY)
-                })
-            {
-                instance.duty_flags |= 1 << DUTY_FLAG_SET_AT_ONCE_UNRESTRICTED;
-            }
-            for index in 0..DUTY_FLAG_TIMES.len() as u32 {
-                if instance.duty_flags & (1 << index) != 0 {
-                    send_duty_flag(&mut network, instance, &to, index, true);
-                }
-            }
-
-            // A dungeon's script that times something from the duty's start hears it too (Brayflox's Longstop's
-            // dragon flew off 3.7 s after DutyCommence: Bob's Chronofoil capture 44df02fc of 2026-11-03.)
-            if first_time
-                && let Some(director) = instance.directors.first_mut()
-                && director
-                    .lua
-                    .0
-                    .globals()
-                    .contains_key("onCommence")
-                    .unwrap_or_default()
-            {
-                director.commence();
-            }
-
-            let state = EventState::OFF | EventState::UNK2 | EventState::UNK3;
-            match instance.find_entrance_circle() {
-                Some(entrance_actor_id) => {
-                    // Update invisibility flags for next spawn
-                    if let Some(NetworkedActor::Object { object, .. }) =
-                        instance.find_actor_mut(entrance_actor_id)
-                    {
-                        object.event_state = state;
-                        object.not_targetable = true;
-                        // The entrance's barrier goes with it (the Copperbell Mines' held the bots up.)
-                        let layout_id = object.layout_id;
-                        instance.set_gimmick_gone(layout_id, true);
-                    }
-                    // Make the entrance circle invisible.
-                    for player in &to {
-                        network.send_to_by_actor_id(
-                            *player,
-                            FromServer::ActorControl(
-                                entrance_actor_id,
-                                ActorControlCategory::SetEventState { state },
-                            ),
-                            DestinationNetwork::ZoneClients,
-                        );
-                    }
-                }
-                // The countdown begins all the same (it didn't, and nothing after it, where the circle wasn't
-                // known: the Howling Eye before 2026-11-11.)
-                None => tracing::warn!("Failed to find entrance circle, it won't despawn!"),
-            }
-
-            // This begins the countdown
-            let ipc =
-                ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
-                    category: ActorControlCategory::DirectorEvent {
-                        handler_id: instance.directors.first().unwrap().id,
-                        event: DirectorEvent::ContentDirector(
-                            ContentDirectorEvent::SetDutyTimeRemaining {
-                                time_remaining: instance.duration.unwrap_or_default().as_secs()
-                                    as u32,
-                            },
-                        ),
-                    },
-                }));
-            for player in &to {
-                network.send_to_by_actor_id(
-                    *player,
-                    FromServer::PacketSegment(ipc.clone(), *player),
-                    DestinationNetwork::ZoneClients,
-                );
-            }
-            if instance.duty_clock.is_none() {
-                let now = Instant::now();
-                instance.duty_clock = Some((now, now));
-            }
+            begin_duty(&network, &game_data, instance, to, first_time);
 
             true
         }
         _ => false,
+    }
+}
+
+/// How long after the last player's opening ends a duty begins: 1.9 to 2.1 s after the recording player's EventFinish in
+/// 36 of 47 dungeons, trials and raids in Bob's Chronofoil captures, and later in the rest, which waited for someone
+/// else; a quest's solo duty begins at once (ContentFinderConditions 702 and 646.)
+const COMMENCES_AFTER: Duration = Duration::from_millis(2000);
+
+/// Begins a duty whose players have all seen its opening, `COMMENCES_AFTER` that.
+pub fn begin_when_due(
+    network: &Arc<Mutex<NetworkState>>,
+    game_data: &Arc<Mutex<GameData>>,
+    instance: &mut Instance,
+    now: Instant,
+) {
+    if let Some((to, first_time)) = due_to_begin(instance, now) {
+        begin_duty(network, game_data, instance, to, first_time);
+    }
+}
+
+/// Whom a duty that's due begins for (`begin_when_due`), once.
+pub(crate) fn due_to_begin(instance: &mut Instance, now: Instant) -> Option<(Vec<ObjectId>, bool)> {
+    instance.commences_at.take_if(|at| *at <= now)?;
+    instance.awaiting_commence = false;
+    Some((players_in(instance), true))
+}
+
+/// DutyCommence, the clock and the entrance's circle, for `to`; `first_time` as the duty itself begins.
+fn begin_duty(
+    network: &Arc<Mutex<NetworkState>>,
+    game_data: &Arc<Mutex<GameData>>,
+    instance: &mut Instance,
+    to: Vec<ObjectId>,
+    first_time: bool,
+) {
+    // A quest's solo duty gives its player a quest battle's role status too: retail's three players in The
+    // Ultimate Weapon's last battle (InstanceContent 5061) had theirs from their first status list in it (a
+    // Paladin 1264, a White Mage 1041, an Arcanist's job 1265: Bob's Chronofoil captures 6320ae56, 50e72631
+    // and 9ba7d981), and Kawari's had none (his run of 2026-11-29: Stone II for 260 where retail's did 473.)
+    if instance.quest_solo_duty {
+        for player in &to {
+            give_quest_battle_role_status(&network, &game_data, instance, *player);
+            give_quest_battle_echo(&network, instance, *player);
+        }
+    }
+
+    // Someone of them hasn't cleared it: said in the same instant, before it begins (36 of the same 47 runs; not
+    // in the five of 80 and the one of 78 Bob ran again on his own.) Never in a solo duty.
+    if first_time && !instance.newcomers.is_empty() && !instance.quest_solo_duty {
+        let ipc =
+            ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
+                category: ActorControlCategory::DirectorEvent {
+                    handler_id: instance.directors.first().unwrap().id,
+                    event: DirectorEvent::ContentDirector(ContentDirectorEvent::InstanceContent(
+                        InstanceContentDirectorEvent::DutyFirstTimeCompletionNotice {
+                            arg1: 0,
+                            arg2: 0,
+                            arg3: 0,
+                            arg4: 0,
+                        },
+                    )),
+                },
+            }));
+        let mut network = network.lock();
+        for player in &to {
+            network.send_to_by_actor_id(
+                *player,
+                FromServer::PacketSegment(ipc.clone(), *player),
+                DestinationNetwork::ZoneClients,
+            );
+        }
+    }
+
+    // Have the director commence the duty
+    let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
+        category: ActorControlCategory::DirectorEvent {
+            handler_id: instance.directors.first().unwrap().id,
+            event: DirectorEvent::ContentDirector(ContentDirectorEvent::InstanceContent(
+                InstanceContentDirectorEvent::DutyCommence {
+                    time_limit: instance.duration.unwrap_or_default().as_secs() as u32,
+                },
+            )),
+        },
+    }));
+    let mut network = network.lock();
+    for player in &to {
+        network.send_to_by_actor_id(
+            *player,
+            FromServer::PacketSegment(ipc.clone(), *player),
+            DestinationNetwork::ZoneClients,
+        );
+    }
+    // Its time flags: an unrestricted party's second is set as it begins; someone coming in later gets those
+    // already set (`DUTY_FLAG_TIMES`.)
+    if first_time
+        && Some(instance.content_settings()).is_some_and(|settings: DutyFinderSetting| {
+            settings.contains(DutyFinderSetting::UNRESTRICTED_PARTY)
+        })
+    {
+        instance.duty_flags |= 1 << DUTY_FLAG_SET_AT_ONCE_UNRESTRICTED;
+    }
+    for index in 0..DUTY_FLAG_TIMES.len() as u32 {
+        if instance.duty_flags & (1 << index) != 0 {
+            send_duty_flag(&mut network, instance, &to, index, true);
+        }
+    }
+
+    // A dungeon's script that times something from the duty's start hears it too (Brayflox's Longstop's
+    // dragon flew off 3.7 s after DutyCommence: Bob's Chronofoil capture 44df02fc of 2026-11-03.)
+    if first_time
+        && let Some(director) = instance.directors.first_mut()
+        && director
+            .lua
+            .0
+            .globals()
+            .contains_key("onCommence")
+            .unwrap_or_default()
+    {
+        director.commence();
+    }
+
+    let state = EventState::OFF | EventState::UNK2 | EventState::UNK3;
+    match instance.find_entrance_circle() {
+        Some(entrance_actor_id) => {
+            // Update invisibility flags for next spawn
+            if let Some(NetworkedActor::Object { object, .. }) =
+                instance.find_actor_mut(entrance_actor_id)
+            {
+                object.event_state = state;
+                object.not_targetable = true;
+                // The entrance's barrier goes with it (the Copperbell Mines' held the bots up.)
+                let layout_id = object.layout_id;
+                instance.set_gimmick_gone(layout_id, true);
+            }
+            // Make the entrance circle invisible.
+            for player in &to {
+                network.send_to_by_actor_id(
+                    *player,
+                    FromServer::ActorControl(
+                        entrance_actor_id,
+                        ActorControlCategory::SetEventState { state },
+                    ),
+                    DestinationNetwork::ZoneClients,
+                );
+            }
+        }
+        // The countdown begins all the same (it didn't, and nothing after it, where the circle wasn't
+        // known: the Howling Eye before 2026-11-11.)
+        None => tracing::warn!("Failed to find entrance circle, it won't despawn!"),
+    }
+
+    // This begins the countdown
+    let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(ActorControlSelf {
+        category: ActorControlCategory::DirectorEvent {
+            handler_id: instance.directors.first().unwrap().id,
+            event: DirectorEvent::ContentDirector(ContentDirectorEvent::SetDutyTimeRemaining {
+                time_remaining: instance.duration.unwrap_or_default().as_secs() as u32,
+            }),
+        },
+    }));
+    for player in &to {
+        network.send_to_by_actor_id(
+            *player,
+            FromServer::PacketSegment(ipc.clone(), *player),
+            DestinationNetwork::ZoneClients,
+        );
+    }
+    if instance.duty_clock.is_none() {
+        let now = Instant::now();
+        instance.duty_clock = Some((now, now));
     }
 }
 
@@ -6621,22 +6703,33 @@ pub(crate) fn ready_to_begin(
     if !instance.awaiting_commence {
         return Some((vec![player], false));
     }
-    let players: Vec<ObjectId> = instance
-        .actors
-        .iter()
-        .filter(|(_, actor)| matches!(actor, NetworkedActor::Player { .. }))
-        .map(|(id, _)| *id)
-        .collect();
-    let waiting = players
+    if !everyone_has_seen_it(instance, player) {
+        return None;
+    }
+    instance.awaiting_commence = false;
+    Some((players_in(instance), true))
+}
+
+/// Marks `player` as done with the opening; whether that's everyone.
+fn everyone_has_seen_it(instance: &mut Instance, player: ObjectId) -> bool {
+    instance.ready_to_commence.insert(player);
+    let waiting = players_in(instance)
         .iter()
         .filter(|other| !instance.ready_to_commence.contains(other))
         .count();
     if waiting > 0 {
         tracing::info!("{player} is ready to begin the duty: waiting for {waiting} more");
-        return None;
     }
-    instance.awaiting_commence = false;
-    Some((players, true))
+    waiting == 0
+}
+
+fn players_in(instance: &Instance) -> Vec<ObjectId> {
+    instance
+        .actors
+        .iter()
+        .filter(|(_, actor)| matches!(actor, NetworkedActor::Player { .. }))
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 /// How often a duty's time left is re-sent (retail: every 300 s, Bob's Chronofoil captures.)

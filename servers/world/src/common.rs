@@ -245,6 +245,8 @@ pub enum FromServer {
     /// The duty the player is in was cleared: its InstanceContent ID, and whether someone there hadn't cleared it
     /// before (`Instance::newcomers`: the first-timer bonus is everyone's then.)
     DutyCleared(u16, bool),
+    /// A boss of the duty the player is in fell, not its last: its InstanceContent ID and which boss, from 1.
+    DutyBossFell(u16, u8),
     /// Keybound Brawler over (`server/keybound.rs`): the player's score, and whether the game was won.
     KeyboundResult {
         director: HandlerId,

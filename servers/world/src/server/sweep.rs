@@ -23,7 +23,7 @@ use glam::{Vec2, Vec3A};
 use parking_lot::Mutex;
 
 use kawari::{
-    common::{ObjectId, Position},
+    common::{ObjectId, Position, WarpType},
     ipc::zone::{ActorSetPos, ServerZoneIpcData, ServerZoneIpcSegment},
 };
 
@@ -328,6 +328,7 @@ pub fn update(
                 let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorSetPos(ActorSetPos {
                     position: Position(at),
                     rotation,
+                    warp_type: WarpType::None,
                     ..Default::default()
                 }));
                 network.lock().send_to_instance(

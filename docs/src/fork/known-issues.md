@@ -27,7 +27,7 @@ From Bob's Chronofoil captures 5458beb9, 7c9fbc6d, 2541c877 and 19a5a856. All of
   most common, until their territories' facts are made again from their captures (release `1`).
 * Snowcloak's 3353 moved at 3 and at 6 by turns: left at 6, when it does which isn't known.
 
-## The Akh Afah Amphitheatre (Hard) (2026-12-24; played to the freeze once, 2026-12-25)
+## The Akh Afah Amphitheatre (Hard) (2026-12-24; cleared once, 2026-12-25)
 
 From three pulls (Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09) and a guide
 ([Dungeons](dungeons.md#the-akh-afah-amphitheatre-hard)).
@@ -48,8 +48,8 @@ From three pulls (Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09) and
 * If she's far from the middle when she's to call her soldiers (over 6.6 yalms, not seen): that all of it waits for her.
 * How far out she may be before her tank, a bot, brings her back (6.5 yalms; retail's players let her go 6.4.)
 
-What was changed after Bob's first run (the soldiers' crystals, the bots on the soldiers, the middle, her speed, her tank)
-hasn't been played since.
+What was changed after Bob's second run (the freeze on the party and not on her, her staying unseen after it, the closing
+cutscene, the duty's start, the EXP) hasn't been played since.
 
 **Not built:** her waiting for a target out of reach: an auto-attack that waits holds the next move back on retail, and here
 only its own 1.5 s. In 6064cd09 she took her weapon with the soldiers 4.2 s after the auto-attack before it, not 2.1: why
@@ -1938,8 +1938,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   20001 or 30001), which isn't checked against the client: if it's wrong the Duty Finder shows the wrong duties as
   cleared. Characters that cleared duties before 2026-10-28 have none recorded, so each one's next clear counts as its
   first (the clear EXP and the bonus once more).
-* The duties' boss EXP (FinalBossExp, BossExp: retail's 19,386 for Sastasha's last boss) isn't given; bosses give the
-  usual kill EXP.
+* A boss's EXP in a duty (since 2026-12-25) comes on top of its usual kill EXP for a player who isn't synced down; whether
+  retail gave both isn't known (every player in the captures at hand was synced.) Retail's bonuses besides the rested
+  one (150 % in all for a White Mage at 87) aren't given.
 * Enemies' gil is fitted to levels 15-17 only (uniform, so level 17's 9 gil comes about a fifth as often as on retail); whether higher-level duties' enemies follow the same factor isn't
   recorded. Which enemies drop is "spawned with the instance" in Kawari, which matched retail's dungeons' trash in the
   three dungeons; a duty whose script spawns its trash itself would drop nothing. Each player rolls their own amount
@@ -2850,9 +2851,6 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 * FATE rewards ([Level Sync](level-sync.md#fate-rewards)) are gold rank's EXP and gil only, for whoever helped defeat
   its enemies; no Grand Company seals, items, ranks or the reward window (opcode 291 on 2026.09.15, 72 bytes, not
   known for 2026.10.06).
-* Duty rewards aren't given: retail gives each boss's InstanceContent.BossExp (FinalBossExp for the last) times the
-  player's bonus, NewPlayerBonusExp/Gil on a first clear, InstanceClearGil (LootMessage kind 9), and 10–12 gil per
-  level 28 dungeon enemy.
 
 ## Combat (found 2026-10-17)
 

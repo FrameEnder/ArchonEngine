@@ -1171,6 +1171,23 @@ impl ZoneConnection {
         ))
     }
 
+    /// A duty's EXP for its `boss`th boss, or its last (None, with the clear, before its tomestones): the row's, with
+    /// the rested part on top (`rested_exp_part`), for players synced down too, who get no kill EXP in a duty. Exact in
+    /// Bob's Chronofoil captures: Snowcloak's 24,464, 42,809 and 55,034 of 16,310, 28,540 and 36,690 (three players
+    /// each) and The Akh Afah Amphitheatre (Hard)'s 1,754 of 1,170 (three of three.) An unrestricted party's got none
+    /// (24 clears at 87.)
+    pub async fn duty_boss_exp(&mut self, content_id: u16, boss: Option<u8>) {
+        if self.unsynced_unrestricted() {
+            return;
+        }
+        let exp = self.game_data.lock().get_duty_boss_exp(content_id, boss);
+        let exp = drop_rates::exp(exp, "duties");
+        if exp > 0 {
+            tracing::info!("Duty {content_id}'s boss {boss:?} (none: its last): {exp} EXP");
+            self.add_exp_with_bonus(exp as i32, 0).await;
+        }
+    }
+
     /// The duty the player is in was cleared (`newcomer_here`: someone there hadn't cleared it before.) As retail (Bob's
     /// Chronofoil captures c99fe374, cc62ad94, 700cc294, 3ec702a8 and f5e78b52: 14 clears), from the duty's director:
     /// on the player's own first clear the duty's clear EXP, then EventLogMessage 9393 with it; on the first clear or
@@ -1188,6 +1205,20 @@ impl ZoneConnection {
     pub async fn duty_clear_rewards(&mut self, content_id: u16, newcomer_here: bool) {
         let first_clear = !self.has_cleared_content(content_id);
         self.set_content_cleared(content_id);
+        if first_clear {
+            // The client marks it cleared (retail's ActorControlSelf 130 `[the InstanceContent, 1]` at a first clear and
+            // no other: 28 of 44 clears.)
+            self.actor_control_self(ActorControlCategory::Unknown {
+                category: CONTENT_CLEARED,
+                param1: content_id as u32,
+                param2: 1,
+                param3: 0,
+                param4: 0,
+                param5: 0,
+            })
+            .await;
+        }
+        self.duty_boss_exp(content_id, None).await;
         self.duty_clear_tomestones(content_id, first_clear || newcomer_here)
             .await;
         let Some((clear_exp, bonus_exp, bonus_gil)) =
@@ -1242,26 +1273,38 @@ impl ZoneConnection {
         tracing::info!(
             "Duty {content_id} cleared: {amounts:?} Allagan Tomestones of Poetics (the boss's, the first-timer bonus's)"
         );
-        for amount in [amounts.0, amounts.1] {
+        for (amount, is_bonus) in [(amounts.0, false), (amounts.1, true)] {
             if amount == 0 {
                 continue;
+            }
+            if is_bonus {
+                let handler_id = HandlerId::new(HandlerType::InstanceContent, content_id);
+                self.send_director_log(handler_id, DUTY_FIRST_TIMER_TOMESTONES_LOG, Vec::new())
+                    .await;
             }
             let slot = self
                 .player_data
                 .inventory
                 .currency
                 .get_slot_mut(POETICS_SLOT);
+            // The line with each (retail's 2164 with the amount, or 2173 alone from a player who had all they can.)
+            let line = if slot.quantity >= POETICS_MOST {
+                (TOMESTONES_FULL_LOG, POETICS, 0)
+            } else {
+                (TOMESTONES_LOG, amount, POETICS)
+            };
             slot.quantity = slot
                 .quantity
                 .saturating_add_unsigned(amount)
                 .min(POETICS_MOST);
             self.send_inventory_slot(ContainerType::Currency, POETICS_SLOT)
                 .await;
-        }
-        if amounts.1 > 0 {
-            let handler_id = HandlerId::new(HandlerType::InstanceContent, content_id);
-            self.send_director_log(handler_id, DUTY_FIRST_TIMER_TOMESTONES_LOG, Vec::new())
-                .await;
+            self.actor_control_self(ActorControlCategory::LogMessageValues {
+                log_message: line.0,
+                value1: line.1,
+                value2: line.2,
+            })
+            .await;
         }
     }
 
@@ -1423,6 +1466,13 @@ const DUTY_FIRST_TIMER_TOMESTONES_LOG: u32 = 4226;
 /// Allagan Tomestones of Poetics: their slot in the currency container, and the most one can hold.
 const POETICS_SLOT: u16 = 6;
 const POETICS_MOST: i32 = 2000;
+/// Allagan Tomestone of Poetics' item.
+const POETICS: u32 = 28;
+/// LogMessage: so many tomestones obtained `[amount, item]`; and none, having all one can `[item]`.
+const TOMESTONES_LOG: u32 = 2164;
+const TOMESTONES_FULL_LOG: u32 = 2173;
+/// ActorControlSelf `[InstanceContent, 1]`: cleared for the first time.
+const CONTENT_CLEARED: u32 = 130;
 const POETICS_FROM_LEVEL: u16 = 50;
 
 /// What a cleared duty gives in Poetics: (the final boss's, the first-timer bonus's), or nothing under level 50 or for

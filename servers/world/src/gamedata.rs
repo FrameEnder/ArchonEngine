@@ -2172,7 +2172,20 @@ impl GameData {
             .unwrap_or(0)
     }
 
-    /// Gets the content type for the given InstanceContent.
+    /// A duty's EXP for its `boss`th boss from 1 (InstanceContent.BossExp), or for its last (FinalBossExp.)
+    pub fn get_duty_boss_exp(&mut self, content_id: u16, boss: Option<u8>) -> u32 {
+        self.instance_content_sheet
+            .row(content_id as u32)
+            .and_then(|row| match boss {
+                Some(boss) => row
+                    .BossExp
+                    .get((boss as usize).checked_sub(1)?)
+                    .map(|exp| *exp as u32),
+                None => Some(row.FinalBossExp as u32),
+            })
+            .unwrap_or(0)
+    }
+
     /// A duty's clear rewards from its InstanceContent row: the first clear's EXP (the column after FinalBossExp, which
     /// the sheet doesn't name: Sastasha's 18,800, the Tam-Tara Deepcroft's 19,600 and the Copperbell Mines' 24,200, as
     /// retail gave them), and the first-timer bonus's EXP and gil (NewPlayerBonusExp, NewPlayerBonusGil.)
@@ -2191,6 +2204,7 @@ impl GameData {
             })
     }
 
+    /// Gets the content type for the given InstanceContent.
     pub fn find_type_for_content(&mut self, content_id: u16) -> Option<InstanceContentType> {
         InstanceContentType::from_repr(
             self.instance_content_sheet
@@ -4009,7 +4023,8 @@ impl GameData {
                 .is_some_and(|starters| starters.contains(&(action_id as u16)))
     }
 
-    /// Reads which statuses a death leaves on (`stays_at_a_death`): the Status sheet's IsPermanent ones.
+    /// Reads which statuses a death leaves on (`stays_at_a_death`): the Status sheet's IsPermanent ones; and which are
+    /// harmful (`is_harmful_status`.)
     fn note_statuses_kept_at_a_death(&mut self) {
         let Ok(sheet) = icarus::Status::StatusSheet::read_from(
             &mut self.resource,
@@ -4017,13 +4032,20 @@ impl GameData {
         ) else {
             return;
         };
-        let permanent: std::collections::HashSet<u16> = sheet
-            .into_iter()
-            .flatten_subrows()
-            .filter(|(_, row)| row.IsPermanent)
-            .map(|(id, _)| id as u16)
-            .collect();
+        let (mut permanent, mut harmful) = (
+            std::collections::HashSet::new(),
+            std::collections::HashSet::new(),
+        );
+        for (id, row) in sheet.into_iter().flatten_subrows() {
+            if row.IsPermanent {
+                permanent.insert(id as u16);
+            }
+            if row.StatusCategory == STATUS_CATEGORY_HARMFUL {
+                harmful.insert(id as u16);
+            }
+        }
         let _ = PERMANENT_STATUSES.set(permanent);
+        let _ = HARMFUL_STATUSES.set(harmful);
     }
 
     /// Whether a status can be removed by Esuna and the like (Status.CanDispel.)
@@ -5499,6 +5521,21 @@ const RETAIL_QUEST_MAP_ICONS: [(u32, u32); 3] = [(152, 71151), (165, 71021), (10
 /// The Status sheet's IsPermanent statuses, read as the game data is (`GameData::note_statuses_kept_at_a_death`).
 static PERMANENT_STATUSES: std::sync::OnceLock<std::collections::HashSet<u16>> =
     std::sync::OnceLock::new();
+
+/// The Status sheet's harmful statuses, read with `PERMANENT_STATUSES`.
+static HARMFUL_STATUSES: std::sync::OnceLock<std::collections::HashSet<u16>> =
+    std::sync::OnceLock::new();
+
+/// Status.StatusCategory of a harmful status (1 is a beneficial one: Transparent 416, Damage Up 443; 2 Deep Freeze 487,
+/// Vulnerability Up 202, Blind 15.)
+const STATUS_CATEGORY_HARMFUL: u8 = 2;
+
+/// Whether a status harms whoever has it, by the Status sheet.
+pub fn is_harmful_status(status_id: u16) -> bool {
+    HARMFUL_STATUSES
+        .get()
+        .is_some_and(|harmful| harmful.contains(&status_id))
+}
 
 /// Weakness and Brink of Death: the raise's, kept through a death (dying with Weakness gives Brink of Death at the next
 /// raise.)

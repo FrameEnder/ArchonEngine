@@ -146,6 +146,12 @@ differently"):
 
 ## The duty's beginning: everyone waits for the openings
 
+**Two seconds after** the last opening's end (since 2026-12-25: `director::begin_when_due`, `COMMENCES_AFTER`): 1.9 to
+2.1 s after the recording player's EventFinish in 36 of 47 dungeons, trials and raids in Bob's Chronofoil captures, and
+later in the rest, which waited for someone else. In the same instant, before it, 0x4000000C ("one or more party members
+have yet to complete this duty") if someone there hasn't cleared it (`Instance::newcomers`; 36 of the 47). A quest's solo
+duty begins at once, without it.
+
 Retail begins a duty for everyone at once (DutyCommence to every player together) once each has finished its opening;
 until then the players stand inside the entrance circle, which keeps them in, and nothing fights. Retail's client
 also hears each party member's cutscene state (ActorControl 519 with the member and 3 watching, 1 done; their status
@@ -274,6 +280,15 @@ Deepcroft, the Copperbell Mines and the Bowl of Embers (Bob's Chronofoil capture
    the Whorleater (Hard)'s 15 and 75. Across the captures 4226 came at 34 clears and 2163 at 29, never both, neither
    without a clear. Here from level 50 (retail's players were 50; under it isn't recorded), to 2000. Until then a
    level 50 duty's clear gave nothing. Test `a_level_50_duty_s_clear_gives_its_tomestones`.
+
+5. **The bosses' EXP** (since 2026-12-25; `ZoneConnection::duty_boss_exp`): InstanceContent.BossExp as each boss falls
+   (`director:boss_fell(n)`, which `Dungeon:fell` says) and FinalBossExp with the clear, before its tomestones, with the
+   rested part on top and to players synced down too. Exact: Snowcloak 24,464, 42,809 and 55,034 (rested) of 16,310,
+   28,540 and 36,690, three players each; The Akh Afah Amphitheatre (Hard) 1,754 of 1,170, three of three. None for an
+   unrestricted party. The other bonuses retail's White Mage at 87 had on top (150 and 250 % in all) aren't given.
+6. With each lot of tomestones **LogMessage 2164** `[the amount, 28]`, or 2173 `[28]` from a player who had all they can;
+   the first-timer's 4226 comes before its slot. At a first clear ActorControlSelf **130** `[the InstanceContent, 1]`
+   (28 of 44 clears, none of them a repeat).
 
 InstanceClearGil (400 for the three dungeons) and InstanceClearExp were never given. Each player's connection says
 whether they're new as they enter (`ToServer::DutyNewcomer`, `Instance::newcomers`; party NPCs and bots never are), the
@@ -2962,12 +2977,30 @@ Found on the way: after 2442 she comes back **onto where her tank stands** ((0.2
 third time (0.06, -0.01), her tank on the move), not to the middle; 2.53 to 2.6 s after 2466 she turns to her target; and she
 refuses Stun (15 of 15 Holys, `status_resistance.json`.)
 
+**Bob's second run** (2026-12-25, build `c7ed222`, server capture zone-1798230877; she fell 213 s after the pull; three
+marks). Every packet of hers, her helpers', the objects' and the director's was then counted against the three pulls'.
+
+| What he saw | What it was | Now |
+|---|---|---|
+| "we was not given the deep freeze effect, or frozen in place in the least" | 2466 caught no one and gave 487 to **her**: an area cast on oneself went to those around only if it hurt or threw them, and 2466 only gives a status. Retail's froze all eight, three of three. Her helper's 3094 (kind 61) had the same | what the status is tells: a harmful one (Status.StatusCategory 2) is for those around ([Combat](combat.md)) |
+| "she's gone vanished entirely but everyone else is still attacking" | the same. She vanishes with timeline 140 and shows again with 141, which came 5 s after the freeze, with her frozen for 20: a frozen actor plays no timeline (487 locks actions and movement), so she stayed as she was. Worked out from the packets, which were otherwise retail's; not seen from the client | she isn't frozen |
+| "this cutscene is not the right one" | the closing cutscene was written down as 520 (`bansah00110`, a Binding Coil's); retail's is **642** (`bossiv00020`), three of three | 642, and `npc-audit` holds a duty's cutscenes to retail's |
+
+What else the count showed, all of it every duty's:
+
+* An NPC put somewhere (ActorSetPos) had warp type 1, a player's; retail's 20,215 from NPCs in the captures at hand are
+  all 0.
+* The duty began with the opening's end; retail's begins 2 s after ([above](#the-dutys-beginning-everyone-waits-for-the-openings)), and says first that someone is new to it.
+* The bosses' EXP, the tomestones' lines and the first clear's mark were missing ([Clear rewards](#clear-rewards)).
+* Hers alone: for 2442 and after it she stands as whoever she's put on, facing as they do (six of six).
+
 **What a wipe does here** (not seen on retail): everything of hers goes, the crystals, the floor and its edge are put back,
 the music starts over, and she and her helpers come as at the start.
 
 **Checked:** `questkit duty-sim 79`: the three pulls with their own health and weapons, 16 or 17 events each and a wipe
 rehearsed (it didn't show any of what Bob saw: she and her tank stand where retail's did in it); 0053823a and 6064cd09 within 0.5 s from end to end, d47efb6a within 3.0 s (she waited a second for her
-tank to come within reach just as she crossed 75 %). `AkhAfahHardTest` (11: her health, each weapon first, the marks, the gaps, a soldier
+tank to come within reach just as she crossed 75 %). `an_area_on_oneself_that_only_harms_with_a_status_is_for_those_around`, `a_duty_begins_two_seconds_after_its_opening`,
+`test_a_duty_plays_retail_s_cutscenes`; `AkhAfahHardTest` (11: her health, each weapon first, the marks, the gaps, a soldier
 left standing, each crystal with its soldier, the middle for the soldiers, her tank bringing her back, back to her tank
 after the freeze, the edge and its prison, the ring and the round again, a wipe), its updates listing only the living as
 the server's do (every framework script's test since 2026-12-25); `a_fast_runner_stops_at_its_reach`,

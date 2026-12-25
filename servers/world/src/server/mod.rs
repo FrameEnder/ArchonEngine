@@ -874,6 +874,8 @@ fn server_logic_tick(
         }
 
         for instance in &mut data.instances {
+            // A duty whose players have all seen its opening begins.
+            director::begin_when_due(&network, &game_data, instance, std::time::Instant::now());
             // Party bots decide what to do before the NPCs move.
             party_bot::update(&network, &game_data, instance);
             // Quest escorts follow, stand and call out before the NPCs move.
