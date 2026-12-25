@@ -157,7 +157,8 @@ nothing coming of it, is `interrupted`), the quest's `ENEMY*` layouts SpawnNpc b
 or, with no event open, within 1 s of a kill's quest change (that kill step's `spawns`: the next wave, 0.26 s after
 in Bob's capture b38956c9; `KILL_SPAWN_WINDOW`, since 2026-12-09),
 and where a zone change put the player (`pop_ranges` from ZoneInit; `arrivals`, the spot and facing, from ZoneInit and
-the client's first position, or from ActorSetPos for a move within the territory, which has no ZoneInit: before, the
+the client's first position, or from the player's own ActorSetPos (since 2026-12-25; an NPC's in between was taken
+before, a FATE enemy's in quest 4779's) for a move within the territory, which has no ZoneInit: before, the
 next ZoneInit's pop range was taken, often a later teleport's, whose pop range field held small numbers: apparently the aetheryte's row, 9 in Ul'dah, 24 in Mor Dhona). The talked-to actor is the layout ID of an event NPC or object;
 its base ID comes from the server's SpawnObject packets, the Recorder export's NPC list (`--recording`, optional),
 the dumps (`--dumps`: a todo's locations are the layout IDs of who it's done with, and the listeners whose

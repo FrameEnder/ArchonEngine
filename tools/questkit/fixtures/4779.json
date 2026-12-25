@@ -1,0 +1,89 @@
+{
+  "quest": 4779,
+  "script": "SubWil901_04779",
+  "source": "Bob's Chronofoil capture 2e60b331 (2026-12-25)",
+  "params": {
+    "ACTOR0": 1045615,
+    "ACTOR1": 1045616,
+    "POPRANGE0": 9910589,
+    "EOBJECT0": 2013396,
+    "EVENTACTION0": 10,
+    "ACTOR2": 1045617,
+    "ACTOR3": 1045618,
+    "ACTOR4": 1045619,
+    "CAM_ACTOR": 1010402,
+    "LOC_POS_LCUT_SEQ1": 9910588,
+    "LOC_POS_LCUT_SEQ4": 9910602,
+    "LOC_INVIS_ENPC0": 1045617,
+    "BIND_ACTOR_RASHAHT": 4101423,
+    "LOC_INVIS_ENPC1": 1020911,
+    "LOC_INVIS_ENPC2": 1020920,
+    "LOC_INVIS_ENPC10": 1046055
+  },
+  "steps": [
+    {
+      "talk": 1045615,
+      "layout": 9910578,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2001", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1045616,
+      "layout": 9910579,
+      "territory": 145,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2001", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 145}
+      ],
+      "arrivals": [[-422.6, -31.18, 50.82, -0.052]],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 2013396,
+      "layout": 9910591,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 4, "flags": "0x2001", "results": [0, 0], "bar": 10},
+        {"scene": 5, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1045618,
+      "layout": 9910593,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 7, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 8, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1045619,
+      "layout": 9910599,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 9, "flags": "0x2001", "results": [0, 0]},
+        {"scene": 10, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[3, []]]}
+    },
+    {
+      "talk": 1045619,
+      "layout": 9910599,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 11, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

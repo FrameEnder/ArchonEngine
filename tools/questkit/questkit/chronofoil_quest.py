@@ -121,9 +121,11 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                         moving.data["arrival"] = [round(v, 2) for v in struct.unpack_from("<fff", d, 104)]
                         arriving = moving
                     moving = None
-                elif name == "ActorSetPos" and segment.dir == "out" and moving is not None and len(d) >= 20:
+                elif name == "ActorSetPos" and segment.dir == "out" and segment.src == segment.dst \
+                        and moving is not None and len(d) >= 20:
                     # Moved within the zone (PrepareZoning to the same territory): retail's ActorSetPos, the quantized
-                    # rotation at 0 and the position at 8.
+                    # rotation at 0 and the position at 8. The player's own: an NPC's can come between the two (a FATE
+                    # enemy's went back 0.1 s before Bob's move in quest 4779, capture 2e60b331.)
                     rotation = struct.unpack_from("<H", d, 0)[0] / 65535 * 2 * math.pi - math.pi
                     moving.data["arrival"] = [round(v, 2) for v in struct.unpack_from("<fff", d, 8)] + \
                         [round(rotation, 3)]

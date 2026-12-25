@@ -1155,6 +1155,14 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   Marauder), untested in game. On retail the enemies stayed on the tank (the Lancer and Thaumaturge took 330 damage
   each in 30 minutes); whether Kawari's enemies stray onto them more isn't checked.
 
+## Ul'dah's side quests (2026-12-25)
+
+* 149, 150, 151, 153, 165, 167, 392 to 396, 571, 572, 1427 and 4779 are from one retail run (capture 2e60b331), none
+  played here. By the client's script and the Quest sheet's listeners, not seen on retail: what people say while they
+  aren't the next step (393, 1427, 4779), what an emote other than the one wanted gets (167, 1427), the scene for a
+  closed trade window (149, 151, 394, 395: empty, so nothing shows either way), and 393's six asked before its two.
+* 153, 396, 571, 572: retail's run had every use, search and kill count; whether one can fail isn't known.
+
 ## The side quests of 2026-11-18
 
 * Fourteen quests transcribed from one capture (dba9b575), none played: 38, 222-230, 337, 339, 1210, 1424. Who a

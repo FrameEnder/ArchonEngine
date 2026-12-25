@@ -4577,6 +4577,67 @@ class PostMoogleQuests(unittest.TestCase):
             self.assertTrue(result.ok, (order, [(step.index, step.problems) for step in result.steps if step.problems]))
 
 
+class UldahsSideQuests(unittest.TestCase):
+    """Bob's Chronofoil capture 2e60b331 (2026-12-25), sixteen of Ul'dah's side quests: what his run didn't show, by the
+    client's checks (IsAcceptEvent, IsAnnounce) and the Quest sheet's listeners."""
+
+    def fixture(self, number: int) -> dict:
+        return json.loads((repo.FIXTURES / f"{number}.json").read_text())
+
+    def replays(self, fixture: dict, steps: list) -> None:
+        result = replay.run(dict(fixture, steps=steps))
+        self.assertTrue(result.ok, [(step.index, step.problems) for step in result.steps if step.problems])
+
+    @staticmethod
+    def line(scene: int, expect: dict, **step) -> dict:
+        """A talk or an emote that plays a line and changes nothing."""
+        return dict(step, scenes=[{"scene": scene, "flags": "0x2000", "results": [0, 0]}],
+                    expect=dict(expect, notices=[]))
+
+    def test_393s_objectives_work_in_either_order(self):
+        # The six of the upper streets before the market's two: UI8AH counts the first objective done, and the second
+        # one moves the quest on. (Transcribed, the six moved it on whether or not the two had been asked.)
+        fixture = self.fixture(393)
+        steps = copy.deepcopy(fixture["steps"])
+        order = [0] + list(range(3, 9)) + [1, 2, 9]
+        steps = [steps[index] for index in order]
+        for step, variables in zip(steps[1:7], ("010000000020", "020000000060", "0300000000e0", "0400000000f0",
+                                                "0500000000f4", "1600000000fc")):
+            step["expect"].update(sequence=1, vars=variables)
+        steps[7]["expect"].update(sequence=1, vars="1610000000fe")
+        steps[8]["expect"].update(sequence=255, vars="000000000000")
+        self.replays(fixture, steps)
+
+    def test_393s_people_have_a_line_once_asked(self):
+        fixture = self.fixture(393)
+        steps = copy.deepcopy(fixture["steps"])
+        # ACTOR7 again in sequence 1; ACTOR8 and ACTOR6 in sequence 255, whose scenes swap places there.
+        again = [self.line(14, steps[1]["expect"], talk=1001914)]
+        after = [self.line(23, steps[8]["expect"], talk=1003899), self.line(24, steps[8]["expect"], talk=1003902)]
+        self.replays(fixture, steps[:2] + again + steps[2:9] + after + steps[9:])
+
+    def test_167s_and_1427s_people_answer_another_emote(self):
+        fixture = self.fixture(167)
+        steps = copy.deepcopy(fixture["steps"])
+        self.assertEqual(steps[2]["emote"], [41, 1007621])
+        self.replays(fixture, steps[:2] + [self.line(4, steps[1]["expect"], emote=[5, 1007621])] + steps[2:3]
+                     + [self.line(19, steps[2]["expect"], emote=[5, 1001698])] + steps[3:])
+        fixture = self.fixture(1427)
+        steps = copy.deepcopy(fixture["steps"])
+        self.assertEqual(steps[6]["emote"], [11, 1007798])
+        self.replays(fixture, steps[:2] + [self.line(5, steps[1]["expect"], talk=1001697)] + steps[2:6]
+                     + [self.line(15, steps[5]["expect"], emote=[5, 1007798]),
+                        self.line(18, steps[5]["expect"], talk=1007801)] + steps[6:])
+
+    def test_4779_leaves_the_player_where_its_cutscene_was(self):
+        # Retail's ActorSetPos: 1.0 from POPRANGE0 (Level 9910589: -421.66, -31.19, 51.08, facing -0.052). The fixture
+        # had a FATE enemy's, 100 yalms away, before `quest_events` took only the player's own.
+        step = self.fixture(4779)["steps"][1]
+        x, _, z, rotation = step["arrivals"][0]
+        self.assertLess(math.dist((x, z), (-421.656, 51.078)), 1.01)
+        self.assertAlmostEqual(rotation, -0.052, places=3)
+
+
 class WayOfTheThaumaturge(unittest.TestCase):
     """Bob's Chronofoil capture ec09c9e2 (2026-12-09): retail's run of 345 mixed its three kinds of enemy, and the
     transcription wrote that one order. The script counts each kind as 253 (Way of the Gladiator) does."""
@@ -4726,7 +4787,8 @@ class ChronofoilQuestTest(unittest.TestCase):
     TABLES = {VERSION: {
         "ServerZoneIpcType": {716: ("ZoneInit", 136, "t"), 10: ("EventStart", 24, "t"), 11: ("EventScene2", 40, "t"),
                               12: ("AcceptQuest", 8, "t"), 13: ("UpdateQuest", 24, "t"), 14: ("EventFinish", 16, "t"),
-                              15: ("PrepareZoning", 16, "t"), 16: ("EventNotice2", 16, "t")},
+                              15: ("PrepareZoning", 16, "t"), 16: ("EventNotice2", 16, "t"),
+                              17: ("ActorSetPos", 24, "t")},
         "ClientZoneIpcType": {20: ("StartTalkEvent", 16, "t"), 21: ("EventYieldHandler4", 24, "t"),
                               22: ("EventReturnHandler2", 16, "t")},
     }}
@@ -4789,6 +4851,21 @@ function onReturn(scene, results, player) sceneFinished(scene, results, player) 
         (folder / "CaptureInfo").write_bytes(capture_info)
         (folder / "Data").write_bytes(data)
         return chronofoil.find_captures([folder])
+
+    def test_a_move_within_the_zone_is_the_player_s_own(self):
+        """Quest 4779's (capture 2e60b331): a FATE enemy's ActorSetPos came between the player's PrepareZoning and
+        theirs, and the fixture sent the player where it had gone."""
+        def moved(ms, actor, x):
+            return _frame(1_760_000_000_000 + ms, 1, [(17, actor, struct.pack("<HBBIfff", 0x8000, 1, 0, 0, x, 2.0, 3.0)
+                                                      + bytes(4))])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            captures = self.capture(tmp)
+            data = Path(tmp) / "cap" / "Data"
+            data.write_bytes(data.read_bytes() + moved(9150, 7, 90.0) + moved(9300, 0, 1.0))
+            flows = chronofoil_quest.quest_events(captures, self.TABLES, [QUEST])
+            zone, = [event for event in flows[QUEST] if event.kind == "zone"]
+            self.assertEqual(zone.data["arrival"][:3], [1.0, 2.0, 3.0])
 
     def test_events_fixture_and_replay(self):
         with tempfile.TemporaryDirectory() as tmp:

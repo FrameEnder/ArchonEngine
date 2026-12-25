@@ -1,0 +1,31 @@
+{
+  "quest": 394,
+  "script": "SubWil021_00394",
+  "source": "Bob's Chronofoil capture 2e60b331 (2026-12-25)",
+  "params": {
+    "ACTOR0": 1001766,
+    "SEQ_0_ACTOR0": 0,
+    "ITEM0": 2000196,
+    "ACTOR1": 1001657,
+    "SEQ_1_ACTOR1": 1,
+    "SEQ_1_ACTOR1_NPCTRADEOK": 100,
+    "SEQ_1_ACTOR1_NPCTRADENO": 99
+  },
+  "steps": [
+    {
+      "talk": 1001766, "layout": 2620646, "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "001000000000", "notices": []}
+    },
+    {
+      "talk": 1001657, "layout": 2654303, "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [1, 2000196, 1, 0, 0, 0]},
+        {"scene": 100, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}
