@@ -247,6 +247,11 @@ EventNpc's actor ID (0x4000818f) and an ENpcResident name (1002702), the only ta
 as a BattleNpc with that name, the client crashed (Bob's bundle of 2026-10-22). Kawari sends it with kind 3 and no
 actor.
 
+**The portrait** is the packet's `icon`, if the player's client shows them: UI setting `BattleTalkShowFace` (option 0x3a7,
+on by default), read as the window is filled (`0x140ffc19b` in the 2026.11.25 client), which sets bit 29 of the icon it
+hands the window only with an icon in the packet and the setting on. Most of retail's lines have no icon (341 of 428 in the captures
+at hand on 2026-12-25).
+
 The retail flow around a quest battle, from the same recording: EventStart (type 0x0f) and the opening scene 1;
 when it ends, EventStart 0x0d with scene 60000 and the fight starts (Kawari's `onCommence`); on winning scene 60001,
 then the finish scene, UpdateQuest, and DirectorVars with sequence `0xFE` and the byte after it `0x80`, then the
