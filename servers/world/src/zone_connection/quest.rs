@@ -559,6 +559,10 @@ impl ZoneConnection {
             level: starting_level as u32,
         })
         .await;
+        // A new Beastmaster's beasts, none yet (retail's, Bob's Chronofoil capture 811cb228.)
+        if classjob_id == super::unlock::CLASSJOB_BEASTMASTER as u32 {
+            self.send_beasts().await;
+        }
     }
 
     /// A job's first quest (the ClassJob row whose UnlockQuest it is) gives that job's soul crystal (its

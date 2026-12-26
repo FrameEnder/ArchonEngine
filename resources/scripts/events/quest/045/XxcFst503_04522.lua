@@ -192,8 +192,8 @@ function sceneFinished(scene, results, player)
         -- either visit there, nor in Kawari's): the client draws them from the quests it knows are done, so one left
         -- undone shows there (Bob's mark of 2026-11-29: "check the phase here now vs retail".)
         player:mark_quest_completed(QUEST_FINISHED_WITH_IT)
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(TERRITORYTYPE2, { x = 36.68, y = 1.2, z = 2.17 }, 2.056)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as
+        -- retail.)
         return
     end
 

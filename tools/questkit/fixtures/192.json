@@ -1,0 +1,16 @@
+{
+  "quest": 192,
+  "script": "ClsMin001_00192",
+  "source": "Bob's Chronofoil capture 811cb228 (2026-12-26)",
+  "params": {},
+  "steps": [
+    {
+      "talk": 1002282,
+      "layout": 3643127,
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

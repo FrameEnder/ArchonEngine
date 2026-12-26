@@ -1,0 +1,35 @@
+{
+  "quest": 132,
+  "script": "ClsLnc998_00132",
+  "source": "Bob's Chronofoil capture 811cb228 (2026-12-26)",
+  "params": {
+    "CLASSJOB": 4,
+    "ACTOR0": 1000251,
+    "ACTOR1": 1000254,
+    "UNLOCK_IMAGE_CLASS_LNC": 23,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "LOGMESSAGE_MONSTER_NOTE_PAGE_UNLOCK": 1007,
+    "GEARSET_UNLOCK": 1905,
+    "HOW_TO_JOB": 94
+  },
+  "steps": [
+    {
+      "talk": 1000251,
+      "layout": 1141271,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000254,
+      "layout": 1141274,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0xf8482efb", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

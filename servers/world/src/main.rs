@@ -1156,6 +1156,7 @@ async fn process_packet(
                                 ))
                                 .await;
 
+                            connection.send_beasts_at_login().await;
                             connection.send_mailbox_status().await;
                             connection.init_linkshells().await;
                             connection.send_crossworld_linkshells(false).await;
@@ -1490,6 +1491,9 @@ async fn process_packet(
                                     ..
                                 } => {
                                     connection.send_challenge_log_category(category).await;
+                                }
+                                ClientTriggerCommand::RequestBeasts => {
+                                    connection.send_beasts().await;
                                 }
                                 ClientTriggerCommand::RequestChallengeLogTimes => {
                                     connection.send_challenge_log_times().await;

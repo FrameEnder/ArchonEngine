@@ -1208,8 +1208,35 @@ mod loot_coffer_tests {
         let fixed: mlua::Table = lua.globals().get("FIXED_COFFERS").unwrap();
         let set: Vec<u32> = fixed.get(20648).unwrap();
         assert_eq!(set, vec![6074, 6075, 6076, 6077, 6078]);
+        // The Beastmaster's and the Blue Mage's, as they came (Bob's Chronofoil capture 811cb228 of 2026-12-26.)
+        for (coffer, first) in [(52649, 50727), (24587, 24582)] {
+            let set: Vec<u32> = fixed.get(coffer).unwrap();
+            assert_eq!(set, (first..first + 5).collect::<Vec<u32>>());
+        }
         assert_eq!(super::coffer_for_anyone(&[set.clone()]), set);
         assert!(super::coffer_for_anyone(&[]).is_empty());
+    }
+
+    /// A Beastmaster's gourd (item 49805's ItemAction: type 50454, Data 1) teaches the beast in Data[0], by the script
+    /// (Bob's Chronofoil capture 811cb228 of 2026-12-26.)
+    #[test]
+    fn a_gourd_teaches_its_beast() {
+        let script = std::fs::read_to_string("../../resources/scripts/items/Items.lua").unwrap();
+        let lua = mlua::Lua::new();
+        lua.load(&script).exec().unwrap();
+        lua.load(
+            "taught = {}
+             runAction = function() return {} end
+             player = { learn_from_item = function(_, kind, id, item) taught = { kind, id, item } end }
+             dispatchItem(player, 49805, 50454, { 1, 0, 0, 203 }, 0, false, false)",
+        )
+        .exec()
+        .unwrap();
+        let taught: (String, u32, u32) = lua
+            .load("return taught[1], taught[2], taught[3]")
+            .eval()
+            .unwrap();
+        assert_eq!(taught, ("beast".to_string(), 1, 49805));
     }
 
     /// Bob, 2026-11-15: the Keybound Coffer "completely non-functional". Its rows are retail's 40 openings: each is

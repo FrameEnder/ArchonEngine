@@ -19,6 +19,7 @@ whose switch is at `0x868890`), with the ID where the client reads it:
 | 20086 | Fashion accessory (Ornament) | Data[0] | `unlock.ornaments` |
 | 25183 | Orchestrion roll | the item's AdditionalData | `unlock.orchestrion_rolls` |
 | 37312 | Facewear (a Glasses row; its `Style` is what's unlocked) | the item's AdditionalData | `unlock.glasses_styles` |
+| 50454 | A Beastmaster's beast (an XBMPet row) | Data[0] | `unlock.beasts` (row N is bit N - 1) |
 | 2136, 4107 | Secret recipe book, folklore tome | Data[0] | not kept yet |
 
 ## Items newer than the last action
@@ -44,6 +45,23 @@ bags (`Inventory::use_up_one`), as retail does. If it's already known nothing ha
 
 Before this, only minions and orchestrion rolls were handled, by toggling (using the item again un-learned it) and
 without using the item up; mounts, unlock links, cards, accessories, barding and facewear did nothing.
+
+## Beasts
+
+A Beastmaster's beasts are the XBMPet sheet's rows from 1 (its first column is the Pet row: the Cu Sith is row 1, Pet
+47). The server keeps them in `unlock.beasts` and tells the client with the packet `Beasts` (704 on 2026.11.25, 16
+bytes: bit N is row N + 1). From Bob's Chronofoil capture 811cb228 (2026-12-26):
+
+* Strangers in the Wood (5490) unlocking the class sent it empty, after SetLevel and PlayerStats
+  (`unlock_quest_classjob`).
+* The Cu Sith Gourd (49805, ItemAction type 50454, Data `[1, …]`), a 2 s cast: 0.62 s after its ActionEffect,
+  **ActorControl 1547** `[0xE0000000, 47, 1]` from the player (another player's was seen in capture ea704111, so it goes
+  to everyone around), the gourd's slot emptied, and the InventoryTransaction. 0.03 s later the client sent
+  **client trigger 2421** with nothing in it, and got `Beasts` with the first bit set.
+
+`learn_from_item`'s kind "beast" does this (`learn_beast`, `send_beasts` in `zone_connection/unlock.rs`), straight after
+the effect as every item that teaches here, and without the InventoryTransaction. Tests: `the_beast_list`,
+`a_gourd_teaches_its_beast`, `the_beasts_as_retail_sent_them`, `read_request_beasts`.
 
 ## Casting an item
 
@@ -71,7 +89,10 @@ reward): Connor's Chronofoil capture e834e436 has a White Mage open it, action 4
 1.65 s after its ActionEffect five ActorControlSelf 527 `[1232, 0, item]`, the coffer's slot emptied, and items
 6074 to 6078 into the Armoury Chest's head, body, hands, legs and feet (containers 3201, 3202, 3203, 3205, 3206),
 each with LogMessage 788 (the Level 18 Weapon Coffer's pieces came with 789: not looked into, 789 is sent). The
-script had no entry for it, so Bob's gave nothing (2026-11-18). The other jobs' coffers aren't in a capture.
+script had no entry for it, so Bob's gave nothing (2026-11-18). The Beast Herder's coffer (52649, from Strangers in the
+Wood: 50727 to 50731) and the True Blue Attire's (24587, from Out of the Blue: 24582 to 24586) went the same in Bob's
+capture 811cb228 (2026-12-26), 1.65 s after the effect, each piece with 789. The other jobs' coffers aren't in a
+capture.
 Test `an_attire_coffer_gives_its_set_to_whoever_opens_it`.
 
 Every gear coffer (the "Level N Weapon Coffer"s, the raid and tome coffers, also the ward potions) has ItemAction

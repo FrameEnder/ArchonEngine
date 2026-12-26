@@ -877,3 +877,11 @@ ServerZoneIpcType:
   size: 16
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, play The Reason Roaille's quest battle - the 16-byte packet from each of the two grappling machines (BNpcBase 3509) 0.6 s after its action 3086.
+- name: Beasts
+  comment: The beasts a Beastmaster has - a bit each, bit N the XBMPet sheet's row N + 1.
+  # 704 on 2026.11.25 (Bob's Chronofoil capture 811cb228, 2026-12-26: none as quest 5490 unlocked the class, the first
+  # bit in answer to client trigger 2421 after the Cu Sith Gourd.) No finder yet.
+  opcode: 704
+  size: 16
+  found_on: 2026.11.25.0000.0000
+  how_to_find: On retail with Chronofoil, use a gourd that teaches a Beastmaster a beast - the 16-byte packet right after client trigger 2421.

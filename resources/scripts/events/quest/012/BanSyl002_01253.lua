@@ -88,8 +88,8 @@ function sceneFinished(scene, results, player)
     elseif step == 2 and scene == 7 then
         player:quest_sequence(EVENT_ID, 2)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(152, { x = 289.15, y = -1.04, z = 148.18 }, 2.222)
+        -- (One of the pop range's own points, as retail: another in each run.)
+        player:move_to_pop_range(POPRANGE0, true)
         return
     elseif step == 3 and scene == 8 then
         after_bar = { scene = 9, flags = NO_DEFAULT_CAMERA | HIDE_HOTBAR }

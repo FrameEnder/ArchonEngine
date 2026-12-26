@@ -1,0 +1,39 @@
+{
+  "quest": 1107,
+  "script": "ClsFsh011_01107",
+  "source": "Bob's Chronofoil capture 811cb228 (2026-12-26)",
+  "params": {
+    "CLASSJOB": 18,
+    "ACTOR0": 1000859,
+    "ACTOR1": 1000857,
+    "UNLOCK_IMAGE_FISHING_BOOK": 90,
+    "UNLOCK_IMAGE_CLASS_FSH": 53,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "HOW_TO_GEAR_SET": 38,
+    "UNLOCK_IMAGE_GEAR_SET": 29,
+    "GEARSET_UNLOCK": 1905,
+    "HOW_TO_FISHING_PREPARATION": 119,
+    "HOW_TO_JOB": 94
+  },
+  "steps": [
+    {
+      "talk": 1000859,
+      "layout": 2470138,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000857,
+      "layout": 1673578,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

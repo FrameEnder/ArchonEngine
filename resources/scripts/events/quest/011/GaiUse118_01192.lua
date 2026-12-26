@@ -198,8 +198,8 @@ function sceneFinished(scene, results, player)
     elseif step == 2 and scene == 3 then
         player:quest_sequence(EVENT_ID, 2)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(212, { x = 33.12, y = 1.2, z = -0.72 }, 1.571)
+        -- (One of the pop range's own points, as retail: another in each run.)
+        player:move_to_pop_range(POPRANGE0, true)
         return
     elseif step == 3 and scene == 4 then
         player:event_notice(EVENT_ID, 1, {})

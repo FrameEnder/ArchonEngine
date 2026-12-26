@@ -81,8 +81,8 @@ function sceneFinished(scene, results, player)
         player:event_notice(EVENT_ID, 2, {})
         player:quest_sequence(EVENT_ID, 255)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(351, { x = 3.36, y = -2.0, z = -43.97 }, -2.104)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as
+        -- retail.)
         return
     elseif step == 5 and scene == 16 then
         play(player, 17, SET_BASE | HIDE_HOTBAR)
@@ -99,8 +99,8 @@ function sceneFinished(scene, results, player)
         chosen = results[2] or 0
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(351, { x = 3.36, y = -2.0, z = -43.97 }, -0.699)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as
+        -- retail.)
         return
     end
 

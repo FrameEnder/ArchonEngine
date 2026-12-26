@@ -1,0 +1,95 @@
+{
+  "quest": 3192,
+  "script": "JobAoz001_03192",
+  "source": "Bob's Chronofoil capture 811cb228 (2026-12-26)",
+  "params": {
+    "CLASSJOB": 36,
+    "ACTOR0": 1026928,
+    "ACTOR1": 1026929,
+    "POPRANGE0": 7808135,
+    "ACTOR2": 1026936,
+    "ACTOR3": 1028430,
+    "ACTOR4": 1026930,
+    "ACTOR5": 1026931,
+    "POPRANGE1": 7780603,
+    "ACTOR6": 1026932,
+    "ACTOR7": 1026933,
+    "ACTOR8": 1026934,
+    "ACTOR9": 1026935,
+    "UNLOCK_IMAGE_CLASS": 694,
+    "NCUT_EVENT_JOBAOZ10110": 1932,
+    "NCUT_EVENT_JOBAOZ10120": 1933,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "HOW_TO_JOB": 94,
+    "UNLOCK_IMAGE_JOBCHANGE": 1207
+  },
+  "steps": [
+    {
+      "talk": 1026928,
+      "layout": 7736929,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2001", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1026929,
+      "layout": 7737004,
+      "territory": 134,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8406fff", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 134}
+      ],
+      "arrivals": [[171.9, 62.72, 272.89, -0.371]],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1026936,
+      "layout": 7807132,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 4, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1028430,
+      "layout": 7875875,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 5, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1026930,
+      "layout": 7780589,
+      "territory": 135,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 7, "flags": "0xf8406fff", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 135}
+      ],
+      "arrivals": [[-105.12, 1.78, 744.59, -0.152]],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[3, []]]}
+    },
+    {
+      "talk": 1026932,
+      "layout": 7780596,
+      "what": "ACTOR6",
+      "scenes": [
+        {"scene": 9, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

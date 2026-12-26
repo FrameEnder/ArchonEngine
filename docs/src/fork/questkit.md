@@ -261,7 +261,17 @@ retail changed when the last one ends. Header: one line per step, by sequence. I
 * **Moves**: the step before a `battle_won` joins `QUESTBATTLE0` in the territory retail went to; another zone change
   goes to the pop range retail landed in when it's one of the quest's `POPRANGE*` (`move_to_pop_range` within the
   territory, `change_territory_pop_range` elsewhere), else to retail's spot and facing (the fixture's `arrivals`) with
-  `change_territory`. Completing comes before the move, as on retail.
+  `change_territory`. A move within the territory has no ZoneInit to name its pop range: when the quest has as many
+  `POPRANGE*` parameters left as moves like it, they go in order (`_pop_range_here`, 2026-12-26). Retail draws one of
+  the pop range's own points each time: its spot was one of them in all four looked up in the zones' layouts, and a
+  quest's runs have different spots with the same facing. Twelve older scripts had one run's spot written in and use the
+  pop range now (47, 54, 1004, 1005, 1175, 1192, 1200, 1253, 1352, 1359, 1447; 521's by elimination). A move that is
+  the zone's layer filter moving on (the facing is the player's own, another each run) is the server's to make: those
+  written as spots are gone too (1448, 3879, 3882, 4521, 4522), the quests finished along with one counted
+  (`quests_finished_with.json`: 1355 with 3882, 524 with 4522). Completing comes before the move, as on retail.
+* **No, or the reward window closed**: a reward scene's answer other than 1 leaves UI8A at `REWARD_CLOSED` only when
+  the client returned the window's four values; a "no" asked before it (two zeros, or error code 50) changes nothing,
+  and a quest completed without being accepted has nothing to mark (2026-12-26, the classes' joining quests).
 * **Any order**: talks, emotes or key item uses of one sequence that count up one nibble, each setting one BitFlag8,
   the last moving the quest on, become one group (the last one's flag is the next free one, as retail clears it):
   any order works, notices as a `{ count, needed }` template or each target's own. A nibble two or more of the

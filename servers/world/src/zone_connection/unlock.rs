@@ -1,8 +1,24 @@
 //! Utility functions for managing unlock data and bitmasks.
 
-use crate::{ZoneConnection, bitmask::Bitmask};
+use crate::{ToServer, ZoneConnection, bitmask::Bitmask};
 use icarus::{Adventure::AdventureSheet, AetherCurrent::AetherCurrentSheet};
-use kawari::{common::value_to_flag_byte_index_value, ipc::zone::ActorControlCategory};
+use kawari::{
+    common::{ObjectId, value_to_flag_byte_index_value},
+    constants::BEASTS_BITMASK_SIZE,
+    ipc::zone::{ActorControlCategory, ServerZoneIpcData, ServerZoneIpcSegment},
+};
+
+/// Beastmaster, by its ClassJob row (the CLASSJOB of Strangers in the Wood, 5490.)
+pub const CLASSJOB_BEASTMASTER: u16 = 43;
+
+/// The list of beasts as the packet has it: 16 bytes, whatever's saved (nothing at all for a new character.)
+fn beast_list(saved: &[u8]) -> [u8; BEASTS_BITMASK_SIZE] {
+    let mut list = [0; BEASTS_BITMASK_SIZE];
+    for (to, from) in list.iter_mut().zip(saved) {
+        *to = *from;
+    }
+    list
+}
 
 impl ZoneConnection {
     /// The city aethernets' extra destinations (the gates, the airship landing): once every shard of a city's
@@ -302,6 +318,46 @@ impl ZoneConnection {
         }
     }
 
+    /// A Beastmaster's beast (an XBMPet row) is learned: ActorControl 1547 with its Pet row, to the player and everyone
+    /// around. The client asks for the list then (client trigger 2421, `send_beasts`.) Bob's Chronofoil capture 811cb228
+    /// (2026-12-26), the Cu Sith Gourd. Whether there is such a beast.
+    pub async fn learn_beast(&mut self, beast: u32) -> bool {
+        let Some(pet_id) = self.game_data.lock().get_beast_pet(beast) else {
+            tracing::warn!("There's no beast {beast}");
+            return false;
+        };
+        self.player_data.unlock.beasts.set(beast - 1);
+        let actor_id = self.player_data.character.actor_id;
+        let category = ActorControlCategory::BeastLearned {
+            unk1: ObjectId::default(),
+            pet_id,
+            unk2: 1,
+        };
+        self.actor_control(actor_id, category.clone()).await;
+        self.handle
+            .send(ToServer::BroadcastActorControl(actor_id, category))
+            .await;
+        true
+    }
+
+    /// The beasts the Beastmaster has: as the class is unlocked, and when the client asks (client trigger 2421.)
+    pub async fn send_beasts(&mut self) {
+        let learned = beast_list(&self.player_data.unlock.beasts.data);
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::Beasts { learned });
+        self.send_ipc_self(ipc).await;
+    }
+
+    /// The same at login, for a character who has the class. (No Beastmaster's login is in a capture: retail's other
+    /// characters got no such packet, and nothing else at login is known to hold the list, so this is a guess.)
+    pub async fn send_beasts_at_login(&mut self) {
+        if self
+            .level_for(CLASSJOB_BEASTMASTER)
+            .is_some_and(|level| level > 0)
+        {
+            self.send_beasts().await;
+        }
+    }
+
     /// Learns what an item teaches and uses one up, as using it does on retail. `kind` comes from `items/Items.lua`,
     /// which names the ItemAction types the client's own check (UIState::IsItemActionUnlocked, `0x868890`) knows:
     /// "minion" (853, Data[0]), "buddy_equip" (1013), "mount" (1322), "unlock" (2633 and 43141: an unlock link, which
@@ -329,6 +385,8 @@ impl ZoneConnection {
                 Some(style) => has(&unlock.glasses_styles, style),
                 None => true,
             },
+            // (Bit N is row N + 1; row 0 is no beast.)
+            "beast" => id == 0 || has(&unlock.beasts, id - 1),
             _ => {
                 tracing::warn!("Item {item_id} teaches something unknown ({kind} {id})");
                 return;
@@ -364,6 +422,12 @@ impl ZoneConnection {
             "glasses" => {
                 let style = self.game_data.lock().get_glasses_style(id).unwrap_or(0);
                 self.toggle_glasses_style(style).await;
+            }
+            "beast" => {
+                if self.learn_beast(id).await {
+                    self.item_used_up(item_id).await;
+                }
+                return;
             }
             _ => {}
         }
@@ -468,5 +532,22 @@ impl ZoneConnection {
             .map(|(id, _, _)| id as u16)
             .collect();
         fastrand::choice(allowed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Cu Sith (XBMPet row 1) is the list's first bit, as retail's `01 00…` after the gourd (capture 811cb228), and a
+    /// character saved before the list existed has none.
+    #[test]
+    fn the_beast_list() {
+        assert_eq!(beast_list(&[]), [0; BEASTS_BITMASK_SIZE]);
+        let mut saved = Bitmask::<BEASTS_BITMASK_SIZE>::default();
+        saved.set(1 - 1);
+        let mut expected = [0; BEASTS_BITMASK_SIZE];
+        expected[0] = 1;
+        assert_eq!(beast_list(&saved.data), expected);
     }
 }

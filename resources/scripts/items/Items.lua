@@ -18,6 +18,8 @@ ITEM_ACTION_TYPE_TRIPLE_TRIAD_CARD = 3357
 ITEM_ACTION_TYPE_ORNAMENT = 20086
 ITEM_ACTION_TYPE_ORCHESTRION = 25183
 ITEM_ACTION_TYPE_FACEWEAR = 37312
+-- A Beastmaster's gourd: the beast (XBMPet row) in Data[0] (the Cu Sith Gourd's, Bob's Chronofoil capture 811cb228.)
+ITEM_ACTION_TYPE_BEAST = 50454
 -- Aetheryte tickets (the Vesper Bay Aetheryte Ticket's ItemAction; also the Action its 5 s cast is.)
 ITEM_ACTION_TYPE_TELEPORT_TICKET = 9994
 -- Also an unlock link (the client checks it the same way as 2633.)
@@ -40,6 +42,7 @@ LEARNED_FROM_ITEMS = {
     [ITEM_ACTION_TYPE_ORNAMENT] = { kind = "ornament", from = "data" },
     [ITEM_ACTION_TYPE_ORCHESTRION] = { kind = "orchestrion", from = "additional" },
     [ITEM_ACTION_TYPE_FACEWEAR] = { kind = "glasses", from = "additional" },
+    [ITEM_ACTION_TYPE_BEAST] = { kind = "beast", from = "data" },
 }
 
 -- This is called whenever the client tries to use an item

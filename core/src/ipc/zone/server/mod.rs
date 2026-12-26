@@ -107,7 +107,7 @@ use crate::common::{
 };
 use crate::constants::{
     ACHIEVEMENT_BITMASK_SIZE, ADVENTURER_PLATE_PORTRAIT_SIZE, AVAILABLE_CLASSJOBS,
-    COMPLETED_LEGACY_QUEST_BITMASK_SIZE, COMPLETED_LEVEQUEST_BITMASK_SIZE,
+    BEASTS_BITMASK_SIZE, COMPLETED_LEGACY_QUEST_BITMASK_SIZE, COMPLETED_LEVEQUEST_BITMASK_SIZE,
     COMPLETED_QUEST_BITMASK_SIZE, COMPLETED_RECIPES_BITMASK_SIZE,
     GATHERED_GATHERING_ITEMS_BITMASK_SIZE, TITLE_UNLOCK_BITMASK_SIZE,
     UNLOCKED_MAP_MARKERS_BITMASK_SIZE,
@@ -1405,6 +1405,12 @@ pub enum ServerZoneIpcData {
         #[brw(pad_after = 76)]
         category: u32,
     },
+    /// The beasts a Beastmaster has, a bit each: bit N is the XBMPet sheet's row N + 1. Bob's Chronofoil capture 811cb228
+    /// (2026-12-26): none as Strangers in the Wood (5490) unlocked the class, then the first bit in answer to client
+    /// trigger 2421 (`RequestBeasts`), sent as the Cu Sith Gourd taught him row 1.
+    Beasts {
+        learned: [u8; BEASTS_BITMASK_SIZE],
+    },
     /// What retail sends as a quest takes what was handed over in a key-item trade (NpcTrade with
     /// NPC_TRADE_INVENTORY_MODE_EVENT): 0, 18 and 48 zero bytes every time, before the step's notice or the reward's
     /// inventory packets (captures 7a4214b7, three trades, and 0cafbf61, eight.) What the client does with it isn't
@@ -2251,6 +2257,23 @@ mod tests {
             write(ServerZoneIpcData::NpcTradeTaken { unk1: 0, unk2: 18 }),
             taken
         );
+    }
+
+    /// Retail's two lists of beasts, byte for byte: none, then the Cu Sith (Bob's Chronofoil capture 811cb228.)
+    #[test]
+    fn the_beasts_as_retail_sent_them() {
+        use binrw::BinWrite;
+        let write = |learned: [u8; BEASTS_BITMASK_SIZE]| {
+            let mut cursor = std::io::Cursor::new(Vec::new());
+            ServerZoneIpcData::Beasts { learned }
+                .write_le(&mut cursor)
+                .unwrap();
+            cursor.into_inner()
+        };
+        let mut learned = [0; BEASTS_BITMASK_SIZE];
+        assert_eq!(write(learned), hex("00000000 00000000 00000000 00000000"));
+        learned[0] = 1;
+        assert_eq!(write(learned), hex("01000000 00000000 00000000 00000000"));
     }
 
     /// Retail's first NpcRush of Bob's Chronofoil capture 5458beb9: 20 yalms in 1.33 s.

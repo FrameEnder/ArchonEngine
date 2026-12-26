@@ -874,6 +874,11 @@ pub enum ClientTriggerCommand {
     #[brw(magic = 2358u32)]
     ApplyGlamourPlate { plate: u32 },
 
+    /// Asks which beasts the Beastmaster has: sent 0.03 s after `ActorControlCategory::BeastLearned`, with nothing in it
+    /// (Bob's Chronofoil capture 811cb228 of 2026-12-26.) Answered with `ServerZoneIpcData::Beasts`.
+    #[brw(magic = 2421u32)]
+    RequestBeasts,
+
     /// Starts a Materialize event (desynthesis 0x390000, materia extraction 0x390001, aetherial reduction 0x390002,
     /// self-repair 0x390003) on an item. The client's EventHandler vfunc +0x8C8 sends it (2026.10.16): for the first
     /// three `[container, slot, item]` (0x141A1B5C0; retail's desyntheses in Bob's capture of 2026-09-15 match); for
@@ -1096,6 +1101,15 @@ mod tests {
                 tab_pressed: 1
             }
         );
+    }
+
+    /// Retail's client asking for its beasts (Bob's Chronofoil capture 811cb228: 0x975 and zeros.)
+    #[test]
+    fn read_request_beasts() {
+        let mut bytes = vec![0u8; 32];
+        bytes[..2].copy_from_slice(&[0x75, 0x09]);
+        let trigger = ClientTrigger::read_le(&mut Cursor::new(&bytes)).unwrap();
+        assert_eq!(trigger.trigger, ClientTriggerCommand::RequestBeasts);
     }
 
     /// Retail's as Bob opened the Conjurer's Hunting Log (Chronofoil capture b23b91ef: the log 5, the rank 0), and

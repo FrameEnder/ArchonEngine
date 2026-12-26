@@ -1814,6 +1814,18 @@ impl GameData {
         })
     }
 
+    /// The Pet row of a Beastmaster's beast (an XBMPet row), or None for a row that's no beast.
+    pub fn get_beast_pet(&mut self, beast: u32) -> Option<u32> {
+        // Its first column, read as the sheet comes (Icarus has no feature for its XBMPet.) It has text, so a language.
+        let exh = self.resource.read_excel_sheet_header("XBMPet").ok()?;
+        let sheet = self
+            .resource
+            .read_excel_sheet(&exh, "XBMPet", get_config().world.language())
+            .ok()?;
+        let pet = *sheet.row(beast)?.columns.first()?.into_i32()?;
+        u32::try_from(pet).ok().filter(|pet| *pet != 0)
+    }
+
     pub fn get_casttime(&mut self, action_id: u32) -> Option<(ActionCategory, u32)> {
         let row = self.action_sheet.row(action_id)?;
 

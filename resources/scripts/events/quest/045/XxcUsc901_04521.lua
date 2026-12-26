@@ -91,8 +91,8 @@ function sceneFinished(scene, results, player)
         player:accept_quest(EVENT_ID)
         player:quest_sequence(EVENT_ID, 1)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(212, { x = 36.7, y = 1.2, z = 2.19 }, 2.066)
+        -- (The zone's layer filter moves on here: the server warps the player where they stand, as
+        -- retail.)
         return
     elseif step == 2 and scene == 2 then
         player:event_notice(EVENT_ID, 0, {})

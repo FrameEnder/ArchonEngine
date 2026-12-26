@@ -188,7 +188,12 @@ def _layer_entries(harness: Harness, quest: int) -> list[int]:
     entries = repo.layer_filters().get(int(harness.territory), [])
     state = harness.state()
     applying = []
+    with_it = set(repo.quests_finished_with().get(quest, [])) if state.get("completed") else set()
     for index, entry in enumerate(entries):
+        if entry.get("quest") in with_it:
+            # Finished along with it, as the server does (1355 with 3882, 524 with 4522.)
+            applying.append(index)
+            continue
         if entry.get("quest") != quest:
             continue
         # (An entry that asks for the quest's completion doesn't apply while it's only open: 1453's 100184 in the

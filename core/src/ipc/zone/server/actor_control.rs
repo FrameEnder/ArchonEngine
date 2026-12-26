@@ -1437,6 +1437,18 @@ pub enum ActorControlCategory {
         unk4: u32,
     },
 
+    /// A Beastmaster learned a beast: an ActorControl from the player, and seen from another player too (Bob's Chronofoil
+    /// captures 811cb228 and ea704111.) The client then asks for the list (client trigger 2421.)
+    #[brw(magic = 1547u32)]
+    BeastLearned {
+        /// Nobody (0xE0000000) both times.
+        unk1: ObjectId,
+        /// Index into the Pet Excel sheet (XBMPet's Pet: 47 for the Cu Sith.)
+        pet_id: u32,
+        /// 1 both times.
+        unk2: u32,
+    },
+
     /// Initializes the SpectatorManager on the client.
     #[brw(magic = 1600u32)]
     InitializeSpectatorManager { row_id: u32, unk2: u32, unk3: u32 },

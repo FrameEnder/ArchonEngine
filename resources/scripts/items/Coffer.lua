@@ -227,9 +227,12 @@ LOOT_COFFERS = {
 -- 20648, the Cleric's Attire Coffer (the White Mage's level 50 quest, Heart of the Forest): Connor's Chronofoil
 -- capture e834e436 has it opened by a White Mage, action 4647 as every gear coffer's, and 1.65 s after its
 -- ActionEffect items 6074, 6075, 6076, 6077 and 6078 in that order, into the Armoury Chest's head, body, hands, legs
--- and feet. The other jobs' coffers aren't in a capture yet.
+-- and feet. 52649 (the Beastmaster's, from Strangers in the Wood) and 24587 (the Blue Mage's, from Out of the Blue) in
+-- Bob's Chronofoil capture 811cb228 (2026-12-26), the same way. The other jobs' coffers aren't in a capture yet.
 FIXED_COFFERS = {
     [20648] = { 6074, 6075, 6076, 6077, 6078 },
+    [24587] = { 24582, 24583, 24584, 24585, 24586 },
+    [52649] = { 50727, 50728, 50729, 50730, 50731 },
 }
 
 function doAction(player, item_id)

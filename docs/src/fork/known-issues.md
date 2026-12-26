@@ -290,9 +290,6 @@ that sequence 6 is timed and that the win waits for both; what's left:
 * **1454 and 1455** are finished with 1456 and have no script (journal genre 0; nobody plays them.)
 * **1459's two enemies**: the caster's 141 came 5.2 to 8.1 s apart (`pace` 7); the other's 83 once in three
   fights (every 60 s here, a guess.)
-* **Older transcribed scripts still send the player to a spot** where the layer filter's warp would do
-  ([questkit](questkit.md#transcribe)): the ones looked at (3882, 1448) are a cutscene's last spot, the same every
-  run.
 
 ## The Striking Tree (Hard) and Levin an Impression (2026-12-15; played 2026-12-22, no clear yet)
 
@@ -1147,6 +1144,26 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   Marauder), untested in game. On retail the enemies stayed on the tank (the Lancer and Thaumaturge took 330 damage
   each in 30 minutes); whether Kawari's enemies stray onto them more isn't checked.
 
+## Joining the other classes, Beastmaster and Blue Mage (2026-12-26)
+
+* The ten classes' pairs (183/344, 181/131, 180/132, 179/310, 1134/1107, 191/271, 193/3, 192/597, 187/608, 189/534), 5490
+  and 3192 are from one retail run (capture 811cb228), none played yet. From the client's scripts only: a no to each
+  guildmaster but the Thaumaturges' (344's was seen), a reward window closed, 5490's and 3192's lines between steps and
+  5490's wrong emote.
+* **Not captured, so not scripted**: joining the Carpenters, Blacksmiths, Armorers, Leatherworkers, Alchemists,
+  Pugilists and Conjurers from another class, and each class's first quest after joining (My First ...) unless its own
+  row is in [Quests](quests.md).
+* **Beastmaster and Blue Mage can be unlocked and worn, not played.** Nothing was fought with either in the capture:
+  calling a beast, learning one in the wild, the Crucible, Blue Mage's spells learned from enemies and the sets of
+  active spells aren't built. Only the Cu Sith Gourd teaches a beast.
+* **A guess**: a Beastmaster's list of beasts is sent at login too (`send_beasts_at_login`). No Beastmaster's login is in
+  a capture; other characters' have no such packet.
+* A learned item's result and a coffer's pieces come right after the ActionEffect here, 0.62 s and 1.65 s after it on
+  retail; the InventoryTransaction for the item used up isn't sent.
+* **Moves to a pop range** (2026-12-26): twelve older quests put the player on one of the pop range's points now, and five
+  leave the layer filter's warp to the server ([questkit](questkit.md#transcribe)). Replayed, not played again. The
+  Ultimate Weapon's (4522) move into 1053 keeps its spot: the same in all three runs.
+
 ## The South Shroud's side quests (2026-12-26)
 
 * 727 to 732, 739, 742, 766 to 773, 817, 818, 1010 and 1011 are from one retail run (capture 7f31fa4c), none played yet.
@@ -1393,8 +1410,8 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   Rive's knockback (2026-11-04) is untested in game, as is Rive keeping its facing when Heavy Swing comes the tick
   it goes off; the entry retail sent after it (kind 27, `00 80`, 1299) isn't.
 * **Joining a class from another (177, 285, 286; the CLASSJOB unlock)** (2026-11-04, from Bob's dumps and Chronofoil
-  capture d3379099, a Conjurer): untested in game. Only the Gladiators' route is scripted; the other classes' joining
-  quests unlock their class the same way once they are. The server doesn't stop a locked class's weapon being
+  capture d3379099, a Conjurer): untested in game. The other classes' are under "Joining the other
+  classes" below. The server doesn't stop a locked class's weapon being
   equipped (the client refuses it). What 177 does for someone the client says
   doesn't qualify (its IsQuestAcceptQualified) wasn't seen: the answer it returns decides.
 * **Changing class** (2026-11-04, Bob's bundle 20261104-135324 and Chronofoil capture d3379099): the reply is in

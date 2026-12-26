@@ -98,8 +98,8 @@ function sceneFinished(scene, results, player)
         chosen = results[2] or 0
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(155, { x = 263.08, y = 302.15, z = -220.57 }, -1.396)
+        -- (One of the pop range's own points, as retail: another in each run.)
+        player:move_to_pop_range(POPRANGE0, true)
         return
     end
 

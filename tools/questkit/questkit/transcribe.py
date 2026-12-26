@@ -157,8 +157,9 @@ class Transcript:
         return str(value)
 
     def param(self, value, prefix: str) -> str | None:
-        # EVENT_ACTION_SEARCH, EVENT_ACTION_LOOKOUT_LONG...: the event actions are named for what they show.
-        pattern = rf"^{prefix}(_[A-Z0-9_]+)?$" if prefix == "EVENT_ACTION" else rf"^{prefix}\d*$"
+        # EVENT_ACTION_SEARCH, EVENT_ACTION_LOOKOUT_LONG...: the event actions are named for what they show (or
+        # numbered: 5490's EVENTACTION0.)
+        pattern = r"^EVENT_?ACTION(\d+|_[A-Z0-9_]+)?$" if prefix == "EVENT_ACTION" else rf"^{prefix}\d*$"
         for name, v in self.params.items():
             if v == value and re.match(pattern, name):
                 return name
@@ -230,10 +231,13 @@ class Transcript:
                 continue
             numbers_old = [s.scene for s in old.scenes]
             numbers_new = [s.scene for s in new.scenes]
-            unchanged_old = old.after is None or (old.after == old.before and old.after_sequence == old.sequence
-                                                  and not old.notices)
-            unchanged_new = new.after is None or (new.after == new.before and new.after_sequence == new.sequence
-                                                  and not new.notices)
+            unchanged_old = not old.completed and (
+                old.after is None or (old.after == old.before and old.after_sequence == old.sequence
+                                      and not old.notices))
+            # Completing it is a change too (Way of the Thaumaturge, 344: the guildmaster told no, then yes.)
+            unchanged_new = not new.completed and (
+                new.after is None or (new.after == new.before and new.after_sequence == new.sequence
+                                      and not new.notices))
             if partial and numbers_new == numbers_old[:len(numbers_new)]:
                 old.sources += new.sources
                 return old
@@ -488,9 +492,7 @@ class Transcript:
         for text in self.todo:
             out.append(f"-- TODO: {text}")
         out.append("")
-        out.append("-- What retail sets UI8A to when a reward window is closed (414, 680, 840, 855, 960.)")
-        out.append("REWARD_CLOSED = 0x11")
-        out.append("")
+        head = len(out)
         out.extend(HELPERS)
         out.append("")
         if self.kill_groups() or self.any_order:
@@ -503,6 +505,9 @@ class Transcript:
         out.extend(self._others())
         out.extend(self._finished())
         out.extend(FOOTER)
+        if any("REWARD_CLOSED" in line for line in out):
+            out[head:head] = ["-- What retail sets UI8A to when a reward window is closed (414, 680, 840, 855, 960.)",
+                              "REWARD_CLOSED = 0x11", ""]
         return "\n".join(out) + "\n"
 
     def _first(self, handler: Handler, indent: str) -> list[str]:
@@ -745,19 +750,44 @@ class Transcript:
 
     def _layer_filter_moves_on(self, handler: Handler) -> bool:
         """Whether this step is one the territory's layer filter changes at (resources/data/layer_filters.json): the
-        quest accepted, got to an entry's sequence, or completed."""
+        quest accepted, got to an entry's sequence, or completed (or one retail finishes along with it: 1355 with 3882,
+        524 with 4522.)"""
+        finished = {self.quest, *repo.quests_finished_with().get(self.quest, [])} if handler.completed else set()
         for entry in repo.layer_filters().get(int(handler.territory), []):
+            if entry.get("completed"):
+                if entry.get("quest") in finished:
+                    return True
+                continue
             if entry.get("quest") != self.quest:
                 continue
-            if entry.get("completed"):
-                if handler.completed:
-                    return True
-            elif "sequence" in entry:
+            if "sequence" in entry:
                 if handler.after_sequence == entry["sequence"] and handler.sequence != entry["sequence"]:
                     return True
             elif handler.accepted:
                 return True
         return False
+
+    def _pop_range_here(self, handler: Handler) -> str | None:
+        """The quest's pop range for a move within the territory, which has no ZoneInit to name it. When the quest has
+        as many POPRANGE parameters no ZoneInit named as moves of this kind, they go in order. Retail draws one of the
+        pop range's own points: its spot was one of them all four times it was looked up (4779's, 3192's two and 5490's,
+        against the zones' layouts, 2026-12-26), and the older quests with several runs have another spot and the same
+        facing in each (1352, 1447: four of four). A spot written here would be one player's draw of twenty."""
+        def moves_here(h: Handler) -> bool:
+            zones = [e["zone"] for e in h.effects if "zone" in e]
+            if not zones or zones[0] != h.territory or h.joins_battle or not h.arrivals \
+                    or any(self.param(p, "POPRANGE") for p in h.pop_ranges):
+                return False
+            # The layer filter's own warp keeps the player's facing, another in each run; a pop range has one (1192.)
+            drawn = len({tuple(a[:3]) for a in h.arrivals}) > 1 and len({round(a[3], 2) for a in h.arrivals}) == 1
+            return drawn or not self._layer_filter_moves_on(h)
+        named = {self.param(p, "POPRANGE") for h in self.handlers for p in h.pop_ranges}
+        left = [n for n in self.params if re.match(r"^POPRANGE(\d+|_[A-Z0-9_]+)$", n) and n not in named]
+        left.sort(key=lambda n: int(n[len("POPRANGE"):]) if n[-1].isdigit() and "_" not in n else 0)
+        moves = [h for h in self.handlers if moves_here(h)]
+        if handler in moves and len(moves) == len(left):
+            return left[moves.index(handler)]
+        return None
 
     def _zone_lines(self, handler: Handler, indent: str) -> list[str]:
         """Where retail sent the player when the step ended: into the quest battle, or to a pop range (PrepareZoning,
@@ -772,7 +802,8 @@ class Transcript:
         if not zones:
             return []
         zone = zones[0]
-        pop = next((self.param(p, "POPRANGE") for p in handler.pop_ranges if self.param(p, "POPRANGE")), None)
+        pop = next((self.param(p, "POPRANGE") for p in handler.pop_ranges if self.param(p, "POPRANGE")), None) \
+            or self._pop_range_here(handler)
         territory = self.param(zone, "TERRITORYTYPE") or zone
         lines = [f"{indent}player:finish_event()"]
         if pop and zone == handler.territory:
@@ -817,9 +848,13 @@ class Transcript:
                                                                   or handler.after is not None)
                 if gate:
                     lines.append("        if results[1] ~= 1 then")
-                    if chosen == index:
-                        lines.append("            -- The reward window closed: the quest stays open.")
-                        lines.append("            if player:get_quest_var(EVENT_ID, 0) ~= REWARD_CLOSED then")
+                    # A quest completed without being accepted (So You Want to Be an Archer, 181) has nothing to mark.
+                    if chosen == index and handler.sequence is not None:
+                        # A "no" asked before the window returns nothing (two zeros, or an error code: 344's 50); the
+                        # window's own answer is four values, zeros when it's closed (414, 680, 840, 960.)
+                        lines.append("            -- The reward window closed (four results; a \"no\" before it gives none): the quest")
+                        lines.append("            -- stays open.")
+                        lines.append("            if #results > 2 and player:get_quest_var(EVENT_ID, 0) ~= REWARD_CLOSED then")
                         lines.append("                player:set_quest_var(EVENT_ID, 0, REWARD_CLOSED)")
                         lines.append("            end")
                     lines.append("            player:finish_event()")
@@ -845,7 +880,7 @@ class Transcript:
                     lines.append(f"        player:event_action({bar})")
                     lines.append("        return")
                     continue
-                if (handler.trigger, handler.sequence, scene.scene) in self.broken:
+                if (handler.trigger, handler.sequence, scene.scene) in self.broken and scene.scene not in self.cancels:
                     lines.append("        if player.scene_error_code ~= 0 then")
                     lines.append("            -- Broken off (retail's error code): nothing happens.")
                     lines.append("            player:finish_event()")

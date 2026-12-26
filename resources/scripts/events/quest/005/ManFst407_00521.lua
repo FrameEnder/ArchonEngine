@@ -276,8 +276,8 @@ function sceneFinished(scene, results, player)
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 5)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(TERRITORYTYPE1, { x = -494.72, y = -3.22, z = -273.3 }, 1.57)
+        -- (One of the pop range's own points, as retail: another in each run.)
+        player:move_to_pop_range(POPRANGE2, true)
         return
     elseif step == 8 and scene == 34 then
         after_bar = { scene = 35, flags = NO_DEFAULT_CAMERA | HIDE_HOTBAR }

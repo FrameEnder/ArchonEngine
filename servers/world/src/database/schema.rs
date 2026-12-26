@@ -163,6 +163,7 @@ diesel::table! {
         hunting_log -> Text,
         gold_saucer -> Text,
         allied_society_ranks -> Text,
+        beasts -> Text,
     }
 }
 

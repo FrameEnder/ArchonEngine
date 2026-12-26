@@ -2695,6 +2695,16 @@
       "handler_at": 8697040,
       "end": "4a516a4a71478fb687862c6348d20b6f37a09a0c98f9ae7059326ac09f570377ffc3bd7e10e705ae",
       "end_group": 1
+    },
+    {
+      "kind": "ServerZoneIpcType",
+      "name": "Beasts",
+      "opcode": 704,
+      "case": "de23b8818cc4529510e705ae",
+      "case_group": 1,
+      "handler_at": 11866240,
+      "end": "de23b8818cc4529510e705ae",
+      "end_group": 1
     }
   ],
   "client": [

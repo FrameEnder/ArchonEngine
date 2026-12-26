@@ -4868,6 +4868,99 @@ class SouthShroudSideQuests(unittest.TestCase):
             self.replays(fixture, steps[:1] + [opens] + steps[1:])
 
 
+class ClassesJoined(unittest.TestCase):
+    """Bob's Chronofoil capture 811cb228 (2026-12-26): ten classes joined (So You Want to Be a..., then Way of the...),
+    Strangers in the Wood (5490) and Out of the Blue (3192). What his run didn't show, by the client's scripts."""
+
+    fixture = UldahsSideQuests.fixture
+    replays = UldahsSideQuests.replays
+    line = staticmethod(UldahsSideQuests.line)
+    ASKED = (183, 181, 180, 179, 1134, 191, 193, 192, 187, 189)
+    JOINED = (344, 131, 132, 310, 1107, 271, 3, 597, 608, 534)
+
+    def test_asked_and_told_no(self):
+        # Never accepted, so a no leaves nothing behind: no quest, no variables.
+        for number in self.ASKED:
+            fixture = self.fixture(number)
+            yes = fixture["steps"][0]
+            for results in ([0, 0, 0], [0, 0], [2, 0, 0]):
+                no = dict(copy.deepcopy(yes), expect={"accepted": False, "notices": []})
+                no["scenes"][-1]["results"] = results
+                self.replays(fixture, [no, yes])
+
+    def test_the_guildmaster_told_no_and_the_reward_window_closed(self):
+        # A no before the window: retail's 344 came back with error code 50 and two zeros, and nothing changed. The
+        # window closed comes back as its four values, zeros (414, 680, 840, 960): UI8A 0x11.
+        for number in self.JOINED:
+            fixture = self.fixture(number)
+            steps = copy.deepcopy(fixture["steps"])
+            joined, before = steps[-1], steps[-2]["expect"]
+            no, cancelled, closed = (copy.deepcopy(joined) for _ in range(3))
+            no["scenes"][-1]["results"] = [0, 0]
+            no["expect"] = dict(before, notices=[])
+            cancelled["scenes"][-1].update(results=[0, 0], error=50)
+            cancelled["expect"] = dict(before, notices=[])
+            closed["scenes"][-1]["results"] = [0, 0, 0, 0]
+            closed["expect"] = dict(before, vars="110000000000", notices=[])
+            self.replays(fixture, steps[:-1] + [no, cancelled, closed, joined])
+
+    def test_what_the_others_say(self):
+        fixture = self.fixture(5490)
+        p, steps = fixture["params"], fixture["steps"]
+        said = {0: [(4, "ACTOR0")], 1: [(6, "ACTOR2"), (7, "ACTOR3")], 2: [(10, "ACTOR4"), (11, "ACTOR2")],
+                3: [(12, "ACTOR3"), (16, "ACTOR4"), (17, "ACTOR2")], 4: [(19, "ACTOR2"), (20, "ACTOR5")]}
+        told = []
+        for index, step in enumerate(steps):
+            told.append(step)
+            told += [self.line(scene, step["expect"], talk=p[actor]) for scene, actor in said.get(index, [])]
+            if index == 3:  # another emote than the one it waits for
+                told.append(self.line(15, step["expect"], emote=[5, p["ACTOR3"]]))
+        self.replays(fixture, told)
+        fixture = self.fixture(3192)
+        p, steps = fixture["params"], fixture["steps"]
+        told = [self.line(scene, steps[-2]["expect"], talk=p[actor])
+                for scene, actor in ((10, "ACTOR7"), (11, "ACTOR8"), (12, "ACTOR9"))]
+        self.replays(fixture, steps[:-1] + told + steps[-1:])
+
+    def test_transcribed_so(self):
+        """What the transcriber got wrong for them: the guildmaster told no and then yes was a quest never completed (344),
+        a no was a reward window closed, and a move within the zone went to the one spot retail's draw had given."""
+        dump = {"quest_id": QUEST, "script": "SubTst001_09999", "name": "Test",
+                "params": [{"name": "ACTOR0", "value": 1001}, {"name": "ACTOR1", "value": 1002},
+                           {"name": "POPRANGE0", "value": 501}, {"name": "EVENTACTION0", "value": 68},
+                           {"name": "EOBJECT0", "value": 2001}]}
+        still = {"sequence": 255, "vars": "000000000000", "notices": []}
+
+        def asked(results, expect, **more):
+            return {"talk": 1002, "what": "ACTOR1",
+                    "scenes": [dict({"scene": 3, "flags": "0x2000", "results": results}, **more)], "expect": expect}
+        fixture = {"quest": QUEST, "script": "SubTst001_09999", "params": {p["name"]: p["value"] for p in dump["params"]},
+                   "steps": [
+                       {"talk": 1001, "what": "ACTOR0",
+                        "scenes": [{"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}],
+                        "expect": {"sequence": 1, "vars": "000000000000", "notices": []}},
+                       {"talk": 2001, "what": "EOBJECT0", "territory": 148, "scenes": [
+                           {"scene": 1, "flags": "0x2000", "results": [0, 0], "bar": 68},
+                           {"scene": 2, "flags": "0x2000", "results": [0, 0]}],
+                        "effects": [{"zone": 148}], "arrivals": [[1.0, 2.0, 3.0, 0.5]], "expect": still},
+                       asked([0, 0], still, error=50),
+                       asked([1, 0, 0, 0], {"completed": True, "notices": []})]}
+        text = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
+        self.assertIn("player:finish_quest(EVENT_ID, chosen)", text)
+        self.assertIn("if #results > 2 and", text)
+        self.assertIn("player:move_to_pop_range(POPRANGE0, true)", text)
+        self.assertIn("player:event_action(EVENTACTION0)", text)
+        self.assertNotIn("change_territory(", text)
+        # Two pop ranges and one move: which it is can't be told, so the spot stays.
+        dump["params"].append({"name": "POPRANGE1", "value": 502})
+        text = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
+        self.assertNotIn("move_to_pop_range", text)
+        # Completed at once, never accepted: nothing to mark.
+        at_once = dict(fixture, steps=[{"talk": 1001, "what": "ACTOR0", "scenes": [
+            {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}], "expect": {"completed": True, "notices": []}}])
+        self.assertNotIn("REWARD_CLOSED", transcribe.Transcript(dump, [("test", at_once)]).write("a made-up capture"))
+
+
 class WayOfTheThaumaturge(unittest.TestCase):
     """Bob's Chronofoil capture ec09c9e2 (2026-12-09): retail's run of 345 mixed its three kinds of enemy, and the
     transcription wrote that one order. The script counts each kind as 253 (Way of the Gladiator) does."""

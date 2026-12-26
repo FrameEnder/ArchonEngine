@@ -220,6 +220,7 @@ mod migration_tests {
         .unwrap();
         let unlock: models::Unlock = schema::unlock::table.first(&mut connection).unwrap();
         assert!(unlock.map_discovery.data.is_empty());
+        assert!(unlock.beasts.data.is_empty());
     }
 
     /// Upstream's merge of 2026-12-01 changed `current_world` in place: `volatile.query` and the five house tables. A

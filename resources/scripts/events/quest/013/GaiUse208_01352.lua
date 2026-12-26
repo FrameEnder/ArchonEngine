@@ -105,8 +105,8 @@ function sceneFinished(scene, results, player)
     elseif step == 5 and scene == 18 then
         player:quest_sequence(EVENT_ID, 255)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(140, { x = 253.41, y = 52.4, z = 148.78 }, 1.445)
+        -- (One of the pop range's own points, as retail: another in each run.)
+        player:move_to_pop_range(POPRANGE0, true)
         return
     elseif step == 6 and scene == 26 then
         if results[1] ~= 1 then

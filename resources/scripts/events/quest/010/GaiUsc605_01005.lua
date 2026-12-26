@@ -159,8 +159,8 @@ function sceneFinished(scene, results, player)
             return
         end
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(TERRITORYTYPE0, { x = 1.36, y = -158.58, z = 11.22 }, 3.118)
+        -- (One of the pop range's own points, as retail: another in each run.)
+        player:move_to_pop_range(POPRANGE0, true)
         return
     elseif step == 5 and scene == 6 then
         if results[1] ~= 1 then
@@ -174,8 +174,8 @@ function sceneFinished(scene, results, player)
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 4)
         player:finish_event()
-        -- Where retail put the player (ActorSetPos; no pop range of the quest's.)
-        player:change_territory(TERRITORYTYPE0, { x = -62.82, y = 3.38, z = -633.49 }, 2.524)
+        -- (One of the pop range's own points, as retail: another in each run.)
+        player:move_to_pop_range(POPRANGE1, true)
         return
     elseif step == 6 and scene == 9 then
         player:mount(MOUNT0)
