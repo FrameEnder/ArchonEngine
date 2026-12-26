@@ -614,12 +614,14 @@ with `facts.json` (278 facts); and nine minutes in Thanalan.
 
 * Bob again on 2026-12-25, in quest battle 101 ("it should show a portrait next to her talk same with the other NPCs"). The
   server's side is retail's: his run's 13 lines (server capture zone-1798234879) are the bytes of his four retail
-  captures of the battle, icon and source included, and so are the icons of battles 11, 12 and 14. What's left is **the
-  client's own setting**, `BattleTalkShowFace` (Character Configuration, "Display character portraits with battle
-  dialogue widget.", Addon 10321): as the window is filled the client looks at it and marks the portrait to be shown only
-  when it isn't 0 ([Quest battles](quest-battles.md#director-script)). Its default is on, no packet known sets it, and
-  what his client on this server has it at isn't checked: to be asked. If it's on, the portrait is held back by
-  something else in the client.
+  captures of the battle, icon and source included, and so are the icons of battles 11, 12 and 14. It isn't the
+  client's setting either (`BattleTalkShowFace`, "Display character portraits with battle dialogue widget."), as said
+  here at first: Bob looked, and it was on. By the client's code ([Quest battles](quest-battles.md#director-script)) a
+  quest battle's director always takes the packet's icon, and the strip behind the speaker's name (node 5, by its place
+  beside the name) shows with any icon, whatever the setting. His screenshot has neither strip nor picture, as if the
+  icon were 0 by the time the window had it. Where it goes isn't known. Kawari Probe 0.7.3's `/kprobe portrait` shows a
+  line with a picture on his client alone and reads the window back: with a picture, the fault is on the way from the
+  packet; without one, it's in the client or its install.
 * The packet's **style byte** is 0 in most battle talk, and 6 or 7 for the Porta Decumana's lines under two of its three
   speakers. `battle_talk` can send it; what the client draws for 6 and 7 isn't known.
 

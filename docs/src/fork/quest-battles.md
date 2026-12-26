@@ -247,10 +247,13 @@ EventNpc's actor ID (0x4000818f) and an ENpcResident name (1002702), the only ta
 as a BattleNpc with that name, the client crashed (Bob's bundle of 2026-10-22). Kawari sends it with kind 3 and no
 actor.
 
-**The portrait** is the packet's `icon`, if the player's client shows them: UI setting `BattleTalkShowFace` (option 0x3a7,
-on by default), read as the window is filled (`0x140ffc19b` in the 2026.11.25 client), which sets bit 29 of the icon it
-hands the window only with an icon in the packet and the setting on. Most of retail's lines have no icon (341 of 428 in the captures
-at hand on 2026-12-25).
+**The portrait** is the packet's `icon`. In the 2026.11.25 client: the director's virtual function at `0x158`
+(`0x140b63cd0`) takes the line, and asks the one at `0x8a0` whether to use the icon: only a quest battle's director says
+yes there (`0x140e130e0`; the other 177 event handlers that share the first function say no, and get the window with no
+picture). UIModule's functions 198 (no picture) and 199 (with one) queue it, and as the window is filled
+(`0x140ffc19b`) bit 29 is set on an icon that isn't 0 if the UI setting `BattleTalkShowFace` (option 0x3a7, on by default)
+is on. The window (`_BattleTalk`, `0x141557f3e`) loads the icon into node 9 and plays node 8's animation with bit 29, and
+shows node 5 with any icon. Most of retail's lines have no icon (341 of 428 in the captures at hand on 2026-12-25).
 
 The retail flow around a quest battle, from the same recording: EventStart (type 0x0f) and the opening scene 1;
 when it ends, EventStart 0x0d with scene 60000 and the fight starts (Kawari's `onCommence`); on winning scene 60001,
