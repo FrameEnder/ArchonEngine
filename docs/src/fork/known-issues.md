@@ -1147,6 +1147,18 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   Marauder), untested in game. On retail the enemies stayed on the tank (the Lancer and Thaumaturge took 330 damage
   each in 30 minutes); whether Kawari's enemies stray onto them more isn't checked.
 
+## The East Shroud's side quests (2026-12-26)
+
+* 711 to 714, 716, 720 to 723, 745, 970, 972 and 973 are from one retail run (capture c55dbc93), none played yet. From
+  the client's scripts and the Quest sheet only: the orders retail's run didn't take, 720's talks and wrong emotes, and the
+  scene a talk to one of 712's three opens.
+* Guesses: The Blood Price's (745) bottle works at 50 % of a tyrant's health and under (it worked at 49.3 %, not at
+  69.5 %); 970's EOBJECT0 is counted in UI8AL (it was the last found, so retail never sent it); how often the brought out
+  enemies use the actions seen once (timelines 14, 15, 44, 762 to 764: `every`), and that 334, a boar's area, hits as hard
+  as its auto-attack (it caught nobody). Their level 20 and 43 amounts are what a White Mage took, one to six hits each.
+* BNpcBase 762 met from afar began with 430 on itself and 968 before it came close; its timeline begins with its
+  auto-attack, as the quest's did: a rotation has no "only from range".
+
 ## Ul'dah's side quests (2026-12-25)
 
 * 149, 150, 151, 153, 165, 167, 392 to 396, 571, 572, 1427 and 4779 are from one retail run (capture 2e60b331), none

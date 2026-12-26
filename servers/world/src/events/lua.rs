@@ -351,13 +351,14 @@ impl EventHandler for LuaEventHandler {
         _event: &Event,
         item_id: u32,
         target_id: ObjectTypeId,
+        worked: bool,
         player: &mut LuaPlayer,
     ) {
         let mut run_script = || {
             self.lua.0.scope(|scope| {
                 let player = scope.create_userdata_ref_mut(player)?;
                 let func: Function = self.lua.0.globals().get("onEventItem")?;
-                func.call::<()>((item_id, target_id, player))?;
+                func.call::<()>((item_id, target_id, player, worked))?;
                 Ok(())
             })
         };

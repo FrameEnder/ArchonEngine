@@ -99,12 +99,14 @@ pub trait EventHandler: std::fmt::Debug + Send + Sync {
     ) {
     }
 
-    /// A key item of this quest was used on `target_id` (the event was started with type EventItem.)
+    /// A key item of this quest was used on `target_id` (the event was started with type EventItem.) `worked`: whether
+    /// it did anything to it (`event_item_effects`' `works_below`.)
     async fn on_event_item(
         &self,
         event: &Event,
         item_id: u32,
         target_id: ObjectTypeId,
+        worked: bool,
         player: &mut LuaPlayer,
     ) {
     }

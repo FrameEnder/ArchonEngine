@@ -299,9 +299,10 @@ pub enum FromServer {
     /// An event action (the progress bar for examining things and such) finished casting during a quest event.
     QuestEventActionCast,
     /// A key item's cast bar ended (an ActionRequest of type EventItem): the item, what it was used on, and its
-    /// BNpcBase when that's a battle NPC (the quest's `BASE_ID` then: Factual Folklore's ENEMY1.) The zone connection
-    /// starts its quest's event (type EventItem.)
-    EventItemUsed(u32, ObjectTypeId, Option<u32>),
+    /// BNpcBase when that's a battle NPC (the quest's `BASE_ID` then: Factual Folklore's ENEMY1), and whether it did
+    /// anything to it (`event_item_effects`' `works_below`: The Blood Price's bottle on an unhurt one doesn't.) The
+    /// zone connection starts its quest's event (type EventItem.)
+    EventItemUsed(u32, ObjectTypeId, Option<u32>, bool),
     /// An action (its Action row) landed on an event NPC or object the server doesn't have as an actor: a quest that
     /// listens for it starts its event (type ActionResult.)
     ActionOnEventObject(u32, ObjectTypeId),

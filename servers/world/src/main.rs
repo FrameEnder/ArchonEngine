@@ -5714,7 +5714,7 @@ async fn process_server_msg(
             FromServer::CompanionExp(exp) => {
                 connection.companion_gained_exp(exp).await;
             }
-            FromServer::EventItemUsed(item_id, target, bnpc_base) => {
+            FromServer::EventItemUsed(item_id, target, bnpc_base, worked) => {
                 // A key item's quest event (type EventItem, its argument the item), when its quest is underway.
                 let quest = connection
                     .game_data
@@ -5741,7 +5741,7 @@ async fn process_server_msg(
                 {
                     event
                         .0
-                        .on_event_item(&event.1, item_id, target, lua_player)
+                        .on_event_item(&event.1, item_id, target, worked, lua_player)
                         .await;
                 }
             }

@@ -531,6 +531,18 @@ pub fn use_event_item(
         ),
         _ => (None, None),
     };
+    // One that needs its target weakened first does nothing to a healthier one, and the quest's script says so.
+    let worked = match (instance.find_actor(target_id), weakening) {
+        (Some(NetworkedActor::Npc { spawn, .. }), Some(weakening)) => {
+            crate::event_item_effects::works(
+                weakening,
+                spawn.common.health_points,
+                spawn.common.max_health_points,
+            )
+        }
+        _ => true,
+    };
+    let weakening = weakening.filter(|_| worked);
     let mut effects = [TargetEffect::default(); 8];
     if let Some(weakening) = weakening {
         for (slot, status) in effects.iter_mut().zip(&weakening.statuses) {
@@ -653,7 +665,7 @@ pub fn use_event_item(
 
     network.lock().send_to(
         from_id,
-        FromServer::EventItemUsed(request.action_id, request.target, bnpc_base),
+        FromServer::EventItemUsed(request.action_id, request.target, bnpc_base, worked),
         DestinationNetwork::ZoneClients,
     );
 }
@@ -781,7 +793,7 @@ pub fn event_item_on_ground_landed(
     if let Some(target) = landed_on {
         network.lock().send_to(
             from_id,
-            FromServer::EventItemUsed(request.action_id, target, None),
+            FromServer::EventItemUsed(request.action_id, target, None, true),
             DestinationNetwork::ZoneClients,
         );
         return;

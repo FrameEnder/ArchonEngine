@@ -35,6 +35,10 @@ pub struct Effects {
     /// starts and is gone a second later, without being defeated (`server::actor::capture_battle_npc`.)
     #[serde(default)]
     pub captures: bool,
+    /// The item only works at or under this share of its maximum health (percent.) Above it nothing is done to the
+    /// NPC, and the quest's script is told so (`onEventItem`'s fourth argument.)
+    #[serde(default)]
+    pub works_below: Option<u32>,
     /// With `captures`: the NPC goes without being shown defeated (no Kill, character mode or EffectResult at 0),
     /// as Shocking Discoveries' zu egg did.
     #[serde(default)]
@@ -54,6 +58,13 @@ fn table() -> &'static Table {
 /// What `item` does to a battle NPC it's used on, if anything.
 pub fn effects(item: u32) -> Option<&'static Effects> {
     table().items.get(&item)
+}
+
+/// Whether an item with these effects works on a battle NPC in this health.
+pub fn works(effects: &Effects, health: u32, max_health: u32) -> bool {
+    effects
+        .works_below
+        .is_none_or(|percent| health as u64 * 100 <= max_health as u64 * percent as u64)
 }
 
 /// The health a battle NPC is left with: (health, maximum).
@@ -97,5 +108,24 @@ mod tests {
         let node = super::effects(2000958).unwrap();
         assert_eq!(node.statuses.len(), 2);
         assert_eq!(weakened(node, 7983, 7983), (1596, 1596));
+        assert!(works(node, 7983, 7983));
+    }
+
+    /// The Blood Price's (745) bottle on its 568 HP tyrants, all six uses in Bob's Chronofoil capture c55dbc93
+    /// (2026-12-26.)
+    #[test]
+    fn the_blood_price_s_bottle_needs_a_weakened_one() {
+        let bottle = super::effects(2000597).unwrap();
+        assert!(bottle.captures && bottle.quiet && bottle.statuses.is_empty());
+        for (health, worked) in [
+            (568, false),
+            (214, true),
+            (395, false),
+            (280, true),
+            (395, false),
+            (106, true),
+        ] {
+            assert_eq!(works(bottle, health, 568), worked, "at {health}");
+        }
     }
 }

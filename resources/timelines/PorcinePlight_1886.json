@@ -1,0 +1,13 @@
+{
+    "autoattack_action_id": 872,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "872": {
+            "players_by_level": {
+                "21": 36
+            }
+        }
+    },
+    "comment": "BNpcBase 1886: A Porcine Plight's (quest 722, drop-in layer QB_GaiUsa108_001) third. Bob's Chronofoil capture c55dbc93 (2026-12-26, one run, a White Mage): one auto-attack in 6.4 s. Hitbox not recorded."
+}

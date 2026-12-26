@@ -1,0 +1,69 @@
+{
+  "quest": 721,
+  "script": "GaiUsa107_00721",
+  "source": "Bob's Chronofoil capture c55dbc93 (2026-12-26)",
+  "params": {
+    "ACTOR0": 1006190,
+    "EOBJECT0": 2000711,
+    "EVENT_ACTION_WAITING2_MIDDLE": 12,
+    "ENEMY0": 3721323,
+    "EVENT_ACTION_SEARCH": 1,
+    "ENEMY1": 3862554,
+    "ENEMY2": 3862557,
+    "ENEMY3": 3862558,
+    "ACTOR1": 1002933,
+    "ACTOR2": 1003007
+  },
+  "steps": [
+    {
+      "talk": 1006190,
+      "layout": 4249638,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 2000711,
+      "layout": 3721321,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 2, "flags": "0x2001", "results": [0, 0], "bar": 12},
+        {"scene": 3, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "spawns": [3721323],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [44, 3721323],
+      "spawns": [3862554],
+      "expect": {"sequence": 1, "vars": "010000000000", "notices": []}
+    },
+    {
+      "kill": [44, 3862554],
+      "spawns": [3862557],
+      "expect": {"sequence": 1, "vars": "020000000000", "notices": []}
+    },
+    {
+      "kill": [44, 3862557],
+      "spawns": [3862558],
+      "expect": {"sequence": 1, "vars": "030000000000", "notices": []}
+    },
+    {
+      "kill": [44, 3862558],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, [1, 1]]]}
+    },
+    {
+      "talk": 1006190,
+      "layout": 4249638,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 7, "flags": "0x2000", "results": [1, 4746, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

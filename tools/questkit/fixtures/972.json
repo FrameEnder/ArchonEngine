@@ -1,0 +1,37 @@
+{
+  "quest": 972,
+  "script": "GaiUsc305_00972",
+  "source": "Bob's Chronofoil capture c55dbc93 (2026-12-26)",
+  "params": {"ACTOR0": 1006715, "ITEM0": 2000865, "ACTOR1": 1007569, "ACTOR2": 1007570, "ACTOR3": 1007568},
+  "steps": [
+    {
+      "talk": 1006715,
+      "layout": 4268753,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "001000000000", "notices": []}
+    },
+    {
+      "talk": 1007568,
+      "layout": 4308525,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 5, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1006715,
+      "layout": 4268753,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 7, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

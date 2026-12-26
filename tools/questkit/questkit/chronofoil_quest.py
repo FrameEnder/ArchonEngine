@@ -143,8 +143,11 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                         if handler in open_events:
                             open_events.remove(handler)
                         open_events.append(handler)
-                    add(handler, t, "start", actor=struct.unpack_from("<I", d, 0)[0], type=d[12], flags=d[13],
-                        arg=struct.unpack_from("<I", d, 16)[0])
+                    actor = struct.unpack_from("<I", d, 0)[0]
+                    # On a battle NPC (a key item's target): its BNpcBase, its actor ID being this run's alone.
+                    extra = {"base": battle_npcs[actor][0]} if actor in battle_npcs else {}
+                    add(handler, t, "start", actor=actor, type=d[12], flags=d[13],
+                        arg=struct.unpack_from("<I", d, 16)[0], **extra)
                 elif name.startswith("EventScene") and len(d) >= 28:
                     handler = struct.unpack_from("<I", d, 8)[0]
                     add(handler, t, "scene", scene=struct.unpack_from("<H", d, 12)[0],

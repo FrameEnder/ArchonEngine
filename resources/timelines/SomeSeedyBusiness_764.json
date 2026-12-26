@@ -1,0 +1,36 @@
+{
+    "autoattack_action_id": 0,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "attack_range": 25.0,
+    "recorded_amounts": {
+        "968": {
+            "players_by_level": {
+                "43": 82
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.1,
+        "actions": [
+            {
+                "action": 968,
+                "every": 3.1,
+                "comment": "a 0.7 s cast on whom it fights, six by two of them, 3.1 to 3.7 s apart (81 to 84)"
+            },
+            {
+                "action": 313,
+                "every": 30,
+                "not_before": 4.1,
+                "comment": "a 1.2 s cast on itself (status 199), 4.1 s after its first; once; how often is a guess"
+            },
+            {
+                "action": 308,
+                "every": 24.6,
+                "not_before": 7.7,
+                "comment": "a 3.7 s cast on whom it fights (status 17), 7.7 s after its first, cut short by its fall; `every` is the same action's in Three for Three (BNpcBase 726)"
+            }
+        ]
+    },
+    "comment": "BNpcBase 764: Some Seedy Business's (quest 970, drop-in layer QB_GaiUsc303_001) and the East Shroud's own. Bob's Chronofoil capture c55dbc93 (2026-12-26, one run, a White Mage): a caster, no auto-attack. How often it comes is a guess wherever it was seen once (`every`). Hitbox not recorded."
+}

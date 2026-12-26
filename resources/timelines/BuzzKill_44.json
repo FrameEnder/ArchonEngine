@@ -1,0 +1,28 @@
+{
+    "autoattack_action_id": 871,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "871": {
+            "players_by_level": {
+                "20": 14
+            }
+        },
+        "390": {
+            "players_by_level": {
+                "20": 17
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 390,
+                "every": 20,
+                "comment": "the first one's first attack; the other three lived under 5 s and only auto-attacked; once; how often is a guess"
+            }
+        ]
+    },
+    "comment": "BNpcBase 44: Buzz Kill's (quest 721, drop-in layer QB_GaiUsa107_001) four and the East Shroud's own. Bob's Chronofoil capture c55dbc93 (2026-12-26, one run, a White Mage): 871 for 13 and 15, 390 for 17. How often it comes is a guess wherever it was seen once (`every`). Hitbox not recorded."
+}

@@ -91,7 +91,7 @@ def run(fixture: dict, script: Path | None = None) -> QuestResult:
                 outcome = harness.talk(step["talk"], results, trace, step.get("layout"))
             elif "event_item" in step:
                 item, base_id = step["event_item"][0], step["event_item"][1]
-                outcome = harness.event_item(item, base_id, results, trace, step.get("layout"))
+                outcome = harness.event_item(item, base_id, results, trace, step.get("layout"), not step.get("refused"))
             elif "emote" in step:
                 emote, base_id = step["emote"][0], step["emote"][1]
                 outcome = harness.emote(emote, base_id, results, trace, step.get("layout"))

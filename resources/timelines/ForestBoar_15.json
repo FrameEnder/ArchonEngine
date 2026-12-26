@@ -1,0 +1,24 @@
+{
+    "autoattack_action_id": 872,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "872": {
+            "players_by_level": {
+                "20": 29
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 334,
+                "every": 20,
+                "not_before": 2.4,
+                "comment": "a 2.2 s cast on itself, 2.4 s after its first attack; once; how often is a guess"
+            }
+        ]
+    },
+    "comment": "BNpcBase 15: A Porcine Plight's (quest 722, drop-in layer QB_GaiUsa108_001) two boars and the East Shroud's own. Bob's Chronofoil capture c55dbc93 (2026-12-26, one run, a White Mage). How often it comes is a guess wherever it was seen once (`every`). Hitbox not recorded."
+}

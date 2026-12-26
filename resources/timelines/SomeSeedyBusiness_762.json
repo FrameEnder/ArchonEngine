@@ -1,0 +1,40 @@
+{
+    "autoattack_action_id": 870,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "43": 75
+            }
+        },
+        "717": {
+            "players_by_level": {
+                "43": 93
+            }
+        },
+        "968": {
+            "players_by_level": {
+                "43": 68
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 717,
+                "every": 20,
+                "not_before": 4.0,
+                "comment": "4.1 s after its first attack (the quest's) and 11.3 s after its first cast (an open-world one); how often is a guess"
+            },
+            {
+                "action": 968,
+                "every": 10.2,
+                "not_before": 8.5,
+                "comment": "a 0.7 s cast: an open-world one's twice, 10.2 s apart; the quest's fell 8.3 s after its first attack without one, so not before then (a guess)"
+            }
+        ]
+    },
+    "comment": "BNpcBase 762: Some Seedy Business's (quest 970, drop-in layer QB_GaiUsc303_001) and the East Shroud's own. Bob's Chronofoil capture c55dbc93 (2026-12-26, one run, a White Mage). How often it comes is a guess wherever it was seen once (`every`). Hitbox not recorded. An open-world one that was met from afar began with 430 on itself (a 1.2 s cast, status 208) and 968 before it came close: not done, the quest's began with 870."
+}

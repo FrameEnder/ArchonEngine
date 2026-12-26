@@ -4638,6 +4638,108 @@ class UldahsSideQuests(unittest.TestCase):
         self.assertAlmostEqual(rotation, -0.052, places=3)
 
 
+class EastShroudSideQuests(unittest.TestCase):
+    """Bob's Chronofoil capture c55dbc93 (2026-12-26), thirteen of the East Shroud's side quests: what his run didn't
+    show, by the client's checks (IsAcceptEvent, IsTodoChecked, GetEventItems) and the Quest sheet's listeners."""
+
+    fixture = UldahsSideQuests.fixture
+    replays = UldahsSideQuests.replays
+    line = staticmethod(UldahsSideQuests.line)
+
+    def in_every_order(self, number: int, groups: list[list[int]], states, final: dict) -> None:
+        """The fixture's step groups (one for each object) in every order: after each group but the last, the variables
+        `states` gives for the groups done; after the last, `final`. A group's first steps change nothing."""
+        fixture = self.fixture(number)
+        first, last = min(sum(groups, [])), max(sum(groups, []))
+        notice = fixture["steps"][last]["expect"]["notices"][0]
+        for order in itertools.permutations(range(len(groups))):
+            steps = copy.deepcopy(fixture["steps"])
+            before, middle = steps[first - 1]["expect"], []
+            for done in range(1, len(order) + 1):
+                group = [copy.deepcopy(fixture["steps"][index]) for index in groups[order[done - 1]]]
+                for step in group[:-1]:
+                    step["expect"] = dict(before, notices=[])
+                before = dict(before, vars=states(order[:done])) if done < len(order) else final
+                group[-1]["expect"] = dict(before, notices=[[notice[0], [done] + notice[1][1:]]])
+                middle += group
+            self.replays(fixture, steps[:first] + middle + steps[last + 1:])
+
+    @staticmethod
+    def packed(ah=0, al=0, bh=0, bl=0, ch=0, flags=()) -> str:
+        return f"{ah:x}{al:x}{bh:x}{bl:x}{ch:x}00000{sum(0x80 >> flag for flag in flags):02x}"
+
+    def test_the_objects_work_in_any_order(self):
+        # Each group is an object's steps, in the order of the script's EOBJECTs.
+        def own_counts(held):
+            return lambda done: self.packed(ah=len(done), al=int(0 in done), bh=int(1 in done), bl=int(2 in done),
+                                            ch=len(done) if held else 0, flags=done)
+
+        self.in_every_order(713, [[5, 6], [3, 4], [1, 2]], own_counts(False),
+                            {"sequence": 255, "vars": "000000000000"})
+        self.in_every_order(723, [[2], [1], [3]], own_counts(True), {"sequence": 255, "vars": "003000000000"})
+        self.in_every_order(970, [[4], [2], [3]], own_counts(True), {"sequence": 255, "vars": "003000000000"})
+        # ITEM0 from the first and ITEM1 from the other three.
+        self.in_every_order(716, [[3], [4], [1], [2]],
+                            lambda done: self.packed(al=len(done), bh=int(0 in done),
+                                                     bl=len([one for one in done if one]), flags=done),
+                            {"sequence": 2, "vars": "001300000000"})
+
+    def test_722s_objectives_work_in_either_order(self):
+        # The two boars before the other thicket's one: UI8AH and the thicket's flag come with its last kill, and the
+        # second objective done moves the quest on.
+        fixture = self.fixture(722)
+        steps = [copy.deepcopy(fixture["steps"][index]) for index in (0, 3, 4, 5, 1, 2, 6)]
+        for step, sequence, variables in zip(steps[1:6], (1, 1, 1, 1, 255), (
+                "000000000000", "010000000000", "120000000080", "120000000080", "000000000000")):
+            step["expect"].update(sequence=sequence, vars=variables)
+        self.replays(fixture, steps)
+
+    def test_a_thicket_searched_again_brings_out_who_s_gone(self):
+        # One boar fell and the player did (the other left): the count stays, and the thicket still answers.
+        fixture = self.fixture(722)
+        steps = copy.deepcopy(fixture["steps"])
+        again = dict(copy.deepcopy(steps[3]), expect=dict(steps[4]["expect"], notices=[]))
+        self.replays(fixture, steps[:5] + [again] + steps[5:])
+
+    def test_745s_bottle_needs_a_weakened_one(self):
+        fixture = self.fixture(745)
+        steps = fixture["steps"]
+        uses = [bool(step.get("refused")) for step in steps if "event_item" in step]
+        self.assertEqual(uses, [True, False, True, False, True, False])
+        self.assertTrue(all("layout" not in step for step in steps if "event_item" in step))
+        # The three that worked, one after another.
+        self.replays(fixture, [step for step in steps if not step.get("refused")])
+
+    def test_an_item_used_on_a_battle_npc_names_its_kind(self):
+        """The enemy's actor ID is that run's alone: until 745 it was kept as the step's layout, with a todo."""
+        def event(kind, **data):
+            return chronofoil_quest.Event(1.0, 152, kind, data)
+
+        flow = [event("start", actor=1074153029, type=8, flags=0, arg=2000597, base=2264),
+                event("log", message=515, params=[]), event("finish")]
+        step, = fixtures.build_from_chronofoil(745, flow, {"script": "GaiUsa403_00745", "params": []}, {})["steps"]
+        self.assertEqual(step["event_item"], [2000597, 2264])
+        self.assertTrue(step["refused"])
+        self.assertNotIn("layout", step)
+
+    def test_720s_and_712s_other_scenes(self):
+        fixture = self.fixture(720)
+        steps = copy.deepcopy(fixture["steps"])
+        out = steps[:1]
+        for index, (talk, wrong) in enumerate(((2, 4), (5, 7), (8, 10))):
+            state = steps[index]["expect"]
+            out += [self.line(talk, state, talk=1006190), self.line(wrong, state, emote=[5, 1006190]),
+                    steps[index + 1]]
+        self.replays(fixture, out)
+        # A talk to one of 712's three opens its own scene, until the meat is there.
+        fixture = self.fixture(712)
+        steps = copy.deepcopy(fixture["steps"])
+        opens = self.line(4, steps[0]["expect"], talk=2000721)
+        opens["scenes"][0]["flags"] = "0x2001"
+        done = {"talk": 2000720, "scenes": [], "expect": dict(steps[1]["expect"], notices=[])}
+        self.replays(fixture, steps[:1] + [opens, steps[1], done] + steps[2:])
+
+
 class WayOfTheThaumaturge(unittest.TestCase):
     """Bob's Chronofoil capture ec09c9e2 (2026-12-09): retail's run of 345 mixed its three kinds of enemy, and the
     transcription wrote that one order. The script counts each kind as 253 (Way of the Gladiator) does."""

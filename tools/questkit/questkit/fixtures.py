@@ -69,6 +69,7 @@ EVENT_EMOTE = 2
 # A key item used on an event object (EventStart type 8: the actor is the object, the argument the item; Bob's
 # Chronofoil captures of 2026-11-12, Drowning Out the Voices and Fool Me Twice.)
 EVENT_ITEM = 8
+LOG_MESSAGE_NO_EFFECT = 515  # the log line of a key item that did nothing (The Blood Price's bottle, 745)
 EVENT_ACTION_RESULT = 18  # one of the player's actions used on an NPC or object the quest listens on
 AFTER_FINISH = 1.0  # seconds after its event finished that a quest update still belongs to the step
 ACTIONS = ("talk", "event_item", "emote", "action", "kill", "range", "enter_territory", "battle_won", "duty_cleared",
@@ -358,6 +359,8 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
             step["expect"]["items"] = items
         if logs:
             step["expect"]["logs"] = logs
+            if "event_item" in step and any(message == LOG_MESSAGE_NO_EFFECT for message, _ in logs):
+                step["refused"] = True
         steps.append(step)
         step = None
 
@@ -404,6 +407,9 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
                     step["_kind"] = "emote"
             elif data["type"] == EVENT_ITEM:
                 actor = data["actor"]
+                if data.get("base"):
+                    step["event_item"] = [data["arg"], data["base"]]  # on a battle NPC
+                    continue
                 step["layout"] = actor
                 if actor in known:
                     step["event_item"] = [data["arg"], known[actor]]
@@ -541,7 +547,7 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
         if what:
             s["what"] = what
     # The order a step's keys read in.
-    order = ["talk", "event_item", "emote", "action", "layout", "territory", "kill", "range", "enter_territory", "battle_won", "duty_cleared", "fate", "todo", "what", "scenes",
+    order = ["talk", "event_item", "emote", "action", "layout", "territory", "kill", "range", "enter_territory", "battle_won", "duty_cleared", "fate", "todo", "what", "refused", "scenes",
              "effects",
              "pop_ranges", "arrivals", "spawns", "expect"]
     steps = [{k: s[k] for k in order if k in s} | {k: v for k, v in s.items() if k not in order} for s in steps]

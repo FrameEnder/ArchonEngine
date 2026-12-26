@@ -1,0 +1,42 @@
+{
+  "quest": 720,
+  "script": "GaiUsa106_00720",
+  "source": "Bob's Chronofoil capture c55dbc93 (2026-12-26)",
+  "params": {"ACTOR0": 1006190},
+  "steps": [
+    {
+      "talk": 1006190,
+      "layout": 4249638,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "emote": [28, 1006190],
+      "layout": 4249638,
+      "scenes": [
+        {"scene": 3, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "emote": [44, 1006190],
+      "layout": 4249638,
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "emote": [29, 1006190],
+      "layout": 4249638,
+      "scenes": [
+        {"scene": 9, "flags": "0x2000", "results": [1, 5824, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}
