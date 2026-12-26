@@ -1,0 +1,27 @@
+{
+  "quest": 772,
+  "script": "GaiUsa610_00772",
+  "source": "Bob's Chronofoil capture 7f31fa4c (2026-12-26)",
+  "params": {"ACTOR0": 1006238, "ACTOR1": 1000340},
+  "steps": [
+    {
+      "talk": 1006238,
+      "layout": 4255754,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000340,
+      "layout": 3854667,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 4103, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

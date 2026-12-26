@@ -1147,6 +1147,16 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   Marauder), untested in game. On retail the enemies stayed on the tank (the Lancer and Thaumaturge took 330 damage
   each in 30 minutes); whether Kawari's enemies stray onto them more isn't checked.
 
+## The South Shroud's side quests (2026-12-26)
+
+* 727 to 732, 739, 742, 766 to 773, 817, 818, 1010 and 1011 are from one retail run (capture 7f31fa4c), none played yet.
+  From the client's scripts and the Quest sheet only: the orders retail's run didn't take, 1011's talk and wrong emote,
+  what 817's ACTOR1 does before both enemies have fallen and says in the last sequence, and the talks that open the key
+  items (732, 769).
+* Guesses: how often the enemies of BNpcBase 3, 8, 13, 16, 79, 81, 84, 86, 87, 311, 2187, 2241 and 2242 use the actions seen
+  once in a fight (`every` in their timelines), and the potency of 320 (a quarter over an auto-attack, from one hit). The
+  haste one BNpcBase 86 had (its auto-attacks 2.1 s apart after 55) isn't done.
+
 ## The East Shroud's side quests (2026-12-26)
 
 * 711 to 714, 716, 720 to 723, 745, 970, 972 and 973 are from one retail run (capture c55dbc93), none played yet. From

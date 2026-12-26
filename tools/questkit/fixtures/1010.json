@@ -1,0 +1,53 @@
+{
+  "quest": 1010,
+  "script": "GaiUsc610_01010",
+  "source": "Bob's Chronofoil capture 7f31fa4c (2026-12-26)",
+  "params": {"ACTOR0": 1006586, "ENEMY0": 16, "ITEM0": 2000845},
+  "steps": [
+    {
+      "talk": 1006586,
+      "layout": 4256040,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [16, 2300119],
+      "name": 15,
+      "expect": {"sequence": 1, "vars": "001000000000", "notices": [[0, [1, 5, 25153]]]}
+    },
+    {
+      "kill": [16, 2300123],
+      "name": 15,
+      "expect": {"sequence": 1, "vars": "002000000000", "notices": [[0, [2, 5, 25153]]]}
+    },
+    {
+      "kill": [16, 2300126],
+      "name": 15,
+      "expect": {"sequence": 1, "vars": "003000000000", "notices": [[0, [3, 5, 25153]]]}
+    },
+    {
+      "kill": [16, 1145556],
+      "name": 15,
+      "expect": {"sequence": 1, "vars": "004000000000", "notices": [[0, [4, 5, 25153]]]}
+    },
+    {
+      "kill": [16, 2300129],
+      "name": 15,
+      "expect": {"sequence": 255, "vars": "005000000000", "notices": [[0, [5, 5, 25153]]]}
+    },
+    {
+      "talk": 1006586,
+      "layout": 4256040,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 3, "flags": "0x2000", "results": [1, 5826, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

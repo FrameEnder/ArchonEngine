@@ -1,0 +1,61 @@
+{
+  "quest": 732,
+  "script": "GaiUsa209_00732",
+  "source": "Bob's Chronofoil capture 7f31fa4c (2026-12-26)",
+  "params": {
+    "ACTOR0": 1000598,
+    "ITEM0": 2000586,
+    "EOBJECT0": 2001942,
+    "EOBJECT1": 2001943,
+    "EOBJECT2": 2001944,
+    "HOWTO_GT": 138
+  },
+  "steps": [
+    {
+      "talk": 1000598,
+      "layout": 1146560,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000030000000", "notices": []}
+    },
+    {
+      "event_item": [2000586, 2001944],
+      "layout": 4268816,
+      "what": "EOBJECT2",
+      "scenes": [
+        {"scene": 7, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "100120000020", "notices": [[0, [1, 3]]]}
+    },
+    {
+      "event_item": [2000586, 2001942],
+      "layout": 4268810,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 3, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "2101100000a0", "notices": [[0, [2, 3]]]}
+    },
+    {
+      "event_item": [2000586, 2001943],
+      "layout": 4268813,
+      "what": "EOBJECT1",
+      "scenes": [
+        {"scene": 5, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, [3, 3]]]}
+    },
+    {
+      "talk": 1000598,
+      "layout": 1146560,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 8, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

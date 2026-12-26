@@ -893,7 +893,13 @@ impl ZoneConnection {
     }
 
     /// Every active quest's `onBNpcKill` for a battle NPC's fall.
-    fn tell_quests_of_kill(&mut self, lua_player: &mut LuaPlayer, base_id: u32, layout_id: u32) {
+    fn tell_quests_of_kill(
+        &mut self,
+        lua_player: &mut LuaPlayer,
+        base_id: u32,
+        name_id: u32,
+        layout_id: u32,
+    ) {
         let quest_ids: Vec<u16> = self
             .player_data
             .quest
@@ -916,6 +922,14 @@ impl ZoneConnection {
         let queued_before = lua_player.queued_tasks.len();
 
         for quest_id in quest_ids {
+            // Another kind with the same BNpcBase isn't the one the Quest sheet names.
+            if !self.game_data.lock().quest_counts_kill_of(
+                quest_id as u32 + QuestSheet::STARTING_ROW,
+                base_id,
+                name_id,
+            ) {
+                continue;
+            }
             let handler_id = HandlerId::new(HandlerType::Quest, quest_id);
             let Some(path) = quest_script_path(&self.game_data, handler_id) else {
                 continue;
@@ -974,7 +988,7 @@ impl ZoneConnection {
             .is_some_and(|(layout, _)| *layout == layout_id && layout_id != 0);
         if own_escort {
             lua_player.quest_escort = None;
-            self.tell_quests_of_kill(lua_player, base_id, layout_id);
+            self.tell_quests_of_kill(lua_player, base_id, name_id, layout_id);
             self.process_lua_player(lua_player, events).await;
             return;
         }
@@ -1026,7 +1040,7 @@ impl ZoneConnection {
             ))
             .await;
 
-        self.tell_quests_of_kill(lua_player, base_id, layout_id);
+        self.tell_quests_of_kill(lua_player, base_id, name_id, layout_id);
 
         // No drops from enemies for an unrestricted party without Level Sync (coffers still give theirs.)
         if !self.unsynced_unrestricted() {

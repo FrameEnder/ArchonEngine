@@ -4740,6 +4740,134 @@ class EastShroudSideQuests(unittest.TestCase):
         self.replays(fixture, steps[:1] + [opens, steps[1], done] + steps[2:])
 
 
+class SouthShroudSideQuests(unittest.TestCase):
+    """Bob's Chronofoil capture 7f31fa4c (2026-12-26), twenty of the South Shroud's side quests: what his run didn't show,
+    by the client's checks (IsAcceptEvent, IsTodoChecked, GetEventItems) and the Quest sheet's listeners."""
+
+    fixture = UldahsSideQuests.fixture
+    replays = UldahsSideQuests.replays
+    line = staticmethod(UldahsSideQuests.line)
+
+    def in_every_order(self, number: int, groups: list[list[int]], counts: list[tuple[int, bool]], held=None,
+                       notices: bool = False, orders: int = 40) -> None:
+        """The fixture's step groups, one for each object (EOBJECT0 first) in every order (or `orders` of them, evenly):
+        each sets its own count (`counts`: byte, high nibble) and BitFlag8, UI8AH counts them and `held` (a nibble) the
+        key items; the last moves the quest on as the fixture's last did. A group's first steps change nothing.
+        `notices`: each has a notice of its own; otherwise the n-th done has n."""
+        fixture = self.fixture(number)
+        first, last = min(sum(groups, [])), max(sum(groups, []))
+        final = fixture["steps"][last]["expect"]
+        permutations = list(itertools.permutations(range(len(groups))))
+        for order in permutations[::max(1, len(permutations) // orders)]:
+            steps = copy.deepcopy(fixture["steps"])
+            before, middle = steps[first - 1]["expect"], []
+            for done in range(1, len(order) + 1):
+                group = [copy.deepcopy(fixture["steps"][index]) for index in groups[order[done - 1]]]
+                for step in group[:-1]:
+                    step["expect"] = dict(before, notices=[])
+                own = group[-1]["expect"]["notices"]
+                if done < len(order):
+                    variables = bytearray(6)
+                    for one in order[:done]:
+                        byte, high = counts[one]
+                        variables[byte] |= 0x10 if high else 1
+                        variables[5] |= 0x80 >> one
+                    variables[0] |= done << 4
+                    if held:
+                        variables[held[0]] |= done << (4 if held[1] else 0)
+                    before = {"sequence": before["sequence"], "vars": variables.hex()}
+                else:
+                    before = {"sequence": final["sequence"], "vars": final["vars"]}
+                shown = own if notices else [[own[0][0], [done] + own[0][1][1:]]]
+                group[-1]["expect"] = dict(before, notices=shown)
+                middle += group
+            self.replays(fixture, steps[:first] + middle + steps[last + 1:])
+
+    def test_the_objects_work_in_any_order(self):
+        al, bh, bl = (0, False), (1, True), (1, False)
+        self.in_every_order(766, [[3, 4], [5, 6], [1, 2]], [al, bh, bl])
+        self.in_every_order(742, [[1, 2], [3, 4]], [al, bh])
+        self.in_every_order(739, [[1], [2]], [al, bh], notices=True)
+        self.in_every_order(818, [[1], [2], [3]], [al, bh, bl], held=(2, True))
+        # An enemy's fall is the count of 768's second, fourth and sixth.
+        self.in_every_order(768, [[3], [4, 5], [6], [7, 8], [2], [9, 10]],
+                            [al, (2, True), bh, (2, False), bl, (3, True)], held=(3, False))
+        self.in_every_order(731, [[6], [2], [3], [1], [4], [5], [7], [8]],
+                            [al, bh, bl, (2, True), (2, False), (3, True), (3, False), (4, True)], held=(4, False))
+
+    def test_732s_cases_and_773s_plants_in_any_order(self):
+        # ITEM0's are thrown away one by one (UI8CH, three to begin with); 773's three key items are held in UI8CH, UI8CL
+        # and UI8DH.
+        for number, own in ((732, {}), (773, {0: (2, 0x10), 1: (2, 1), 2: (3, 0x10)})):
+            fixture = self.fixture(number)
+            by_object = {step["what"]: step for step in fixture["steps"][1:4]}
+            for order in itertools.permutations(range(3)):
+                steps = copy.deepcopy(fixture["steps"])
+                for done, one in enumerate(order, 1):
+                    step = copy.deepcopy(by_object[f"EOBJECT{one}"])
+                    notice = [[0, [done, 3]]] if number == 732 else step["expect"]["notices"]
+                    if done == 3:
+                        step["expect"] = dict(fixture["steps"][3]["expect"], notices=notice)
+                    else:
+                        variables = bytearray(6)
+                        for each in order[:done]:
+                            byte, bit = ((0, 1), (1, 0x10), (1, 1))[each]
+                            variables[byte] |= bit
+                            variables[5] |= 0x80 >> each
+                            if own:
+                                variables[own[each][0]] |= own[each][1]
+                        variables[0] |= done << 4
+                        if not own:
+                            variables[2] = (3 - done) << 4
+                        step["expect"] = {"sequence": 1, "vars": variables.hex(), "notices": notice}
+                    steps[done] = step
+                self.replays(fixture, steps)
+
+    def test_kinds_fall_in_any_order(self):
+        fixture = self.fixture(770)
+        own = {84: (0, 1), 87: (1, 0x10), 86: (1, 1)}
+        for order in itertools.permutations(fixture["steps"][1:4]):
+            steps, variables = copy.deepcopy(fixture["steps"]), bytearray(6)
+            for done, step in enumerate(order, 1):
+                byte, bit = own[step["kill"][0]]
+                variables[byte] |= bit
+                variables[0] = (variables[0] & 0xF) | done << 4
+                steps[done] = dict(step, expect={"sequence": 1, "vars": variables.hex(),
+                                                 "notices": step["expect"]["notices"]})
+            steps[3]["expect"].update(sequence=255, vars="000000000000")
+            self.replays(fixture, steps)
+        # 728's two kedtraps before its four does.
+        fixture = self.fixture(728)
+        steps = [copy.deepcopy(fixture["steps"][index]) for index in (0, 5, 6, 1, 2, 3, 4, 7, 8, 9, 10)]
+        for step, sequence, variables in zip(steps[1:7], (1, 1, 1, 1, 1, 2), (
+                "000010000000", "100020000000", "100120000000", "100220000000", "100320000000", "004200000000")):
+            step["expect"].update(sequence=sequence, vars=variables)
+        self.replays(fixture, steps)
+
+    def test_817s_trader_waits_for_both(self):
+        fixture = self.fixture(817)
+        steps = copy.deepcopy(fixture["steps"])
+        early = self.line(3, steps[2]["expect"], talk=1006284)
+        early["scenes"][0]["flags"] = "0x2001"
+        again = dict(copy.deepcopy(steps[1]), expect=dict(steps[2]["expect"], notices=[]))
+        done = {"range": 4292885, "scenes": [], "expect": dict(steps[3]["expect"], notices=[])}
+        after = self.line(11, steps[4]["expect"], talk=1006284)
+        self.replays(fixture, steps[:3] + [early, again, steps[3], done, steps[4], after] + steps[5:])
+
+    def test_the_other_scenes(self):
+        fixture = self.fixture(1011)
+        steps = copy.deepcopy(fixture["steps"])
+        self.replays(fixture, steps[:1] + [self.line(5, steps[0]["expect"], talk=1006587),
+                                           self.line(4, steps[0]["expect"], emote=[5, 1006587])] + steps[1:])
+        # Talking to what a key item is for opens the key items.
+        for number, scene, base in ((769, 2, 2002278), (732, 4, 2001943)):
+            fixture = self.fixture(number)
+            steps = copy.deepcopy(fixture["steps"])
+            opens = self.line(scene, steps[0]["expect"], talk=base)
+            opens["scenes"][0]["flags"] = "0x2001"
+            self.replays(fixture, steps[:1] + [opens] + steps[1:])
+
+
 class WayOfTheThaumaturge(unittest.TestCase):
     """Bob's Chronofoil capture ec09c9e2 (2026-12-09): retail's run of 345 mixed its three kinds of enemy, and the
     transcription wrote that one order. The script counts each kind as 253 (Way of the Gladiator) does."""

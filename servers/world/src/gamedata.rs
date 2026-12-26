@@ -3485,6 +3485,23 @@ impl GameData {
         self.quest_listens_for(quest_id, base_id, sequence, ACTION_RESULT)
     }
 
+    /// Whether a battle NPC of this BNpcBase and BNpcName is one the quest counts (`named_for_a_kill`.)
+    pub fn quest_counts_kill_of(&mut self, quest_id: u32, base_id: u32, name_id: u32) -> bool {
+        let Some(row) = self.quest_sheet.row(quest_id) else {
+            return true;
+        };
+        let listeners = row.QuestListenerParams.iter().map(|listener| KillListener {
+            listener: listener.Listener,
+            event_type: listener.QuestUInt8A,
+            condition: (
+                listener.ConditionType,
+                listener.ConditionOperator,
+                listener.ConditionValue,
+            ),
+        });
+        named_for_a_kill(listeners, base_id, name_id)
+    }
+
     fn quest_listens_for(
         &mut self,
         quest_id: u32,
@@ -5634,6 +5651,88 @@ mod emote_spelled_tests {
         assert_eq!(emote_spelled("the rEd Value of A Winter Sea", &names), None);
         assert_eq!(emote_spelled("the red Value of A Winter", &names), None);
         assert_eq!(emote_spelled("nothing here", &names), None);
+    }
+}
+
+/// What a Quest sheet's listener says of the battle NPCs whose fall it hears of.
+#[derive(Clone, Copy)]
+struct KillListener {
+    listener: u32,
+    event_type: u8,
+    /// Its condition's type, operator and value.
+    condition: (u8, u8, u32),
+}
+
+/// Whether the quest's listeners for this BNpcBase's fall want this BNpcName: one that names none takes any, and so
+/// does a quest that doesn't listen for the kind (its ENEMY is a layout ID, or its script decides.) Several kinds share
+/// a BNpcBase under other names. No Guts, No Glory's (729) 302 is BNpcName 234: two of A Burning Request's (818), 302 but
+/// 235, fell to Bob with 729 under way and neither counted (his Chronofoil capture 7f31fa4c, 2026-12-26), and all 278
+/// kills retail counted for a listener with a name, in every fixture with one, had it.
+fn named_for_a_kill(
+    listeners: impl Iterator<Item = KillListener>,
+    base_id: u32,
+    name_id: u32,
+) -> bool {
+    const KILL: u8 = 5; // the listener's event type: the fall counts
+    const KILL_DROP: u8 = 9; // and gives a key item
+    const NAME_IS: (u8, u8) = (1, 3); // condition type 1 (BNpcName), operator 3 (equals)
+    let mut listens = false;
+    for listener in listeners.filter(|listener| {
+        listener.listener == base_id && matches!(listener.event_type, KILL | KILL_DROP)
+    }) {
+        let (kind, operator, value) = listener.condition;
+        if (kind, operator) != NAME_IS || value == name_id {
+            return true;
+        }
+        listens = true;
+    }
+    !listens
+}
+
+#[cfg(test)]
+mod named_for_a_kill_tests {
+    use super::{KillListener, named_for_a_kill};
+
+    fn listener(listener: u32, event_type: u8, condition: (u8, u8, u32)) -> KillListener {
+        KillListener {
+            listener,
+            event_type,
+            condition,
+        }
+    }
+
+    /// The Quest sheet's listeners of 770, 727, 729 and 25 (kawari-questdump), with the names the enemies had on retail.
+    #[test]
+    fn a_kill_counts_by_the_name_the_sheet_gives() {
+        let villainy = [
+            listener(84, 5, (1, 3, 52)),
+            listener(87, 5, (1, 3, 83)),
+            listener(86, 5, (1, 3, 172)),
+        ];
+        let counts = |listeners: &[KillListener], base, name| {
+            named_for_a_kill(listeners.iter().copied(), base, name)
+        };
+        assert!(counts(&villainy, 84, 52));
+        assert!(!counts(&villainy, 84, 83));
+        assert!(counts(&villainy, 87, 83));
+        // A kind it doesn't listen for is its script's to turn down.
+        assert!(counts(&villainy, 302, 235));
+
+        // 727's second listener is its key item's use (event type 8), which names nobody.
+        let horrors = [
+            listener(2187, 5, (1, 3, 1992)),
+            listener(2187, 8, (0, 3, 0)),
+        ];
+        assert!(counts(&horrors, 2187, 1992));
+        assert!(!counts(&horrors, 2187, 1993));
+
+        // 729's, and the two of 818's enemies that didn't count for it.
+        let guts = [listener(302, 5, (1, 3, 234))];
+        assert!(counts(&guts, 302, 234));
+        assert!(!counts(&guts, 302, 235));
+
+        // 25's names nobody: any name reaches its script.
+        assert!(counts(&[listener(37, 5, (0, 3, 0))], 37, 9999));
     }
 }
 

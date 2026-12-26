@@ -522,6 +522,8 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
                 elif event.data.get("killed"):
                     # The capture says who died just before (chronofoil_quest.quest_events.)
                     new = {"kill": event.data["killed"], **new}
+                    if event.data.get("killed_name"):
+                        new["name"] = event.data["killed_name"]
                 else:
                     new = {"todo": f"changed in territory {event.zone} outside an event (a kill?)", **new}
                 steps.append(new)
@@ -547,7 +549,7 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
         if what:
             s["what"] = what
     # The order a step's keys read in.
-    order = ["talk", "event_item", "emote", "action", "layout", "territory", "kill", "range", "enter_territory", "battle_won", "duty_cleared", "fate", "todo", "what", "refused", "scenes",
+    order = ["talk", "event_item", "emote", "action", "layout", "territory", "kill", "name", "range", "enter_territory", "battle_won", "duty_cleared", "fate", "todo", "what", "refused", "scenes",
              "effects",
              "pop_ranges", "arrivals", "spawns", "expect"]
     steps = [{k: s[k] for k in order if k in s} | {k: v for k, v in s.items() if k not in order} for s in steps]

@@ -1,0 +1,13 @@
+{
+    "autoattack_action_id": 870,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "26": 40
+            }
+        }
+    },
+    "comment": "BNpcBase 9: An Apple a Day's (quest 768, drop-in layer QB_GaiUsa606_001) three and the open world's; three fights, nothing but its auto-attack. Bob's Chronofoil capture 7f31fa4c (2026-12-26, a White Mage's South Shroud quests and what others fought near him). Hitbox not recorded."
+}

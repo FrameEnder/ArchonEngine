@@ -1,0 +1,13 @@
+{
+    "autoattack_action_id": 871,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "871": {
+            "players_by_level": {
+                "22": 27
+            }
+        }
+    },
+    "comment": "BNpcBase 2243: Occupational Hazards' (quest 730, drop-in layer QB_GaiUsa207_001) last; one auto-attack in 4.7 s. Bob's Chronofoil capture 7f31fa4c (2026-12-26, a White Mage's South Shroud quests and what others fought near him). Hitbox not recorded."
+}

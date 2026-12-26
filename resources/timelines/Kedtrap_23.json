@@ -1,0 +1,24 @@
+{
+    "autoattack_action_id": 0,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "344": {
+            "players_by_level": {
+                "21": 25,
+                "27": 44
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 344,
+                "every": 4.4,
+                "comment": "its only action, five in four fights; twice in one, 4.4 s apart"
+            }
+        ]
+    },
+    "comment": "BNpcBase 23: The Trees Have Eyes' (quest 728) in the South Shroud, and others under its other names; four fights. Bob's Chronofoil capture 7f31fa4c (2026-12-26, a White Mage's South Shroud quests and what others fought near him). It never auto-attacked. How often an action comes is a guess where no fight had it twice (`every` 20, 30 or 60). Hitbox not recorded."
+}

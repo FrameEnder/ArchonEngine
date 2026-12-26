@@ -1,0 +1,41 @@
+{
+    "autoattack_action_id": 873,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "attack_range": 25.0,
+    "recorded_amounts": {
+        "873": {
+            "players_by_level": {
+                "19": 16
+            }
+        },
+        "97": {
+            "players_by_level": {
+                "19": 25
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 97,
+                "every": 20,
+                "not_before": 5.6,
+                "comment": "once in three of four fights, 4.1 to 9.3 s after its first action"
+            },
+            {
+                "action": 101,
+                "every": 60,
+                "comment": "on itself (status 125), once in two of four fights, its first action"
+            },
+            {
+                "action": 99,
+                "every": 60,
+                "not_before": 0.6,
+                "comment": "on itself (status 123), once in four fights"
+            }
+        ]
+    },
+    "comment": "BNpcBase 87: Wretched Hive of Villainy's (quest 770) in the South Shroud, and others under its other names; four fights. Bob's Chronofoil capture 7f31fa4c (2026-12-26, a White Mage's South Shroud quests and what others fought near him). How often an action comes is a guess where no fight had it twice (`every` 20, 30 or 60). Hitbox not recorded."
+}

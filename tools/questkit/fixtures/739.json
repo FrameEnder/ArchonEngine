@@ -1,0 +1,41 @@
+{
+  "quest": 739,
+  "script": "GaiUsa307_00739",
+  "source": "Bob's Chronofoil capture 7f31fa4c (2026-12-26)",
+  "params": {"ACTOR0": 1000598, "ACTOR1": 1006197, "ACTOR2": 1006198},
+  "steps": [
+    {
+      "talk": 1000598,
+      "layout": 1146560,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1006197, "layout": 4250754, "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "110000000080", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1006198, "layout": 4250763, "what": "ACTOR2",
+      "scenes": [
+        {"scene": 3, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1000598,
+      "layout": 1146560,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [1, 5824, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+    "autoattack_action_id": 871,
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "recorded_amounts": {
+        "871": {
+            "players_by_level": {
+                "26": 33
+            }
+        },
+        "76": {
+            "players_by_level": {
+                "26": 38
+            }
+        },
+        "722": {
+            "players_by_level": {
+                "27": 43
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 76,
+                "every": 20,
+                "comment": "once in three fights, its first action"
+            },
+            {
+                "action": 722,
+                "every": 20,
+                "not_before": 0.8,
+                "comment": "once in three fights, 0.8 s after it was met"
+            },
+            {
+                "action": 866,
+                "every": 20,
+                "not_before": 2.6,
+                "comment": "a 2.2 s cast: once in three fights, 2.6 s after it was met; it hit nobody"
+            }
+        ]
+    },
+    "comment": "BNpcBase 79: Savage Snares' (quest 766, drop-in layer QB_GaiUsa604_001) third and the open world's; three fights. Bob's Chronofoil capture 7f31fa4c (2026-12-26, a White Mage's South Shroud quests and what others fought near him). How often an action comes is a guess where no fight had it twice (`every` 20, 30 or 60). Hitbox not recorded."
+}

@@ -84,8 +84,8 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
         zone = None
         open_events: list[int] = []  # quest handlers with an open event, newest last
         finished: dict[int, float] = {}  # handler -> when its event last finished
-        battle_npcs: dict[int, tuple[int, int]] = {}  # actor -> (BNpcBase, layout ID), from its SpawnNpc
-        last_death: tuple[float, int, int] | None = None  # (when, base, layout) of the latest battle NPC's death
+        battle_npcs: dict[int, tuple[int, int, int]] = {}  # actor -> (BNpcBase, layout ID, BNpcName), from its SpawnNpc
+        last_death: tuple[float, int, int, int] | None = None  # (when, base, layout, name) of the latest battle NPC's death
         last_kill: tuple[float, int] | None = None  # (when, handler) of the latest quest change by a kill
         moving: Event | None = None  # the quest's zone change waiting for its ZoneInit (or ActorSetPos)
         arriving: Event | None = None  # one that arrived, waiting for the client's rotation
@@ -191,12 +191,13 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                     # BNpcBase, or one the quest spawned.)
                     if last_death is not None and 0 <= t - last_death[0] <= KILL_WINDOW:
                         extra["killed"] = [last_death[1], last_death[2]]
+                        extra["killed_name"] = last_death[3]
                         last_kill = (t, QUEST_HANDLER_BASE + struct.unpack_from("<H", d, 4)[0])
                     add(QUEST_HANDLER_BASE + struct.unpack_from("<H", d, 4)[0], t, "update", sequence=d[6],
                         vars=d[14:20].hex(), **extra)
                 elif name == "SpawnNpc" and segment.dir == "out" and len(d) >= SPAWN_NPC_COMMON + 60:
-                    base, _name, layout = struct.unpack_from("<III", d, SPAWN_NPC_COMMON + 48)
-                    battle_npcs[segment.src] = (base, layout)
+                    base, npc_name, layout = struct.unpack_from("<III", d, SPAWN_NPC_COMMON + 48)
+                    battle_npcs[segment.src] = (base, layout, npc_name)
                     # Brought out while a quest's event is open (or just after): the quest may have spawned it.
                     handler = current(t)
                     if handler is not None:
