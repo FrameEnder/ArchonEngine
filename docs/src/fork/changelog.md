@@ -7,7 +7,8 @@ commit, under today's date. A commit can't contain its own hash, so write `—` 
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-25 | — | Quest Battles, Known Issues (the battle talk's portrait: not the client's setting; how the client picks it; Kawari Probe 0.7.3's `/kprobe portrait`) |
+| 2026-12-25 | — | Known Issues (the battle talk's portrait: read from Bob's client, the setting is off after all) |
+| 2026-12-25 | `4dbceaf` | Quest Battles, Known Issues (the battle talk's portrait: not the client's setting; how the client picks it; Kawari Probe 0.7.3's `/kprobe portrait`) |
 | 2026-12-25 | `d2273be` | Quests (149 to 151, 153, 165, 167, 392 to 396, 571, 572, 1427, 4779; 163's second run), questkit (`arrivals`), Known Issues |
 | 2026-12-25 | `41ad1b5` | Known Issues, Quest Battles (the battle talk's portrait: the client's own setting; Bob's marks in quest battle 101) |
 | 2026-12-25 | `6db6b30` | Dungeons (The Akh Afah Amphitheatre (Hard): Bob's second run; the duty's start; clear rewards), Combat (whom an area on oneself is for), Quest Battles (`boss_fell`), Building a Duty from Captures (cutscenes), Known Issues |
