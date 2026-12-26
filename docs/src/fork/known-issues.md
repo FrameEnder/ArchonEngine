@@ -612,14 +612,6 @@ with `facts.json` (278 facts); and nine minutes in Thanalan.
 
 ## Battle talk without a portrait (2026-11-17)
 
-* Bob again on 2026-12-25, in quest battle 101 ("it should show a portrait next to her talk same with the other NPCs"):
-  **his client has its own setting off**, `BattleTalkShowFace` ("Display character portraits with battle dialogue
-  widget."). The server's side is retail's: his run's 13 lines (server capture zone-1798234879) are the bytes of his four
-  retail captures of the battle. Kawari Probe's `/kprobe portrait` on his client: the setting 0, the icon 73166 at the
-  window and its file in the install, the strip behind the name shown, the picture not wanted. He had seen the option
-  ticked, so what the menu showed and what the client had weren't the same, or it was another option; why isn't known.
-  The client's default is 1 and no packet is known to set it. `/kprobe portrait on` (0.7.4) sets it; whether the pictures
-  come then is to be seen.
 * The packet's **style byte** is 0 in most battle talk, and 6 or 7 for the Porta Decumana's lines under two of its three
   speakers. `battle_talk` can send it; what the client draws for 6 and 7 isn't known.
 

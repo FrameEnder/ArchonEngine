@@ -254,6 +254,10 @@ picture). UIModule's functions 198 (no picture) and 199 (with one) queue it, and
 (`0x140ffc19b`) bit 29 is set on an icon that isn't 0 if the UI setting `BattleTalkShowFace` (option 0x3a7, on by default)
 is on. The window (`_BattleTalk`, `0x141557f3e`) loads the icon into node 9 and plays node 8's animation with bit 29, and
 shows node 5 with any icon. Most of retail's lines have no icon (341 of 428 in the captures at hand on 2026-12-25).
+The setting is each character's own ("Display character portraits with battle dialogue widget.", NPCs' included): with
+it off the strip behind the name shows and the picture doesn't. That was all that kept them from Bob's screen
+(2026-12-25: on for one of his characters, off for the one he played; they came once it was on). To check a client:
+Kawari Probe's `/kprobe portrait`, and `/kprobe portrait on` to set it.
 
 The retail flow around a quest battle, from the same recording: EventStart (type 0x0f) and the opening scene 1;
 when it ends, EventStart 0x0d with scene 60000 and the fight starts (Kawari's `onCommence`); on winning scene 60001,
