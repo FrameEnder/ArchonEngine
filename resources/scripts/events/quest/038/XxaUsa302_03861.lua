@@ -82,6 +82,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID)
             player:mark_quest_completed(QUEST_ALSO_COMPLETED)
         end

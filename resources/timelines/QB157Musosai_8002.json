@@ -10,5 +10,5 @@
     "fixed": true,
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "Master Musosai's quest battle (157, quest 2560): Musosai at the end (BNpcName 6111, layout 6997754): level 50, 69462 HP, not targetable; the director's all the way: 9505 fells Beroald. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, two pulls (a Samurai: the first lost to 9507, the second won), `questkit chronofoil --battle` and `npc-audit`."
+    "comment": "Master Musosai's quest battle (157, quest 2560): Musosai at the end (BNpcName 6111, layout 6997754): level 50, 69462 HP, not targetable; the director's all the way: 9505 fells Beroald. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, three pulls (two Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`."
 }

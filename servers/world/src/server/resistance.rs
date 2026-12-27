@@ -111,6 +111,19 @@ mod tests {
 
     const STUN: u16 = 2;
 
+    /// X'rhun (The Crimson Duelist) takes none of the hound's Heavy, however often (Bob's Chronofoil captures 5f05f877 and
+    /// df31880a); another NPC takes it whole each time.
+    #[test]
+    fn xrhun_refuses_heavy() {
+        let mut resistance = Resistance::default();
+        for (base, taken) in [(6798, Taken::Refused), (6778, Taken::For(20.0))] {
+            for _ in 0..3 {
+                let given = resistance.take(base, ObjectId(base), 14, 20.0, Instant::now());
+                assert_eq!(given, taken);
+            }
+        }
+    }
+
     /// Retail's runs of Holy on one enemy (Bob's Chronofoil capture 50e72631; seconds, then the Stun's time or its
     /// refusal): "0.0 4, 7.6 2, 12.5 1, 15.0 refused", and with two 2.5 s apart "0.0 4, 2.5 4, 10.0 1, 12.4 1, 15.0
     /// refused".

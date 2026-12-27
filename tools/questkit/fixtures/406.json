@@ -60,7 +60,7 @@
    ],
    "expect": {
     "completed": true,
-    "notices": []
+    "trade_taken": "key", "notices": []
    }
   }
  ]

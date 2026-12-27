@@ -17,7 +17,7 @@ use kawari::{
 
 use crate::{
     Event, EventHandler, ItemInfoQuery, ToServer, ZoneConnection,
-    crafting::{Craft, CraftAction, CraftSettings, StepOutcome, initial_quality},
+    crafting::{self, Craft, CraftAction, CraftSettings, StepOutcome, initial_quality},
     gamedata::RecipeInfo,
     inventory::Item,
     lua::LuaPlayer,
@@ -373,8 +373,8 @@ impl CraftingEventHandler {
     }
 
     /// A recipe's first synthesis marks it done in the Crafting Log (which a quick synthesis needs): the byte of the
-    /// completed recipes bitmask (RecordCraftingLog) and LogMessage 1178 with the item, as retail sent them after the
-    /// synthesis' messages.
+    /// completed recipes bitmask (RecordCraftingLog), its bonus EXP and LogMessage 1178 with the item, as retail sent
+    /// them after the synthesis' messages.
     async fn record_in_crafting_log(
         connection: &mut ZoneConnection,
         event: &Event,
@@ -395,6 +395,15 @@ impl CraftingEventHandler {
         };
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::RecordCraftingLog { index, value });
         connection.send_ipc_self(ipc).await;
+        // Three times its EXP on top, with no bonus and nothing off the rested EXP, before the line and the synthesis'
+        // own, which a level gained by it already counts for (retail: 540 then 172 for a level 1 recipe, 68,250 then
+        // 102,372 for a level 71 one; Bob's Chronofoil captures df31880a, eight times, and 63fcdf06.)
+        let level = connection.current_level(&connection.game_data.lock()) as u8;
+        if let Some((exp, _)) = Self::synthesis_exp(recipe, 0, 0, level) {
+            connection
+                .add_exp(exp * crafting::FIRST_SYNTHESIS_EXP)
+                .await;
+        }
         log_message(connection, event, LOG_RECORDED_IN_LOG, vec![recipe.item_id]).await;
     }
 
@@ -434,29 +443,20 @@ impl CraftingEventHandler {
         Self::send_slots(connection, made.as_slice()).await;
     }
 
-    /// The EXP for a synthesis. A stand-in fitted to the capture: 0.72 % of the recipe level's ExpToNext (21,837
-    /// for a level 71 recipe, made by a level 71 or 72 Carpenter, before rested EXP), up to 3.125 times that at full
-    /// quality (68,250), and less for a recipe far below the crafter (a level 50 one at 72 gave 923, 30 %.)
+    /// The EXP for a synthesis (`crafting::synthesis_exp`), at the owner's rate (`server/drop_rates.rs`): what it gives
+    /// and the bonus for its quality in percent, or nothing for a recipe that gives none.
     fn synthesis_exp(
-        connection: &ZoneConnection,
         recipe: &RecipeInfo,
         quality: i32,
         max_quality: i32,
         level: u8,
-    ) -> i32 {
+    ) -> Option<(i32, u32)> {
         if !recipe.exp_rewarded {
-            return 0;
+            return None;
         }
-        let to_next = connection
-            .game_data
-            .lock()
-            .get_max_exp(recipe.class_job_level.max(1) as u32) as f64;
-        let below = (level as f64 - recipe.class_job_level as f64 - 5.0).max(0.0);
-        let penalty = (1.0 - below * 0.041).max(0.05);
-        let quality = quality.clamp(0, max_quality.max(1)) as f64 / max_quality.max(1) as f64;
-        let exp = (to_next * 0.007_235_6 * penalty * (1.0 + 2.125 * quality)).round() as i32;
-        // At the owner's rate (`server/drop_rates.rs`.)
-        crate::server::drop_rates::exp_signed(exp, "crafting")
+        let exp = crafting::synthesis_exp(recipe.class_job_level.max(1) as u8, level);
+        let exp = crate::server::drop_rates::exp_signed(exp, "crafting");
+        (exp > 0).then(|| (exp, crafting::quality_exp_bonus(quality, max_quality)))
     }
 
     /// Back to the Crafting Log: its conditions, LiveEvent 11, scene 4, CP full and the statuses off.
@@ -610,16 +610,16 @@ impl CraftingEventHandler {
                 .await;
                 live_event(connection, LIVE_CONDITION, 2, 0, 0).await;
                 live_event(connection, LIVE_QUICK_START, 0, 0, 0).await;
-                let level = connection.current_level(&connection.game_data.lock()) as u8;
                 for made in 1..=count {
                     let taken = Self::take_materials(connection, 1);
                     let slot = Self::give_item(connection, item_id, amount, false);
                     log_message(connection, event, LOG_ITEM_MADE, vec![item_id]).await;
                     Self::send_synthesis_slots(connection, &taken, slot).await;
                     live_event(connection, LIVE_QUICK_RESULT, item_id, made, 0).await;
-                    let exp = Self::synthesis_exp(connection, &recipe, 0, max_quality, level);
-                    if exp > 0 {
-                        connection.add_exp_with_bonus(exp, 0).await;
+                    let level = connection.current_level(&connection.game_data.lock()) as u8;
+                    if let Some((exp, bonus)) = Self::synthesis_exp(&recipe, 0, max_quality, level)
+                    {
+                        connection.add_exp_with_bonus(exp, bonus).await;
                     }
                 }
                 Self::back_to_log(connection, player).await;
@@ -693,7 +693,6 @@ impl CraftingEventHandler {
                 let recipe = session.recipe.clone();
                 let quality = session.craft.quality;
                 let max_quality = session.craft.settings.max_quality;
-                let level = session.craft.settings.level;
 
                 let taken = Self::take_materials(connection, 1);
                 let slot = Self::give_item(connection, recipe.item_id, recipe.amount_result, hq);
@@ -719,9 +718,11 @@ impl CraftingEventHandler {
                 log_message(connection, event, LOG_ITEM_MADE, vec![shown_id]).await;
                 log_message(connection, event, LOG_SYNTHESIS_DONE, vec![shown_id]).await;
                 Self::record_in_crafting_log(connection, event, &recipe).await;
-                let exp = Self::synthesis_exp(connection, &recipe, quality, max_quality, level);
-                if exp > 0 {
-                    connection.add_exp_with_bonus(exp, 0).await;
+                let level = connection.current_level(&connection.game_data.lock()) as u8;
+                if let Some((exp, bonus)) =
+                    Self::synthesis_exp(&recipe, quality, max_quality, level)
+                {
+                    connection.add_exp_with_bonus(exp, bonus).await;
                 }
                 if hq {
                     live_event(connection, LIVE_COMPLETE_HQ_AFTER, 0, 0, 0).await;

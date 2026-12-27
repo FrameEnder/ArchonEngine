@@ -170,6 +170,7 @@ function sceneFinished(scene, results, player)
         end
         current_miner = nil
     elseif current_miner ~= nil and scene == current_miner.given then
+        player:npc_trade_taken()
         minerDone(player, current_miner)
         current_miner = nil
     elseif scene == SCENE_FOREMAN_CUTSCENE then

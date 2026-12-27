@@ -203,6 +203,7 @@ function sceneFinished(scene, results, player)
         play(player, 15, SET_BASE | HIDE_HOTBAR)
         return
     elseif step == 7 and scene == 15 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 5, { 21611 })
         player:quest_sequence(EVENT_ID, 5)
     elseif step == 8 and scene == 21 then

@@ -205,6 +205,7 @@ function sceneFinished(scene, results, player)
         play(player, 3, SET_BASE | HIDE_HOTBAR)
         return
     elseif step == 2 and scene == 3 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 0, {})
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 2)
@@ -268,6 +269,7 @@ function sceneFinished(scene, results, player)
         play(player, 26, SET_BASE | INVIS_ENPC | HIDE_HOTBAR)
         return
     elseif step == 8 and scene == 26 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 4, {})
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 6)
@@ -287,6 +289,7 @@ function sceneFinished(scene, results, player)
         play(player, 49, HIDE_HOTBAR)
         return
     elseif step == 16 and scene == 49 then
+        player:npc_trade_taken()
         player:set_quest_var(EVENT_ID, 1, 0x11) -- UI8B
         player:set_quest_var(EVENT_ID, 2, 0x10) -- UI8C
         player:quest_sequence(EVENT_ID, 255)
@@ -309,6 +312,7 @@ function sceneFinished(scene, results, player)
             return
         end
         chosen = results[2] or 0
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

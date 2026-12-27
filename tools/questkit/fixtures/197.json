@@ -46,7 +46,7 @@
         {"scene": 1, "flags": "0x2000", "results": [1, 2000142, 4, 0, 0, 0]},
         {"scene": 100, "flags": "0x2000", "results": [1, 5823, 0, 0]}
       ],
-      "expect": {"completed": true, "notices": []}
+      "expect": {"completed": true, "trade_taken": "key", "notices": []}
     }
   ]
 }

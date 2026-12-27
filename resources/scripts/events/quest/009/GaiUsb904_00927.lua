@@ -164,6 +164,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_AFTER_ITEM1 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 1, { NOTICE_ICON })
         clearVars(player)
         setVar(player, 2, true, 3) -- UI8CH: three ITEM2
@@ -178,6 +179,7 @@ function sceneFinished(scene, results, player)
         local handout = handing
         handing = nil
         local count = getVar(player, 0, true) + 1 -- UI8AH
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 2, { count, NEEDED })
         if count >= NEEDED then
             clearVars(player)
@@ -199,6 +201,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_event()
             player:finish_quest(EVENT_ID, results[2] or 0)
             return

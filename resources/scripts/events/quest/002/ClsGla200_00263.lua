@@ -184,6 +184,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_GLADIATOR then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_TRADED, {})
         setVar(player, 1, true, 0) -- ITEM0 handed over
         player:quest_sequence(EVENT_ID, 2)
@@ -212,6 +213,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_SHOWN then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_SHOWN, { ITEM1_ICON })
         player:quest_sequence(EVENT_ID, 4)
     elseif scene == SCENE_WYMOND_TRADE then
@@ -220,6 +222,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_WYMOND then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_WYMOND, {})
         clearVars(player) -- ITEM1 handed over
         player:quest_sequence(EVENT_ID, 5)

@@ -77,6 +77,7 @@ function sceneFinished(scene, results, player)
         current_showing = nil
     elseif showing ~= nil and scene == showing.talk then
         current_showing = nil
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, showing.notice, {})
         player:quest_sequence(EVENT_ID, showing.next)
     elseif scene == SCENE_TRADE then
@@ -86,6 +87,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID, results[2])
         end
     end

@@ -120,6 +120,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_TRADE_OK then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_DELIVERED, { 1, 1 })
         player:set_quest_var(EVENT_ID, 1, 0) -- UI8BH = 0: ITEM0 is gone
         player:quest_sequence(EVENT_ID, 2)

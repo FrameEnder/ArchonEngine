@@ -82,6 +82,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_FLIGHT then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:change_territory_pop_range(GOLD_SAUCER, POPRANGE0)
             player:finish_quest(EVENT_ID, 0)
             player:finish_event()

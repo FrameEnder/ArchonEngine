@@ -14,5 +14,5 @@
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "Master Musosai's quest battle (157, quest 2560): Beroald's four archers (BNpcName 6684, layouts 6984419, 6984442, 6984443 and 6984457): level 50, 1605 HP. They swing from where the director had them run to and never move from there. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, two pulls (a Samurai: the first lost to 9507, the second won), `questkit chronofoil --battle` and `npc-audit`."
+    "comment": "Master Musosai's quest battle (157, quest 2560): Beroald's four archers (BNpcName 6684, layouts 6984419, 6984442, 6984443 and 6984457): level 50, 1605 HP. They swing from where the director had them run to and never move from there. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, three pulls (two Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`."
 }

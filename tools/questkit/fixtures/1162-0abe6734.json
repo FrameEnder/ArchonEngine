@@ -56,7 +56,7 @@
       "effects": [
         {"unlock": 18}
       ],
-      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, [25218]]]}
+      "expect": {"sequence": 4, "vars": "000000000000", "trade_taken": "key", "notices": [[2, [25218]]]}
     },
     {
       "kill": [178, 3746467],

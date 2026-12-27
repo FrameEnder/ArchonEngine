@@ -197,6 +197,7 @@ function sceneFinished(scene, results, player)
         play(player, 16, NO_DEFAULT_CAMERA | HIDE_HOTBAR | INVINCIBLE)
         return
     elseif step == 13 and scene == 16 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 1, {})
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 3)
@@ -221,6 +222,7 @@ function sceneFinished(scene, results, player)
             return
         end
         chosen = results[2] or 0
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

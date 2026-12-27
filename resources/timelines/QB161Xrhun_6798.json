@@ -44,25 +44,28 @@
                 "every": 8.1,
                 "heals_below": {
                     "players": 58.0,
-                    "side": 40.0
+                    "side": 50.0
                 },
-                "comment": "14 uses, 7 on the player at 31 to 57 % as it began and 7 on himself at 21 to 35 %, 8.1 s from one to the next (6.1 twice); he had no one at 41 to 47 %"
+                "comment": "17 uses, 7 on the player at 31 to 57 % as it began (never at 58.7 and more) and 10 on himself at 21 to 47.5 % (never at 53.5), 8.1 s from one to the next (6.1 twice)"
             }
         ],
         "ring": [
             {
                 "action": 7874,
-                "unless": 1249
+                "unless": 1249,
+                "leads": true
             },
             {
                 "action": 7875
             },
             {
                 "action": 7874,
-                "unless": 1249
+                "unless": 1249,
+                "leads": true
             },
             {
-                "action": 7876
+                "action": 7876,
+                "again": 0.2
             },
             {
                 "action": 7877
@@ -80,7 +83,7 @@
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "The Crimson Duelist's quest battle (161, quest 2577): X'rhun Tia on your side (BNpcName 6342, layouts 6794090 and then 6794148): level 50, 27779 HP. His eight in a ring, his heal (7882) between them; the locks of 2.1 s space them. Once in eleven he went from 7876 to 7875 and 7874 again instead of 7877. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): X'rhun Tia on your side (BNpcName 6342, layouts 6794090 and then 6794148): level 50, 27779 HP. His eight in a ring, his heal (7882) between them; the locks of 2.1 s space them. After 7876 he begins again four times in 19 instead of going on to 7877 (`again`), and what 7874 makes instant always follows it (`leads`). From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, two wins by two Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "7874": 2.1,
         "7875": 2.1,

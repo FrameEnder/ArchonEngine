@@ -67,6 +67,7 @@ function sceneFinished(scene, results, player)
             return
         end
         chosen = results[2] or 0
+        player:take_handed_in_items()
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

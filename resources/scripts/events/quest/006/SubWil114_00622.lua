@@ -114,6 +114,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_THANCRED_LEAVES then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 2, { ITEM0_ICON })
         player:quest_sequence(EVENT_ID, 4)
     elseif scene == SCENE_OURCEN_TRADE then
@@ -122,6 +123,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_OURCEN_TAKES then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 3, {})
         player:set_quest_var(EVENT_ID, 1, 0)
         player:quest_sequence(EVENT_ID, 5)

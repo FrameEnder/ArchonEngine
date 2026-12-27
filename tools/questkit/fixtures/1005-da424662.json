@@ -104,7 +104,7 @@
         {"zone": 156}
       ],
       "arrivals": [[-62.5, 3.46, -633.21, 2.524]],
-      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, [1, 1]]]}
+      "expect": {"sequence": 4, "vars": "000000000000", "trade_taken": "key", "notices": [[2, [1, 1]]]}
     },
     {
       "talk": 1006559,

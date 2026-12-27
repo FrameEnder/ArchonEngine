@@ -241,10 +241,12 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_AFTER_ITEM0 then
         clearVars(player)
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 2, {})
         player:quest_sequence(EVENT_ID, 4)
     elseif scene == SCENE_AFTER_ITEMS then
         clearVars(player)
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 4, {})
         player:quest_sequence(EVENT_ID, 255)
     elseif scene == SCENE_REWARD then

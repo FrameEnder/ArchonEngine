@@ -140,7 +140,7 @@
       "effects": [
         {"zone": 335}
       ],
-      "expect": {"sequence": 5, "vars": "000000000000", "notices": [[3, [1, 1]]]},
+      "expect": {"sequence": 5, "vars": "000000000000", "trade_taken": "key", "notices": [[3, [1, 1]]]},
       "talk": 1006562,
       "layout": 4273822,
       "what": "ACTOR12",

@@ -1,0 +1,106 @@
+{
+  "quest": 2576,
+  "script": "JobRdm500_02576",
+  "source": "Bob's Chronofoil capture df31880a (2026-12-27, game 2026.11.25): another character",
+  "params": {
+    "CLASSJOB": 35,
+    "ACTOR0": 1021425,
+    "ACTOR1": 1021426,
+    "ACTOR2": 1021427,
+    "ACTOR3": 1021428,
+    "ACTOR4": 1021429,
+    "ACTOR5": 1021430,
+    "ACTOR6": 1021431,
+    "ACTOR7": 1021432,
+    "ACTOR8": 1021434,
+    "ACTOR9": 1021435,
+    "ACTOR10": 1021436,
+    "ACTOR11": 1021437,
+    "ACTOR12": 1021438,
+    "LOC_ACTOR0": 6864969,
+    "LOC_ACTOR1": 6865153,
+    "LOC_ACTOR2": 6865155,
+    "LOC_ACTOR3": 6865157,
+    "LOC_ACTOR4": 6865159,
+    "LOC_ACTOR5": 6865160,
+    "LOC_ACTOR6": 6865162,
+    "LOC_ACTOR7": 6865164,
+    "LOC_ACTOR9": 6865167,
+    "LOC_ACTOR10": 6865015,
+    "LOC_ACTOR11": 6865029,
+    "LOC_ACTOR12": 6865018,
+    "LOC_ACTOR13": 6865174,
+    "QST_COMP_CHK_00": 68089,
+    "QST_COMP_CHK_01": 67992,
+    "QST_COMP_CHK_02": 67205,
+    "COMPLETED_CONTENTS_01": 30006,
+    "QST_COMP_CHK_03A": 67877,
+    "QST_COMP_CHK_03B": 66695,
+    "NCUT_01": 1494,
+    "UNLOCK_IMAGE_CLASS_HRV": 509,
+    "HOW_TO_0": 206,
+    "LOC_ACTION_0": 4215,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "HOW_TO_JOB": 94,
+    "UNLOCK_IMAGE_JOBCHANGE": 1207
+  },
+  "steps": [
+    {
+      "talk": 1021425,
+      "layout": 6864969,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1021426,
+      "layout": 6865153,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 3, "flags": "0xf8406fff", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1021434,
+      "layout": 6865167,
+      "what": "ACTOR8",
+      "scenes": [
+        {"scene": 11, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1021435,
+      "layout": 6865015,
+      "what": "ACTOR9",
+      "scenes": [
+        {"scene": 14, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 4, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1021438,
+      "layout": 6865174,
+      "what": "ACTOR12",
+      "scenes": [
+        {"scene": 17, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 18, "flags": "0xf8406fff", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[3, []]]}
+    },
+    {
+      "talk": 1021438,
+      "layout": 6865174,
+      "what": "ACTOR12",
+      "scenes": [
+        {"scene": 19, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

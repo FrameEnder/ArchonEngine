@@ -168,6 +168,7 @@ function sceneFinished(scene, results, player)
         play(player, 12, SET_BASE | HIDE_HOTBAR | DISABLE_SKIP, { chosen })
         return
     elseif step == 9 and scene == 12 then
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

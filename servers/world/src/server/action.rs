@@ -2456,10 +2456,11 @@ pub fn execute_action(
                         && !effects_builder.effects.is_empty(),
                 );
                 // Each one more of a status that counts up, as its target's is (`status_as_taken`): Vulnerability Up
-                // stayed at one for whoever a helper's circle caught twice, until 2026-12-24.
+                // stayed at one for whoever a helper's circle caught twice, until 2026-12-24. And one refused is refused:
+                // the hound's 7873 does nothing but hurt X'rhun (quest battle 161; status_resistance.json.)
                 for (target_id, effects) in &mut area_bystanders {
                     for effect in effects {
-                        count_up(instance, *target_id, effect);
+                        *effect = status_as_taken(instance, *target_id, *effect);
                     }
                 }
                 for (index, (target_id, effects)) in area_bystanders.iter().enumerate() {

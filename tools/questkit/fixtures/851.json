@@ -42,7 +42,7 @@
         {"scene": 3, "flags": "0x2000", "results": [0, 0]}
       ],
       "spawns": [4293303],
-      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, []]]}
+      "expect": {"sequence": 255, "vars": "000000000000", "trade_taken": "key", "notices": [[1, []]]}
     },
     {
       "talk": 1006273,

@@ -264,6 +264,7 @@ function sceneFinished(scene, results, player)
         play(player, SCENE_AUDIENCE, CUTSCENE_FLAGS)
         return
     elseif scene == SCENE_AUDIENCE then
+        player:npc_trade_taken()
         setVar(player, 1, false, 0) -- UI8BL: retail cleared it here (vars 0x11 -> 0x10)
         player:event_notice(EVENT_ID, NOTICE_HANDED_OVER)
         player:quest_sequence(EVENT_ID, 6)
@@ -298,6 +299,7 @@ function sceneFinished(scene, results, player)
         return
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID, results[2])
         end
     end

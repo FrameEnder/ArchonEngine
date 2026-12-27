@@ -125,7 +125,7 @@
         {"zone": 335}
       ],
       "arrivals": [[-494.92, -3.22, -272.88, 1.57]],
-      "expect": {"sequence": 5, "vars": "000000000000", "notices": [[3, [1, 1]]]}
+      "expect": {"sequence": 5, "vars": "000000000000", "trade_taken": "key", "notices": [[3, [1, 1]]]}
     },
     {
       "talk": 2002376,

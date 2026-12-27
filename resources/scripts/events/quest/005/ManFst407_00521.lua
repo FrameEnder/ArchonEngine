@@ -272,6 +272,7 @@ function sceneFinished(scene, results, player)
         play(player, 30, 0xF8402EF3)
         return
     elseif step == 7 and scene == 30 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 3, { 1, 1 })
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 5)

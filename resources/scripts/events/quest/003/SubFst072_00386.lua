@@ -66,6 +66,7 @@ end
 -- the same for that order.
 function delivered(player, mark, item)
     local count = getVar(player, 0, true) + 1
+    player:npc_trade_taken()
     player:event_notice(EVENT_ID, 1, { count, 3 })
     if count >= 3 then
         for byte = 0, 5 do

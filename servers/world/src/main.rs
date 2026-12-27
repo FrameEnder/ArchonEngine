@@ -241,6 +241,7 @@ async fn initial_setup(
                     gathering: Default::default(),
                     shown_items: Default::default(),
                     inventory_shown: false,
+                    trade_with_reward: false,
                     gearset_equipped: false,
                     synced_level: None,
                     synced_item_level: None,

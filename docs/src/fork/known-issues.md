@@ -17,28 +17,38 @@ From Bob's Chronofoil capture e0ec7ded: 101, 102, 104, 312 and 346, each once, a
   its own side who fight without a director, and its end wasn't captured.
 * **Battle 14** still has a wait of its own before its win (it isn't on the library); its second run's came 0.7 s sooner.
 
+## The crafters', the Pugilist's and the first hand-in quests (2026-12-27, unplayed)
+
+From Bob's Chronofoil capture df31880a, 24 quests, each once. What it doesn't show:
+
+* What makes 20388 and 20389 (2559's and 2576's rewards) come in high quality, as they did for both characters: the Quest
+  sheet marks only rewards to pick from. They're listed (`RECORDED_HQ_REWARDS`.)
+* The trades of 74, 108, 735, 736 and 1460 send NpcTradeTaken by the rule the other 231 follow; their captures weren't read
+  for it.
+
 ## The Samurai and Red Mage quests, and battles 157 and 161 (2026-12-27, unplayed)
 
-From Bob's Chronofoil capture 5f05f877: quests 218, 219, 2559, 2560, 2576, 2577 and 3193, each once, quest battle 157 twice
-(one lost) and 161 once ([Quest Battles](quest-battles.md#quest-battle-157--master-musosai-contentquestbattle157lua)).
+From Bob's Chronofoil captures 5f05f877 and df31880a (another character; not 218, 219 and 3193): quests 218, 219, 2559, 2560,
+2576, 2577 and 3193, quest battle 157 three times (one lost) and 161 twice ([Quest Battles](quest-battles.md#quest-battle-157--master-musosai-contentquestbattle157lua)).
 
 **Guesses**, each marked where it stands in the battles' scripts, timelines or actions:
 
-* **157.** Talk 111 is Tenka Goken's. 9507 comes at half his health (at 45 and 26 %, not at 63.) Beroald's health stays at 1
-  till Musosai fells him (he was at 7 % as that began; killed sooner wasn't seen.) His shouts with 9503 and 9507 are drawn
-  at random (one of three, one of two). What 9503 and 9504 do to you: neither ever hit, 9501's amount stands in.
-* **161.** Talk 90 comes at 80 and 80, as 94 did; 91 and 95 at 30 apart. X'rhun's fall loses it, with talk 97. The summoner
+* **157.** Talk 111 is Tenka Goken's (no run used it.) 9507 comes at half his health (at 45 % and less, not at 63.) Beroald's
+  health stays at 1 till Musosai fells him (killed sooner wasn't seen.) His shouts are drawn at random: even odds with 9503
+  and 9507 (two of five, three of four), one in six after a 9501 that missed. What 9503 and 9504 do to you: neither ever
+  hit, 9501's amount stands in. That status 53 (the axes') leaves magic alone.
+* **161.** Talk 90 comes at 80 and 80, as 94 did (not at 70 and 73); 91 and 95 at 30 apart (20 was the most.) That the first
+  two waves' next comes at all but one, not at the imps down: the one left was the thaumaturge all four times. X'rhun's fall loses it, with talk 97. The summoner
   killed before his call is done brings the hound all the same. Whom X'rhun turns to next, but for which kind first (the
   nearest.) What the thaumaturges of the valley (6781) would do to you.
-* **The rounds**: the hound's is one of 36.4 s for two that were 36.4 and 34.5 (within 2 s); X'rhun went once in eleven from
-  7876 to 7875 again.
+* **The rounds**: the hound's is one of 36.4 s for three that were 34.5 to 38.5; the second win's first 7873 came 7 s sooner
+  than the timeline's. What makes X'rhun begin again after 7876 (four times in 19) isn't known: it's drawn.
 
 **Not known or not built:**
 
 * What ActorControl 31, 82 (31047 to 31049, 30066, 30078: no rows of the ActionTimeline sheet) and the director's
   0x10000001 `[142]` do. They're sent as retail's.
 * What talk 129 (157) is for: the lost pull never showed it.
-* 7873's Heavy on X'rhun: retail's did nothing to him (effect 55); Kawari's lands.
 * Statuses 438 and 572 between NPCs count only where both have them now; no other status does
   ([Combat](combat.md), "Statuses counted between NPCs").
 
@@ -674,7 +684,7 @@ with `facts.json` (278 facts); and nine minutes in Thanalan.
 ## Quest battle 69 and the Paladin's level 50 quest (2026-11-17)
 
 * **Keeping the Oath** (1060) is unplayed (it passes replay). Its EOBJECT0, EOBJECT1 and ACTOR2 to ACTOR5 weren't
-  used on retail and aren't scripted. LogMessage 789 with the reward isn't sent (`quests.md`).
+  used on retail and aren't scripted.
 * **Quest battle 69** is unplayed, from one whole retail run and the start of another
   ([Quest battles](quest-battles.md)). Guessed: what brings the grimoire (the master at 60 %), sequence 13's clock,
   the vyraals' 24.8 s while the grimoire stands, where the second NPCs wander. Not played: the master's Eye for an
@@ -701,10 +711,8 @@ the event ending after its PrepareZoning, a city's last shard, a main aetheryte'
   been checked, so only the one seen is recorded: `QUEST_SOCIETY_RANKS`). PlayerSetup's `beast_reputation_rank` is
   upstream's field: retail's was all zeros at the capture's login (before the rank), so the offset isn't confirmed
   with a rank in it.
-* **NpcTradeTaken** (opcode 412) is sent only by the three scripts of 2026-11-17 that hand a key item over (1431,
-  1486 twice); the older scripts with key-item trades don't send it, questkit's fixtures don't record it and
-  `transcribe` doesn't write it. In a quest's last trade it comes just ahead of the reward's log line; retail's came
-  after. What the client does with it isn't known (nothing has been seen to depend on it).
+* **NpcTradeTaken**: what the client does with it isn't known (nothing has been seen to depend on it). Every script with a
+  trade sends it since 2026-12-27 ([NPC trades](quests.md#npc-trades)).
 * **The daily reset** was captured (15:00 UTC, 2322.3 s in): ActorControlSelf 907 `[1, 20774]`, 146 `[0]`, sixteen
   583s (`[0, 4]`, `[1, 1]`, `[2, 4]`, `[3, 10]`, `[6, 2]`, `[7, 2]`, `[8, 15]`, `[10, 7]`, `[11, 7]`, `[12, 15]`,
   `[14, 5]`, `[15, 10]`, `[16, 15]`, `[18, 5]`, `[19, 8]`, `[20, 6]`), 144 `[93]`, the DailyQuests packet (1, then
@@ -2757,7 +2765,8 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * Rewritten to Bob's retail capture of 2026-10-24 and untested in game since. Retail's pauses (the GainEffects ~2 s
   after a step, back to the log 1.5–3 s after the item, a quick synthesis' items every ~2 s) are sent at once.
 * Scene params 1–3 and 18 were 0 on retail too; StartCraft's 136153 isn't understood.
-* EXP is a stand-in fitted to three retail numbers; the first-time bonus (retail's second message, +350%) isn't given.
+* EXP is a stand-in between the recipe levels retail showed (1, 71, and 50 made at 72): no sheet column for it has been found.
+  That quality's bonus grows evenly up to its 300 % at full isn't seen either.
 * Condition chances are Craftimizer's (Teamcraft's differ); whether Heart and Soul, Quick Innovation and Careful
   Observation change the condition is disputed (Kawari: only Careful Observation does).
 * The buffs' Action rows also come as ActionRequests, which the action pipeline sees as unscripted actions (a warning).

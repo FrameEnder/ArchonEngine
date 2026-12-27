@@ -63,6 +63,10 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
     // 6320ae56 and 50e72631: the highest of each 2.41 to 2.57 times the highest before (2.49 or 2.50 for 9 of 14
     // actions), the medians 2.3 to 2.8. What the boss did to them didn't change (auto-attacks 151 before, 152 after.)
     (3123, 2.5, 2.5),
+    // 53, which marauders' and axes' 474 gives them (its effect's first byte 50): Master Musosai's two axes (quest battle
+    // 157) hit for 165, 154 and 152 with it and 102 to 107 without (Bob's Chronofoil capture df31880a.) All of it was
+    // seen on swings: that it leaves magic alone is a guess.
+    (53, 1.50, 1.0),
     MINIMUM_DEALT,
     // On an enemy, from players:
     (1195, 0.90, 0.95), // Feint
@@ -733,6 +737,7 @@ mod tests {
 
         // Feint on an enemy only softens its physical hits much.
         assert_eq!(damage_dealt_multiplier(&[1195], DamageType::Blunt), 0.9);
+        assert_eq!(damage_dealt_multiplier(&[53], DamageType::Slashing), 1.5);
         assert_eq!(damage_dealt_multiplier(&[1195], DamageType::Magic), 0.95);
 
         // A quest battle's tank and healer statuses: +30 %; the DPS one changes nothing.

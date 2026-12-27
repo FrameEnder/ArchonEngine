@@ -67,6 +67,7 @@ function sceneFinished(scene, results, player)
         play(player, SCENE_CUTSCENE, CUTSCENE_FLAGS)
         return
     elseif scene == SCENE_CUTSCENE then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 0, {})
         player:set_quest_var(EVENT_ID, 1, 0)
         player:quest_sequence(EVENT_ID, 255)

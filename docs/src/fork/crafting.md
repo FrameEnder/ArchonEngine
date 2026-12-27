@@ -29,7 +29,7 @@ LiveEvent (category 300) with that event number. As retail sent it:
 | Materials chosen | **EventReturnHandler16** `[0, NQ×6, HQ×6]` (a scene return, not a yield) | the recipe for the crafter's level, the start quality; scene `[2, recipe, start quality, start HQ %]` (`[12, recipe, how many, 0]` for a quick synthesis) |
 | The stacks used | **EventReturnHandler128** (opcode 866, 77 results): `[1, item[30] (HQ = ID + 1,000,000), amount[30], container[30], slot[30]` (u16 pairs)`, count]`; crystals' container is 255 | kept, not taken yet; LiveEvent 10 `[2]` (the condition's look: the condition + 1); CraftingActionPreviews; scene `[3, 0, 0, 0]` opens the Synthesis window |
 | An action | yield `[10, id]` for a CraftAction row, `[9, id]` for an Action row (the buffs; these also come as an ActionRequest) | LiveEvent 12 PlayAnimation (CraftAction rows); retail's ~2 s later: ActorControl GainEffect for each status gained or changed (`[2191, 6]` Muscle Memory, `[251, n]` Inner Quiet); LiveEvent 10 `[condition + 1]` when the condition changed; StatusEffectList (CP already taken); CraftingActionPreviews; the step's scene (EventScene64) |
-| Progress full | yield 11 (after StateFlags 0x4) | the materials taken and the item (HQ flag, the crafter's signature), sent slot by slot (see [The inventory](#the-inventory)); LiveEvent 15 (NQ) or 16 (HQ, then 17); EventLogMessage 1158 and 1156 with the item (+1,000,000 if HQ); the first time for this recipe, RecordCraftingLog and log 1178 with the item (see [The Crafting Log](#the-crafting-log)); EXP; then (retail 1.5–3 s later) back to the log: condition 16 on, 15 and 73 off, LiveEvent 11, scene `[4, 0, 0, 0]`, StatusEffectList (CP full, no statuses) |
+| Progress full | yield 11 (after StateFlags 0x4) | the materials taken and the item (HQ flag, the crafter's signature), sent slot by slot (see [The inventory](#the-inventory)); LiveEvent 15 (NQ) or 16 (HQ, then 17); EventLogMessage 1158 and 1156 with the item (+1,000,000 if HQ); the first time for this recipe, RecordCraftingLog, its bonus EXP and log 1178 with the item (see [The Crafting Log](#the-crafting-log)); EXP; then (retail 1.5–3 s later) back to the log: condition 16 on, 15 and 73 off, LiveEvent 11, scene `[4, 0, 0, 0]`, StatusEffectList (CP full, no statuses) |
 | Durability gone | yield 12 (StateFlags 0x8) | LiveEvent 20; **every material lost**; EventLogMessage 1177 and 1160 (no params); scene 8 with 22 params, all 0 (nothing back) |
 | After scene 8 | yield 3 | back to the log, as above |
 | Synthesize again | yield `[4, recipe, 0, 0]` | the Synthesize row's sequence with StartCraft 3 |
@@ -165,11 +165,13 @@ Trained Perfection 3813 (Craftimizer's IDs), each with its steps left as its par
 
 ## EXP and materials
 
-* EXP (recipes with ExpRewarded) is a stand-in fitted to the capture: 0.72356% of ParamGrow's ExpToNext at the recipe
-  level's ClassJobLevel, times `1 + 2.125 × quality / max quality`, less 4.1% a level for a recipe more than five
-  levels below the crafter (at least 5%). Retail gave 21,837 before rested EXP for a level 71 recipe at quality 0 and
-  68,250 at full quality, and a level 50 recipe at level 72 gave 923; the full-quality synthesis also brought a second
-  message of 102,372 (+350%), likely a first-time bonus, which isn't done.
+* **EXP** (recipes with ExpRewarded; `crafting::synthesis_exp`): 180 for a level 1 recipe and 22,750 for a level 71 one, 4 %
+  less for each level the crafter is above it (172 at level 2, 21,840 at 72), whatever the quality of a plain one; full
+  quality adds 300 %, rested EXP its half. A recipe's **first synthesis** gives three times its EXP more (540; 68,250),
+  before log 1178 and the synthesis' own, with no bonus on it. From Bob's Chronofoil captures df31880a (2026-12-27: eight
+  crafters' first recipe, 540 then, at level 2 by then, 172) and 63fcdf06 (68,250 then 102,372 at +350 %; 32,756 at +50 %
+  twice; a level 50 recipe at 72, 1,384 at +50 %). Between recipe levels 1, 50 and 71 it's a curve of even steps, a
+  stand-in. Until then 68,250 was taken for full quality's, and a level 1 recipe gave 2.
 * The materials are taken when the synthesis ends (done, failed or quit), not when they're listed (retail). A failure
   or a quit loses them all: retail's scene 8 listed nothing given back.
 

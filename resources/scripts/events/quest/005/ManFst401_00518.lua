@@ -113,6 +113,7 @@ function sceneFinished(scene, results, player)
             player:set_quest_var(EVENT_ID, 0, REWARD_CLOSED)
         end
     elseif scene == SCENE_CUTSCENE then
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

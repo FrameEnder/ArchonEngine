@@ -109,6 +109,7 @@ function sceneFinished(scene, results, player)
         play(player, 100, HIDE_HOTBAR)
         return
     elseif step == 6 and scene == 100 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 1, { 24403 })
         player:set_quest_var(EVENT_ID, 1, 0x10) -- UI8B
         player:quest_sequence(EVENT_ID, 255)
@@ -129,6 +130,7 @@ function sceneFinished(scene, results, player)
             return
         end
         chosen = results[2] or 0
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

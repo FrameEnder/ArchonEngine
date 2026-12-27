@@ -80,6 +80,7 @@ function sceneFinished(scene, results, player)
         play(player, 3, SET_BASE | HIDE_HOTBAR)
         return
     elseif step == 2 and scene == 3 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 0, {})
         player:quest_sequence(EVENT_ID, 2)
     elseif step == 3 and scene == 6 then
@@ -105,6 +106,7 @@ function sceneFinished(scene, results, player)
             return
         end
         chosen = results[2] or 0
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, chosen)
         return

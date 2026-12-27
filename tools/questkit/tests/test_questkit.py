@@ -4573,7 +4573,8 @@ class PostMoogleQuests(unittest.TestCase):
         self.assertEqual([steps[i]["kill"][1] for i in (14, 15, 16)], [4999698, 4999699, 4999700])
         self.assertEqual(steps[15]["spawns"], [4999700])
         # ACTOR6 before ACTOR7; the second enemy before the first: the third still comes out at the second kill.
-        self._swapped(36, [(2, 3)], {2: {"sequence": 2, "vars": "001210000080", "notices": [[1, [1, 2]]]}})
+        self._swapped(36, [(2, 3)], {2: {"sequence": 2, "vars": "001210000080", "notices": [[1, [1, 2]]],
+                                          "trade_taken": "key"}})
         kills = copy.deepcopy(steps)
         kills[14]["kill"], kills[15]["kill"] = steps[15]["kill"], steps[14]["kill"]
         result = replay.run(dict(fixture, steps=kills))
@@ -4605,8 +4606,9 @@ class UldahsSideQuests(unittest.TestCase):
     @staticmethod
     def line(scene: int, expect: dict, **step) -> dict:
         """A talk or an emote that plays a line and changes nothing."""
+        after = {key: value for key, value in expect.items() if key != "trade_taken"}
         return dict(step, scenes=[{"scene": scene, "flags": "0x2000", "results": [0, 0]}],
-                    expect=dict(expect, notices=[]))
+                    expect=dict(after, notices=[]))
 
     def test_393s_objectives_work_in_either_order(self):
         # The six of the upper streets before the market's two: UI8AH counts the first objective done, and the second
@@ -4668,13 +4670,15 @@ class EastShroudSideQuests(unittest.TestCase):
         notice = fixture["steps"][last]["expect"]["notices"][0]
         for order in itertools.permutations(range(len(groups))):
             steps = copy.deepcopy(fixture["steps"])
-            before, middle = steps[first - 1]["expect"], []
+            before = {key: value for key, value in steps[first - 1]["expect"].items() if key != "trade_taken"}
+            middle = []
             for done in range(1, len(order) + 1):
                 group = [copy.deepcopy(fixture["steps"][index]) for index in groups[order[done - 1]]]
                 for step in group[:-1]:
                     step["expect"] = dict(before, notices=[])
                 before = dict(before, vars=states(order[:done])) if done < len(order) else final
-                group[-1]["expect"] = dict(before, notices=[[notice[0], [done] + notice[1][1:]]])
+                taken = {key: value for key, value in group[-1]["expect"].items() if key == "trade_taken"}
+                group[-1]["expect"] = dict(before, notices=[[notice[0], [done] + notice[1][1:]]], **taken)
                 middle += group
             self.replays(fixture, steps[:first] + middle + steps[last + 1:])
 
@@ -4774,7 +4778,8 @@ class SouthShroudSideQuests(unittest.TestCase):
         permutations = list(itertools.permutations(range(len(groups))))
         for order in permutations[::max(1, len(permutations) // orders)]:
             steps = copy.deepcopy(fixture["steps"])
-            before, middle = steps[first - 1]["expect"], []
+            before = {key: value for key, value in steps[first - 1]["expect"].items() if key != "trade_taken"}
+            middle = []
             for done in range(1, len(order) + 1):
                 group = [copy.deepcopy(fixture["steps"][index]) for index in groups[order[done - 1]]]
                 for step in group[:-1]:
@@ -5121,6 +5126,68 @@ class RogueJoined(unittest.TestCase):
                     for who in (4107368, 4107369)}
             self.assertEqual(sent[4107368], conjurers, name)
             self.assertEqual(sent[4107369], [4107434, 4107435, 4107437, 4107427], name)
+
+
+class CraftersJoined(unittest.TestCase):
+    """Bob's Chronofoil capture df31880a (2026-12-27), another character: the Pugilist and the crafters joined, their
+    first hand-ins, and quest battles 157 and 161 seen again."""
+
+    fixture = UldahsSideQuests.fixture
+    replays = UldahsSideQuests.replays
+
+    def test_the_pugilists_hunt_in_any_order(self):
+        fixture = self.fixture(553)
+        p, steps = fixture["params"], fixture["steps"]
+        for order in ([0, 1, 2] * 3, [2, 2, 2, 1, 1, 1, 0, 0, 0], [1, 0, 0, 2, 0, 1, 2, 2, 1]):
+            counts, done, kills = [0, 0, 0], 0, []
+            for at, kind in enumerate(order):
+                counts[kind] += 1
+                done += counts[kind] == 3
+                last = at == len(order) - 1
+                base = p[f"ENEMY{kind}"]
+                variables = "%02x%02x00000000" % (done << 4 | counts[0], counts[1] << 4 | counts[2])
+                kills.append({"kill": [base, 1], "name": base, "expect": {
+                    "sequence": 255 if last else 1, "vars": "0" * 12 if last else variables,
+                    "notices": [[kind, [counts[kind], 3]]]}})
+            self.replays(fixture, steps[:1] + kills + steps[-1:])
+
+    def test_what_was_handed_in_is_taken(self):
+        # From the bags, as the reward's scene is done with; nothing while the trade or the reward window is closed.
+        for number in (205, 209, 292, 274, 577, 208, 1108, 254, 610, 535, 599):
+            fixture = self.fixture(number)
+            steps = copy.deepcopy(fixture["steps"])
+            self.assertEqual(steps[-1]["expect"]["trade_taken"], "bags", number)
+            closed = copy.deepcopy(steps[-1])
+            closed["scenes"] = closed["scenes"][:1]
+            closed["scenes"][0]["results"] = [0, 0]
+            closed["expect"] = dict(steps[-2]["expect"], notices=[])
+            self.replays(fixture, steps[:-1] + [closed] + steps[-1:])
+
+    def test_a_trade_not_taken_is_found(self):
+        # Until 2026-12-27 eight scripts of the 236 with a trade told the client it was taken. Replay says so now,
+        # and when a script says it where retail didn't.
+        from questkit import replay
+        fixture = self.fixture(205)
+        self.assertTrue(replay.run(fixture).ok)
+        for wrong in ("key", None):
+            changed = copy.deepcopy(fixture)
+            changed["steps"][-1]["expect"]["trade_taken"] = wrong
+            problems = [problem for step in replay.run(changed).steps for problem in step.problems]
+            self.assertIn("took a trade's bags items", str(problems))
+
+    def test_the_battles_from_the_other_character(self):
+        # 157: Beroald turns on Musosai at a tenth of his health, not after his first 9507 (this run had two); 161: the
+        # third wave's end waits for everyone, and the line for 80 of both manas.
+        from questkit import battle_sim
+        for name, sequences in (("157-df31880a", (25, 26, 27, 28)), ("157", (27, 28)), ("161-df31880a", (3, 4, 5, 8)),
+                                ("161", (5, 8))):
+            result = battle_sim.simulate(json.loads((battle_sim.BATTLES / f"{name}.json").read_text()))
+            self.assertEqual(result.problems, [], name)
+            matched = {(kind, value): script - retail for kind, value, retail, script in result.matched}
+            for sequence in sequences:
+                self.assertLess(abs(matched["sequence", sequence]), 0.6, (name, sequence))
+            if name == "161-df31880a":
+                self.assertLess(abs(matched["talk", 94]), 0.6)
 
 
 class ClassBattlesOfTheCrystals(unittest.TestCase):

@@ -67,8 +67,9 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the hound (BNpcName 6675, layout 6794201): level 50, 21980 HP. 3245 before it (with 572, one more each time) and 7873 where someone else than whom it fights stands (you, both times), a yalm-eight circle that leaves BNpcBase 6784 there (the director's.) The times are from its pull, both rounds taken for one of 36.4 s (within 2 s). 870's and 3245's amounts are with no 572. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the hound (BNpcName 6675, layout 6794201): level 50, 21980 HP. 3245 before it (with 572, one more each time) and 7873 where someone else than whom it fights stands (you, both times), a yalm-eight circle that leaves BNpcBase 6784 there (the director's.) The times are from its pull, both rounds of the first win taken for one of 36.4 s (within 2 s); in the second his first 7873 came at 13.7 s, 3245 at 3.4 and 10.5, and the next 38.5 s after. 870's and 3245's amounts are with no 572. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, two wins by two Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
-        "3245": 3.1
+        "3245": 3.1,
+        "7873": 3.1
     }
 }

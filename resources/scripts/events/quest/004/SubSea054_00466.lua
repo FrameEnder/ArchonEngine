@@ -197,6 +197,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_ACTOR5_DONE then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_ITEM1, { ITEM_ICON })
         clearVars(player)
         setVar(player, 1, false, 1)
@@ -208,6 +209,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_FINISH then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID, results[2])
         end
     end

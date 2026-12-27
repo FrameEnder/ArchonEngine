@@ -41,6 +41,15 @@ const SUMMONING_BELL_SCENE_NO_APPROVAL: u16 = 1000;
 const NPC_TRADE_TAKEN_VALUE: u32 = 18;
 
 impl ZoneConnection {
+    /// Retail's packet as a trade's items are taken, from the bags or the quest's own (`NPC_TRADE_TAKEN_VALUE`.)
+    pub(super) async fn send_npc_trade_taken(&mut self) {
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::NpcTradeTaken {
+            unk1: 0,
+            unk2: NPC_TRADE_TAKEN_VALUE,
+        });
+        self.send_ipc_self(ipc).await;
+    }
+
     pub async fn process_lua_player(
         &mut self,
         player: &mut LuaPlayer,
@@ -79,6 +88,9 @@ impl ZoneConnection {
             let task = tasks.remove(finish_event);
             tasks.insert(last_finish, task);
         }
+        let completes_a_quest = tasks
+            .iter()
+            .any(|task| matches!(task, LuaTask::FinishQuest { .. }));
         for task in &tasks {
             match task {
                 LuaTask::ChangeTerritory {
@@ -392,16 +404,17 @@ impl ZoneConnection {
                     })
                     .await;
                 }
+                // (With the quest's reward, it's taken in the middle of that: `finish_quest`.)
+                LuaTask::NpcTradeTaken | LuaTask::TakeHandedInItems if completes_a_quest => {
+                    self.trade_with_reward = true;
+                }
                 LuaTask::NpcTradeTaken => {
-                    let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::NpcTradeTaken {
-                        unk1: 0,
-                        unk2: NPC_TRADE_TAKEN_VALUE,
-                    });
-                    self.send_ipc_self(ipc).await;
+                    self.send_npc_trade_taken().await;
                 }
                 LuaTask::TakeHandedInItems => {
                     if self.player_data.inventory.take_handed_in() > 0 {
                         self.send_inventory().await;
+                        self.send_npc_trade_taken().await;
                     }
                 }
                 LuaTask::ObtainItem { id, quantity } => {

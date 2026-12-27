@@ -1,0 +1,39 @@
+{
+  "quest": 208,
+  "script": "ClsHrv100_00208",
+  "source": "Bob's Chronofoil capture df31880a (2026-12-27, game 2026.11.25)",
+  "params": {
+    "ACTOR0": 1000815,
+    "RITEM0": 5509,
+    "LOC_POS_ACTOR1": 3693827,
+    "LOC_POS_CAM1": 3693831,
+    "LOC_POS_ACTOR2": 3693847,
+    "LOC_POS_EOBJ1": 3693820,
+    "LOC_EOBJ1": 2000701,
+    "LOC_POS_STAND": 3852694,
+    "LOC_STAND": 2001079,
+    "LOC_ACTOR0": 1004089,
+    "LOC_ACTION1": 990
+  },
+  "steps": [
+    {
+      "talk": 1000815,
+      "layout": 1565640,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000815,
+      "layout": 1565640,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 2, "flags": "0xf8402efb", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "trade_taken": "bags", "notices": []}
+    }
+  ]
+}

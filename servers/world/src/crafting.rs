@@ -1163,6 +1163,39 @@ impl Craft {
     }
 }
 
+/// A synthesis' EXP by its recipe's level, for a crafter of that level: retail's 180 at 1 (Bob's Chronofoil capture
+/// df31880a, eight crafts) and 22,750 at 71 (63fcdf06). At 50 it's what a level 72 crafter's 923 comes to with 4 % off a
+/// level. No sheet column for it has been found; between these it's a stand-in, a curve of even steps.
+const SYNTHESIS_EXP: [(f64, f64); 3] = [(1.0, 180.0), (50.0, 7692.0), (71.0, 22_750.0)];
+/// What each level a crafter is above the recipe takes off: 172 of 180 at level 2, 21,840 of 22,750 at 72.
+const SYNTHESIS_EXP_OFF_A_LEVEL: f64 = 0.04;
+/// A recipe's first synthesis gives this many times its EXP on top.
+pub const FIRST_SYNTHESIS_EXP: i32 = 3;
+
+/// The EXP for making something of a `recipe` level at a crafter's `level`, before any bonus.
+pub fn synthesis_exp(recipe: u8, level: u8) -> i32 {
+    let at = (recipe as f64).max(1.0);
+    // (Past the last known, on along its curve.)
+    let upper = SYNTHESIS_EXP
+        .iter()
+        .position(|(known, _)| at <= *known)
+        .unwrap_or(SYNTHESIS_EXP.len() - 1)
+        .max(1);
+    let ((from, low), (to, high)) = (SYNTHESIS_EXP[upper - 1], SYNTHESIS_EXP[upper]);
+    let whole = low * (high / low).powf((at - from) / (to - from));
+    let above = (level as f64 - at).max(0.0);
+    (whole.round() * (1.0 - SYNTHESIS_EXP_OFF_A_LEVEL * above).max(0.04)) as i32
+}
+
+/// What a synthesis' quality adds to its EXP, in percent: 300 at full (retail's message for one with 3,010 of 3,010 said
+/// 350 with the rested bonus's 50) and nothing at none. In between it's taken to grow evenly, not seen.
+pub fn quality_exp_bonus(quality: i32, max_quality: i32) -> u32 {
+    if max_quality <= 0 {
+        return 0;
+    }
+    (300 * quality.clamp(0, max_quality) as i64 / max_quality as i64) as u32
+}
+
 /// The chance of a high-quality result for this much quality out of the maximum.
 pub fn hq_chance(quality: i32, max_quality: i32) -> u32 {
     if quality <= 0 || max_quality <= 0 {
@@ -1558,5 +1591,22 @@ mod tests {
         }
         assert!(seen[1] && seen[2] && seen[3] && seen[4]);
         assert!(!seen[5..].iter().any(|seen| *seen));
+    }
+
+    /// Retail's EXP for eight crafters' first level 1 recipe (Bob's Chronofoil capture df31880a) and a Carpenter's level
+    /// 71 and 50 ones (63fcdf06).
+    #[test]
+    fn a_synthesis_gives_retails_exp() {
+        assert_eq!(synthesis_exp(1, 1) * FIRST_SYNTHESIS_EXP, 540);
+        assert_eq!(synthesis_exp(1, 2), 172);
+        assert_eq!(synthesis_exp(71, 71) * FIRST_SYNTHESIS_EXP, 68_250);
+        assert_eq!(synthesis_exp(71, 72), 21_840);
+        assert_eq!(synthesis_exp(50, 72), 923);
+        // The bonuses as the message said them: 102,372 at +350 % (the rested part 3 short of a half.)
+        assert_eq!(quality_exp_bonus(3010, 3010), 300);
+        assert_eq!(quality_exp_bonus(0, 3010), 0);
+        assert_eq!(quality_exp_bonus(0, 0), 0);
+        let all: Vec<i32> = (1..=100).map(|level| synthesis_exp(level, level)).collect();
+        assert!(all.windows(2).all(|pair| pair[0] < pair[1]));
     }
 }

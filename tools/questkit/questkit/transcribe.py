@@ -94,6 +94,7 @@ class Handler:
     guard: list = field(default_factory=list)
     territory: int | None = None  # where the step happens, when retail moved the player within it
     arrivals: list = field(default_factory=list)  # where retail's moves put the player: x, y, z, rotation
+    trade: str | None = None  # whose items a trade took as the step was done: the bags', or the quest's key items
 
 
 def _trigger(step: dict) -> tuple | None:
@@ -195,6 +196,7 @@ class Transcript:
                               list(step.get("spawns", [])), joins, sequence is None and after_sequence is not None,
                               [f"{source} step {index + 1}"], list(step.get("pop_ranges", [])), [],
                               step.get("territory"), [list(a) for a in step.get("arrivals", [])])
+            handler.trade = expect.get("trade_taken")
             # A scene the client broke off (an error code, nothing changed): the step didn't happen, and the script
             # mustn't move on when it comes back that way.
             broken = bool(handler.scenes) and handler.scenes[-1].error != 0 and not handler.notices and \
@@ -215,6 +217,7 @@ class Transcript:
     def _union(kept: Handler, other: Handler):
         """What the server did on either run of the same step (a quest battle joined on one of them, say.)"""
         kept.joins_battle = kept.joins_battle or other.joins_battle
+        kept.trade = kept.trade or other.trade
         for key in ("effects", "spawns", "pop_ranges", "arrivals"):
             for value in getattr(other, key):
                 if value not in getattr(kept, key):
@@ -971,6 +974,9 @@ class Transcript:
                     lines.append("            player:finish_event()")
                     lines.append("            return")
                     lines.append("        end")
+                if handler.trade is not None:
+                    call = "take_handed_in_items" if handler.trade == "bags" else "npc_trade_taken"
+                    lines.append(f"        player:{call}()")
                 if handler.completed:
                     lines.append("        player:finish_event()")
                     lines.append("        player:finish_quest(EVENT_ID, chosen)")

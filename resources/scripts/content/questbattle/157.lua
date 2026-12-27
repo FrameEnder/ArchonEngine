@@ -2,13 +2,14 @@
 -- It takes place in territory 666 (ContentFinderCondition 462), its NPCs layer QB_JobSam501_001 of territory_666:
 -- Musosai, who first tests you (7851), then stands by you (8002); Beroald (7852) with his four archers (7854) and two
 -- axes (7853); and what his Fast Blade leaves behind (7855). Layout IDs, levels, HP, positions, display flags, looks
--- and the start spot are retail's: Bob's Chronofoil capture 5f05f877 of 2026-12-27, two pulls as a Samurai, the first
--- lost to Beroald's 9507 and the second won with the Echo (`questkit chronofoil --battle`.)
+-- and the start spot are retail's: Bob's Chronofoil captures of 2026-12-27, 5f05f877 (two pulls as a Samurai, the first
+-- lost to Beroald's 9507 and the second won with the Echo) and df31880a (another character's win), `questkit chronofoil
+-- --battle`.
 --
--- Retail's flow, the same in both pulls as far as the first went (seconds from scene 60000 or from the sequence
+-- Retail's flow, the same in the three pulls as far as the first went (seconds from scene 60000 or from the sequence
 -- before):
 --   0       sequence 2; talk 105 at 2.05; Musosai takes you on at 7.06 with talk 106; talks 107, 108 and 109 at 12.1,
---           30.1 and 36.5 to 36.7; every 2.0 s, one time in four, he says one of NpcYell 6324 to 6327 (24 in some 95)
+--           30.1 and 36.5 to 36.7; every 2.0 s, one time in four, he says one of NpcYell 6324 to 6327 (39 in some 165)
 --   an Iaijutsu of a kind he hasn't seen yet lands: the next sequence (3, 4), its talk 2.05 s later (7487: 112, 7489:
 --           110)
 --   Musosai at half his health: sequence 9, he's out of it; talk 113 2.05 s after
@@ -21,17 +22,19 @@
 --           weapons out at 5.1; 8.1 s after: sequence 21, they fight
 --   both axes down (2.0 s after): sequence 25, Beroald comes forward; talks 120 and 121 2.05 and 7.05 s after; 9.05 s
 --           after: sequence 26, he fights; talks 122 and 123 3.0 and 8.0 s after
---   4.05 s after his 9507 has landed, you still up: sequence 27, he goes for Musosai; talk 124 4.05 s, a 9503 13.15 s
---           after
+--   Beroald at a tenth of his health: sequence 27 with the blow that does it (12.6 to 7.1 %, 11.5 to 6.9 %), and he goes
+--           for Musosai; talk 124 4.05 s, a 9503 12.8 and 13.15 s after
 --   as that lands: sequence 28; talk 125 2.05 s after; 5.17 s after: sequence 29, Musosai's 9505 fells him; talk 126
 --           2.06 s after; 7.1 s after: sequence 30, talk 127 2.05 s after; 7.05 s after: sequence 35, "Duty Complete"
 --   won, the quest goes to 2 and the player back to where they went in.
 -- Beroald's round (his timeline has 9501 and 9502): 0.6 s after a 9502 he uses 9503 (what it leaves uses 9504 down
--- the same line 1.07 s after it lands), or, at half his health or less, 9507: at 45 and 26 % and not at 63 %.
+-- the same line 1.07 s after it lands), or, at half his health or less, 9507: at 45, 44, 26 and 19 % and not at 63 %
+-- (three times), every round of it: df31880a's had two, 26.0 s apart, its longer cast putting the round off by 4.6 s.
+-- He shouts 2.07 s after a 9501 that hit (three of three) and once in six after one that didn't.
 --
 -- Not seen on retail, so guessed: talk 111 is Tenka Goken's (7488; the three talks follow the three kinds, by Sen);
--- 9507 comes at half his health (between 45 and 63 %); his health never goes under 1 before Musosai's 9505 (he was at
--- 7 % as 27 came); what decides whether he shouts with 9503 and 9507 (once in three and once in two.)
+-- 9507 comes at half his health (between 45 and 63 %); his health never goes under 1 before Musosai's 9505 (the least
+-- seen was 4 %); whether he shouts with 9503 and 9507 is even odds (two of five and three of four.)
 
 START_POSITION = { x = -82.143, y = -13.13, z = 0.001 }
 START_ROTATION = -1.5395
@@ -99,6 +102,10 @@ ACTION_FAST_BLADE_2 = 9504
 ACTION_REBUKE = 9505
 ACTION_SANGUINE = 9507
 SANGUINE_BELOW = 50
+-- How much longer his round takes with a Sanguine Blade in it than with a Fast Blade, in seconds (14.7 s from the
+-- Shield Bash before it to the next Bloodstain, against 10.0.)
+SANGUINE_LONGER = 4.6
+ON_MUSOSAI_BELOW = 10
 
 -- ActorControls: the weapon out (0, its third argument 1), 31 as he's to be tested and after, and 82, a pose held (its
 -- number is no row of the ActionTimeline sheet; what it is isn't known.)
@@ -117,8 +124,8 @@ SPEAKER_BEROALD = { layout = BEROALD, name = 6683 }
 
 -- What he says of each kind of Iaijutsu, the first time it lands.
 TECHNIQUES = { [ACTION_HIGANBANA] = 110, [ACTION_TENKA] = 111, [ACTION_MIDARE] = 112 }
--- What he mutters, as often as retail's did (11, 6, 3 and 4 of 24.)
-MUTTERS = { { 6324, 11 }, { 6325, 6 }, { 6326, 3 }, { 6327, 4 } }
+-- What he mutters, as often as retail's did (15, 11, 4 and 9 of 39.)
+MUTTERS = { { 6324, 15 }, { 6325, 11 }, { 6326, 4 }, { 6327, 9 } }
 MUTTERS_FIRST = 19
 MUTTERS_EVERY = 4
 MUTTERS_CHANCE = 0.25
@@ -126,8 +133,8 @@ YELL_REBUKE = 6328
 YELL_BLOODSTAIN = 6335
 YELL_SANGUINE = 6336
 YELL_FAST_BLADE = 6337
-YELL_FAST_BLADE_CHANCE = 0.33
-YELL_SANGUINE_CHANCE = 0.5
+YELL_CHANCE = 0.5
+YELL_MISSED_CHANCE = 1 / 6
 
 -- Timers, in updates (half a second each). A timer of n fires n / 2 s after it's set by another timer or in onUpdate,
 -- (n - 1) / 2 s after it's set before the next update (onCommence, onActorDeath, onSceneFinished.)
@@ -150,7 +157,6 @@ BLADE_AFTER = 6
 BLADE_LANDS = 2
 BLADE_GONE = 3
 YELL_BLOODSTAIN_AFTER = 10
-ON_MUSOSAI_AFTER = 22
 SWINGS_AT_MUSOSAI = { 11, 17, 23, 35, 41 }
 LAST_BLADE_AFTER = 26
 LAST_BLADE_LANDS = 32
@@ -177,7 +183,6 @@ local seen = {}
 local kinds_seen = 0
 local mutter_in = nil
 local standing = {}
-local bloodstains = 0
 local bloodstain_hit = false
 local last_info = {}
 
@@ -420,26 +425,25 @@ function bladeAgain(updates)
     end)
 end
 
--- After each Shield Bash: Fast Blade, or, once he's hurt enough, Sanguine Blade, and Musosai steps in.
+-- After each Shield Bash: Fast Blade, or, once he's hurt enough, Sanguine Blade.
 function special(director)
     local he = last_info[BEROALD]
     if phase ~= SEQUENCE_BEROALD or he == nil then
         return
     end
     if he.hp * 100 > he.max_hp * SANGUINE_BELOW then
-        if math.random() < YELL_FAST_BLADE_CHANCE then
+        if math.random() < YELL_CHANCE then
             director:yell(BEROALD, YELL_FAST_BLADE)
         end
         director:use_action(BEROALD, ACTION_FAST_BLADE, BEROALD)
         bladeAgain(BLADE_AFTER)
         return
     end
-    if math.random() < YELL_SANGUINE_CHANCE then
+    if math.random() < YELL_CHANCE then
         director:yell(BEROALD, YELL_SANGUINE)
     end
     director:use_action(BEROALD, ACTION_SANGUINE, BEROALD)
-    director:hold_timeline(BEROALD, ON_MUSOSAI_AFTER / 2)
-    after(ON_MUSOSAI_AFTER, onMusosai)
+    director:hold_timeline(BEROALD, SANGUINE_LONGER)
 end
 
 function onActorCast(director, layout_id, action_id)
@@ -449,12 +453,9 @@ function onActorCast(director, layout_id, action_id)
     if action_id == ACTION_SHIELD_BASH then
         after(SPECIAL_AFTER, special)
     elseif action_id == ACTION_BLOODSTAIN then
-        -- He shouts after his first, and after any that hit.
-        bloodstains = bloodstains + 1
-        local first = bloodstains == 1
         bloodstain_hit = false
         after(YELL_BLOODSTAIN_AFTER, function(d)
-            if (first or bloodstain_hit) and phase == SEQUENCE_BEROALD then
+            if phase == SEQUENCE_BEROALD and (bloodstain_hit or math.random() < YELL_MISSED_CHANCE) then
                 d:yell(BEROALD, YELL_BLOODSTAIN)
             end
         end)
@@ -467,10 +468,8 @@ function onActionLanded(director, layout_id, action_id, players)
     end
 end
 
+-- He's nearly done for, and turns on Musosai.
 function onMusosai(director)
-    if over or phase ~= SEQUENCE_BEROALD then
-        return
-    end
     sequence(director, SEQUENCE_ON_MUSOSAI)
     director:hold_bnpc(BEROALD)
     director:set_targetable(MUSOSAI_BY, true)
@@ -553,6 +552,10 @@ function onUpdate(director, health, player_health, info)
     local musosai = health[MUSOSAI]
     if phase >= SEQUENCE_TESTED and phase < SEQUENCE_TEST_OVER and musosai ~= nil and musosai <= TEST_OVER_BELOW then
         testOver(director)
+    end
+    local beroald = health[BEROALD]
+    if phase == SEQUENCE_BEROALD and beroald ~= nil and beroald <= ON_MUSOSAI_BELOW then
+        onMusosai(director)
     end
     BATTLE:update(director, health, player_health, info)
 end

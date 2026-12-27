@@ -182,6 +182,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_MYLLA then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_MYLLA_SHOWN, { ITEM0_ICON })
         player:quest_sequence(EVENT_ID, 4)
     elseif scene == SCENE_SHOW then

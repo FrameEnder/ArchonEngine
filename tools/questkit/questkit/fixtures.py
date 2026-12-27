@@ -374,6 +374,9 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
         step["expect"] = dict(state or {"accepted": False}, notices=step.pop("notices"))
         # Checked only where retail had some: a finished quest's reward is the server's, not the script's.
         items, logs = step.pop("_items", []), step.pop("_logs", [])
+        # What a trade handed over, taken here (retail's NpcTradeTaken): "bags" or the quest's own "key" items.
+        if step.get("_trade"):
+            step["expect"]["trade_taken"] = step.pop("_trade")
         if items and not state.get("completed"):
             step["expect"]["items"] = items
         if logs:
@@ -492,6 +495,8 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
                 step.setdefault("_items", []).append([data["item"], data["quantity"]])
             else:
                 step.setdefault("_logs", []).append([data["message"], data["params"]])
+        elif kind == "trade" and step is not None and step.get("_open"):
+            step["_trade"] = data["taken"]
         elif kind == "bar" and step is not None and step.get("_open"):
             # The progress bar after a scene (ActorControl EventAction): the scene it followed says so.
             if step["scenes"]:

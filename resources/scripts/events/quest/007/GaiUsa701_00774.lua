@@ -92,6 +92,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_AFTER_ACTOR0 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_ACTOR0, {})
         player:quest_sequence(EVENT_ID, 3)
     elseif scene == SCENE_TRADE_ACTOR1 then
@@ -100,6 +101,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_AFTER_ACTOR1 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_ACTOR1, { ITEM1_ICON })
         player:set_quest_var(EVENT_ID, 1, 0x01) -- UI8BL: ITEM1 held, ITEM0 gone
         player:quest_sequence(EVENT_ID, 255)
@@ -110,6 +112,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID, results[2])
         end
     end

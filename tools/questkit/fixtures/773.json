@@ -65,7 +65,7 @@
         {"scene": 8, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 9, "flags": "0x2000", "results": [0, 0]}
       ],
-      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[3, []]]}
+      "expect": {"sequence": 3, "vars": "000000000000", "trade_taken": "key", "notices": [[3, []]]}
     },
     {
       "talk": 1000341,
@@ -84,7 +84,7 @@
         {"scene": 11, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 12, "flags": "0x2000", "results": [1, 4644, 0, 0]}
       ],
-      "expect": {"completed": true, "notices": []}
+      "expect": {"completed": true, "trade_taken": "key", "notices": []}
     }
   ]
 }

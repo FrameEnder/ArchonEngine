@@ -1,0 +1,40 @@
+{
+  "quest": 532,
+  "script": "ClsPgl011_00532",
+  "source": "Bob's Chronofoil capture df31880a (2026-12-27, game 2026.11.25)",
+  "params": {
+    "CLASSJOB": 2,
+    "ACTOR0": 1001286,
+    "ACTOR1": 1003817,
+    "UNLOCK_IMAGE_CLASS_PGL": 42,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "UNLOCK_IMAGE_GEAR_SET": 29,
+    "HOW_TO_GEAR_SET": 38,
+    "LOC_ACTION1": 112,
+    "LOC_ACTION2": 113,
+    "LOC_ACTION3": 961,
+    "LOGMESSAGE_MONSTER_NOTE_PAGE_UNLOCK": 1013,
+    "GEARSET_UNLOCK": 1905,
+    "HOW_TO_JOB": 94
+  },
+  "steps": [
+    {
+      "talk": 1001286,
+      "layout": 2360563,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1003817,
+      "layout": 3947222,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0xf8482efb", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -58,6 +58,7 @@ KILL_SPAWN_WINDOW = 1.0
 DEFEATED = 6  # ActorControl category
 EVENT_ACTION = 3  # ActorControl category: a progress bar starts (1, the EventAction row)
 SCENE_REJECTED = 140  # ActorControlSelf: the answer to a scene of an event already ended
+HAND_IN = 2005  # the trade window's container
 SPAWN_NPC_COMMON = 16  # SpawnNpc's own fields before CommonSpawn (BNpcBase, BNpcName, layout ID at + 48)
 
 
@@ -65,7 +66,7 @@ SPAWN_NPC_COMMON = 16  # SpawnNpc's own fields before CommonSpawn (BNpcBase, BNp
 class Event:
     t: float
     zone: int | None
-    kind: str  # talk, start, scene, answer, accept, update, notice, item, log, mount, dismount, finish_quest, finish, zone, aetheryte, unlock
+    kind: str  # talk, start, scene, answer, accept, update, notice, item, log, trade, mount, dismount, finish_quest, finish, zone, aetheryte, unlock
     data: dict = field(default_factory=dict)
 
 
@@ -89,6 +90,7 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
         last_kill: tuple[float, int] | None = None  # (when, handler) of the latest quest change by a kill
         moving: Event | None = None  # the quest's zone change waiting for its ZoneInit (or ActorSetPos)
         arriving: Event | None = None  # one that arrived, waiting for the client's rotation
+        handing = False  # something from the bags put in the trade window since the event began
 
         def add(handler: int, t: float, kind: str, **data) -> Event | None:
             if handler < QUEST_HANDLER_BASE or handler >= QUEST_HANDLER_BASE + 0x10000:
@@ -137,6 +139,13 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                 elif name == "StartTalkEvent" and segment.dir == "in":
                     actor, handler = struct.unpack_from("<II", d, 0)[0], struct.unpack_from("<I", d, 8)[0]
                     add(handler, t, "talk", actor=actor)
+                    handing = False
+                elif name == "ItemOperation" and segment.dir == "in" and len(d) >= 36:
+                    handing = handing or struct.unpack_from("<I", d, 32)[0] == HAND_IN
+                elif name == "NpcTradeTaken" and segment.dir == "out" and open_events:
+                    # What a trade handed over is taken: something from the bags, or the quest's own key items.
+                    add(open_events[-1], t, "trade", taken="bags" if handing else "key")
+                    handing = False
                 elif name == "EventStart":
                     handler = struct.unpack_from("<I", d, 8)[0]
                     if QUEST_HANDLER_BASE <= handler < QUEST_HANDLER_BASE + 0x10000:

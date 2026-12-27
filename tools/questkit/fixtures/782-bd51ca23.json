@@ -93,7 +93,7 @@
         {"scene": 10, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 11, "flags": "0x2000", "results": [0, 0]}
       ],
-      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+      "expect": {"sequence": 3, "vars": "000000000000", "trade_taken": "key", "notices": [[1, []]]}
     },
     {
       "talk": 1006230,

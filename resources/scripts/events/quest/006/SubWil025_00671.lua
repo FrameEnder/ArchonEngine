@@ -102,6 +102,7 @@ function sceneFinished(scene, results, player)
         end
     elseif npc ~= nil and scene == npc.reaction then
         local count = getVar(player, 0, true) + 1
+        player:npc_trade_taken()
         setVar(player, npc.byte, npc.high, 1)
         setBitFlag8(player, npc.flag)
         setVar(player, 0, true, count) -- UI8AH

@@ -33,7 +33,7 @@
       "effects": [
         {"zone": 144}
       ],
-      "expect": {"completed": true, "notices": []}
+      "expect": {"completed": true, "trade_taken": "key", "notices": []}
     }
   ]
 }

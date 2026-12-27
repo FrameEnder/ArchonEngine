@@ -326,7 +326,7 @@ valley, a boss's fall): what a battle uses is read from its runs.
 
 Kawari: `Battle:atDefeated` and `Battle:atNextLook`, on the director's 0.1 s timer (the library sets up `onTimer` when a script
 first asks; one with its own calls `Battle:look`.) The first is used by 19, 20, 21, 25, 45, 157 and 161, the second by 20, 21,
-25, 35, 50, 51, 53, 62, 63, 64, 65, 75 and 81, which each had a wait of their own (0 to 2.5 s) before. Against retail's runs of
+25, 35, 50, 51, 53, 62, 63, 64, 65, 75, 81 and (its third wave) 161, which each had a wait of their own (0 to 2.5 s) before. Against retail's runs of
 them the wins are within 0.25 s, but for 35's first run and 157's (3.3 and 0.9 s sooner), whose steps before that come sooner.
 
 ## The battles
@@ -2366,39 +2366,44 @@ The main scenario's (88), patch 2.4, level 50, territory 410 (ContentFinderCondi
 ### Quest battle 157 — Master Musosai (`content/questbattle/157.lua`)
 
 The Samurai's second quest's (2560), patch 4.0, level 50, territory 666 (ContentFinderCondition 462); its NPCs are layer
-`QB_JobSam501_001` of `territory_666.json`. From Bob's Chronofoil capture 5f05f877 of 2026-12-27: two pulls as a Samurai,
-the first lost at its very end, the second won with the Echo. **Two pulls, one win**: what comes after Beroald's 9507 was
-seen once. Not played.
+`QB_JobSam501_001` of `territory_666.json`. From Bob's Chronofoil captures of 2026-12-27: 5f05f877, two pulls as a Samurai,
+the first lost at its very end, the second won with the Echo; and df31880a, another character's win. **Three pulls, two
+wins.** Not played.
 
 * **Who.** Musosai tests you himself (BNpcBase 7851, 69462 HP, nothing but a swing every 8.02 s for 290), then stands by the
   wall (8002, untargetable). Beroald (7852, 27779 HP), four archers (7854) and two axes (7853). An event NPC, the
   announcer (1022929), has a quarter of the lines.
 * **The flow** is the script's header. What moves each part on: Musosai at half his health (9); the scene's end (12); 6.05 s
-  after talk 115 (15); the archers down (20), the axes down (25); 9507 lived through (27); then timers to the end.
+  after talk 115 (15); the archers down (20), the axes down (25); **Beroald at a tenth of his health** (27: with the blow that
+  took him from 12.6 to 7.1 % and from 11.5 to 6.9 %); then timers to the end. (From the first win alone 27 looked like 9507
+  lived through, 4.05 s after it; the second had two 9507s and went on past the first at 39 %.)
 * **The test.** The first Iaijutsu of each kind that lands on him is the next sequence and a word of his: Midare
   Setsugekka's 112 and Higanbana's 110, both pulls. The action scripts of the three tell the director
   (`effects:heard()`, `onPlayerAction`.)
 * **Beroald's round**, from his pull: 9501 (5 yalms round him) at 6.1 s and every 21.3; 9502 (a 20-yalm knock) between them;
   0.6 s after each 9502, 9503 down a line, and 1.07 s after that lands the same line again (9504) by an unseen helper (7855)
   put where he stood, facing as he did. At half his health or less it's 9507 instead, a half-circle of 40 yalms before
-  him: get behind him.
-* **The end.** 4.05 s after 9507 he goes for Musosai, whose Rebuke (9505) fells him and throws him 10 yalms
+  him: get behind him; every round of it (45, 44, 26 and 19 %), its round 4.6 s longer. He shouts after a 9501 that hit
+  (three of three) and once in six after one that didn't.
+* **The axes** begin with 720 or, both of them in the third pull, 474: status 53, half as much damage again for 15 s.
+* **The end.** At a tenth of his health he goes for Musosai, whose Rebuke (9505) fells him and throws him 10 yalms
   ([Combat](combat.md#knockbacks-on-npcs-serveractionrs)).
-* **Checked** with `questkit battle-sim 157` against both pulls (`157.json`: 54 events; `157-lost.json`: 43), each within
-  1.6 s; and `npc-audit 666` clean. Tests `ClassBattlesOfTheCrystals`.
+* **Checked** with `questkit battle-sim 157` against the three pulls (`157.json`: 52 events; `157-lost.json`: 41;
+  `157-df31880a.json`: 53), each within 2 s; and `npc-audit 666` clean. Tests `ClassBattlesOfTheCrystals`.
 * **Guessed** ([known issues](known-issues.md#the-samurai-and-red-mage-quests-and-battles-157-and-161-2026-12-27-unplayed)).
 
 ### Quest battle 161 — The Crimson Duelist (`content/questbattle/161.lua`)
 
 The Red Mage's second quest's (2577), patch 4.0, level 50, territory 668 (ContentFinderCondition 458); its NPCs are layer
-`QB_JobRdm501_001` of `territory_668.json`. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, **one win** as a Red
-Mage: every mark is one sighting. Not played.
+`QB_JobRdm501_001` of `territory_668.json`. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, **two wins**
+by two characters, both Red Mages. Not played.
 
 * **Who.** X'rhun Tia on your side (BNpcBase 6798, 27779 HP), one of him for each half. Three waves of imps (6785) and
   thaumaturges (6780); in the valley beyond, three more of ahrimans (6779), bogies (6797) and thaumaturges (6781); the
   summoner (6782); his hound (6778, 21980 HP) and what it spits (6784).
-* **The flow** is the script's header. What moves each part on: all but one of a wave down (3, 4, 5: three times of
-  three, with the last one's Defeated); you in event range 6794489 (7: the player's positions say within 0.1 s); a wave of the
+* **The flow** is the script's header. What moves each part on: all but one of a wave down (3 and 4, with that one's Defeated: four times of four, the one left the thaumaturge each time);
+  everyone down (5, the first Defeated to go out after: the second win's third wave had one left for 4.9 s and waited, the
+  first's last two fell together); you in event range 6794489 (7: the player's positions say within 0.1 s); a wave of the
   valley all down (8 and 9, 10 and 11, 12 and 13, in one go); you strike the summoner (14); his 7871 (15); the last of the
   aether's 3269 (16); the hound's first 7873 (17); the hound's end (18.)
 * **The way to him.** Three barriers (EObj 2002872, layouts 7021131 to 7021133) stand across the valley, one opened after
@@ -2407,13 +2412,17 @@ Mage: every mark is one sighting. Not played.
 * **X'rhun** goes through eight actions in a ring, his Vercure between them on whoever is hurt enough
   ([Class rotations](combat.md#class-rotations-serverrotationrs), `ring` and `heals_below`), and leaps in with 7877
   (`NPC_LEAPS`), which hits those in its lane. In the first half he takes the imps before the thaumaturges, in the
-  second the thaumaturges before anyone.
-* **His words on your mana** are the same three in each half: as both reach 80 (90; 94), when one is far ahead of the other
+  second the thaumaturges before anyone. After his 7876 he begins the ring again four times in 19 (`again`); what 7874 makes
+  instant always follows it (`leads`), whoever is hurt; his heal is for a player under 58 % (healed at 57 and less, not
+  at 58.7 and more) and himself under half (healed at 47.5, not at 53.5).
+* **His words on your mana** are the same three in each half: as both reach 80 (90; 94: said at 83 and 85, not at 83 and 79), when one is far ahead of the other
   (91; 95), and after the first Enchanted Riposte (92; 96). The script reads the gauge (`info.player.gauge`.)
 * **The summoner's Void Call** (7871, 14.7 s) is the end of him, and what the hound's Slabber (7873, where you stood as it
   began) leaves dies of its Mini (7872): `Timeline::ends_with` ([Combat](combat.md)). Mini gives Minimum (438): a tenth of
   the damage, half as much again taken.
-* **Checked** with `questkit battle-sim 161` (`161.json`: 58 events, each within 1.2 s) and `npc-audit 668` clean. Tests
+* **Checked** with `questkit battle-sim 161` (`161.json`: 58 events, `161-df31880a.json`: 57, each within 1.6 s) and
+  `npc-audit 668`, clean but for the imps' first swing (8.64 s in the first wave, whose bite and its lock come before it; the
+  later waves' come as they arrive, which `first` is). Tests
   `ClassBattlesOfTheCrystals`.
 * **Guessed** ([known issues](known-issues.md#the-samurai-and-red-mage-quests-and-battles-157-and-161-2026-12-27-unplayed)).
 

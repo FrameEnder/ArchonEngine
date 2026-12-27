@@ -58,7 +58,7 @@
       ],
       "expect": {
         "completed": true,
-        "notices": []
+        "trade_taken": "bags", "notices": []
       }
     }
   ]

@@ -252,6 +252,8 @@ pub struct ZoneConnection {
         kawari::ipc::zone::ItemInfo,
     >,
     pub inventory_shown: bool,
+    /// A trade's items are to be taken with the reward of the quest being completed (`finish_quest`.)
+    pub trade_with_reward: bool,
     /// A gearset was equipped and its Equip hasn't come back yet: retail's ActorControlSelf 805 follows it
     /// (`update_equip`.)
     pub gearset_equipped: bool,

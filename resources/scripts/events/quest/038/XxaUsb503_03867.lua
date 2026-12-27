@@ -85,6 +85,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_GOLDSMITH then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 0, { NOTICE_GOLDSMITH_ICON })
         player:set_quest_var(EVENT_ID, 2, 0)
         player:set_quest_var(EVENT_ID, 1, 0x11) -- UI8BH = 1, UI8BL = 1
@@ -95,6 +96,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_MARQUES then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 1, { NOTICE_MARQUES_ICON })
         player:set_quest_var(EVENT_ID, 1, 0x10) -- UI8BH = 1: the one left
         player:quest_sequence(EVENT_ID, 255)
@@ -105,6 +107,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_event()
             player:finish_quest(EVENT_ID, results[2] or 0)
             for _, quest in ipairs(QUESTS_ALSO_COMPLETED) do

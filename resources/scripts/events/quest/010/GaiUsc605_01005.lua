@@ -170,6 +170,7 @@ function sceneFinished(scene, results, player)
         play(player, 7, SET_BASE | INVIS_ENPC | INVIS_AETHERYTE | HIDE_HOTBAR)
         return
     elseif step == 5 and scene == 7 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 2, { 1, 1 })
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B
         player:quest_sequence(EVENT_ID, 4)

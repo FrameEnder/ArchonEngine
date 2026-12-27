@@ -73,6 +73,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_DELIVERED then
+        player:npc_trade_taken()
         setVar(player, 1, true, 0) -- UI8BH = 0: ITEM0 is gone
         setVar(player, 1, false, 1) -- UI8BL = 1: ITEM1
         player:event_notice(EVENT_ID, NOTICE_DELIVERED, { ITEM1_ICON })
@@ -84,6 +85,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_FINISH then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID)
         end
     end

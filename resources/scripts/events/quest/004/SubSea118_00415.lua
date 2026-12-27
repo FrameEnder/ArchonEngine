@@ -165,6 +165,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_TRADED then
+        player:npc_trade_taken()
         for b = 0, 5 do
             player:set_quest_var(EVENT_ID, b, 0)
         end

@@ -92,6 +92,8 @@ def _values(table) -> list:
     return values
 
 
+# The calls that take what a trade handed over (a fixture's "trade_taken"): each sends retail's NpcTradeTaken.
+TRADES = {"take_handed_in_items": "bags", "npc_trade_taken": "key"}
 MOVES = ("change_territory", "change_territory_pop_range", "move_to_pop_range")
 # A yield the client makes to be taken off whatever they ride before the scene goes on; the server answers it (Bob's and
 # Connor's Chronofoil captures: 5 of 5 mounted got PlayDismountAnimation then EventResume, the one on foot the resume.)
@@ -462,6 +464,8 @@ class Harness:
                     # Where the player was moved, as the script called it (`questkit travel` reads these.)
                     if task.kind == "call" and task.args[0] in MOVES:
                         outcome.setdefault("moves", []).append([task.args[0]] + [_plain(a) for a in task.args[1:]])
+                    if task.kind == "call" and task.args[0] in TRADES:
+                        outcome["trade_taken"] = "twice" if "trade_taken" in outcome else TRADES[task.args[0]]
                     if task.kind == "call" and task.args[0] == "obtain_item":
                         outcome.setdefault("items", []).append([task.args[1], task.args[2]])
                     elif task.kind == "call" and task.args[0] == "event_log_message":

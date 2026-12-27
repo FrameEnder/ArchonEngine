@@ -166,6 +166,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_TRADED then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 3, {})
         player:set_quest_var(EVENT_ID, 1, 0x10) -- ITEM1 handed over, ITEM2 kept
         player:quest_sequence(EVENT_ID, 255)
@@ -180,6 +181,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_SOUL_CRYSTAL then
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, 0)
         return

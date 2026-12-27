@@ -258,7 +258,7 @@
    "expect": {
     "sequence": 6,
     "vars": "001000000000",
-    "notices": [
+    "trade_taken": "key", "notices": [
      [
       4,
       []
@@ -428,7 +428,7 @@
    ],
    "expect": {
     "completed": true,
-    "notices": []
+    "trade_taken": "key", "notices": []
    }
   }
  ]

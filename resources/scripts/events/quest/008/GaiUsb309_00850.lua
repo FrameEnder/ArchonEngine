@@ -108,6 +108,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_DREST then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_DREST, {})
         player:set_quest_var(EVENT_ID, 1, 0) -- ITEM0 handed over
         player:quest_sequence(EVENT_ID, 2)
@@ -125,6 +126,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_SHAMANI then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_SHAMANI, { ITEM2_ICON })
         player:set_quest_var(EVENT_ID, 1, 0x10) -- UI8BH = 1: ITEM2 now
         player:quest_sequence(EVENT_ID, 255)
@@ -135,6 +137,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID, results[2])
             player:mark_quest_completed(QUEST_ALSO_COMPLETED)
         elseif player:get_quest_var(EVENT_ID, 0) ~= REWARD_CLOSED then

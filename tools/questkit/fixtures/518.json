@@ -55,7 +55,7 @@
         {"scene": 6, "flags": "0x2000", "results": [1, 27640, 0, 0]},
         {"scene": 7, "flags": "0xf8402efb", "params": [27640], "results": [27640, 0, 0]}
       ],
-      "expect": {"completed": true, "notices": []}
+      "expect": {"completed": true, "trade_taken": "key", "notices": []}
     }
   ]
 }

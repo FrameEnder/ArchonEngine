@@ -85,6 +85,9 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif trade ~= nil and scene == trade.handed then
+        if sequence ~= 255 or results[1] == 1 then
+            player:npc_trade_taken()
+        end
         if sequence == 1 then
             player:event_notice(EVENT_ID, NOTICE_ITEM1, { ITEM1_ICON })
             player:quest_sequence(EVENT_ID, 2)

@@ -156,6 +156,8 @@ def run(fixture: dict, script: Path | None = None) -> QuestResult:
                 got = outcome.get("notices", [])
                 if got != expect["notices"]:
                     problems.append(f"notices {got}, retail {expect['notices']}")
+            if outcome.get("trade_taken") != expect.get("trade_taken"):
+                problems.append(f"took a trade's {outcome.get('trade_taken')} items, retail {expect.get('trade_taken')}")
             for key, what in (("items", "gave items"), ("logs", "log messages")):
                 if key in expect and outcome.get(key, []) != expect[key]:
                     problems.append(f"{what} {outcome.get(key, [])}, retail {expect[key]}")

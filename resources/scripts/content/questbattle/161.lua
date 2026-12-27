@@ -3,12 +3,13 @@
 -- X'rhun Tia (6798) fights beside you, twice brought out; against you three waves of what the summoner (6782) sent,
 -- then three more on the way to him, a barrier across it after each, then what he calls (6778). Layout IDs, levels,
 -- HP, positions, display flags, looks, the start spot and whom each goes for first are retail's: Bob's Chronofoil
--- capture 5f05f877 of 2026-12-27, one win as a Red Mage (`questkit chronofoil --battle`.)
+-- captures of 2026-12-27, 5f05f877 and df31880a, two characters' wins as a Red Mage (`questkit chronofoil --battle`.)
 --
 -- Retail's flow (seconds from scene 60000 or from the sequence before):
 --   0       sequence 2; everyone sets off 2.1 s in; talk 78 at 5.05
 --   all but one of a wave down (2.0 s after the fall): sequence 3 and the next wave 0.3 s later, talk 79 5.1 s after;
---           again: sequence 4 and the third wave; again: sequence 5 with scene 5, whoever is left fades
+--           again: sequence 4 and the third wave (the one left was the thaumaturge all four times)
+--   everyone of the third down, seen as the next is defeated: sequence 5 with scene 5, whoever is left fades
 --   the scene over: sequence 6, you're put in the valley, X'rhun runs ahead to its bend 2.9 s after and waits there;
 --           talk 83 5.06 s after
 --   you come up to him (event range 6794489): sequence 7, the three beyond fight
@@ -24,7 +25,7 @@
 --   the hound at 0: sequence 18, "Duty Complete", then the battle's scene 18; the quest goes to 3.
 -- X'rhun's lines on your mana come by the same three rules in each half (90, 91, 92 in the first; 94, 95, 96 in the
 -- second): 92 and 96 0.65 s after the half's first Enchanted Riposte and not after another, 94 as both your manas
--- reached 80; 90 wasn't said at 53, 53.
+-- reached 80, twice (83, 85; not at 83, 79); 90 wasn't said at 53, 53 nor at 70, 73.
 --
 -- Not seen on retail, so guessed: 90 comes at 80 and 80 as 94 did; 91 and 95 when one mana is 30 or more ahead of the
 -- other (what the client marks as uneven; it was 20 apart at the most here); X'rhun's fall loses the battle, with talk
@@ -193,6 +194,8 @@ local half = 1
 local wave = 1
 -- How many of the first half's have been defeated (`counted`.)
 local defeated = 0
+-- The last of the half's waves that's out.
+local waves_came = 1
 local standing = {}
 local timers = {}
 local said = {}
@@ -243,7 +246,10 @@ function bringOut(foes)
         table.insert(layouts, foe[1])
         standing[foe[1]] = true
     end
-    after(WAVE_AFTER, function(d) BATTLE:spawn(d, layouts) end)
+    after(WAVE_AFTER, function(d)
+        BATTLE:spawn(d, layouts)
+        waves_came = wave
+    end)
 end
 
 function left()
@@ -286,9 +292,9 @@ function onCommence(director)
     talks({ { TALK_VALLEY_AFTER, SPEAKER_FIRST, 78 } })
 end
 
--- All but one of a first half's wave are down: the next, or the scene.
+-- Enough of a first half's wave are down: the next, or the scene.
 function nextFirst(director)
-    if over then
+    if over or half ~= 1 then
         return
     end
     wave = wave + 1
@@ -535,7 +541,11 @@ function onActorDeath(director, layout_id, position)
         return
     end
     if half == 1 then
-        BATTLE:atDefeated(counted)
+        if wave < #WAVES_FIRST then
+            BATTLE:atDefeated(counted)
+        elseif waves_came == wave and BATTLE:enemiesLeft() == 0 then
+            BATTLE:atNextLook(nextFirst)
+        end
         return
     end
     if not standing[layout_id] then
@@ -549,15 +559,15 @@ function onActorDeath(director, layout_id, position)
     end
 end
 
--- One more of the first half's defeated: all but one of those who came, whichever wave's, bring the next (the 2nd of 3,
--- the 5th of 6, the 9th of 10.)
+-- One more of the first two waves' defeated: all but one of those who came, whichever wave's, bring the next (the 2nd
+-- of 3, the 5th of 6.)
 function counted(director)
     defeated = defeated + 1
     local out = 0
-    for n = 1, math.min(wave, #WAVES_FIRST) do
+    for n = 1, wave do
         out = out + #WAVES_FIRST[n]
     end
-    if half == 1 and wave <= #WAVES_FIRST and defeated >= out - 1 then
+    if half == 1 and wave < #WAVES_FIRST and defeated >= out - 1 then
         nextFirst(director)
     end
 end

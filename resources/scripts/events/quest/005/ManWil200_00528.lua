@@ -266,6 +266,7 @@ function sceneFinished(scene, results, player)
         play(player, SCENE_ADMIRAL, CUTSCENE_FLAGS)
         return
     elseif scene == SCENE_ADMIRAL then
+        player:npc_trade_taken()
         setVar(player, 1, true, 0) -- UI8BH: ITEM0 was handed over
         player:event_notice(EVENT_ID, NOTICE_ADMIRAL)
         player:quest_sequence(EVENT_ID, 6)
@@ -300,6 +301,7 @@ function sceneFinished(scene, results, player)
         return
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID, results[2])
         end
     end

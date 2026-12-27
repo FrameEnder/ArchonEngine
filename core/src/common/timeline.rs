@@ -195,6 +195,14 @@ pub struct RingStep {
     /// heal) has given it already.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unless: Option<u16>,
+    /// The step after it comes next whatever `Rotation::actions` say: the spell X'rhun's Dualcast makes instant, though
+    /// the player stood at 53.8 % or he at 49.8 and his heal was ready (Bob's Chronofoil captures 5f05f877 and df31880a.)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub leads: bool,
+    /// How often the ring begins again after it instead of going on: X'rhun after his 7876, 4 times of 19 in the same
+    /// two captures (three times that wasn't the end of a lull.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub again: Option<f32>,
 }
 
 /// Whom a heal is for: whoever is the most hurt of the players below `players` % of their health, and of its own side,

@@ -114,6 +114,7 @@ function sceneFinished(scene, results, player)
         local talk = current_talk
         current_talk = nil
         local done = getVar(player, 0, true) + 1
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_DELIVERED, { done, #TALKS })
         if done >= #TALKS then
             for byte = 0, 5 do

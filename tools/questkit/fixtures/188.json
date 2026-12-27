@@ -1,0 +1,16 @@
+{
+  "quest": 188,
+  "script": "ClsTan999_00188",
+  "source": "Bob's Chronofoil capture df31880a (2026-12-27, game 2026.11.25)",
+  "params": {},
+  "steps": [
+    {
+      "talk": 1000352,
+      "layout": 1143829,
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

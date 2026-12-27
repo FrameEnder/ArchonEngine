@@ -5,10 +5,10 @@ use kawari::ipc::zone::InventoryActionAckAction;
 use mlua::Function;
 
 use crate::{
-    Event, EventHandler, ItemInfoQuery, LuaEventHandler, ToServer, ZoneConnection,
+    Event, EventHandler, ItemInfoQuery, ItemRow, LuaEventHandler, ToServer, ZoneConnection,
     common::adjust_quest_id,
     event::quest_script_path,
-    inventory::{CurrencyKind, Item, Storage},
+    inventory::{CurrencyKind, ITEM_FLAG_HQ, Item, Storage},
     lua::{KawariLua, LuaPlayer, LuaTask},
     server::drop_rates,
     zone_connection::PersistentQuest,
@@ -361,11 +361,68 @@ impl ZoneConnection {
         rewards.0 = drop_rates::exp(rewards.0, "quests");
         rewards.1 = drop_rates::gil(rewards.1, "quests");
 
+        // The items it always gives, and the optional reward they picked, as long as it's really one of this quest's.
+        let mut reward_items: Vec<Item> = Vec::new();
+        // The gear among them, for the pop-ups after the slots (`show_obtained_gear`.)
+        let mut gear = Vec::new();
+        {
+            let mut game_data = self.game_data.lock();
+            let mut given = game_data.get_quest_reward_items(id);
+            if optional_item != 0 {
+                match game_data.get_quest_optional_reward(id, optional_item) {
+                    Some(quantity) => given.push((optional_item, quantity as u32)),
+                    None => tracing::warn!(
+                        "Quest {id} doesn't have {optional_item} as an optional reward, so it wasn't given!"
+                    ),
+                }
+            }
+            for (item_id, count) in given {
+                let Some(info) = game_data.get_item_info(ItemInfoQuery::ById(item_id)) else {
+                    continue;
+                };
+                let mut item = Item::new(&info, count as i32);
+                if RECORDED_HQ_REWARDS.contains(&item_id) {
+                    item.item_flags |= ITEM_FLAG_HQ;
+                }
+                if is_gear(&info) {
+                    gear.push(shown_item_id(&item));
+                }
+                reward_items.push(item);
+            }
+        }
+        // Those there's room for, once what was handed in is out of the bags.
+        let mut room = self.player_data.inventory.clone();
+        room.take_handed_in();
+        reward_items.retain(|item| {
+            let fits = room.add_obtained_item(*item);
+            if !fits {
+                tracing::error!(
+                    "Couldn't add the reward {} for quest {id}, the inventory is full!",
+                    item.item_id
+                );
+                gear.retain(|gear| *gear != shown_item_id(item));
+            }
+            fits
+        });
+
         // The log lines for the rewards come first, as retail (Bob's Chronofoil captures): the gil (LogMessage 1605),
         // then each item given (1606, or 1607 with a count.)
         if rewards.1 > 0 {
             self.send_reward_log(QUEST_REWARD_GIL_LOG, vec![rewards.1])
                 .await;
+        }
+        for item in &reward_items {
+            self.send_item_reward_log(shown_item_id(item), item.quantity.max(0) as u32)
+                .await;
+        }
+
+        // Then what the quest's last trade handed over: its slot emptied and NpcTradeTaken, before any other slot
+        // (Bob's Chronofoil capture df31880a: all eleven first hand-ins of the crafters and gatherers.)
+        if std::mem::take(&mut self.trade_with_reward) {
+            if self.player_data.inventory.take_handed_in() > 0 {
+                self.send_inventory().await;
+            }
+            self.send_npc_trade_taken().await;
         }
 
         // Add gil
@@ -386,70 +443,13 @@ impl ZoneConnection {
             self.give_quest_currency(id, currency_id, count).await;
         }
 
-        // Add the items it always gives
-        let reward_items: Vec<Item>;
-        {
-            let mut game_data = self.game_data.lock();
-            reward_items = game_data
-                .get_quest_reward_items(id)
-                .into_iter()
-                .filter_map(|(item_id, count)| {
-                    game_data
-                        .get_item_info(ItemInfoQuery::ById(item_id))
-                        .map(|info| Item::new(&info, count as i32))
-                })
-                .collect();
-        }
         if !reward_items.is_empty() {
             for item in reward_items {
-                let item_id = item.item_id;
-                let count = item.quantity.max(0) as u32;
-                if self.player_data.inventory.add_obtained_item(item) {
-                    self.send_item_reward_log(item_id, count).await;
-                } else {
-                    tracing::error!(
-                        "Couldn't add the reward {item_id} for quest {id}, the inventory is full!"
-                    );
-                }
+                self.player_data.inventory.add_obtained_item(item);
             }
             self.send_inventory().await;
         }
-
-        // Add the optional reward they picked, as long as it's really one of this quest's
-        if optional_item != 0 {
-            let new_item;
-            {
-                let mut game_data = self.game_data.lock();
-                new_item = game_data
-                    .get_quest_optional_reward(id, optional_item)
-                    .and_then(|quantity| {
-                        game_data
-                            .get_item_info(ItemInfoQuery::ById(optional_item))
-                            .map(|x| Item::new(&x, quantity as i32))
-                    });
-            }
-            match new_item {
-                Some(new_item) => {
-                    let count = new_item.quantity.max(0) as u32;
-                    if self
-                        .player_data
-                        .inventory
-                        .add_in_next_free_slot(new_item)
-                        .is_some()
-                    {
-                        self.send_item_reward_log(optional_item, count).await;
-                        self.send_inventory().await;
-                    } else {
-                        tracing::error!(
-                            "Couldn't add the reward {optional_item} for quest {id}, the inventory is full!"
-                        );
-                    }
-                }
-                None => tracing::warn!(
-                    "Quest {id} doesn't have {optional_item} as an optional reward, so it wasn't given!"
-                ),
-            }
-        }
+        self.show_obtained_gear(gear).await;
 
         // Then the EXP (retail: after the gil and items.)
         if rewards.0 > 0 {
@@ -572,7 +572,6 @@ impl ZoneConnection {
     /// the item and EventLogMessage 750 with it, then the quest's FinishQuest. The Quest sheet doesn't list the crystal
     /// among its items (its OtherReward, 15, names it in the journal). Nothing if they have it already.
     async fn give_job_soul_crystal(&mut self, quest_id: u32) {
-        const OBTAINED_LOG: u32 = 789;
         const SOUL_CRYSTAL_LOG: u32 = 750;
         let (item, how_to) = {
             let mut game_data = self.game_data.lock();
@@ -616,7 +615,7 @@ impl ZoneConnection {
         }
         self.send_inventory_slot(container, slot).await;
         self.actor_control_self(ActorControlCategory::LogMessagePlayer {
-            log_message: OBTAINED_LOG,
+            log_message: OBTAINED_POP_UP,
             param1: item_id,
             param2: 0,
             param3: 0,
@@ -1408,6 +1407,25 @@ impl ZoneConnection {
         }
     }
 
+    /// The pop-up for each piece of gear a quest gave, after the items' slots and before the EXP: LogMessage 789
+    /// (ActorControlSelf 517) with the item. Retail sent it for every piece that went in the bags (151 of 151 across
+    /// Bob's Chronofoil captures, whatever the class or level) and for none that went in the Armoury Chest (0 of 41,
+    /// the client's setting to store gear there); for no material, crystal, minion or tackle. This server puts them in
+    /// the bags.
+    async fn show_obtained_gear(&mut self, items: Vec<u32>) {
+        for item_id in items {
+            self.actor_control_self(ActorControlCategory::LogMessagePlayer {
+                log_message: OBTAINED_POP_UP,
+                param1: item_id,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                param5: 0,
+            })
+            .await;
+        }
+    }
+
     /// An item reward's log line: 1606 for one, 1607 with a count.
     async fn send_item_reward_log(&mut self, item_id: u32, count: u32) {
         if count > 1 {
@@ -1524,6 +1542,27 @@ mod duty_tomestone_tests {
 const QUEST_REWARD_GIL_LOG: u32 = 1605;
 const QUEST_REWARD_ITEM_LOG: u32 = 1606;
 const QUEST_REWARD_ITEMS_LOG: u32 = 1607;
+/// LogMessage row of the pop-up for an item obtained.
+const OBTAINED_POP_UP: u32 = 789;
+
+/// The rewards retail gave in high quality (their log line, slot and pop-up): The Way of the Samurai's (2559) and Taking the
+/// Red's (2576), to both characters (Bob's Chronofoil captures 5f05f877 and df31880a.) The Quest sheet marks only the
+/// rewards to pick from, and no other of the captures' rewards came so; what says it isn't known.
+const RECORDED_HQ_REWARDS: [u32; 2] = [20388, 20389];
+
+/// An item as messages name it: 1,000,000 more in high quality.
+fn shown_item_id(item: &Item) -> u32 {
+    if item.item_flags & ITEM_FLAG_HQ != 0 {
+        item.item_id + 1_000_000
+    } else {
+        item.item_id
+    }
+}
+
+/// Whether an item is something to wear (an EquipSlotCategory of its own.)
+fn is_gear(item: &ItemRow) -> bool {
+    item.equip_category != Default::default()
+}
 
 /// An EXP chain's bonus at this place in it (from 0), in percent.
 fn exp_chain_bonus_percent(index: u32) -> u32 {

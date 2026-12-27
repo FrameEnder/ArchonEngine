@@ -101,6 +101,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_HAHASAKO_TAKEN then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_HAHASAKO, {})
         player:quest_sequence(EVENT_ID, 255)
     elseif scene == SCENE_TRADE then
@@ -110,6 +111,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_event()
             player:finish_quest(EVENT_ID, results[2] or 0)
             return

@@ -131,6 +131,7 @@ function sceneFinished(scene, results, player)
         play(player, 6, HIDE_HOTBAR)
         return
     elseif step == 4 and scene == 6 then
+        player:npc_trade_taken()
         player:obtain_item(RITEM0, 1)
         player:unlock(18)
         player:event_notice(EVENT_ID, 2, { 25218 })

@@ -22,7 +22,7 @@
         {"scene": 2, "flags": "0x2000", "results": [1, 2000449, 1, 0, 0, 0]},
         {"scene": 3, "flags": "0x2000", "results": [0, 0]}
       ],
-      "expect": {"sequence": 255, "vars": "001000000000", "notices": [[0, []]]}
+      "expect": {"sequence": 255, "vars": "001000000000", "trade_taken": "key", "notices": [[0, []]]}
     },
     {
       "talk": 1001537,
@@ -32,7 +32,7 @@
         {"scene": 4, "flags": "0x2000", "results": [1, 2000449, 1, 0, 0, 0]},
         {"scene": 5, "flags": "0x2000", "results": [1, 0, 0, 0]}
       ],
-      "expect": {"completed": true, "notices": []}
+      "expect": {"completed": true, "trade_taken": "key", "notices": []}
     }
   ]
 }

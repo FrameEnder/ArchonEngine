@@ -21,8 +21,8 @@ pub const WEAVE_DELAY: Duration = Duration::from_millis(1000);
 pub const FIGHT_OVER_AFTER: Duration = Duration::from_secs(20);
 
 /// An NPC that has used nothing for this long begins its `Rotation::ring` again: X'rhun (The Crimson Duelist) went on where
-/// he was 9.4 and 9.6 s after his last action, and began again after 13.4 s (Bob's Chronofoil capture 5f05f877); Axe in
-/// the Stone's marauder went on after 12.6 (0cafbf61.)
+/// he was 9.4, 9.6 and 10.1 s after his last action, and began again after 13.4 and 25.0 s (Bob's Chronofoil captures
+/// 5f05f877 and df31880a); Axe in the Stone's marauder went on after 12.6 (0cafbf61.)
 pub const RING_OVER_AFTER: Duration = Duration::from_secs(13);
 
 /// What the Action sheet says about an action, as far as rotations go.
@@ -73,6 +73,8 @@ pub struct RotationState {
     drawn: std::cell::RefCell<HashMap<u32, f32>>,
     /// Where it is in its `Rotation::ring`: the step to come.
     ring_at: usize,
+    /// The last thing it used was a step of its ring that `leads` to the next.
+    led: bool,
     /// The one of its `Rotation::gaps` it waits after its last action, drawn as it used it.
     gap: Option<f32>,
 }
@@ -193,7 +195,13 @@ impl RotationState {
             .iter()
             .any(|entry| mechanics(entry.action).is_some_and(|action| action.gcd));
 
-        for entry in &rotation.actions {
+        // (Nor before what a ring's step leads to.)
+        let actions = if self.led {
+            &[][..]
+        } else {
+            &rotation.actions[..]
+        };
+        for entry in actions {
             let Some(action) = mechanics(entry.action) else {
                 continue;
             };
@@ -322,6 +330,7 @@ impl RotationState {
     /// Notes that `action` was the ring's next: the step after it comes then. (One of `actions` leaves it where it was.)
     fn note_ring(&mut self, rotation: &Rotation, action: u32, now: Instant) {
         let steps = rotation.ring.len();
+        self.led = false;
         if steps == 0 || rotation.actions.iter().any(|entry| entry.action == action) {
             return;
         }
@@ -335,7 +344,13 @@ impl RotationState {
             .map(|step| (self.ring_at + step) % steps)
             .find(|at| rotation.ring[*at].action == action)
         {
-            self.ring_at = (at + 1) % steps;
+            let step = &rotation.ring[at];
+            self.led = step.leads;
+            self.ring_at = if step.again.is_some_and(|chance| fastrand::f32() < chance) {
+                0
+            } else {
+                (at + 1) % steps
+            };
         }
     }
 
@@ -1331,7 +1346,9 @@ mod tests {
         );
         let timeline: kawari::common::Timeline =
             serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        let rotation = timeline.rotation.unwrap();
+        let mut rotation = timeline.rotation.unwrap();
+        // (Never again from the start, here: `a_ring_begins_again_as_often_as_retails` has that.)
+        rotation.ring.iter_mut().for_each(|step| step.again = None);
         let start = Instant::now();
         let player = ObjectId(1);
         let xrhun = ObjectId(2);
@@ -1377,15 +1394,69 @@ mod tests {
         }
         // Not sooner than his pace.
         assert_eq!(turn(19.0, 100.0, 100.0, false), None);
-        // The player hurt: a heal, and with its Dualcast 7875 at once, no 7874 first. At 58 % he fights on.
+        // At 58 % he fights on, and what 7874 makes instant comes next though the player is hurt by then.
         assert_eq!(turn(20.6, 58.0, 100.0, false), Some((7874, 9)));
-        assert_eq!(turn(24.7, 57.0, 100.0, true), Some((7882, 1)));
-        assert_eq!(turn(27.0, 57.0, 100.0, true), Some((7875, 9)));
-        assert_eq!(turn(33.0, 100.0, 35.0, false), Some((7882, 2)));
-        assert_eq!(turn(37.1, 100.0, 47.0, true), Some((7876, 9)));
-        assert_eq!(turn(39.2, 100.0, 47.0, false), Some((7877, 9)));
+        assert_eq!(turn(24.7, 53.8, 100.0, true), Some((7875, 9)));
+        // Then a heal, and with its Dualcast 7876 at once, no 7874 first.
+        assert_eq!(turn(26.8, 52.3, 100.0, false), Some((7882, 1)));
+        assert_eq!(turn(30.9, 52.3, 100.0, true), Some((7876, 9)));
+        assert_eq!(turn(35.0, 100.0, 47.5, false), Some((7882, 2)));
+        assert_eq!(turn(39.1, 100.0, 53.5, true), Some((7877, 9)));
+        assert_eq!(turn(45.2, 100.0, 53.5, false), Some((7878, 9)));
         // 9.6 s between two enemies and he goes on; 13.4 s and he begins again.
-        assert_eq!(turn(48.8, 100.0, 100.0, false), Some((7878, 9)));
-        assert_eq!(turn(62.2, 100.0, 100.0, false), Some((7874, 9)));
+        assert_eq!(turn(54.8, 100.0, 100.0, false), Some((7879, 9)));
+        assert_eq!(turn(68.2, 100.0, 100.0, false), Some((7874, 9)));
+    }
+
+    /// After his 7876 X'rhun begins again about one time in five, and only then (4 of 19 in Bob's Chronofoil captures
+    /// 5f05f877 and df31880a.)
+    #[test]
+    fn a_ring_begins_again_as_often_as_retails() {
+        let path = format!(
+            "{}/../../resources/timelines/QB161Xrhun_6798.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let timeline: kawari::common::Timeline =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let rotation = timeline.rotation.unwrap();
+        let start = Instant::now();
+        let mut state = RotationState::default();
+        let mut used = Vec::new();
+        for turn in 0..8000 {
+            let now = start + Duration::from_secs_f32(turn as f32 * 2.1);
+            let situation = Situation {
+                now,
+                target: ObjectId(9),
+                target_hp: 100.0,
+                self_hp: 100.0,
+                allies: HashMap::new(),
+                side: Vec::new(),
+                random_foe: None,
+                players: Vec::new(),
+                itself: ObjectId(2),
+                statuses: Vec::new(),
+            };
+            let action = state
+                .choose(&rotation, &situation, &mut |_| {
+                    Some(ActionMechanics::default())
+                })
+                .unwrap();
+            state.record(&rotation, action, situation.target, now, None);
+            used.push(action);
+        }
+        let after = |action: u32| {
+            used.windows(2)
+                .filter(move |pair| pair[0] == action)
+                .map(|pair| pair[1])
+                .collect::<Vec<_>>()
+        };
+        let choices = after(7876);
+        let again = choices.iter().filter(|next| **next == 7874).count();
+        assert!(choices.iter().all(|next| [7874, 7877].contains(next)));
+        let share = again as f32 / choices.len() as f32;
+        assert!((0.13..0.28).contains(&share), "{share}");
+        for (action, next) in [(7877, 7878), (7878, 7879), (7879, 7880), (7880, 7874)] {
+            assert!(after(action).iter().all(|one| *one == next), "{action}");
+        }
     }
 }

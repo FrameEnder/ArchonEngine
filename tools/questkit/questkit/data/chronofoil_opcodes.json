@@ -2289,6 +2289,11 @@
      32,
      "shifted 7.51h->7.51h2"
     ],
+    "884": [
+     "NpcTradeTaken",
+     56,
+     "fork"
+    ],
     "888": [
      "SpawnNpc",
      656,
@@ -4709,6 +4714,11 @@
      464,
      "kawari@31bdd47"
     ],
+    "888": [
+     "NpcTradeTaken",
+     56,
+     "fork"
+    ],
     "893": [
      "HousingEstateGreeting",
      208,
@@ -5954,6 +5964,11 @@
      "StrategyBoard",
      1184,
      "kawari"
+    ],
+    "352": [
+     "NpcTradeTaken",
+     56,
+     "fork"
     ],
     "353": [
      "UpdateMapMarkers8",
@@ -8030,6 +8045,11 @@
      "EventFinish",
      16,
      "kawari"
+    ],
+    "452": [
+     "NpcTradeTaken",
+     56,
+     "fork"
     ],
     "457": [
      "InventoryTransaction",

@@ -1,0 +1,16 @@
+{
+  "quest": 189,
+  "script": "ClsWvr001_00189",
+  "source": "Bob's Chronofoil capture df31880a (2026-12-27, game 2026.11.25): another character",
+  "params": {},
+  "steps": [
+    {
+      "talk": 1002283,
+      "layout": 3643128,
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

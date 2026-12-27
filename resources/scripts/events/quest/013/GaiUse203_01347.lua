@@ -168,6 +168,7 @@ function sceneFinished(scene, results, player)
         return
     elseif step == 7 and scene == 23 then
         local count = getVar(player, 0, true) + 1
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 6, {})
         if count >= 2 then
             player:set_quest_var(EVENT_ID, 0, 0x00)
@@ -192,6 +193,7 @@ function sceneFinished(scene, results, player)
         return
     elseif step == 8 and scene == 21 then
         local count = getVar(player, 0, true) + 1
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 5, {})
         if count >= 2 then
             player:set_quest_var(EVENT_ID, 0, 0x00)

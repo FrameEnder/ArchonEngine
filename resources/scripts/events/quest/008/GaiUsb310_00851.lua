@@ -109,6 +109,7 @@ function sceneFinished(scene, results, player)
         play(player, 3, HIDE_HOTBAR)
         return
     elseif step == 5 and scene == 3 then
+        player:npc_trade_taken()
         player:spawn_quest_bnpc(ENEMY1)
         player:event_notice(EVENT_ID, 1, {})
         player:set_quest_var(EVENT_ID, 1, 0x00) -- UI8B

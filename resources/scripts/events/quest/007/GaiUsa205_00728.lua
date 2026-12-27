@@ -161,6 +161,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == 3 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 2, {})
         nextSequence(player, 3, 0x20) -- UI8BH: ITEM1
     elseif scene == 4 then
@@ -170,6 +171,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == 5 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 3, {})
         nextSequence(player, 4, 0)
     elseif scene == 9 then

@@ -93,6 +93,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_MIMIDOA_TAKEN then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_MIMIDOA, { ITEM1_ICON })
         player:quest_sequence(EVENT_ID, 255) -- UI8BH: ITEM1 now
     elseif scene == SCENE_TRADE then
@@ -102,6 +103,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_event()
             player:finish_quest(EVENT_ID, results[2] or 0)
             return

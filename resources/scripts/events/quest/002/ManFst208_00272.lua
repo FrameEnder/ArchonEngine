@@ -60,6 +60,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_CUTSCENE then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 0, { ITEM1_ICON })
         player:quest_sequence(EVENT_ID, 255)
         player:set_quest_var(EVENT_ID, 1, 0x01) -- UI8BL: ITEM1, ITEM0 handed over
@@ -70,6 +71,7 @@ function sceneFinished(scene, results, player)
         end
     elseif scene == SCENE_REWARD then
         if results[1] == 1 then
+            player:npc_trade_taken()
             player:finish_quest(EVENT_ID, results[2])
         end
     end

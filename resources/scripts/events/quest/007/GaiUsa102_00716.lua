@@ -118,6 +118,7 @@ end
 -- The reward's scene: a window that was closed leaves the quest open.
 function reward(player, results)
     if results[1] == 1 then
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, results[2] or 0)
         return
@@ -156,6 +157,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == 11 then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, 1, { ITEM2_ICON })
         player:set_quest_var(EVENT_ID, 1, 0x10) -- UI8BH: ITEM2
         player:quest_sequence(EVENT_ID, 255)

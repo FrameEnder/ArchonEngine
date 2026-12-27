@@ -148,6 +148,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_TRADE_OK then
+        player:npc_trade_taken()
         setVar(player, 2, true, 0) -- UI8CH = 0: ITEM0 is gone
         objectiveDone(player, 1, true, 2, NOTICE_DELIVERED) -- UI8BH, BitFlag8 2
     elseif scene == SCENE_GUILD then

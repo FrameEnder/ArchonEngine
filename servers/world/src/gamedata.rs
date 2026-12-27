@@ -2430,7 +2430,9 @@ impl GameData {
             .zip(row.ItemCountCatalyst.iter())
             .filter(|(item, count)| **item != 0 && **count != 0)
             .map(|(item, count)| (*item as u32, *count as u32));
-        items.chain(crystals).collect()
+        // The crystals first (ten crafters' first hand-ins on retail, Bob's Chronofoil capture df31880a: 150 of one, 100 of
+        // another, then the materials and the tool.)
+        crystals.chain(items).collect()
     }
 
     /// Returns how many seconds this EventAction takes to cast.

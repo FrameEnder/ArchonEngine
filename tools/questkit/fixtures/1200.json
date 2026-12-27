@@ -58,7 +58,7 @@
         {"zone": 131}
       ],
       "arrivals": [[-36.24, 13.6, 99.53, 1.601]],
-      "expect": {"sequence": 2, "vars": "001000000000", "notices": [[0, [26001]]]}
+      "expect": {"sequence": 2, "vars": "001000000000", "trade_taken": "key", "notices": [[0, [26001]]]}
     },
     {
       "talk": 1007755,
@@ -106,7 +106,7 @@
         {"scene": 17, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 18, "flags": "0x6000", "results": [0, 0]}
       ],
-      "expect": {"sequence": 255, "vars": "001100000000", "notices": [[5, []]]}
+      "expect": {"sequence": 255, "vars": "001100000000", "trade_taken": "key", "notices": [[5, []]]}
     },
     {
       "talk": 1006725,
@@ -116,7 +116,7 @@
         {"scene": 19, "flags": "0x2000", "results": [1, 0, 0]},
         {"scene": 20, "flags": "0xf8402efb", "results": [1, 5825, 0, 0]}
       ],
-      "expect": {"completed": true, "notices": []}
+      "expect": {"completed": true, "trade_taken": "key", "notices": []}
     }
   ]
 }

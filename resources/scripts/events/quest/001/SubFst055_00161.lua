@@ -154,6 +154,7 @@ function sceneFinished(scene, results, player)
             return
         end
     elseif scene == SCENE_TRADE_OK then
+        player:npc_trade_taken()
         player:event_notice(EVENT_ID, NOTICE_RETURNED)
         clearVars(player)
         player:quest_sequence(EVENT_ID, 255)
