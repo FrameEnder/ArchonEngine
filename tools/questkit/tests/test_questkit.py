@@ -5164,7 +5164,7 @@ class CraftersJoined(unittest.TestCase):
             self.replays(fixture, steps[:-1] + [closed] + steps[-1:])
 
     def test_a_trade_not_taken_is_found(self):
-        # Until 2026-12-27 eight scripts of the 236 with a trade told the client it was taken. Replay says so now,
+        # Until 2026-12-27 eight scripts of the 235 with a trade told the client it was taken. Replay says so now,
         # and when a script says it where retail didn't.
         from questkit import replay
         fixture = self.fixture(205)

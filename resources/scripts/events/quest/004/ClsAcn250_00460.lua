@@ -71,6 +71,7 @@ function handed_over(notice, sequence)
         if not all_played then
             return
         end
+        player:npc_trade_taken()
         setVar(player, 1, true, 0)
         player:event_notice(EVENT_ID, notice, {})
         player:quest_sequence(EVENT_ID, sequence)

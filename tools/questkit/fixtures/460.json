@@ -126,7 +126,7 @@
       "talk": 1006195,
       "layout": 4250537,
       "what": "ACTOR2",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 5,
         "vars": "000000000000",
         "notices": [
@@ -294,7 +294,7 @@
       "talk": 1005228,
       "layout": 4265958,
       "what": "ACTOR4",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 255,
         "vars": "000000000000",
         "notices": [

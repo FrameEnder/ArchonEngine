@@ -59,7 +59,7 @@
       "talk": 1005251,
       "layout": 4277063,
       "what": "ACTOR1",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 2,
         "vars": "001000000000",
         "notices": [
@@ -76,7 +76,7 @@
       "talk": 1005252,
       "layout": 4277065,
       "what": "ACTOR8",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 3,
         "vars": "001000000000",
         "notices": [
@@ -93,7 +93,7 @@
       "talk": 1006273,
       "layout": 4258385,
       "what": "ACTOR9",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 4,
         "vars": "001000000000",
         "notices": [
@@ -110,7 +110,7 @@
       "talk": 1005253,
       "layout": 4277067,
       "what": "ACTOR10",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 5,
         "vars": "001100000000",
         "notices": [
@@ -127,7 +127,7 @@
       "talk": 1005254,
       "layout": 4277068,
       "what": "ACTOR11",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 6,
         "vars": "001100000000",
         "notices": [
@@ -144,7 +144,7 @@
       "talk": 1005229,
       "layout": 4265597,
       "what": "ACTOR2",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "sequence": 7,
         "vars": "001000000000",
         "notices": [
@@ -197,7 +197,7 @@
       "talk": 1000909,
       "layout": 2470123,
       "what": "ACTOR0",
-      "expect": {
+      "expect": {"trade_taken": "key", 
         "completed": true,
         "notices": []
       }

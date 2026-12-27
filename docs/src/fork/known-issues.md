@@ -23,8 +23,8 @@ From Bob's Chronofoil capture df31880a, 24 quests, each once. What it doesn't sh
 
 * What makes 20388 and 20389 (2559's and 2576's rewards) come in high quality, as they did for both characters: the Quest
   sheet marks only rewards to pick from. They're listed (`RECORDED_HQ_REWARDS`.)
-* The trades of 74, 108, 735, 736 and 1460 send NpcTradeTaken by the rule the other 231 follow; their captures weren't read
-  for it.
+* The trades of 74, 108, 460, 461, 735, 736, 1460 and 3018 send NpcTradeTaken by the rule the other 227 follow; no capture
+  of them was at hand.
 
 ## The Samurai and Red Mage quests, and battles 157 and 161 (2026-12-27, unplayed)
 

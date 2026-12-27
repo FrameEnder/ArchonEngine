@@ -164,14 +164,14 @@ through `pcall` and assume the item is there if it fails).
 packet (opcode 695 on 7.58h1, 412, 452, 352, 888 and 884 on the versions before it: `0`, `18`, then 48 zero bytes) before
 the step's notice and UpdateQuest, or, when the trade is the quest's last, with the reward: after the gil's and items' log
 lines, right after the bag slot emptied, before any other slot. Read from every capture on 2026-12-27: **it goes with every
-step done after a scene whose client script calls NpcTrade, and with no other** (504 of 504 in the fixtures of 231 quests).
+step done after a scene whose client script calls NpcTrade, and with no other** (504 of 504 in the fixtures of 227 quests).
 What the client does with it isn't known (the zone dispatcher's case 412, at 0xB4A600 in 7.58's executable). Scripts send
 it with `player:npc_trade_taken()`, or `player:take_handed_in_items()` for something from the bags, first of all once
 the step's last scene is done; with a `finish_quest` in the same go the server takes it in the middle of the reward, as
-retail did (`ZoneConnection::trade_with_reward`.) All 236 scripts with a trade do since 2026-12-27 (eight did before). A
+retail did (`ZoneConnection::trade_with_reward`.) All 235 scripts that get to a trade do since 2026-12-27 (eight did before; 164 has a trade in the client's script, but only its offer is scripted.) A
 fixture's `trade_taken` says what retail took there (`"bags"` or `"key"`), `transcribe` writes the call, and `replay`
-fails a script that leaves it out or makes it where retail didn't. Five quests' (74, 108, 735, 736, 1460) is by the rule:
-their captures weren't at hand.
+fails a script that leaves it out or makes it where retail didn't. Eight quests' (74, 108, 460, 461, 735, 736, 1460, 3018) is
+by the rule: no capture of their trades was at hand.
 
 ### Searching objects (event actions)
 

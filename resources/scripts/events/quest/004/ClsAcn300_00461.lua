@@ -28,6 +28,7 @@ function trade(notice, icon, sequence, items)
         if not all_played then
             return
         end
+        player:npc_trade_taken()
         player:set_quest_var(EVENT_ID, 1, items)
         player:event_notice(EVENT_ID, notice, icon and { icon } or {})
         player:quest_sequence(EVENT_ID, sequence)
@@ -149,6 +150,7 @@ end
 REWARD_CLOSED = 0x11
 function reward(player, results)
     if results[1] == 1 then
+        player:npc_trade_taken()
         player:finish_event()
         player:finish_quest(EVENT_ID, results[2] or 0)
         return true
