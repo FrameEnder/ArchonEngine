@@ -119,7 +119,7 @@ pub enum QueuedTaskData {
     /// Terminates a director.
     TerminateDirector { handler_id: HandlerId },
     /// An NPC's leap lands it beside `target` (`npc_behavior::NPC_LEAPS`.)
-    LeapTo { target: ObjectId },
+    LeapTo { target: ObjectId, short_of: f32 },
 }
 
 #[derive(Debug, Clone)]

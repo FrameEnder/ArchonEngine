@@ -489,13 +489,16 @@ class Transcript:
         for g in self.kill_groups():
             out.append(f"-- The {g['needed']} enemies of sequence {g['sequence']} count in any order "
                        f"(UI8{'ABCDEF'[g['counter'][0]]}{'H' if g['counter'][1] else 'L'}).")
+        for g in self.kill_kinds():
+            out.append(f"-- The {len(g['kinds'])} kinds of enemies of sequence {g['sequence']} count in any order, each "
+                       f"in its own variable; the last of the last kind moves the quest on.")
         for text in self.todo:
             out.append(f"-- TODO: {text}")
         out.append("")
         head = len(out)
         out.extend(HELPERS)
         out.append("")
-        if self.kill_groups() or self.any_order:
+        if self.kill_groups() or self.kill_kinds() or self.any_order:
             out.extend(NIBBLES)
             out.append("")
         if self.any_order:
@@ -608,6 +611,46 @@ class Transcript:
                     break
         return groups
 
+    def kill_kinds(self) -> list[dict]:
+        """Kills in one sequence of several kinds of enemy, each kind counted in a nibble of its own, in any order:
+        the classes' first hunts (286, 454, 218, 219), three each of three. Each is {sequence, handlers, kinds: [{key,
+        counter: (byte, high), needed, notice}], done: the nibble that counts the kinds done, or None, final}."""
+        found = []
+        single = {id(h) for g in self.kill_groups() for h in g["handlers"]}
+        for sequence in sorted({h.sequence for h in self.handlers if h.trigger[0] == "kill" and h.sequence is not None}):
+            kills = [h for h in self.handlers
+                     if h.trigger[0] == "kill" and h.sequence == sequence and id(h) not in single]
+            final = [h for h in kills if h.after_sequence != sequence]
+            bases = list(dict.fromkeys(h.trigger[1] for h in kills))
+            if len(final) != 1 or len(bases) < 2 or any(h.before is None or h.after is None for h in kills):
+                continue
+
+            def nibbles(values):
+                return {(b, high): values[b] >> 4 if high else values[b] & 0x0F for b in range(6)
+                        for high in (True, False)}
+            kinds, done = [], set()
+            for base in bases:
+                mine = [h for h in kills if h.trigger[1] == base]
+                counting = [h for h in mine if h is not final[0]]
+                rises = [{k for k, v in nibbles(h.after).items() if v == nibbles(h.before)[k] + 1} for h in counting]
+                counters = [k for k in (set.intersection(*rises) if rises else set())
+                            if [nibbles(h.before)[k] for h in mine] == list(range(len(mine)))]
+                notices = {h.notices[0][0] for h in mine if len(h.notices) == 1}
+                if len(counters) != 1 or len(notices) != 1 or not all(
+                        h.notices == [[next(iter(notices)), [n + 1, len(mine)]]] for n, h in enumerate(mine)):
+                    break
+                changed = {k for h in counting for k, v in nibbles(h.after).items() if v != nibbles(h.before)[k]}
+                done |= changed - set(counters)
+                if any(changed_early for h in counting[:len(mine) - 1] for changed_early in (
+                        {k for k, v in nibbles(h.after).items() if v != nibbles(h.before)[k]} - set(counters))):
+                    break
+                kinds.append({"key": self.name(base, ("ENEMY",)), "counter": counters[0], "needed": len(mine),
+                              "notice": next(iter(notices))})
+            if len(kinds) == len(bases) and len(done) <= 1 and len({k["counter"] for k in kinds}) == len(kinds):
+                found.append({"sequence": sequence, "handlers": kills, "kinds": kinds, "final": final[0],
+                              "done": next(iter(done), None)})
+        return found
+
     def _waves(self, group: dict) -> list:
         """[(count, [ENEMY names])]: the enemies a counted kill brought out, by the count it reached (the next wave:
         A Final Temptation's ENEMY2 and 3 after the second of four, Bob's Chronofoil capture b38956c9.)"""
@@ -652,12 +695,27 @@ class Transcript:
                 lines.append(f"WAVES_{g['sequence']} = {{ " + ", ".join(
                     f"[{count}] = {{ {', '.join(enemies)} }}" for count, enemies in waves) + " }")
             lines.append("")
+        several = self.kill_kinds()
+        grouped |= {id(h) for g in several for h in g["handlers"]}
+        for g in several:
+            lines.append(f"-- The enemies of sequence {g['sequence']}, in any order: how many of each kind, the variable "
+                         f"byte that counts them")
+            lines.append("-- (high: its high nibble) and their notice.")
+            lines.append(f"KINDS_{g['sequence']} = {{")
+            for kind in g["kinds"]:
+                byte, high = kind["counter"]
+                lines.append(f"    [{kind['key']}] = {{ needed = {kind['needed']}, byte = {byte}, "
+                             f"high = {str(high).lower()}, notice = {kind['notice']} }},"
+                             f" -- UI8{'ABCDEF'[byte]}{'H' if high else 'L'}")
+            lines.append("}")
+            lines.append("")
         for kind, signature in (("kill", "onBNpcKill(base_id, layout_id, player)"),
                                 ("duty", "onDutyCleared(content_id, player)"),
                                 ("fate", "onFateCompleted(fate_id, player)")):
             handlers = [h for h in self.handlers if h.trigger[0] == kind and id(h) not in grouped]
             kind_groups = groups if kind == "kill" else []
-            if not handlers and not kind_groups:
+            kind_several = several if kind == "kill" else []
+            if not handlers and not kind_groups and not kind_several:
                 continue
             lines.append(f"function {signature}")
             lines.append("    local sequence = player:get_quest_sequence(EVENT_ID)")
@@ -690,6 +748,33 @@ class Transcript:
                 for notice, args in template or []:
                     lines.append(f"            player:event_notice(EVENT_ID, {notice}, {{ {', '.join(args)} }})")
                 lines.append("        end")
+            for g in kind_several:
+                table = f"KINDS_{g['sequence']}"
+                lines.append(f"    {branch} sequence == {g['sequence']} and {table}[base_id] then")
+                branch = "elseif"
+                lines += [f"        local kind = {table}[base_id]",
+                          "        local count = getVar(player, kind.byte, kind.high) + 1",
+                          "        if count > kind.needed then",
+                          "            return",
+                          "        end",
+                          "        player:event_notice(EVENT_ID, kind.notice, { count, kind.needed })",
+                          "        setVar(player, kind.byte, kind.high, count)",
+                          "        if count < kind.needed then",
+                          "            return",
+                          "        end",
+                          f"        for _, other in pairs({table}) do",
+                          "            if getVar(player, other.byte, other.high) < other.needed then"]
+                if g["done"] is not None:
+                    byte, high = g["done"]
+                    lines.append(f"                -- One more kind done (UI8{'ABCDEF'[byte]}{'H' if high else 'L'}.)")
+                    lines.append(f"                setVar(player, {byte}, {str(high).lower()}, "
+                                 f"getVar(player, {byte}, {str(high).lower()}) + 1)")
+                lines += ["                return", "            end", "        end"]
+                for byte in range(6):
+                    if g["final"].before[byte] != g["final"].after[byte]:
+                        lines.append(f"        player:set_quest_var(EVENT_ID, {byte}, 0x{g['final'].after[byte]:02X}) "
+                                     f"-- UI8{'ABCDEF'[byte]}")
+                lines.append(f"        player:quest_sequence(EVENT_ID, {g['final'].after_sequence})")
             for handler in handlers:
                 lines.append(f"    {branch} {self.condition(handler)} then")
                 branch = "elseif"

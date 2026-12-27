@@ -570,6 +570,42 @@
    "circle": null
   },
   {
+   "capture": "5f05f877",
+   "territory": 666,
+   "content_finder_condition": 462,
+   "position": [
+    -82.143,
+    -13.13,
+    0.001
+   ],
+   "facing": -1.5395,
+   "circle": null
+  },
+  {
+   "capture": "5f05f877",
+   "territory": 666,
+   "content_finder_condition": 462,
+   "position": [
+    -82.143,
+    -13.13,
+    0.001
+   ],
+   "facing": -1.5395,
+   "circle": null
+  },
+  {
+   "capture": "5f05f877",
+   "territory": 668,
+   "content_finder_condition": 458,
+   "position": [
+    -503.879,
+    -19.479,
+    41.255
+   ],
+   "facing": 0.1708,
+   "circle": null
+  },
+  {
    "capture": "6a0d8d92",
    "territory": 768,
    "content_finder_condition": 536,

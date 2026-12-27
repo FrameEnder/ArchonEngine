@@ -65,6 +65,13 @@ const INSTANT_CASTS: &[(u16, &[u32])] = &[
     (841, &[]),
 ];
 
+/// Whether someone with these statuses casts `action` at once (`INSTANT_CASTS`.)
+pub(crate) fn casts_at_once(statuses: &StatusEffects, action: u32) -> bool {
+    INSTANT_CASTS.iter().any(|(status, actions)| {
+        statuses.get(*status).is_some() && (actions.is_empty() || actions.contains(&action))
+    })
+}
+
 /// Status effect: Presence of Mind. Reduces cast times by 20%.
 const EFFECT_PRESENCE_OF_MIND: u16 = 157;
 
@@ -294,10 +301,7 @@ pub fn handle_action_messages(
         if adjusted_cast_time > 0
             && let Some(effects) = actor.status_effects()
         {
-            let instant = INSTANT_CASTS.iter().any(|(status, actions)| {
-                effects.get(*status).is_some()
-                    && (actions.is_empty() || actions.contains(&request.action_id))
-            });
+            let instant = casts_at_once(effects, request.action_id);
             if effects.get(EFFECT_SWIFTCAST).is_some() || instant {
                 adjusted_cast_time = 0;
             } else if effects.get(EFFECT_PRESENCE_OF_MIND).is_some() {
@@ -1342,8 +1346,19 @@ pub fn execute_action(
         // player and the allies by them, Bob's Recorder capture of 2026-10-18). An area heal aimed at one of the
         // caster's own side heals everyone of that side inside it the same way (History Repeating's quest battle,
         // 86: one 1070 healed three of its side, Bob's Chronofoil capture 195176f8 of 2026-11-08.)
+        //
+        // A charge at its target is the lane to them (`ActionInfo::lane_to`), and hits those in its way: X'rhun's 7877 in
+        // The Crimson Duelist (quest battle 161), 4 yalms wide by the sheet, hit another 1.6 yalms along it and 1.7 off
+        // one of nine times and no one outside it (Bob's Chronofoil capture 5f05f877 of 2026-12-27.)
+        let charge = action_info.and_then(|info| {
+            let target = instance.find_actor(request.target.object_id)?;
+            let (from, to) = (actor.position().0, target.position().0);
+            Some((info.lane_to(from, to)?, facing_towards(from, to)?))
+        });
         if let Some(effects_builder) = &mut effects_builder
-            && let Some(shape) = action_info.and_then(|info| info.area_shape())
+            && let Some(shape) = action_info
+                .and_then(|info| info.area_shape())
+                .or(charge.map(|(shape, _)| shape))
             && let NetworkedActor::Npc { cast, timeline, .. } = actor
             && !plays_as_player(instance, from_actor_id)
             && request.target.object_id != from_actor_id
@@ -1368,6 +1383,7 @@ pub fn execute_action(
                 ),
                 None => (request.rotation1, target.position().0),
             };
+            let rotation = charge.map_or(rotation, |(_, facing)| facing);
             let rotation = crate::gamedata::attack_rotation(request.action_id, rotation);
             let caught = |position: Vec3A| {
                 in_area(
@@ -1855,12 +1871,23 @@ pub fn execute_action(
                                 );
                                 // The statuses counted up, each by how many there are (`modifiers::COUNTED`):
                                 // their Vulnerability Up, its Damage Up.
-                                let counted = defender
-                                    .status_effects()
-                                    .map_or(1.0, modifiers::counted_taken_multiplier)
-                                    * caster_counted;
+                                let kind = damage_type_of(effects);
+                                let counted = defender.status_effects().map_or(1.0, |statuses| {
+                                    modifiers::counted_taken_multiplier(statuses, kind)
+                                }) * caster_counted;
                                 if counted != 1.0 {
                                     scale_damage(effects, counted);
+                                }
+                            }
+                            (NetworkedActor::Npc { .. }, None) => {
+                                if let (Some(from), Some(on)) =
+                                    (actor.status_effects(), defender.status_effects())
+                                {
+                                    let multiplier =
+                                        modifiers::between_npcs(from, on, damage_type_of(effects));
+                                    if multiplier != 1.0 {
+                                        scale_damage(effects, multiplier);
+                                    }
                                 }
                             }
                             _ => {}
@@ -2783,6 +2810,14 @@ pub fn execute_action(
                 let Some(instance) = data.find_actor_instance_mut(request.target.object_id) else {
                     return;
                 };
+                // The action that ends it (`Timeline::ends_with`): SetMode `[2, 2]` with it, as retail's.
+                let was_dying = instance.dying.contains(&from_actor_id);
+                crate::server::actor::ends_with_its_action(
+                    &mut network,
+                    instance,
+                    from_actor_id,
+                    request.action_id,
+                );
                 network.send_in_range_inclusive_instance(
                     from_actor_id,
                     instance,
@@ -2798,7 +2833,7 @@ pub fn execute_action(
                     spawn.common.rotation = rotation;
                 }
                 // Its dying action (`Timeline::dying_action`): SetMode `[2, 2]` again after it, as retail's.
-                if instance.dying.contains(&from_actor_id) {
+                if was_dying {
                     network.send_ac_in_range_inclusive_instance(
                         instance,
                         from_actor_id,
@@ -5987,6 +6022,17 @@ fn scale_npc_heal(effects: &mut [TargetEffect], recorded: f32) {
     }
 }
 
+/// The kind of damage an effect list does (its first hit's.)
+fn damage_type_of(effects: &[TargetEffect]) -> DamageType {
+    effects
+        .iter()
+        .find_map(|effect| match effect.0 {
+            TargetEffectKind::Damage { damage_type, .. } => Some(damage_type),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
 /// Rolls one enemy hit on a player: scaled to what retail does (see `npc_damage_scale`), with a little variance, and
 /// a chance to miss, be parried or be critical. Drains give back what they took.
 /// Multiplies an NPC hit's damage by `factor` (at least 1 a hit.)
@@ -6084,9 +6130,27 @@ pub struct Knockback {
     pub to: Vec3A,
     pub rotation: f32,
     pub started: bool,
-    /// One rushing somewhere by itself (`server/rush.rs`), not thrown: how many seconds it takes.
+    /// One shown by `NpcRush` (`server/rush.rs`): how many seconds it takes.
     pub rush: Option<f32>,
+    pub kind: KnockbackKind,
 }
+
+/// What moves a `Knockback`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum KnockbackKind {
+    /// Thrown, shown as retail showed a thrown player to the others: one of the party's NPCs.
+    #[default]
+    Party,
+    /// Thrown, shown by `NpcRush`: an enemy. Master Musosai's Rebuke (9505, Knockback row 1: 10 yalms at 20 a second)
+    /// on Beroald (quest battle 157, BNpcBase 7852): 0.90 s after it NpcRush with the way he faced, 0.5 s and the spot
+    /// 10.0 yalms off, as he fell, and an ActorMove there 0.8 s after that (Bob's Chronofoil capture 5f05f877.)
+    Thrown,
+    /// Rushing to its target by itself (`rush::rush_to_target`.)
+    Rush,
+}
+
+/// From a throw's end to the ActorMove (`KnockbackKind::Thrown`: 0.8 s after it set off, its 0.5 s over.)
+const THROWN_MOVES_AFTER: Duration = Duration::from_millis(300);
 
 /// An NPC hit by an action's knockback (`TargetEffectKind::Knockback`) goes where it throws them, as a player's client
 /// moves its player: the Knockback sheet's row, straight away from the one who hit it, across the ground (sliding along
@@ -6154,7 +6218,17 @@ pub fn knock_back_npc(
     };
     let moved = Vec3A::new(landed.x - here.x, 0.0, landed.z - here.z).length();
     let starts = Instant::now() + KNOCKBACK_DELAY;
-    let lands = starts + Duration::from_secs_f32(moved / knockback.speed.max(1.0));
+    let seconds = moved / knockback.speed.max(1.0);
+    let enemies = game_data.get_battalion_enemies(PLAYER_BATTALION);
+    let enemy = instance
+        .find_actor(target_id)
+        .is_some_and(|actor| at_war(&enemies, actor));
+    let (rush, kind, settles) = if enemy {
+        (Some(seconds), KnockbackKind::Thrown, THROWN_MOVES_AFTER)
+    } else {
+        (None, KnockbackKind::Party, Duration::ZERO)
+    };
+    let lands = starts + Duration::from_secs_f32(seconds) + settles;
     instance
         .knockbacks
         .retain(|pending| pending.actor != target_id);
@@ -6165,7 +6239,8 @@ pub fn knock_back_npc(
         to: landed,
         rotation,
         started: false,
-        rush: None,
+        rush,
+        kind,
     });
     instance.busy_npcs.insert(target_id, lands);
 }
@@ -6206,7 +6281,7 @@ pub fn update_knockbacks(network: &mut NetworkState, instance: &mut Instance, no
         else {
             continue;
         };
-        if spawn.common.health_points == 0 {
+        if spawn.common.health_points == 0 && knockback.kind != KnockbackKind::Thrown {
             continue;
         }
         spawn.common.position = Position(knockback.to);

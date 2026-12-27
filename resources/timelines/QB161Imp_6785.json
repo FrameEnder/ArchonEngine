@@ -1,0 +1,48 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "players": 140,
+            "npcs": 182
+        },
+        "510": {
+            "players": 191,
+            "npcs": 353
+        },
+        "511": {
+            "players": 482,
+            "npcs": 541
+        }
+    },
+    "auto_attack": {
+        "every": 3.02,
+        "first": 3.4
+    },
+    "rotation": {
+        "pace": 2.5,
+        "actions": [
+            {
+                "action": 511,
+                "every": 10.0,
+                "slot": "bite",
+                "comment": "13 uses, the first of each of the seven"
+            },
+            {
+                "action": 510,
+                "every": 10.0,
+                "slot": "bite",
+                "not_before": 2.0,
+                "comment": "5 uses"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the imps (BNpcName 6677): level 50, 2071 HP. 511 (a line, that drains) as they arrive, then 510 or 511, one as often as the other, 8.0 s after a 510 and 8.0 to 10.0 s after a 511. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`.",
+    "animation_locks": {
+        "510": 2.0,
+        "511": 2.0
+    }
+}

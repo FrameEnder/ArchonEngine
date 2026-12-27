@@ -6,6 +6,8 @@ function doAction(player, in_combo)
     effects:guarantee_critical()
     samDamage(effects, player, 680)
     samIaijutsu(effects, player, 3)
+    -- (Master Musosai's quest battle counts the kinds it has seen, `onPlayerAction`.)
+    effects:heard()
 
     return effects
 end

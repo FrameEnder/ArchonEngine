@@ -63,14 +63,22 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
     // 6320ae56 and 50e72631: the highest of each 2.41 to 2.57 times the highest before (2.49 or 2.50 for 9 of 14
     // actions), the medians 2.3 to 2.8. What the boss did to them didn't change (auto-attacks 151 before, 152 after.)
     (3123, 2.5, 2.5),
+    MINIMUM_DEALT,
     // On an enemy, from players:
     (1195, 0.90, 0.95), // Feint
     (1203, 0.95, 0.90), // Addle
     (1193, 0.90, 0.90), // Reprisal
 ];
 
+/// Minimum (438), as the aether's 7872 gives it in The Crimson Duelist (quest battle 161), its effect's first two bytes 166
+/// (-90 as a signed one) and 50: X'rhun's hits did 22, 23 and 45 under it where they did 218, 220 and 440 (a tenth), and
+/// the hound's on him 871 to 913 where they did 607 just after (once and a half; Bob's Chronofoil capture 5f05f877.)
+const MINIMUM_DEALT: (u16, f32, f32) = (438, 0.1, 0.1);
+const MINIMUM_TAKEN: (u16, f32) = (438, 1.5);
+
 /// Statuses on whoever takes the damage: (status, multiplier.)
 const DAMAGE_TAKEN: &[(u16, f32)] = &[
+    MINIMUM_TAKEN,
     (1191, 0.80), // Rampart
     // Shiva's Frost Blade (526, her 2451 on herself): its effect's second byte is 246, -10 as a signed one, and the
     // Status sheet's text takes damage off (the same capture as 527, above.)
@@ -290,6 +298,8 @@ pub struct Counted {
     pub most: u16,
     pub taken: f32,
     pub dealt: f32,
+    /// The only kind of damage it's for (all of it when not given.)
+    pub only: Option<DamageType>,
 }
 
 /// The Akh Afah Amphitheatre (Hard)'s two (Bob's Chronofoil capture d47efb6a of 2026-12-24): the first byte of each
@@ -304,18 +314,31 @@ pub const COUNTED: &[Counted] = &[
         most: 16,
         taken: 0.20,
         dealt: 0.0,
+        only: None,
     },
     Counted {
         status: 202,
         most: 8,
         taken: 0.20,
         dealt: 0.0,
+        only: None,
     },
     Counted {
         status: 443,
         most: 16,
         taken: 0.0,
         dealt: 0.03,
+        only: None,
+    },
+    // Slashing Resistance Down: the hound's 3245 in The Crimson Duelist (quest battle 161) gives it, its effect's first
+    // byte 244 (-12 as a signed one), 7.2 s; one more each time it lands again meanwhile (1, 2, 3; the Status sheet's
+    // most is 8.) Bob's Chronofoil capture 5f05f877 of 2026-12-27.
+    Counted {
+        status: 572,
+        most: 8,
+        taken: 0.12,
+        dealt: 0.0,
+        only: Some(DamageType::Slashing),
     },
 ];
 
@@ -333,9 +356,10 @@ pub fn counted(status: u16) -> Option<&'static Counted> {
 }
 
 /// How much more someone with these statuses takes, by how many of each counted one they have.
-pub fn counted_taken_multiplier(statuses: &StatusEffects) -> f32 {
+pub fn counted_taken_multiplier(statuses: &StatusEffects, damage_type: DamageType) -> f32 {
     COUNTED
         .iter()
+        .filter(|counted| counted.only.is_none_or(|only| only == damage_type))
         .map(|counted| 1.0 + counted.taken * counted.on(statuses) as f32)
         .product()
 }
@@ -346,6 +370,20 @@ pub fn counted_dealt_multiplier(statuses: &StatusEffects) -> f32 {
         .iter()
         .map(|counted| 1.0 + counted.dealt * counted.on(statuses) as f32)
         .product()
+}
+
+/// What the statuses of two NPCs, neither of them the party's, make of one's hit on the other. Their hits are what
+/// retail's recordings show (`RecordedAmount`), an average with whatever they had on: only the statuses those recordings
+/// were read without are counted here, those counted up and Minimum.
+pub fn between_npcs(from: &StatusEffects, on: &StatusEffects, damage_type: DamageType) -> f32 {
+    let mut multiplier = counted_dealt_multiplier(from) * counted_taken_multiplier(on, damage_type);
+    if from.get(MINIMUM_DEALT.0).is_some() {
+        multiplier *= MINIMUM_DEALT.1;
+    }
+    if on.get(MINIMUM_TAKEN.0).is_some() {
+        multiplier *= MINIMUM_TAKEN.1;
+    }
+    multiplier
 }
 
 /// Boost: its bearer's next special attack, the one whose script spends it (`effects:consume_effect(203)`), does its

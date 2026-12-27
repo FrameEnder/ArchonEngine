@@ -3,6 +3,31 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## The Samurai and Red Mage quests, and battles 157 and 161 (2026-12-27, unplayed)
+
+From Bob's Chronofoil capture 5f05f877: quests 218, 219, 2559, 2560, 2576, 2577 and 3193, each once, quest battle 157 twice
+(one lost) and 161 once ([Quest Battles](quest-battles.md#quest-battle-157--master-musosai-contentquestbattle157lua)).
+
+**Guesses**, each marked where it stands in the battles' scripts, timelines or actions:
+
+* **157.** Talk 111 is Tenka Goken's. 9507 comes at half his health (at 45 and 26 %, not at 63.) Beroald's health stays at 1
+  till Musosai fells him (he was at 7 % as that began; killed sooner wasn't seen.) His shouts with 9503 and 9507 are drawn
+  at random (one of three, one of two). What 9503 and 9504 do to you: neither ever hit, 9501's amount stands in.
+* **161.** Talk 90 comes at 80 and 80, as 94 did; 91 and 95 at 30 apart. X'rhun's fall loses it, with talk 97. The summoner
+  killed before his call is done brings the hound all the same. Whom X'rhun turns to next, but for which kind first (the
+  nearest.) What the thaumaturges of the valley (6781) would do to you.
+* **The rounds**: the hound's is one of 36.4 s for two that were 36.4 and 34.5 (within 2 s); X'rhun went once in eleven from
+  7876 to 7875 again.
+
+**Not known or not built:**
+
+* What ActorControl 31, 82 (31047 to 31049, 30066, 30078: no rows of the ActionTimeline sheet) and the director's
+  0x10000001 `[142]` do. They're sent as retail's.
+* What talk 129 (157) is for: the lost pull never showed it.
+* 7873's Heavy on X'rhun: retail's did nothing to him (effect 55); Kawari's lands.
+* Statuses 438 and 572 between NPCs count only where both have them now; no other status does
+  ([Combat](combat.md), "Statuses counted between NPCs").
+
 ## Quests 86 to 89 and quest battle 101 (2026-12-25, unplayed)
 
 From Bob's Chronofoil captures 5458beb9, 7c9fbc6d, 2541c877 and 19a5a856. All of it follows retail's three wins

@@ -1161,7 +1161,7 @@ pub fn update_appearances(
 }
 
 /// One actor's numbers for a director's `onUpdate` (see `DirectorData::update`.)
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct ActorInfo {
     pub hp: u32,
     pub max_hp: u32,
@@ -1188,6 +1188,9 @@ pub struct ActorInfo {
     /// Its class or job (`info[…].class_job`): The Whorleater (Hard)'s Waterspout came down on the party's two healers,
     /// every time (Bob's Chronofoil captures of 2026-12-09, sixteen times.)
     pub class_job: u8,
+    /// A player's job gauge by name (`info[…].gauge`, `job_gauge::GaugeField`; none for anyone else): The Crimson Duelist's
+    /// lines come as the Red Mage's White and Black Mana reach a mark (Bob's Chronofoil capture 5f05f877.)
+    pub gauge: Vec<(&'static str, i32)>,
 }
 
 /// A director cutscene's scene parameters after its ID, unless the script gives its own: upstream's, as retail sent
@@ -2491,6 +2494,9 @@ impl UserData for LuaDirector {
     }
 }
 
+/// `ActorControlCategory::SetSharedGroupTimelineState`'s category, for `director:eobj_control`.
+const EOBJ_SHARED_GROUP_STATE: u32 = 409;
+
 /// A director's spots by role from Lua: `{ tank = { x, z }, healer = { x, z }, dps = { x, z }, ... }`.
 fn role_spots(table: mlua::Table) -> mlua::Result<crate::server::dodge::RoleSpots> {
     let mut spots = Vec::new();
@@ -2844,6 +2850,13 @@ impl DirectorData {
                 entry.set("id", actor.actor_id)?;
                 entry.set("base_id", actor.base_id)?;
                 entry.set("class_job", actor.class_job)?;
+                if !actor.gauge.is_empty() {
+                    let gauge = self.lua.0.create_table()?;
+                    for (name, value) in &actor.gauge {
+                        gauge.set(*name, *value)?;
+                    }
+                    entry.set("gauge", gauge)?;
+                }
                 if actor.has_target {
                     entry.set("target_id", actor.target_id)?;
                 }
@@ -3663,12 +3676,16 @@ fn update_director(instance: &mut Instance) {
                 _ => 0,
             },
             class_job: common.classjob_id,
+            gauge: match actor {
+                NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
+                _ => Vec::new(),
+            },
         };
         // Every living NPC by its actor ID too ("actor<id>"): several brought out from one layout are one entry
         // by layout (whichever comes first), and a script that spawned them has their IDs (the Praetorium's last
         // boss's four of layout 9055068, each gone at 1 HP.)
         if matches!(actor, NetworkedActor::Npc { .. }) {
-            info.insert(format!("actor{}", actor_id.0), details);
+            info.insert(format!("actor{}", actor_id.0), details.clone());
         }
         info.entry(key).or_insert(details);
     }
@@ -3697,6 +3714,10 @@ fn update_director(instance: &mut Instance) {
                 second_id: 0,
                 base_id: 0,
                 class_job: common.classjob_id,
+                gauge: match actor {
+                    NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
+                    _ => Vec::new(),
+                },
             },
         );
     }
@@ -3733,6 +3754,7 @@ fn update_director(instance: &mut Instance) {
                     0
                 },
                 class_job: common.classjob_id,
+                gauge: Vec::new(),
             },
         );
     }
@@ -5995,6 +6017,18 @@ fn run_director_tasks(
                 if actor_ids.is_empty() {
                     tracing::warn!("Failed to find eobj {id} for EObjControl!");
                     continue;
+                }
+                // Whoever it's spawned for later sees it as it is: retail's SpawnObject for The Crimson Duelist's barrier
+                // had the last 409's state (8, open) as its `args1` when the player came back in range of it, 184 and
+                // 210 s after (Bob's Chronofoil capture 5f05f877 of 2026-12-27.)
+                if *category == EOBJ_SHARED_GROUP_STATE {
+                    for actor_id in &actor_ids {
+                        if let Some(NetworkedActor::Object { object, .. }) =
+                            instance.actors.get_mut(actor_id)
+                        {
+                            object.args1 = params[0];
+                        }
+                    }
                 }
                 let mut network = network.lock();
                 for actor_id in actor_ids {

@@ -816,6 +816,57 @@ pub fn begin_dying(
     true
 }
 
+/// An NPC using the action that ends it (`Timeline::ends_with`): SetMode `[2, 2]` goes out just before its ActionEffect, it
+/// does nothing more, and it dies `death_after` later. Its director hears of its fall now, as with `begin_dying`.
+pub fn ends_with_its_action(
+    network: &mut NetworkState,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+    action_id: u32,
+) {
+    if instance.dying.contains(&actor_id) {
+        return;
+    }
+    let Some(NetworkedActor::Npc {
+        timeline,
+        spawn,
+        cast,
+        state,
+        ..
+    }) = instance.find_actor_mut(actor_id)
+    else {
+        return;
+    };
+    let Some(ends) = timeline
+        .ends_with
+        .clone()
+        .filter(|ends| ends.action == action_id && spawn.common.health_points > 0)
+    else {
+        return;
+    };
+    *cast = None;
+    *state = NpcState::Dead;
+    let (layout_id, position) = (spawn.common.layout_id, spawn.common.position);
+    instance.dying.insert(actor_id);
+    set_character_mode(
+        instance,
+        network,
+        actor_id,
+        CharacterMode::Dead,
+        DYING_MODE_ARG,
+        true,
+    );
+    instance.insert_task(
+        ClientId::default(),
+        actor_id,
+        Duration::from_secs_f32(ends.death_after.max(0.0)),
+        QueuedTaskData::FinishDying,
+    );
+    if let Some(director) = instance.directors.first_mut() {
+        director.on_actor_death(layout_id, position, actor_id);
+    }
+}
+
 /// SetMode's argument while an NPC uses its dying action (`begin_dying`): retail's `[2, 2]`.
 pub const DYING_MODE_ARG: u8 = 2;
 

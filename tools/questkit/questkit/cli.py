@@ -658,8 +658,9 @@ def _battle_sim(args) -> int:
             return 1
         raw = Path(args.run_file).read_bytes()
         run = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
-        fixture = battle_sim.fixture_from_run(run, args.make, args.source or run.get("Source", ""))
-        path = battle_sim.BATTLES / f"{args.make}.json"
+        fixture = battle_sim.fixture_from_run(run, args.make, args.source or run.get("Source", ""),
+                                              args.positions)
+        path = battle_sim.BATTLES / f"{args.make}{'-' + args.name if args.name else ''}.json"
         if path.exists() and not args.force:
             print(f"{path} exists, --force to replace it")
             return 1
@@ -1052,6 +1053,9 @@ def main(argv=None) -> int:
     p.add_argument("--run", dest="run_file", help="a battle run (questkit chronofoil --battle N.V --out x.json.gz)")
     p.add_argument("--source", help="where the run came from, kept in the fixture")
     p.add_argument("--force", action="store_true", help="replace an existing fixture")
+    p.add_argument("--positions", action="store_true",
+                   help="with --make: keep where the player and the NPCs stood, for a script that waits for you to come")
+    p.add_argument("--name", help="with --make: another run of a battle that has a fixture (<battle>-<name>.json)")
     p.set_defaults(run=_battle_sim)
 
     p = commands.add_parser("npc-audit", help="every NPC of a territory as retail's did it, packet by packet: its "

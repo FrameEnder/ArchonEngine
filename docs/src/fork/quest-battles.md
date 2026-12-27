@@ -66,7 +66,7 @@ Callbacks:
 |---|---|
 | `onSetup(director)` | The instance was created. |
 | `onCommence(director)` | The player is in: spawn NPCs, set the first sequence, start the chatter. A dungeon's script that defines it hears it as the duty commences (DutyCommence, since 2026-11-03): Brayflox's Longstop's dragon flies off 3.7 s later. |
-| `onUpdate(director, health, player_health, info)` | Every logic tick (500 ms). `health` maps each living NPC's layout ID to its health %, `player_health` the player's; `info` has everyone's real numbers and position (`info[layout] = { hp, max_hp, x, y, z, rotation }`; `rotation`, which way it faces, since 2026-12-06, `info.player` the same, and the party's NPCs, which have no layout ID, as `info.party1`, `info.party2`...), for highest-HP and nearest choices. Waves, thresholds and timed steps live here. Since 2026-10-30 every player is in `info` too, as `player1`, `player2`... (`player` is one of them), and an NPC targeting a party NPC (no layout ID) has `target` `"party"` (it had none, so a boss pulled by a Duty Support tank looked unpulled.) Since 2026-11-06 each entry has its actor ID (`id`) and its target's (`target_id`, when it has one): whom the Navel's Weight of the Land isn't under, and where a gaoled player stands. Since 2026-12-04 an NPC's has `second_id` too, the second on its enmity list among the living (`director::second_hated`; none with fewer than two): whom Thornmarch (Hard)'s king's 29206 falls on. Since 2026-12-09 each has `class_job` too (a player's and a bot's class or job; `Dungeon` keeps it in `D.party`): The Whorleater (Hard)'s Waterspout comes down on the healers. |
+| `onUpdate(director, health, player_health, info)` | Every logic tick (500 ms). `health` maps each living NPC's layout ID to its health %, `player_health` the player's; `info` has everyone's real numbers and position (`info[layout] = { hp, max_hp, x, y, z, rotation }`; `rotation`, which way it faces, since 2026-12-06, `info.player` the same, and the party's NPCs, which have no layout ID, as `info.party1`, `info.party2`...), for highest-HP and nearest choices. Waves, thresholds and timed steps live here. Since 2026-10-30 every player is in `info` too, as `player1`, `player2`... (`player` is one of them), and an NPC targeting a party NPC (no layout ID) has `target` `"party"` (it had none, so a boss pulled by a Duty Support tank looked unpulled.) Since 2026-11-06 each entry has its actor ID (`id`) and its target's (`target_id`, when it has one): whom the Navel's Weight of the Land isn't under, and where a gaoled player stands. Since 2026-12-04 an NPC's has `second_id` too, the second on its enmity list among the living (`director::second_hated`; none with fewer than two): whom Thornmarch (Hard)'s king's 29206 falls on. Since 2026-12-27 each player has `gauge` too, their job gauge by name (`info.player.gauge.white_mana`; `job_gauge::GaugeField`): The Crimson Duelist's lines on the Red Mage's mana. Since 2026-12-09 each has `class_job` too (a player's and a bot's class or job; `Dungeon` keeps it in `D.party`): The Whorleater (Hard)'s Waterspout comes down on the healers. |
 | `onActorCast(director, layout_id, action_id, actor_id, x, y, z, target_id)` | An NPC began an action from its timeline or rotation (its cast bar, or an instant one). Optional. For scripts that answer what a boss does: the Copperbell Mines' Kottos' 28543 sets off its markers and leaps. Since 2026-10-30 also where its target stood as it began (`x, y, z`, nil without one): the Thousand Maws of Toto-Rak's last boss's eggs land where its 698 was aimed. Since 2026-11-06 the target's actor ID after them (`target_id`, nil without one): the Navel's Rock Throw gaols that one. |
 | `onActionLanded(director, layout_id, action_id, players, caster)` | (`caster`, the actor ID of who used it, since 2026-12-06; a helper with no layout ID is heard only if its action's script says `effects:heard()`.) A battle NPC's action landed on players (it wasn't dodged or missed), half a second after it went off, as its result does (`QueuedTaskData::ActionLanded`, from `execute_action`); `players` is how many. Optional. The clay golems' breath (quest battles 15, 18, 29): sequence and second line only when it hit (2026-11-17). |
 | `onActionLandedOnNpcs(director, layout_id, action_id, npcs, caster)` | (2026-12-09) The same for NPCs with a layout ID that an action landed on: `npcs` is a list of their layout IDs (`QueuedTaskData::ActionLanded`'s `npcs`). Optional. Chasing Shadows' Yda and Papalymo shout as the elm's 863 first lands on them. battle-sim's `landed_npcs`. |
@@ -163,7 +163,7 @@ Director methods (`servers/world/src/server/director.rs`), the ones the fork add
 | `party_npc_yell(role, npc_yell_id, delay)` | The party NPC (Duty Support member) playing `role` (`"tank"`, `"healer"`, `"melee"`, `"ranged"`) yells an NpcYell line `delay` seconds from now (0 if left out), under its BNpcName; nobody of that role, nothing. For a duty's story lines: see [Party NPCs](party-npcs.md#talking). |
 | `play_cutscene(id, params)` | (upstream; `params` the fork's) Plays a duty's cutscene: the director's scene 3 with the cutscene's ID, then `params` (default 1, 38, 1, 0, retail's for Denn's arrival in Sastasha). Retail's differ per cutscene: Denn's death was 176 with 1, 18, 0, 0, and with the default ones the client played his arrival's dialogue again after it (Bob's bundle and Chronofoil capture of 2026-10-23). Take them from a capture. |
 | `appear_bnpc(npc, timeline, delay)` | (`npc` a layout ID, or since 2026-11-17 an actor ID from `spawn_bnpc`: the Porta Decumana's four of one layout.) Brings a BNpc spawned hidden (display flags with INVISIBLE, kept from retail's spawn in the drop-in) into view `delay` seconds later (default 0.75, `DEFAULT_APPEAR_DELAY`): ActorControl `Appear` (36: a one-second fade-in, and ActionTimeline `timeline` played on it, 0 for none) and `SetTargetable` (54, 1) to everyone around, and INVISIBLE dropped from its spawn for whoever sees it later (`director::update_appearances`). As retail brought in the Copperbell Mines' ambushing gigas (158, 0.58-0.94 s after the spawn, all six ambushes). |
-| `eobj_control(eobj, category, params)` | Sends an EObj (by EObj ID or layout ID) an ActorControl by category with up to four parameters, for the ones Kawari has no name for: the Copperbell Mines' blasts (413 with 8, 2) and last hall (409 with 64 and the director). `hide_eobj`, `show_eobj` and `delete_eobj` take a layout ID too, for EObjs sharing an ID (the EObj ID is tried first). |
+| `eobj_control(eobj, category, params)` | Sends an EObj (by EObj ID or layout ID) an ActorControl by category with up to four parameters, for the ones Kawari has no name for: the Copperbell Mines' blasts (413 with 8, 2) and last hall (409 with 64 and the director). Since 2026-12-27 a 409's state is kept for whoever the object is spawned for later (SpawnObject's `args1`, as retail's: The Crimson Duelist's barrier, open, when the player came back in range of it.) `hide_eobj`, `show_eobj` and `delete_eobj` take a layout ID too, for EObjs sharing an ID (the EObj ID is tried first). |
 | `bnpc_control(npc, category, params)` | The same for an NPC (actor ID or layout ID): the Thousand Maws of Toto-Rak's last boss's ActorControl 31 and 30 as its tail comes off and 20, 30, 31 as the tail dies (what they do isn't known). |
 | `set_targetable(npc, targetable)` | ActorControl `SetTargetable` (54) from the NPC (actor ID or layout ID) to everyone around: the Thousand Maws of Toto-Rak's room bosses, spawned untargetable (retail's display flags 0x8, kept in the drop-in), become targetable as their web burns. Since 2026-11-06 the party's bots leave an NPC made untargetable alone until it's targetable again (or brought into view, `appear_bnpc`): retail's Duty Support members let Titan go through his leaps and while his Heart stood (`Instance::untargetable_npcs`). A third argument `true` (since 2026-11-28) sends nothing: the server's side alone, for one the client already shows untargetable from its spawn (the Porta Decumana's three in the middle, display flags 393224, which no action of retail's ever named; Bob's bots had killed them). Area actions leave such an NPC be too (`action::beyond_area_actions`). |
 | `attach_bnpc(npc, to, distance)` | Keeps an NPC (actor ID or layout ID) `distance` yalms in front of another, facing as it faces, wherever that one goes: an ActorMove whenever it has moved or turned (`director::keep_attached`), until either is gone or dead. The Navel's Heart of the Mountain, 2.3 yalms before Titan (retail moved it with him: Bob's Chronofoil captures of 2026-11-06). |
@@ -2336,6 +2336,60 @@ The main scenario's (88), patch 2.4, level 50, territory 410 (ContentFinderCondi
   `101-2541c877.json`): 54, 57 and 54 events, each within 0.8 s; and `npc-audit 410` clean.
 * **Guessed** ([known issues](known-issues.md#quests-86-to-89-and-quest-battle-101-2026-12-25-unplayed)): the captain's
   fall loses it; what some of the enemies' attacks would do to the player.
+
+### Quest battle 157 — Master Musosai (`content/questbattle/157.lua`)
+
+The Samurai's second quest's (2560), patch 4.0, level 50, territory 666 (ContentFinderCondition 462); its NPCs are layer
+`QB_JobSam501_001` of `territory_666.json`. From Bob's Chronofoil capture 5f05f877 of 2026-12-27: two pulls as a Samurai,
+the first lost at its very end, the second won with the Echo. **Two pulls, one win**: what comes after Beroald's 9507 was
+seen once. Not played.
+
+* **Who.** Musosai tests you himself (BNpcBase 7851, 69462 HP, nothing but a swing every 8.02 s for 290), then stands by the
+  wall (8002, untargetable). Beroald (7852, 27779 HP), four archers (7854) and two axes (7853). An event NPC, the
+  announcer (1022929), has a quarter of the lines.
+* **The flow** is the script's header. What moves each part on: Musosai at half his health (9); the scene's end (12); 6.05 s
+  after talk 115 (15); the archers down (20), the axes down (25); 9507 lived through (27); then timers to the end.
+* **The test.** The first Iaijutsu of each kind that lands on him is the next sequence and a word of his: Midare
+  Setsugekka's 112 and Higanbana's 110, both pulls. The action scripts of the three tell the director
+  (`effects:heard()`, `onPlayerAction`.)
+* **Beroald's round**, from his pull: 9501 (5 yalms round him) at 6.1 s and every 21.3; 9502 (a 20-yalm knock) between them;
+  0.6 s after each 9502, 9503 down a line, and 1.07 s after that lands the same line again (9504) by an unseen helper (7855)
+  put where he stood, facing as he did. At half his health or less it's 9507 instead, a half-circle of 40 yalms before
+  him: get behind him.
+* **The end.** 4.05 s after 9507 he goes for Musosai, whose Rebuke (9505) fells him and throws him 10 yalms
+  ([Combat](combat.md#knockbacks-on-npcs-serveractionrs)).
+* **Checked** with `questkit battle-sim 157` against both pulls (`157.json`: 54 events; `157-lost.json`: 43), each within
+  1.6 s; and `npc-audit 666` clean. Tests `ClassBattlesOfTheCrystals`.
+* **Guessed** ([known issues](known-issues.md#the-samurai-and-red-mage-quests-and-battles-157-and-161-2026-12-27-unplayed)).
+
+### Quest battle 161 — The Crimson Duelist (`content/questbattle/161.lua`)
+
+The Red Mage's second quest's (2577), patch 4.0, level 50, territory 668 (ContentFinderCondition 458); its NPCs are layer
+`QB_JobRdm501_001` of `territory_668.json`. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, **one win** as a Red
+Mage: every mark is one sighting. Not played.
+
+* **Who.** X'rhun Tia on your side (BNpcBase 6798, 27779 HP), one of him for each half. Three waves of imps (6785) and
+  thaumaturges (6780); in the valley beyond, three more of ahrimans (6779), bogies (6797) and thaumaturges (6781); the
+  summoner (6782); his hound (6778, 21980 HP) and what it spits (6784).
+* **The flow** is the script's header. What moves each part on: all but one of a wave down (3, 4, 5: three times of
+  three, 2.0 s after the fall); you in event range 6794489 (7: the player's positions say within 0.1 s); a wave of the
+  valley all down (8 and 9, 10 and 11, 12 and 13, in one go); you strike the summoner (14); his 7871 (15); the last of the
+  aether's 3269 (16); the hound's first 7873 (17); the hound's end (18.)
+* **The way to him.** Three barriers (EObj 2002872, layouts 7021131 to 7021133) stand across the valley, one opened after
+  each wave (ActorControl 409 `[8, director]`), and a ball of aether (6783) goes on ahead each time at 6 yalms a second, by
+  the way its ActorMoves show.
+* **X'rhun** goes through eight actions in a ring, his Vercure between them on whoever is hurt enough
+  ([Class rotations](combat.md#class-rotations-serverrotationrs), `ring` and `heals_below`), and leaps in with 7877
+  (`NPC_LEAPS`), which hits those in its lane. In the first half he takes the imps before the thaumaturges, in the
+  second the thaumaturges before anyone.
+* **His words on your mana** are the same three in each half: as both reach 80 (90; 94), when one is far ahead of the other
+  (91; 95), and after the first Enchanted Riposte (92; 96). The script reads the gauge (`info.player.gauge`.)
+* **The summoner's Void Call** (7871, 14.7 s) is the end of him, and what the hound's Slabber (7873, where you stood as it
+  began) leaves dies of its Mini (7872): `Timeline::ends_with` ([Combat](combat.md)). Mini gives Minimum (438): a tenth of
+  the damage, half as much again taken.
+* **Checked** with `questkit battle-sim 161` (`161.json`: 58 events, each within 1.2 s) and `npc-audit 668` clean. Tests
+  `ClassBattlesOfTheCrystals`.
+* **Guessed** ([known issues](known-issues.md#the-samurai-and-red-mage-quests-and-battles-157-and-161-2026-12-27-unplayed)).
 
 ### Cape Westwind (InstanceContent 5060) (`content/questbattle/5060.lua`)
 

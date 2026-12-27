@@ -1,0 +1,21 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 30.0,
+    "from_pull": true,
+    "ends_with": {
+        "action": 7871,
+        "death_after": 1.07
+    },
+    "timepoints": [
+        {
+            "time": 0.7,
+            "data": {
+                "type": "action",
+                "action_id": 7871,
+                "target": "itself"
+            }
+        }
+    ],
+    "timeline_always_plays": false,
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the summoner (BNpcName 6786, layout 6794203): level 50, 34718 HP. One cast, 7871 (14.7 s), 0.7 s after he's taken on; he dies of it, 1.07 s after. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`."
+}

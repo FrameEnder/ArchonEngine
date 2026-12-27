@@ -1,0 +1,53 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "players": 203,
+            "npcs": 1
+        },
+        "9501": {
+            "players": 1038
+        },
+        "9502": {
+            "players": 149
+        },
+        "9503": {
+            "players": 1038
+        },
+        "9507": {
+            "players": 2332
+        }
+    },
+    "run_speed": 7.0,
+    "auto_attack": {
+        "every": 3.03,
+        "first": 0.5
+    },
+    "timepoints": [
+        {
+            "time": 6.1,
+            "every": 21.3,
+            "data": {
+                "type": "action",
+                "action_id": 9501,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 17.4,
+            "every": 21.3,
+            "data": {
+                "type": "action",
+                "action_id": 9502
+            }
+        }
+    ],
+    "timeline_always_plays": false,
+    "comment": "Master Musosai's quest battle (157, quest 2560): Beroald (BNpcName 6683, layout 6984416): level 50, 27779 HP. 9501 (5 yalms round himself) 6.1 s in and every 21.3; 9502 (a knock) 15.5 and 17.3 s in, then 39.0, 39.0 and 60.4; the 9503 or 9507 that follows each is the director's, from what health he has. What 9503 does wasn't seen (he missed with all four): 9501's amount, a guess. 9507's one hit, 2332, was parried. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, two pulls (a Samurai: the first lost to 9507, the second won), `questkit chronofoil --battle` and `npc-audit`.",
+    "animation_locks": {
+        "9501": 2.1,
+        "9503": 2.1
+    }
+}

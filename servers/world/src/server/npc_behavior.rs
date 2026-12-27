@@ -658,14 +658,16 @@ pub fn holds_spot(timeline: &kawari::common::Timeline, target: &NpcTarget) -> Op
 pub fn in_sight(collision: Option<&crate::collision::Collision>, from: Vec3A, to: Vec3A) -> bool {
     collision.is_none_or(|collision| collision.sees(from, to))
 }
-/// NPC actions that leap their user to its target, and how long after the hit it lands (seconds). Retail's Duty Support
+/// NPC actions that leap their user to its target, how long after the hit it lands (seconds) and how far short of the
+/// target's middle (yalms). Retail's Duty Support
 /// Marauder opens a pull with 29291 from about 10 yalms off: the hit (a 1.1 s lock), then 0.58 s later ActorControl
 /// 239 (`SnapNextMove`) and an ActorMove (speed 60) to beside its target, three times out of three in Bob's Copperbell
 /// Mines capture (bd298651 visit 0.5, 2026-10-25). Kawari sent the hit and left him where he was, so the client played
 /// the leap and put him back: "he jumps to the enemy and teleports back" (Bob, 2026-10-26.)
-pub const NPC_LEAPS: [(u32, f32); 1] = [(29291, 0.58)];
-/// How far short of its target's middle a leap lands (yalms; retail's Marauder landed 1.1, 2.1 and 2.4 short.)
-const LEAP_SHORT_OF: f32 = 2.0;
+/// He landed 1.1, 2.1 and 2.4 yalms short. X'rhun's 7877 (The Crimson Duelist, quest battle 161, BNpcBase 6798: the Red
+/// Mage's Corps-a-corps) the same way 0.44 to 0.46 s after the hit, nine times of nine, 0.65 to 1.1 yalms short but for
+/// one who had moved (Bob's Chronofoil capture 5f05f877 of 2026-12-27.)
+pub const NPC_LEAPS: [(u32, f32, f32); 2] = [(29291, 0.58, 2.0), (7877, 0.45, 1.0)];
 /// The landing's ActorMove speed byte (retail's.)
 const LEAP_MOVE_SPEED: u8 = 60;
 /// How long after its cast ends an NPC keeps the facing it cast with (seconds): its hit goes out the tick after, and
@@ -758,7 +760,8 @@ pub fn out_of_action_range(
 /// centre to centre): those whose Action-sheet range reaches, between the hitboxes' edges (`out_of_action_range`).
 /// Retail's wavetooth Sahagin cast 2214 (range 25) at its target from 18 to 21 yalms as it came, standing for each
 /// cast and walking on to its target after (Bob's Chronofoil captures 2f153964 and a992d4c2, The Whorleater (Hard));
-/// Kawari's walked all the way to the tank first.
+/// Kawari's walked all the way to the tank first. A heal goes on its own side, not on that target, so it stays; a
+/// `Rotation::ring` keeps its order, its next step waiting till it reaches (`ring_reaches`.)
 pub(crate) fn reaching_rotation(
     rotation: &kawari::common::Rotation,
     mut range_of: impl FnMut(u32) -> i8,
@@ -768,11 +771,28 @@ pub(crate) fn reaching_rotation(
 ) -> kawari::common::Rotation {
     let mut reaching = rotation.clone();
     reaching.actions.retain(|entry| {
+        if entry.heals_below.is_some() {
+            return true;
+        }
         let range = range_of(entry.action);
         // (0: centred on itself, nothing to reach; -1: a weapon's, its attack range.)
         range > 0 && !out_of_action_range(range, distance, own_hitbox, target_hitbox, true)
     });
     reaching
+}
+
+/// Whether a ring's step chosen from out of its attack range (`reaching_rotation`) can be used from there: X'rhun cast at
+/// the summoner from 18.5 yalms, then leapt in with 7877 (The Crimson Duelist, Bob's Chronofoil capture 5f05f877.)
+pub(crate) fn ring_reaches(
+    rotation: &kawari::common::Rotation,
+    action: u32,
+    range: i8,
+    distance: f32,
+    own_hitbox: f32,
+    target_hitbox: f32,
+) -> bool {
+    rotation.actions.iter().any(|entry| entry.action == action)
+        || range > 0 && !out_of_action_range(range, distance, own_hitbox, target_hitbox, true)
 }
 
 /// Whether an NPC that would auto-attack now does: not one whose director has stopped them
@@ -1014,6 +1034,16 @@ pub fn npc_behavior(
                 && actor.get_common_spawn().health_points > 0
         })
         .map(|actor| actor.get_common_spawn().position.0)
+        .collect();
+    // And their health in %, for a rotation's heals (`RotationAction::heals_below`.)
+    let players_health: Vec<(ObjectId, f32)> = instance
+        .actors
+        .iter()
+        .filter(|(_, actor)| {
+            matches!(actor, NetworkedActor::Player { .. })
+                && actor.get_common_spawn().health_points > 0
+        })
+        .map(|(id, _)| (*id, health_percent.get(id).copied().unwrap_or(100.0)))
         .collect();
     // Who everyone is targeting, for NPCs placed behind the tank's target.
     let targets: HashMap<ObjectId, ObjectId> = instance
@@ -2077,7 +2107,7 @@ pub fn npc_behavior(
                             timeline.hitbox_radius.max(player),
                             big_hitboxes.get(actor).copied().unwrap_or(player),
                         );
-                        if !reaching.actions.is_empty() {
+                        if !reaching.actions.is_empty() || !reaching.ring.is_empty() {
                             reaches_with_rotation = true;
                             from_afar = Some(reaching);
                         }
@@ -2613,7 +2643,7 @@ pub fn npc_behavior(
                 let side = if rotation
                     .actions
                     .iter()
-                    .any(|entry| entry.ally_hp_below.is_some())
+                    .any(|entry| entry.ally_hp_below.is_some() || entry.heals_below.is_some())
                 {
                     side_health
                         .iter()
@@ -2635,8 +2665,30 @@ pub fn npc_behavior(
                         let foes: Vec<ObjectId> = enmity.keys().copied().collect();
                         fastrand::choice(&foes).copied()
                     },
+                    // (A heal for the players is only its side's when they are.)
+                    players: if hostile {
+                        Vec::new()
+                    } else {
+                        players_health.clone()
+                    },
+                    itself: *id,
+                    statuses: status_effects.ids().collect(),
                 };
                 let mut game_data = game_data.lock();
+                let ranges: HashMap<u32, i8> = rotation
+                    .ring
+                    .iter()
+                    .map(|step| {
+                        let range = game_data
+                            .get_action_info(step.action)
+                            .map_or(0, |info| info.range);
+                        (step.action, range)
+                    })
+                    .collect();
+                let range_of = |action: u32| ranges.get(&action).copied().unwrap_or(0);
+                let target_distance = target_actor_pos
+                    .get(&target)
+                    .map_or(0.0, |there| flat_distance(spawn.common.position.0, *there));
                 let mut mechanics = |action| game_data.get_action_mechanics(action);
                 // A party bot whose job has a rotation script (`bot_rotation`) uses what that picks; anyone else
                 // follows their timeline's rotation.
@@ -2652,6 +2704,18 @@ pub fn npc_behavior(
                     ),
                     None => rotation_state
                         .choose(rotation, &situation, &mut mechanics)
+                        .filter(|action_id| {
+                            from_afar.is_none()
+                                || rotation.ring.is_empty()
+                                || ring_reaches(
+                                    rotation,
+                                    *action_id,
+                                    range_of(*action_id),
+                                    target_distance,
+                                    timeline.hitbox_radius,
+                                    big_hitboxes.get(&target).copied().unwrap_or_default(),
+                                )
+                        })
                         .map(|action_id| {
                             // Its target, or the ally an `on_ally` entry goes on.
                             let target = rotation
@@ -2690,8 +2754,14 @@ pub fn npc_behavior(
                         action_mechanics,
                     );
                     if let Some((category, cast_time)) = game_data.get_casttime(action_id) {
-                        let cast_time_seconds =
-                            parameters.get_adjusted_cast_time(category, cast_time) as f32 / 1000.0;
+                        // (At once under Dualcast, as X'rhun's 7875, 7876 and every other 7882; The Crimson Duelist.)
+                        let cast_time =
+                            if crate::server::action::casts_at_once(status_effects, action_id) {
+                                0
+                            } else {
+                                parameters.get_adjusted_cast_time(category, cast_time)
+                            };
+                        let cast_time_seconds = cast_time as f32 / 1000.0;
                         *cast = Some(NpcCast {
                             until: Instant::now() + Duration::from_secs_f32(cast_time_seconds),
                             length: Duration::from_secs_f32(cast_time_seconds),
@@ -3826,7 +3896,7 @@ pub fn queue_leap(
     target_id: ObjectId,
     cast_time: f32,
 ) {
-    if let Some((_, after)) = NPC_LEAPS.iter().find(|(leap, _)| *leap == action_id)
+    if let Some((_, after, short_of)) = NPC_LEAPS.iter().find(|(leap, ..)| *leap == action_id)
         && target_id != actor_id
         && target_id.is_valid()
     {
@@ -3834,18 +3904,22 @@ pub fn queue_leap(
             ClientId::default(),
             actor_id,
             Duration::from_secs_f32(cast_time + after),
-            QueuedTaskData::LeapTo { target: target_id },
+            QueuedTaskData::LeapTo {
+                target: target_id,
+                short_of: *short_of,
+            },
         );
     }
 }
 
-/// An NPC's leap lands: `SnapNextMove`, then an ActorMove to `LEAP_SHORT_OF` yalms short of `target_id` (on the floor
+/// An NPC's leap lands: `SnapNextMove`, then an ActorMove to `short_of` yalms short of `target_id` (on the floor
 /// there), facing it, as retail's Duty Support Marauder's 29291 (see `NPC_LEAPS`.) Its path starts again from there.
 pub fn leap_to(
     network: &mut NetworkState,
     instance: &mut Instance,
     actor_id: ObjectId,
     target_id: ObjectId,
+    short_of: f32,
 ) {
     let Some(target) = instance
         .find_actor(target_id)
@@ -3873,11 +3947,11 @@ pub fn leap_to(
         let here = spawn.common.position.0;
         let way = Vec3A::new(target.x - here.x, 0.0, target.z - here.z);
         let distance = way.length();
-        if distance <= LEAP_SHORT_OF {
+        if distance <= short_of {
             return;
         }
         rotation = f32::atan2(way.x, way.z);
-        let mut spot = here + way * ((distance - LEAP_SHORT_OF) / distance);
+        let mut spot = here + way * ((distance - short_of) / distance);
         spot.y = target.y;
         landing = match &collision {
             Some(collision) => collision.settle(spot),

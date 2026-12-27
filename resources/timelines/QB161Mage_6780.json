@@ -1,0 +1,23 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 12.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "141": {
+            "players": 281
+        }
+    },
+    "rotation": {
+        "pace": 2.5,
+        "actions": [
+            {
+                "action": 141,
+                "every": 6.7,
+                "comment": "6 uses by the three"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the thaumaturges of its first half (BNpcNames 6691 and 6787): level 50, 2407 HP. 141 from where they stand, 6.0, 6.1 and 8.1 s from one to the next. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`."
+}

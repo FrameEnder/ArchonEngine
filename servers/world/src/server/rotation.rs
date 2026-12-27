@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use kawari::common::{ObjectId, Rotation, RotationAction};
+use kawari::common::{HealsBelow, ObjectId, Rotation, RotationAction};
 
 /// The GCD's recast group in the Action sheet.
 pub const GCD_GROUP: u8 = 58;
@@ -19,6 +19,10 @@ pub const WEAVE_DELAY: Duration = Duration::from_millis(1000);
 /// An NPC that has used nothing for this long is out of its fight: the next action begins a new one (`not_before`).
 /// The slowest of retail's kits act every 12 s.
 pub const FIGHT_OVER_AFTER: Duration = Duration::from_secs(20);
+
+/// An NPC that has used nothing for this long begins its `Rotation::ring` again: X'rhun (The Crimson Duelist) went on where
+/// he was 9.4 and 9.6 s after his last action, and began again after 13.4 s (Bob's Chronofoil capture 5f05f877.)
+pub const RING_OVER_AFTER: Duration = Duration::from_secs(12);
 
 /// What the Action sheet says about an action, as far as rotations go.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -66,6 +70,8 @@ pub struct RotationState {
     passed: std::cell::RefCell<HashMap<u32, Instant>>,
     /// Each entry's `not_before` for this fight, drawn from its `first_uses` (by its action, or its slot's first.)
     drawn: std::cell::RefCell<HashMap<u32, f32>>,
+    /// Where it is in its `Rotation::ring`: the step to come.
+    ring_at: usize,
 }
 
 /// What the NPC's situation is when it's choosing.
@@ -82,14 +88,39 @@ pub struct Situation {
     pub side: Vec<(ObjectId, f32)>,
     /// One of those it's fighting, picked at random this turn, for entries `at_random_foe`.
     pub random_foe: Option<ObjectId>,
+    /// The living players it isn't at war with and their health in %, for entries with `heals_below`.
+    pub players: Vec<(ObjectId, f32)>,
+    /// Itself.
+    pub itself: ObjectId,
+    /// The statuses it has, for a `Rotation::ring`'s steps with `unless`.
+    pub statuses: Vec<u16>,
 }
 
 impl Situation {
+    /// The most hurt of those a heal is for (`HealsBelow`), if anyone is hurt that much.
+    fn most_hurt(&self, below: HealsBelow) -> Option<ObjectId> {
+        let players = self
+            .players
+            .iter()
+            .filter(|(_, health)| *health < below.players);
+        let itself = (self.itself, self.self_hp);
+        let side = std::iter::once(&itself)
+            .chain(self.side.iter())
+            .filter(|(_, health)| *health < below.side);
+        players
+            .chain(side)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(who, _)| *who)
+    }
+
     /// Whom an entry is used on: its ally for one `on_ally`, the first hurt one for one with `ally_hp_below` (no one
     /// while none is that hurt), otherwise the NPC's target.
     pub fn target_for(&self, entry: &RotationAction) -> Option<ObjectId> {
         if entry.at_random_foe {
             return self.random_foe.or(Some(self.target));
+        }
+        if let Some(below) = entry.heals_below {
+            return self.most_hurt(below);
         }
         if let Some(below) = entry.ally_hp_below {
             return self
@@ -129,6 +160,13 @@ impl RotationState {
     ) -> Option<u32> {
         let now = situation.now;
         let pace = Duration::from_secs_f32(rotation.pace.max(0.5));
+        if !rotation.ring.is_empty()
+            && self
+                .latest
+                .is_some_and(|latest| now.duration_since(latest) < pace)
+        {
+            return None;
+        }
         let gcd_ready = self
             .last_gcd
             .is_none_or(|(_, at)| now.duration_since(at) >= pace);
@@ -243,14 +281,58 @@ impl RotationState {
                     .actions
                     .iter()
                     .filter(|other| {
-                        other.slot == entry.slot && situation.target_for(other).is_some()
+                        // (Nor one whose own `not_before` hasn't come: The Crimson Duelist's imps' first is always 511.)
+                        other.slot == entry.slot
+                            && situation.target_for(other).is_some()
+                            && other.not_before.is_none_or(|seconds| {
+                                self.fight_age(now) >= Duration::from_secs_f32(seconds.max(0.0))
+                            })
                     })
                     .collect();
                 return Some(pick_by_weight(&members, fastrand::f32()).unwrap_or(entry.action));
             }
             return Some(entry.action);
         }
-        None
+        self.ring_step(rotation, situation)
+            .map(|at| rotation.ring[at].action)
+    }
+
+    /// The step of its `Rotation::ring` that comes next, those its statuses pass over left out.
+    fn ring_step(&self, rotation: &Rotation, situation: &Situation) -> Option<usize> {
+        let steps = rotation.ring.len();
+        let from = if self
+            .latest
+            .is_some_and(|latest| situation.now.duration_since(latest) >= RING_OVER_AFTER)
+        {
+            0
+        } else {
+            self.ring_at
+        };
+        (0..steps).map(|step| (from + step) % steps).find(|at| {
+            rotation.ring[*at]
+                .unless
+                .is_none_or(|status| !situation.statuses.contains(&status))
+        })
+    }
+
+    /// Notes that `action` was the ring's next: the step after it comes then. (One of `actions` leaves it where it was.)
+    fn note_ring(&mut self, rotation: &Rotation, action: u32, now: Instant) {
+        let steps = rotation.ring.len();
+        if steps == 0 || rotation.actions.iter().any(|entry| entry.action == action) {
+            return;
+        }
+        if self
+            .latest
+            .is_some_and(|latest| now.duration_since(latest) >= RING_OVER_AFTER)
+        {
+            self.ring_at = 0;
+        }
+        if let Some(at) = (0..steps)
+            .map(|step| (self.ring_at + step) % steps)
+            .find(|at| rotation.ring[*at].action == action)
+        {
+            self.ring_at = (at + 1) % steps;
+        }
     }
 
     /// How far into its fight `entry` waits: one of its `first_uses`, drawn once a fight (the same for its slot), or
@@ -328,6 +410,7 @@ impl RotationState {
         now: Instant,
         mechanics: Option<ActionMechanics>,
     ) {
+        self.note_ring(rotation, action, now);
         if self
             .latest
             .is_none_or(|latest| now.duration_since(latest) >= FIGHT_OVER_AFTER)
@@ -421,6 +504,7 @@ mod tests {
     fn lancer() -> Rotation {
         Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LIFE_SURGE,
@@ -458,6 +542,9 @@ mod tests {
                 allies: HashMap::new(),
                 side: Vec::new(),
                 random_foe: None,
+                players: Vec::new(),
+                itself: ObjectId(0),
+                statuses: Vec::new(),
             };
             if let Some(action) = state.choose(rotation, &situation, &mut mechanics) {
                 state.record(rotation, action, ObjectId(1), now, mechanics(action));
@@ -558,6 +645,7 @@ mod tests {
         // Without True Thrust in its kit, Vorpal Thrust is used on its own, every GCD.
         let rotation = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![RotationAction {
                 action: VORPAL_THRUST,
                 ..Default::default()
@@ -574,6 +662,7 @@ mod tests {
         // start, as the corsair thaumaturges' Fire (no recast group) is on retail.
         let rotation = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![RotationAction {
                 action: LEG_SWEEP,
                 ..Default::default()
@@ -585,6 +674,7 @@ mod tests {
         // With `every`, that instead.
         let rotation = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![RotationAction {
                 action: LEG_SWEEP,
                 every: Some(3.0),
@@ -614,6 +704,7 @@ mod tests {
     fn refresh_waits_per_target_and_hp_conditions() {
         let rotation = Rotation {
             pace: 2.5,
+            ring: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: THUNDER,
@@ -648,6 +739,9 @@ mod tests {
             allies: HashMap::new(),
             side: Vec::new(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         assert_eq!(
             state.choose(&rotation, &on_other, &mut mechanics),
@@ -661,6 +755,9 @@ mod tests {
             allies: HashMap::new(),
             side: Vec::new(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         assert_eq!(
             state.choose(&rotation, &on_same, &mut mechanics),
@@ -669,6 +766,7 @@ mod tests {
 
         let finisher = Rotation {
             pace: 2.5,
+            ring: Vec::new(),
             actions: vec![RotationAction {
                 action: TRUE_THRUST,
                 target_hp_below: Some(20.0),
@@ -684,6 +782,9 @@ mod tests {
             allies: HashMap::new(),
             side: Vec::new(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         assert_eq!(state.choose(&finisher, &healthy, &mut mechanics), None);
         let low = Situation {
@@ -694,6 +795,9 @@ mod tests {
             allies: HashMap::new(),
             side: Vec::new(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         assert_eq!(
             state.choose(&finisher, &low, &mut mechanics),
@@ -710,6 +814,7 @@ mod tests {
         const HEAL: u32 = THUNDER;
         let rotation = Rotation {
             pace: 3.1,
+            ring: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: HEAL,
@@ -733,6 +838,9 @@ mod tests {
             allies: HashMap::new(),
             side: side.iter().map(|(id, hp)| (ObjectId(*id), *hp)).collect(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         let mut state = RotationState::default();
         // Its spell each turn (3.2 s apart here, clear of rounding), an ally at 7 % or not.
@@ -791,6 +899,7 @@ mod tests {
         // its weaponskills. Two entries with an `every` of their own came twice as often.
         let rotation = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LEG_SWEEP,
@@ -838,6 +947,7 @@ mod tests {
         // one of retail's times each fight, not all the same second.
         let rotation = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LEG_SWEEP,
@@ -883,6 +993,7 @@ mod tests {
         };
         let both = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![slotted.clone(), other.clone()],
         };
         let drawn = state.wait_for(&both, &slotted);
@@ -904,6 +1015,7 @@ mod tests {
         // it waits `every` as if it had been used.
         let never = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LEG_SWEEP,
@@ -948,9 +1060,13 @@ mod tests {
             allies: HashMap::new(),
             side: Vec::new(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         let passed = Rotation {
             pace: 3.0,
+            ring: Vec::new(),
             actions: vec![never.actions[0].clone()],
         };
         assert_eq!(
@@ -995,6 +1111,9 @@ mod tests {
             allies: HashMap::new(),
             side: Vec::new(),
             random_foe: Some(ObjectId(7)),
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         assert_eq!(situation.target_for(&entry), Some(ObjectId(7)));
         // Nobody else picked (no one on its list yet): its target.
@@ -1015,6 +1134,7 @@ mod tests {
         const YODOMI: u32 = 1710;
         let rotation = Rotation {
             pace: 2.5,
+            ring: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: THUNDER,
@@ -1038,6 +1158,9 @@ mod tests {
             allies: HashMap::new(),
             side: Vec::new(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
         };
         assert_eq!(
             state.choose(&rotation, &alone, &mut mechanics),
@@ -1047,6 +1170,9 @@ mod tests {
             allies: HashMap::from([(YODOMI, ObjectId(7))]),
             side: Vec::new(),
             random_foe: None,
+            players: Vec::new(),
+            itself: ObjectId(0),
+            statuses: Vec::new(),
             ..alone
         };
         assert_eq!(
@@ -1077,6 +1203,7 @@ mod tests {
         };
         let rotation = Rotation {
             pace: 2.0,
+            ring: Vec::new(),
             actions: vec![RotationAction {
                 action: 538,
                 every: Some(10.6),
@@ -1096,6 +1223,9 @@ mod tests {
                 allies: HashMap::new(),
                 side: Vec::new(),
                 random_foe: None,
+                players: Vec::new(),
+                itself: ObjectId(0),
+                statuses: Vec::new(),
             };
             let mut mechanics = off_the_gcd;
             if let Some(action) = state.choose(&rotation, &situation, &mut mechanics) {
@@ -1110,5 +1240,74 @@ mod tests {
             }
         }
         assert_eq!(used, vec![538, 535, 538, 535]);
+    }
+
+    /// The Crimson Duelist's X'rhun (quest battle 161, BNpcBase 6798), his timeline's own rotation: his eight in retail's
+    /// order (Bob's Chronofoil capture 5f05f877 of 2026-12-27), his heal in between when someone's hurt, and the spell
+    /// that gives him his Dualcast passed over when the heal gave it.
+    #[test]
+    fn a_ring_goes_round_in_its_order_with_heals_between() {
+        let path = format!(
+            "{}/../../resources/timelines/QB161Xrhun_6798.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let timeline: kawari::common::Timeline =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let rotation = timeline.rotation.unwrap();
+        let start = Instant::now();
+        let player = ObjectId(1);
+        let xrhun = ObjectId(2);
+        let mut state = RotationState::default();
+        let mut mechanics = |_: u32| Some(ActionMechanics::default());
+        let mut turn = |at: f32, player_hp: f32, self_hp: f32, dualcast: bool| {
+            let now = start + Duration::from_secs_f32(at);
+            let situation = Situation {
+                now,
+                target: ObjectId(9),
+                target_hp: 100.0,
+                self_hp,
+                allies: HashMap::new(),
+                side: Vec::new(),
+                random_foe: None,
+                players: vec![(player, player_hp)],
+                itself: xrhun,
+                statuses: if dualcast { vec![1249] } else { Vec::new() },
+            };
+            let action = state.choose(&rotation, &situation, &mut mechanics)?;
+            let on = rotation
+                .actions
+                .iter()
+                .find(|entry| entry.action == action)
+                .and_then(|entry| situation.target_for(entry))
+                .unwrap_or(situation.target);
+            state.record(&rotation, action, on, now, None);
+            Some((action, on.0))
+        };
+        // Once round (his Dualcast on after each 7874.)
+        for (at, action) in [
+            (0.0, 7874),
+            (4.1, 7875),
+            (6.2, 7874),
+            (10.2, 7876),
+            (12.3, 7877),
+            (14.4, 7878),
+            (16.4, 7879),
+            (18.5, 7880),
+        ] {
+            let dualcast = matches!(action, 7875 | 7876);
+            assert_eq!(turn(at, 100.0, 100.0, dualcast), Some((action, 9)), "{at}");
+        }
+        // Not sooner than his pace.
+        assert_eq!(turn(19.0, 100.0, 100.0, false), None);
+        // The player hurt: a heal, and with its Dualcast 7875 at once, no 7874 first. At 58 % he fights on.
+        assert_eq!(turn(20.6, 58.0, 100.0, false), Some((7874, 9)));
+        assert_eq!(turn(24.7, 57.0, 100.0, true), Some((7882, 1)));
+        assert_eq!(turn(27.0, 57.0, 100.0, true), Some((7875, 9)));
+        assert_eq!(turn(33.0, 100.0, 35.0, false), Some((7882, 2)));
+        assert_eq!(turn(37.1, 100.0, 47.0, true), Some((7876, 9)));
+        assert_eq!(turn(39.2, 100.0, 47.0, false), Some((7877, 9)));
+        // 9.6 s between two enemies and he goes on; 13.4 s and he begins again.
+        assert_eq!(turn(48.8, 100.0, 100.0, false), Some((7878, 9)));
+        assert_eq!(turn(62.2, 100.0, 100.0, false), Some((7874, 9)));
     }
 }

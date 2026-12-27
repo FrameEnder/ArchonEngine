@@ -294,6 +294,11 @@ retail changed when the last one ends. Header: one line per step, by sequence. I
 
 Checked on the 50 quests of Connor's captures: 48 replay with no hand edits (1001 and 3871 were finished by hand).
 
+**Several kinds, each its own counter** (2026-12-27, `kill_kinds`): the classes' first hunts (286, 454, 218, 219), three each of
+three kinds in any order, each kind in a nibble and with a notice of its own, a nibble more for the kinds done. They come
+out as a table by enemy (`KINDS_1`) that counts any order; before, each kill was a branch of the one order the run went
+in, of which only the first of a kind ever matched.
+
 **Two nibbles counting together** (2026-11-30): a sequence's kills can count in one nibble that the last kill clears
 and in a second that it keeps (Essential Oil, 31: UI8AL 1 to 5 then 0, UI8BH 1 to 6). `kill_groups` took a counter
 only when nothing else moved, so those kills came out as one branch each with no test of the count, and the second
@@ -649,6 +654,13 @@ NPC's times counted like its health; written by hand: Victory in Peril's are the
 `UpdatePositionHandlerInstance` and the NPCs' from the run's samples, on one clock), which the script sees in `info`
 as the server gives them, for steps that wait for the player to come close. Without them everyone stands at the
 origin, and anything waiting for the player to come close happens at once.
+
+Since 2026-12-27: `--make --positions` keeps where the player and the NPCs stood (The Crimson Duelist's bend), `--make --name
+lost` writes `<id>-lost.json`; a cast aimed at a spot carries it to `onActorCast`, as the server's does; **instant
+actions** are kept (`instants`) and heard there too; a fixture can hold the player's **job gauge** (`gauge`:
+`[[t, {"white_mana": 53}], …]`, seen as `info.player.gauge`); and `spawn_bnpc` gives the script an actor ID, as the server's
+does. A way given to `sweep_bnpc_path` whose points the server can't read (it takes `{ x, y, z }` by place) fails
+(`point_problems`.)
 
 A battle whose director played a scene of its own between the opening and the fight has a **lead-in** (`lead_in`:
 `{"<scene>": seconds}`, how long the client took over each, written by `--make` since 2026-11-03). The Lominsan Way's

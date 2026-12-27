@@ -169,6 +169,7 @@ fn actor_info(info: &Json) -> HashMap<String, ActorInfo> {
                     second_id: get("second_id") as u32,
                     base_id: get("base_id") as u32,
                     class_job: get("class_job") as u8,
+                    gauge: Vec::new(),
                 },
             )
         })

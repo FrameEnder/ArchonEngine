@@ -37,7 +37,13 @@ player to come close (Victory in Peril's second pair and cutscene). Without them
 
 Casts: a fixture can hold the NPCs' casts (`casts`: `[[t, layout, action], ...]`, from retail's ActorCast, timed like
 their health), which the script hears as `onActorCast(director, layout, action, 0)`, as the server calls it when an
-NPC begins an action (the magitek vanguard's Drill Cannons move battles 46-48 on). Instant actions aren't in it.
+NPC begins an action (the magitek vanguard's Drill Cannons move battles 46-48 on). One aimed at a spot has it after the
+action (`[t, layout, action, x, y, z]`; the script hears it, as the server's does: what The Crimson Duelist's hound leaves
+where its Slabber was aimed). Instant actions are in `instants` (`[[t, layout, action], ...]`, fixtures made since
+2026-12-27, auto-attacks left out), heard the same way: Beroald's Shield Bash, which his next attack follows (157).
+
+Gauge: a fixture can hold the player's job gauge (`gauge`: `[[t, {"white_mana": 53, ...}], ...]`), which the script sees
+as `info.player.gauge` (The Crimson Duelist's lines on the Red Mage's mana.)
 
 Placed: a fixture can hold where retail's NPCs without a layout ID (a director's helpers) cast from (`placed`:
 `[[t, action, x, z], ...]`, from their ActorCasts), which the script is held to: an `actor_use_action` of that action
@@ -124,6 +130,7 @@ OPTIONAL_KINDS = ("lost", "yell", "weather", "warp")
 # view (`director:appear_bnpc`).
 INVISIBLE = 0x20
 LOST_SEQUENCE = 0xFE
+SPAWNED_IDS = 0x40010000  # what `spawn_bnpc` gives a script here counts from this, as the server's actor IDs
 DONE_SEQUENCES = (LOST_SEQUENCE, 0xFF)  # set by the server once a battle is over, not by the script
 DEFAULT_TOLERANCE = 2.0
 AFTER_LAST_EVENT = 30.0  # how long to keep simulating after retail's last event
@@ -176,7 +183,7 @@ EVADED_HEARD_BEFORE = 0.4
 PLAYER_ID = 0x10000001
 
 
-def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
+def fixture_from_run(run: dict, quest_battle: int, source: str = "", with_positions: bool = False) -> dict:
     """A battle fixture from a battle run (`questkit chronofoil --battle`, or a Recorder battle file)."""
     # (The Recorder writes scene numbers signed: 60000 is -5536.)
     scenes = [(t, (_number_after(text, "scene") or 0) & 0xFFFF) for t, text in _director_events(run, "scene")]
@@ -329,7 +336,20 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
         action = _number_after(event.get("Text", ""), "action")
         if actor is None or not actor.get("LayoutId") or action is None or rel(event["S"]) < 0:
             continue
-        casts.append([rel(event["S"]), actor["LayoutId"], action])
+        cast = [rel(event["S"]), actor["LayoutId"], action]
+        text = event.get("Text", "")
+        if _number_after(text, "on") == NO_TARGET and " at " in text:
+            cast += [round(float(v), 2) for v in text.split(" at ", 1)[1].split(" facing", 1)[0].split(",")]
+        casts.append(cast)
+    # And their actions with no cast bar, which the server tells the script of too.
+    instants = []
+    began: dict[tuple, float] = {(layout, action): t for t, layout, action, *_ in casts}
+    for action in run.get("Actions", []):
+        actor = actors.get(str(action.get("Source")))
+        if actor is None or rel(action["S"]) < 0 or action.get("Action") in AUTO_ATTACKS \
+                or (actor["LayoutId"], action.get("Action")) in began:
+            continue
+        instants.append([rel(action["S"]), actor["LayoutId"], action["Action"]])
 
     # The NPCs' actions that landed on the player (an ActionEffect with the player among its targets and something
     # other than a miss on them), by layout ID.
@@ -373,7 +393,7 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
         if action is not None:
             placed.append([rel(event["S"]), action, round(x, 2), round(z, 2)])
     positions: dict[str, list] = {}
-    if placed:
+    if placed or with_positions:
         whose = {k: str(a["LayoutId"]) for k, a in actors.items()}
         for key in you:
             whose[key] = "player"
@@ -403,12 +423,15 @@ def fixture_from_run(run: dict, quest_battle: int, source: str = "") -> dict:
         fixture["player"] = player
     if casts:
         fixture["casts"] = casts
+    if instants:
+        fixture["instants"] = instants
     if landed:
         fixture["landed"] = landed
     if landed_npcs:
         fixture["landed_npcs"] = landed_npcs
     if placed:
         fixture["placed"] = placed
+    if positions:
         fixture["positions"] = positions
     # The player's dodges (ActorControl 1543 `[0]` from them: an attack that did nothing to one who had dodged.)
     evaded = [rel(control["S"]) for control in run.get("Controls", [])
@@ -467,7 +490,7 @@ def save(fixture: dict, path: Path | None = None) -> Path:
     npcs = ",\n".join(f'    "{k}": {json.dumps(v)}' for k, v in fixture["npcs"].items())
     events = ",\n".join(f"    {json.dumps(e)}" for e in fixture["events"])
     head = {k: v for k, v in fixture.items()
-            if k not in ("npcs", "events", "positions", "casts", "landed", "landed_npcs", "placed")}
+            if k not in ("npcs", "events", "positions", "casts", "instants", "gauge", "landed", "landed_npcs", "placed")}
     text = json.dumps(head, indent=2)[:-2] + f',\n  "npcs": {{\n{npcs}\n  }},\n  "events": [\n{events}\n  ]'
     if fixture.get("positions"):
         positions = ",\n".join(f'    "{k}": {json.dumps(v)}' for k, v in fixture["positions"].items())
@@ -475,6 +498,10 @@ def save(fixture: dict, path: Path | None = None) -> Path:
     if fixture.get("casts"):
         casts = ",\n".join(f"    {json.dumps(c)}" for c in fixture["casts"])
         text += f',\n  "casts": [\n{casts}\n  ]'
+    for name in ("instants", "gauge"):
+        if fixture.get(name):
+            rows = ",\n".join(f"    {json.dumps(c)}" for c in fixture[name])
+            text += f',\n  "{name}": [\n{rows}\n  ]'
     if fixture.get("landed"):
         landed = ",\n".join(f"    {json.dumps(c)}" for c in fixture["landed"])
         text += f',\n  "landed": [\n{landed}\n  ]'
@@ -576,8 +603,17 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
     clock = [0.0]
     calls = result.calls
 
+    layout_of: dict[int, int] = {}  # the actor IDs `spawn_bnpc` gave the script -> their layouts
+
     def log(name, *args):
+        # (One of several from a layout, named by its actor ID, is its layout's to what's checked here.)
+        args = [layout_of.get(a, a) if at == 0 and isinstance(a, int) else a for at, a in enumerate(args)]
         calls.append((clock[0], name, [dict(a.items()) if hasattr(a, "items") else a for a in args]))
+        if name == "spawn_bnpc" and args:
+            actor_id = SPAWNED_IDS + len(calls)
+            layout_of[actor_id] = args[0]
+            return actor_id
+        return None
 
     lua.globals().LOG = log
     lua.execute((repo.SCRIPTS / "content" / "lib" / "Battle.lua").read_text())
@@ -587,7 +623,7 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
         if name == "now" then
             return function() return NOW() end
         end
-        return function(_, ...) LOG(name, ...) end
+        return function(_, ...) return LOG(name, ...) end
     end })""")
     # What the script's first rolls give (`"random": [n, …]`: what retail drew, in the order the script asks), so a
     # run where retail's choice shows (The Ultimate Weapon's two sets of 29756 in either order) is replayed as it
@@ -689,15 +725,15 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                     g.onSceneFinished(director, due[1])
             follow_calls()
             # Casts, by retail's clock counted from when the script spawned the caster.
-            for cast in fixture.get("casts", []):
-                at, layout, action = cast
+            for cast in fixture.get("casts", []) + fixture.get("instants", []):
+                at, layout, action, *aimed = cast
                 if layout not in alive or (at, layout, action) in cast_heard:
                     continue
                 info = npcs.get(layout) or {}
                 if t >= at + spawned[layout] - (info.get("spawn") or 0.0):
                     cast_heard.add((at, layout, action))
                     if g.onActorCast is not None:
-                        g.onActorCast(director, layout, action, 0)
+                        g.onActorCast(director, layout, action, 0, *aimed)
                     follow_calls()
             # What landed on the player, half a second after the action as the server tells the director.
             for hit in fixture.get("landed", []):
@@ -807,6 +843,9 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
             # (With an ID, as the server's has: a script that gives the player a status needs one.)
             info_table["player"] = lua.table_from({"id": PLAYER_ID, "hp": player_pct, "max_hp": 100, "x": x, "y": y,
                                                    "z": z})
+            gauge = [values for at, values in fixture.get("gauge", []) if at <= t]
+            if gauge:
+                info_table["player"]["gauge"] = lua.table_from(gauge[-1])
             g.onUpdate(director, lua.table_from(health), player_pct, lua.table_from(info_table))
             not_yet.clear()
             follow_calls(outside_update=False)
@@ -825,6 +864,7 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
     result.problems += line_up_problems(fixture, calls)
     result.problems += compare(fixture, calls, result)
     result.problems += placed_problems(fixture, calls)
+    result.problems += point_problems(calls)
     result.ok = not result.problems
     return result
 
@@ -929,6 +969,20 @@ def line_up_problems(fixture: dict, calls: list[tuple], registry: dict | None = 
             problems.append(f"retail's event object {layout} (EObj {entry['base']}) came with event state "
                             f"{entry['state']} and second argument {entry['args2']}: the script's spawn_eobj gives "
                             f"{state} and {args2}")
+    return problems
+
+
+def point_problems(calls: list[tuple]) -> list[str]:
+    """Ways given to `sweep_bnpc_path` that the server can't read: it takes each point by place (`{ x, y, z }`), not by
+    name. The Crimson Duelist's went through here and failed on the server (`contract_tests`, 2026-12-27.)"""
+    problems = []
+    for t, name, args in calls:
+        if name != "sweep_bnpc_path" or len(args) < 2:
+            continue
+        way = args[1]
+        points = list(way.values()) if isinstance(way, dict) else []
+        if not points or any(point[at] is None for point in points for at in (1, 2, 3)):
+            problems.append(f"sweep_bnpc_path of {args[0]} at {t:.1f} s: its points aren't {{ x, y, z }} by place")
     return problems
 
 

@@ -4,6 +4,8 @@
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
     rdmEnchanted(effects, player, 20, tierPotency(player, { { 94, 340 }, { 84, 280 }, { 1, 220 } }))
+    -- (The Crimson Duelist's X'rhun has a word on it, `onPlayerAction`.)
+    effects:heard()
 
     return effects
 end

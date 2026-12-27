@@ -1,0 +1,55 @@
+{
+  "quest": 3193,
+  "script": "JobAoz010_03193",
+  "source": "Bob's Chronofoil capture 5f05f877 (2026-12-27, game 2026.11.25)",
+  "params": {
+    "ACTOR0": 1026932,
+    "ACTOR1": 1026933,
+    "ACTOR2": 1026934,
+    "ACTOR3": 1026935,
+    "ACTION0": 11385,
+    "ACTOR4": 1026937,
+    "ACTOR5": 1026924,
+    "LOC_BIND_ACTOR0": 7780599,
+    "LOC_ACTOR0": 1026876,
+    "LOC_ACTOR1": 1026881,
+    "LOC_ACTOR2": 1026957,
+    "LOC_ACTOR3": 1026885,
+    "LOC_ACTOR4": 1026882,
+    "LOC_ACTOR5": 1026877,
+    "LOC_POS_ACTOR0": 7815262,
+    "LOC_POS_ACTOR1": 7815465,
+    "LOC_ACTION_00": 624,
+    "LOC_ACTION_01": 6228
+  },
+  "steps": [
+    {
+      "talk": 1026932,
+      "layout": 7780596,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "action": [11385, 1026934],
+      "layout": 7780599,
+      "scenes": [
+        {"scene": 6, "flags": "0xf8406fff", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1026937,
+      "layout": 7735808,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 10, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 11, "flags": "0xf8402fff", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

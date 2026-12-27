@@ -6,6 +6,8 @@ function doAction(player, in_combo)
     samDamage(effects, player, 200)
     effects:damage_over_time(SAM_EFFECT_HIGANBANA, 60.0, physicalDamage(player, 50))
     samIaijutsu(effects, player, nil)
+    -- (Master Musosai's quest battle counts the kinds it has seen, `onPlayerAction`.)
+    effects:heard()
 
     return effects
 end

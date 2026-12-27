@@ -1,0 +1,74 @@
+{
+    "autoattack_action_id": 870,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "npcs": 525
+        },
+        "3245": {
+            "npcs": 372
+        },
+        "7873": {
+            "players": 1241,
+            "npcs": 1571
+        }
+    },
+    "run_speed": 9.0,
+    "auto_attack": {
+        "every": 3.02,
+        "first": 0.0
+    },
+    "timepoints": [
+        {
+            "time": 1.6,
+            "every": 36.4,
+            "data": {
+                "type": "action",
+                "action_id": 3245,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 9.6,
+            "every": 36.4,
+            "data": {
+                "type": "action",
+                "action_id": 3245,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 16.8,
+            "every": 36.4,
+            "data": {
+                "type": "action",
+                "action_id": 3245,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 20.9,
+            "every": 36.4,
+            "data": {
+                "type": "action",
+                "action_id": 7873,
+                "target": "other"
+            }
+        },
+        {
+            "time": 28.0,
+            "every": 36.4,
+            "data": {
+                "type": "action",
+                "action_id": 3245,
+                "target": "itself"
+            }
+        }
+    ],
+    "timeline_always_plays": false,
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the hound (BNpcName 6675, layout 6794201): level 50, 21980 HP. 3245 before it (with 572, one more each time) and 7873 where someone else than whom it fights stands (you, both times), a yalm-eight circle that leaves BNpcBase 6784 there (the director's.) The times are from its pull, both rounds taken for one of 36.4 s (within 2 s). 870's and 3245's amounts are with no 572. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`.",
+    "animation_locks": {
+        "3245": 3.1
+    }
+}

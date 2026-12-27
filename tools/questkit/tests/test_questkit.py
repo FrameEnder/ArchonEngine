@@ -4961,6 +4961,155 @@ class ClassesJoined(unittest.TestCase):
         self.assertNotIn("REWARD_CLOSED", transcribe.Transcript(dump, [("test", at_once)]).write("a made-up capture"))
 
 
+class SamuraiAndRedMageJoined(unittest.TestCase):
+    """Bob's Chronofoil capture 5f05f877 (2026-12-27): Samurai and Red Mage joined (2559, 2576) and their second quests
+    with their battles (2560, 2577), the first hunts of the Lancer and the Archer (218, 219) and Blue Leading the Blue
+    (3193). What his run didn't show, by the client's scripts and retail's rules."""
+
+    fixture = UldahsSideQuests.fixture
+    replays = UldahsSideQuests.replays
+    line = staticmethod(UldahsSideQuests.line)
+
+    def test_the_first_hunts_in_any_order(self):
+        # (Transcribed, each kill was one step of the one order Bob's went in, and only the first ever counted.)
+        for number in (218, 219):
+            fixture = self.fixture(number)
+            p, steps = fixture["params"], copy.deepcopy(fixture["steps"])
+            kinds = {p["ENEMY0"]: 0, p["ENEMY1"]: 1, p["ENEMY2"]: 2}
+            for order in ([0, 1, 2] * 3, [2, 2, 2, 1, 1, 1, 0, 0, 0], [1, 0, 0, 2, 0, 1, 2, 2, 1]):
+                counts, done, kills = [0, 0, 0], 0, []
+                for at, kind in enumerate(order):
+                    counts[kind] += 1
+                    done += counts[kind] == 3
+                    base = next(base for base, which in kinds.items() if which == kind)
+                    last = at == len(order) - 1
+                    variables = "000000000000" if last else "%02x%02x00000000" % (
+                        done << 4 | counts[0], counts[1] << 4 | counts[2])
+                    kills.append({"kill": [base, 1], "name": base,
+                                  "expect": {"sequence": 255 if last else 1, "vars": variables,
+                                             "notices": [[kind, [counts[kind], 3]]]}})
+                self.replays(fixture, steps[:1] + kills + steps[-1:])
+            # A fourth of a kind counts for nothing.
+            three = [dict(kill, expect=dict(kill["expect"])) for kill in kills[:0]]
+            for n in (1, 2, 3):
+                three.append({"kill": [p["ENEMY0"], 1], "name": p["ENEMY0"], "expect": {
+                    "sequence": 1, "vars": "%02x0000000000" % (n if n < 3 else 0x13), "notices": [[0, [n, 3]]]}})
+            fourth = {"kill": [p["ENEMY0"], 1], "name": p["ENEMY0"],
+                      "expect": {"sequence": 1, "vars": "130000000000", "notices": []}}
+            self.replays(fixture, steps[:1] + three + [fourth])
+
+    def test_what_they_say_before_the_spell(self):
+        fixture = self.fixture(3193)
+        p, steps = fixture["params"], fixture["steps"]
+        told = [self.line(scene, steps[0]["expect"], talk=p[actor]) for scene, actor in ((7, "ACTOR0"), (5, "ACTOR2"))]
+        self.replays(fixture, steps[:1] + told + steps[1:])
+
+    def test_told_no(self):
+        # The battles' own question and Musosai's after his (a scene the client cancels, error code 50), and X'rhun's
+        # before the soul crystal: nothing changes, and the same again with a yes goes on.
+        for number, index in ((2560, 1), (2560, -2), (2577, 2), (2576, -1), (2559, -1)):
+            fixture = self.fixture(number)
+            steps = copy.deepcopy(fixture["steps"])
+            index %= len(steps)
+            no = copy.deepcopy(steps[index])
+            no["scenes"] = no["scenes"][:1]
+            no["scenes"][0].update(results=[0, 0], error=50)
+            for key in [key for key in no if key not in ("talk", "layout", "what", "scenes", "territory")]:
+                no.pop(key)
+            no["expect"] = dict(steps[index - 1]["expect"], notices=[])
+            self.replays(fixture, steps[:index] + [no] + steps[index:])
+
+    def test_several_kinds_transcribed(self):
+        fixture = self.fixture(219)
+        dump = {"quest_id": 219, "script": fixture["script"], "name": "Test",
+                "params": [{"name": k, "value": v} for k, v in fixture["params"].items()]}
+        kinds = transcribe.Transcript(dump, [("test", fixture)]).kill_kinds()
+        self.assertEqual([(kind["key"], kind["counter"], kind["needed"], kind["notice"]) for kind in kinds[0]["kinds"]],
+                         [("ENEMY1", (1, True), 3, 1), ("ENEMY0", (0, False), 3, 0), ("ENEMY2", (1, False), 3, 2)])
+        self.assertEqual(kinds[0]["done"], (0, True))
+        # One counter for all of them isn't that (21's is `kill_groups`' or its own).
+        text = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
+        self.assertIn("[ENEMY1] = { needed = 3, byte = 1, high = true, notice = 1 }", text)
+        self.assertNotIn("elseif sequence == 1 and base_id == ENEMY0", text)
+
+
+class ClassBattlesOfTheCrystals(unittest.TestCase):
+    """Master Musosai and The Crimson Duelist (quest battles 157 and 161) where Bob's runs of 2026-12-27 (capture
+    5f05f877) didn't go, by the rules read from them."""
+
+    def run_with(self, name, change):
+        from questkit import battle_sim
+        fixture = json.loads((battle_sim.BATTLES / f"{name}.json").read_text())
+        change(fixture)
+        return battle_sim.simulate(fixture)
+
+    @staticmethod
+    def said(result, name, at=0):
+        return [(t, args[at]) for t, called, args in result.calls if called == name]
+
+    def talks(self, result):
+        return {args[2]: t for t, called, args in result.calls if called == "battle_talk"}
+
+    def test_a_ways_points_are_by_place(self):
+        from lupa.lua54 import LuaRuntime
+        from questkit.battle_sim import point_problems
+
+        lua = LuaRuntime()
+        for way, problems in (("{ { 1, 2, 3 }, { 4, 5, 6, true } }", 0), ("{ { x = 1, y = 2, z = 3 } }", 1), ("{}", 1)):
+            calls = [(0.0, "sweep_bnpc_path", [7, dict(lua.eval(way).items()), 6.0])]
+            self.assertEqual(len(point_problems(calls)), problems, way)
+        self.assertEqual(point_problems(self.run_with("161", lambda fixture: None).calls), [])
+
+    def test_musosais_words_go_by_the_kind_of_iaijutsu(self):
+        def tenka_first(fixture):
+            fixture["player_actions"] = [[20.0, 7488], [26.0, 7488], [32.0, 7487], [38.0, 7489]]
+        result = self.run_with("157", tenka_first)
+        talks = self.talks(result)
+        self.assertLess(talks[111], talks[112])
+        self.assertLess(talks[112], talks[110])
+        sequences = [args for _, args in self.said(result, "set_sequence")]
+        self.assertEqual(sequences[1:6], [2, 3, 4, 5, 9])
+
+    def test_beroalds_sanguine_blade_waits_for_half_his_health(self):
+        def whole(fixture):
+            fixture["npcs"]["6984416"]["hp"] = [[0, 100.0]]
+        result = self.run_with("157", whole)
+        used = [args[1] for _, called, args in result.calls if called == "use_action" and args[0] == 6984416]
+        self.assertIn(9503, used)
+        self.assertNotIn(9507, used)
+        self.assertNotIn(124, self.talks(result))
+
+    def test_xrhuns_words_on_the_mana(self):
+        def mana(fixture):
+            fixture["gauge"] = [[0.0, {"white_mana": 0, "black_mana": 0}], [12.0, {"white_mana": 40, "black_mana": 9}],
+                                [30.0, {"white_mana": 82, "black_mana": 80}],
+                                [100.0, {"white_mana": 60, "black_mana": 60}], [130.0, {"white_mana": 10, "black_mana": 45}]]
+            fixture["player_actions"] = [[40.0, 7527], [60.0, 7527]]
+        talks = self.talks(self.run_with("161", mana))
+        self.assertEqual(talks[91], 12.0)
+        self.assertEqual(talks[90], 30.0)
+        self.assertAlmostEqual(talks[92], 41.0, delta=0.5)
+        self.assertEqual(talks[95], 130.0)
+        self.assertNotIn(94, talks)
+        self.assertNotIn(96, talks)
+
+    def test_the_bend_is_where_the_three_wait(self):
+        # You in the valley and never at its bend: they stand, and so does he.
+        def stays(fixture):
+            fixture["positions"]["player"] = [[0.0, -535.03, -17.41, 52.24]]
+        result = self.run_with("161", stays)
+        self.assertNotIn(7, [args for _, args in self.said(result, "set_sequence")])
+        self.assertFalse([t for t, args in self.said(result, "set_hate") if args == 6794185])
+
+    def test_xrhuns_fall_loses_it(self):
+        def falls(fixture):
+            fixture["npcs"]["6794090"]["death"] = 30.0
+        result = self.run_with("161", falls)
+        self.assertIn(97, self.talks(result))
+        self.assertIn(0xFE, [args for _, args in self.said(result, "set_sequence")])
+        self.assertTrue(any(called == "fail_quest_battle" for _, called, _ in result.calls))
+
+
 class WayOfTheThaumaturge(unittest.TestCase):
     """Bob's Chronofoil capture ec09c9e2 (2026-12-09): retail's run of 345 mixed its three kinds of enemy, and the
     transcription wrote that one order. The script counts each kind as 253 (Way of the Gladiator) does."""
@@ -6981,6 +7130,14 @@ class NpcAuditTest(unittest.TestCase):
                          "2663: 1853's lock 0.1, retail's 2.1", "2663: 1855's lock 0.6, retail's 3.1",
                          "2663: 1855 aimed at ['other'], retail's ['self']"):
             self.assertIn(expected, findings)
+
+    def test_a_coordinate_is_no_action(self):
+        from questkit.npc_audit import names_action
+
+        self.assertTrue(names_action(474, "ACTION_X = 474\n"))
+        self.assertTrue(names_action(474, "d:use_action(BOSS, 474, BOSS)"))
+        for text in ("{ -474.81, -25.47, 75.0 }", "{ 474.5, 0 }", "x = 12.474", "6784474", "-474"):
+            self.assertFalse(names_action(474, text), text)
 
     def test_writing_keeps_a_timelines_own_layout(self):
         from questkit.npc_audit import _set_key

@@ -178,3 +178,6 @@ For every new duty, and for every change to one:
   move more just above, none just below) and one list of moves per weapon. The action taken for the wipe (2460) is an ordinary
   one. So: a boss read from one pull is a clock until a second pull says otherwise; read the second before
   playing the first.
+* 2026-12-27: quest battles 157 (territory 666, **two pulls, one lost**) and 161 (territory 668, **one pull**), both from
+  Bob's capture 5f05f877 and both audits clean with their scripts (`--script questbattle/157.lua`.) Fewer than three
+  pulls each: what one sighting can't settle is in `known-issues.md`.

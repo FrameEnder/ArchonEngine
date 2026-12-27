@@ -83,6 +83,9 @@ pub struct Timeline {
     /// What this NPC does as its health runs out, before it dies: see `DyingAction`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dying_action: Option<DyingAction>,
+    /// The action that is the end of it whenever it uses it: see `DyingAction`. (Killed before it, it dies as anyone.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends_with: Option<DyingAction>,
 }
 
 /// An action an NPC uses itself as its health runs out, its death coming after. Retail's Gyre Spumes (The Whorleater
@@ -90,6 +93,10 @@ pub struct Timeline {
 /// `[2, 2]` again in the same instant, then its death animation (ActorControl 14 and SetMode `[2, 0]`) 3.02 s later
 /// (3.02 to 3.03, Defeated 2.08 s after that, as any death); 28 of 28 in Bob's Chronofoil captures 1890bb0c, 2f153964
 /// and a992d4c2. Kawari's died at once and a hidden helper burst for it.
+///
+/// Or one it dies of whatever its health (`Timeline::ends_with`): SetMode `[2, 2]` with the ActionEffect, then the same
+/// death. The Crimson Duelist's summoner (quest battle 161, BNpcBase 6782) at 84 % of his health 1.07 s after his 7871,
+/// and what its hound spat (6784) 3.02 and 3.04 s after its 7872 (Bob's Chronofoil capture 5f05f877 of 2026-12-27.)
 #[derive(Deserialize, Serialize, PartialEq, Debug, Clone, Default)]
 pub struct DyingAction {
     pub action: u32,
@@ -164,6 +171,31 @@ pub struct Rotation {
     #[serde(default = "default_pace")]
     pub pace: f32,
     pub actions: Vec<RotationAction>,
+    /// The actions it goes through one after another, round and round, whatever their recasts (`pace` and its
+    /// animation locks space them); `actions` come first, each by its own rules. The Crimson Duelist's X'rhun (quest
+    /// battle 161, BNpcBase 6798): 7874, 7875, 7874, 7876, 7877, 7878, 7879, 7880 and again, his place kept over the
+    /// 9.6 s between one enemy and the next and begun again after 13.4 s (Bob's Chronofoil capture 5f05f877 of
+    /// 2026-12-27: 10 of the 11 times he came to the choice.)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ring: Vec<RingStep>,
+}
+
+/// One step of a `Rotation::ring`.
+#[derive(Deserialize, Serialize, PartialEq, Debug, Clone, Default)]
+pub struct RingStep {
+    pub action: u32,
+    /// Passed over while it has this status: the spell a Red Mage casts for its Dualcast (1249) when another cast (a
+    /// heal) has given it already.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless: Option<u16>,
+}
+
+/// Whom a heal is for: whoever is the most hurt of the players below `players` % of their health, and of its own side,
+/// itself among them, below `side` %.
+#[derive(Deserialize, Serialize, PartialEq, Debug, Clone, Copy, Default)]
+pub struct HealsBelow {
+    pub players: f32,
+    pub side: f32,
 }
 
 fn default_pace() -> f32 {
@@ -199,6 +231,11 @@ pub struct RotationAction {
     /// at 59 % and more (Bob's Chronofoil captures 9ba7d981, 6320ae56 and deea324c, 2026-11-17 to 19.)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ally_hp_below: Option<f32>,
+    /// Use it on whoever is hurt enough, the players and itself among them (`HealsBelow`), and only while someone is.
+    /// X'rhun's 7882 (as `Rotation::ring`): on the player at 57, 53, 52, 52, 51, 43 and 31 % as it began and never as
+    /// he chose with them at 58 % or more; on himself at 35 % and less, never at 47.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heals_below: Option<HealsBelow>,
     /// Not until its fight is this many seconds old (from its first action of it). The same heal began 43.3, 43.4
     /// and 45.3 s after the NPC's first cast, in the first of its spell's turns from 43 s on, though allies had been
     /// at 6 to 8 % from 25 s (the two that lived 42 and 45 s never used it.)
@@ -684,6 +721,7 @@ mod tests {
                 fixed: false,
                 auto_attack: None,
                 dying_action: None,
+                ends_with: None,
                 from_pull: false,
                 timepoints: vec![Timepoint {
                     time: 20.0,

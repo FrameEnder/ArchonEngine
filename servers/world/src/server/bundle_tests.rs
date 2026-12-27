@@ -2595,6 +2595,7 @@ fn a_knockback_throws_an_npc() {
         rotation: 0.0,
         started: false,
         rush: None,
+        kind: Default::default(),
     });
     world.sent(player);
     let moves = |world: &mut TestWorld| -> Vec<MoveAnimationType> {
@@ -3542,6 +3543,7 @@ fn a_quest_s_escort_follows_and_never_fights() {
 fn vulnerability_up_counts_up_and_each_is_a_fifth_more() {
     use crate::server::action::status_as_taken;
     use crate::server::modifiers::{VULNERABILITY_UP, counted_taken_multiplier};
+    use kawari::ipc::zone::DamageType;
     use kawari::ipc::zone::{TargetEffect, TargetEffectKind};
     let mut world = TestWorld::new();
     let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
@@ -3568,10 +3570,10 @@ fn vulnerability_up_counts_up_and_each_is_a_fifth_more() {
             .add(VULNERABILITY_UP, param, 60.0, ObjectId(0));
     }
     let mut statuses = crate::StatusEffects::default();
-    assert_eq!(counted_taken_multiplier(&statuses), 1.0);
+    assert_eq!(counted_taken_multiplier(&statuses, DamageType::Magic), 1.0);
     for (count, times) in [(1, 1.2), (3, 1.6)] {
         statuses.add(VULNERABILITY_UP, count, 60.0, ObjectId(0));
-        assert!((counted_taken_multiplier(&statuses) - times).abs() < 0.001);
+        assert!((counted_taken_multiplier(&statuses, DamageType::Magic) - times).abs() < 0.001);
     }
 }
 
@@ -5859,7 +5861,7 @@ fn shiva_swings_with_the_weapon_she_has() {
     statuses.add(443, 2, 0.0, ObjectId(0));
     assert_eq!(timeline.autoattack_with(statuses.ids()), 2458);
     assert!((counted_dealt_multiplier(&statuses) - 1.06).abs() < 0.001);
-    assert_eq!(counted_taken_multiplier(&statuses), 1.0);
+    assert_eq!(counted_taken_multiplier(&statuses, DamageType::Magic), 1.0);
     statuses.add(527, 0, 0.0, ObjectId(0));
     assert_eq!(timeline.autoattack_with(statuses.ids()), 2459);
     statuses.remove(527);
@@ -6040,4 +6042,104 @@ fn a_boost_is_its_parameter_more() {
     assert_eq!(boost(&statuses), None);
     statuses.add(BOOST, 150, 30.0, ObjectId(0));
     assert_eq!(boost(&statuses), Some(2.5));
+}
+
+/// Beroald knocked back by Rebuke as he fell (quest battle 157, Bob's Chronofoil capture 5f05f877 of 2026-12-27): NpcRush
+/// 0.90 s after it, 10 yalms in half a second, and the ActorMove there 0.8 s later, though it was the last hit he took.
+#[test]
+fn a_thrown_enemy_goes_though_it_falls() {
+    use crate::server::action::{Knockback, KnockbackKind, update_knockbacks};
+    use kawari::ipc::zone::ServerZoneIpcData;
+    use std::time::Instant;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 14.5]);
+    let boss = world.enemy(ENEMY, [0.0, 0.0, 0.0], 1190);
+    let now = Instant::now();
+    world.instance.knockbacks.push(Knockback {
+        actor: boss,
+        starts: now + Duration::from_millis(900),
+        lands: now + Duration::from_millis(1700),
+        to: glam::Vec3A::new(0.0, 0.0, 10.0),
+        rotation: 1.0,
+        started: false,
+        rush: Some(0.5),
+        kind: KnockbackKind::Thrown,
+    });
+    kill_actor(world.network.clone(), &mut world.instance, boss);
+    world.sent(player);
+    let at = |world: &mut TestWorld, millis| {
+        update_knockbacks(
+            &mut world.network.lock(),
+            &mut world.instance,
+            now + Duration::from_millis(millis),
+        );
+        world.sent(player)
+    };
+    let sent = at(&mut world, 910);
+    assert!(
+        matches!(sent.as_slice(), [FromServer::PacketSegment(ipc, from)] if *from == boss
+            && matches!(ipc.data, ServerZoneIpcData::NpcRush { duration, unk1: 0, .. } if duration == 0.5))
+    );
+    assert!(
+        matches!(at(&mut world, 1710).as_slice(), [FromServer::ActorMove(id, to, ..)] if *id == boss && to.0.z == 10.0)
+    );
+}
+
+/// Minimum and Slashing Resistance Down as The Crimson Duelist's X'rhun had them (quest battle 161, Bob's Chronofoil
+/// capture 5f05f877): his 220 a 22 or 23, the hound's 607 with one of 572 an 890, and only its slashing grown by 572.
+#[test]
+fn minimum_and_slashing_resistance_down_count_between_npcs() {
+    use crate::server::modifiers::between_npcs;
+    use kawari::ipc::zone::DamageType;
+    let mut small = crate::StatusEffects::default();
+    small.add(438, 25, 10.0, ObjectId(1));
+    let none = crate::StatusEffects::default();
+    let close = |value: f32, wanted: f32| assert!((value - wanted).abs() < 0.001, "{value}");
+    close(between_npcs(&small, &none, DamageType::Magic), 0.1);
+    close(between_npcs(&none, &small, DamageType::Slashing), 1.5);
+    let mut cut = crate::StatusEffects::default();
+    cut.add(572, 3, 7.2, ObjectId(1));
+    close(between_npcs(&none, &cut, DamageType::Slashing), 1.36);
+    close(between_npcs(&none, &cut, DamageType::Magic), 1.0);
+    close(between_npcs(&none, &none, DamageType::Slashing), 1.0);
+}
+
+/// The Crimson Duelist's summoner dies of his Void Call, at 84 % of his health (quest battle 161, BNpcBase 6782, Bob's
+/// Chronofoil capture 5f05f877): SetMode `[2, 2]` with it, dead 1.07 s after; any other action leaves him be.
+#[test]
+fn an_action_that_ends_its_user() {
+    use crate::server::actor::ends_with_its_action;
+    use crate::server::task::QueuedTaskData;
+    let path = format!(
+        "{}/../../resources/timelines/QB161Summoner_6782.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let summoner = world.enemy(ENEMY, [0.0, 0.0, 10.0], 34718);
+    if let Some(NetworkedActor::Npc { timeline, .. }) = world.instance.find_actor_mut(summoner) {
+        *timeline = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    }
+    world.sent(player);
+    let uses = |world: &mut TestWorld, action| {
+        ends_with_its_action(
+            &mut world.network.lock(),
+            &mut world.instance,
+            summoner,
+            action,
+        );
+        world.sent(player).len()
+    };
+    assert_eq!(uses(&mut world, 870), 0);
+    assert!(!world.instance.dying.contains(&summoner));
+    assert_eq!(uses(&mut world, 7871), 1);
+    assert!(world.instance.dying.contains(&summoner));
+    assert_eq!(uses(&mut world, 7871), 0);
+    assert!(
+        world
+            .instance
+            .find_tasks(summoner)
+            .iter()
+            .any(|task| matches!(task.data, QueuedTaskData::FinishDying))
+    );
 }

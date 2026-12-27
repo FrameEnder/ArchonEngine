@@ -1,0 +1,47 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 7.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "1874": {
+            "players": 168
+        },
+        "1875": {
+            "players": 546
+        }
+    },
+    "rotation": {
+        "pace": 2.0,
+        "actions": [
+            {
+                "action": 1874,
+                "every": 3.1,
+                "comment": "25 uses, 3.1 s from one to the next with nothing between"
+            },
+            {
+                "action": 1875,
+                "every": 10.5,
+                "first_uses": [
+                    1.1
+                ],
+                "comment": "8 uses"
+            },
+            {
+                "action": 514,
+                "every": 120.0,
+                "first_uses": [
+                    7.6,
+                    26.4,
+                    60.0
+                ],
+                "comment": "2 uses by the three"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the bogies (BNpcName 1768): level 50, 2537 HP. 1874 every 3.1 s; 1875 round itself after its first and every 10.5; 514 round itself 7.6 and 26.4 s in, by two of the three. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`.",
+    "animation_locks": {
+        "1875": 2.1
+    }
+}

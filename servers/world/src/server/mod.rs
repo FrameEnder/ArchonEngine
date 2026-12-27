@@ -2132,7 +2132,7 @@ pub async fn server_main_loop(
                                     );
                                 }
                             }
-                            QueuedTaskData::LeapTo { target } => {
+                            QueuedTaskData::LeapTo { target, short_of } => {
                                 let mut data = data.lock();
                                 if let Some(instance) =
                                     data.find_actor_instance_mut(task.from_actor_id)
@@ -2143,6 +2143,7 @@ pub async fn server_main_loop(
                                         instance,
                                         task.from_actor_id,
                                         *target,
+                                        *short_of,
                                     );
                                 }
                             }

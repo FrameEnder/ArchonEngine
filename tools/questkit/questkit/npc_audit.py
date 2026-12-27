@@ -450,7 +450,7 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
         if int(base) not in timelines:
             # (Default.json swings 870 every 3 s: one that did only that needs none, nor what its script has it do.)
             more = sorted(a for a in map(int, f["actions"])
-                          if a != DEFAULT_AUTO and not re.search(rf"\b{a}\b", script_text))
+                          if a != DEFAULT_AUTO and not names_action(a, script_text))
             if more:
                 findings.append(f"{base}: no timeline, though retail's used {more}")
             continue
@@ -479,7 +479,7 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
             if moved_through(entry) and action in locks:
                 findings.append(f"{who}: moved inside {action}'s lock on retail ({entry['early']} of "
                                 f"{entry['count']} uses); Kawari's stands through it (`stand_through_lock`)")
-            if action not in named and not re.search(rf"\b{action}\b", script_text):
+            if action not in named and not names_action(action, script_text):
                 findings.append(f"{who}: retail's used {action} {entry['count']} times (cast {len(entry['casts'])}); "
                                 f"neither its timeline nor the script does")
         a = f["auto"]
@@ -664,6 +664,12 @@ def moves_elsewhere(base: int) -> bool:
 
 
 _SCRIPTS_TEXT: str | None = None
+
+
+def names_action(action: int | str, text: str) -> bool:
+    """Whether a script's text has an action's number, not as part of a coordinate: The Crimson Duelist's `-474.81` was
+    taken for the 474 no script uses (2026-12-27.)"""
+    return re.search(rf"(?<![\w.-]){action}(?![\w]|\.\d)", text) is not None
 
 
 def scripts_text() -> str:

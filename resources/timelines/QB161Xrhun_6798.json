@@ -1,0 +1,94 @@
+{
+    "autoattack_action_id": 871,
+    "attack_range": 3.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "871": {
+            "npcs": 83
+        },
+        "7874": {
+            "npcs": 220
+        },
+        "7875": {
+            "npcs": 220
+        },
+        "7876": {
+            "npcs": 221
+        },
+        "7877": {
+            "npcs": 219
+        },
+        "7878": {
+            "npcs": 288
+        },
+        "7879": {
+            "npcs": 335
+        },
+        "7880": {
+            "npcs": 440
+        },
+        "7882": {
+            "players": 1597,
+            "npcs": 1656
+        }
+    },
+    "auto_attack": {
+        "every": 3.03,
+        "first": 3.0
+    },
+    "rotation": {
+        "pace": 2.0,
+        "actions": [
+            {
+                "action": 7882,
+                "every": 8.1,
+                "heals_below": {
+                    "players": 58.0,
+                    "side": 40.0
+                },
+                "comment": "14 uses, 7 on the player at 31 to 57 % as it began and 7 on himself at 21 to 35 %, 8.1 s from one to the next (6.1 twice); he had no one at 41 to 47 %"
+            }
+        ],
+        "ring": [
+            {
+                "action": 7874,
+                "unless": 1249
+            },
+            {
+                "action": 7875
+            },
+            {
+                "action": 7874,
+                "unless": 1249
+            },
+            {
+                "action": 7876
+            },
+            {
+                "action": 7877
+            },
+            {
+                "action": 7878
+            },
+            {
+                "action": 7879
+            },
+            {
+                "action": 7880
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): X'rhun Tia on your side (BNpcName 6342, layouts 6794090 and then 6794148): level 50, 27779 HP. His eight in a ring, his heal (7882) between them; the locks of 2.1 s space them. Once in eleven he went from 7876 to 7875 and 7874 again instead of 7877. From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`.",
+    "animation_locks": {
+        "7874": 2.1,
+        "7875": 2.1,
+        "7876": 2.1,
+        "7877": 2.1,
+        "7878": 2.1,
+        "7879": 2.1,
+        "7880": 2.1,
+        "7882": 2.1
+    }
+}

@@ -5,6 +5,8 @@ function doAction(player, in_combo)
     local effects = EffectsBuilder()
     samDamage(effects, player, 300)
     samIaijutsu(effects, player, 2)
+    -- (Master Musosai's quest battle counts the kinds it has seen, `onPlayerAction`.)
+    effects:heard()
 
     return effects
 end

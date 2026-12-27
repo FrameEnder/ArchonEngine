@@ -1,0 +1,68 @@
+{
+    "autoattack_action_id": 0,
+    "attack_range": 21.0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "141": {
+            "npcs": 488
+        },
+        "142": {
+            "npcs": 470
+        },
+        "148": {
+            "npcs": 129
+        },
+        "156": {
+            "npcs": 398
+        }
+    },
+    "rotation": {
+        "pace": 2.5,
+        "actions": [
+            {
+                "action": 157,
+                "every": 120.0,
+                "self_hp_below": 30.0,
+                "comment": "once, by the third"
+            },
+            {
+                "action": 141,
+                "every": 6.9,
+                "slot": "spell",
+                "weight": 1.0,
+                "comment": "4 uses, the first of each"
+            },
+            {
+                "action": 142,
+                "every": 6.9,
+                "slot": "spell",
+                "weight": 5.0,
+                "not_before": 3.0,
+                "comment": "5 uses"
+            },
+            {
+                "action": 148,
+                "every": 6.9,
+                "slot": "spell",
+                "weight": 3.0,
+                "not_before": 3.0,
+                "comment": "3 uses"
+            },
+            {
+                "action": 156,
+                "every": 6.9,
+                "slot": "spell",
+                "weight": 4.0,
+                "not_before": 3.0,
+                "comment": "4 uses, all the third's, 4.6 s apart three times"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the thaumaturges of its second half (BNpcNames 6691 and 6787), all three on X'rhun: level 50, 3469 HP. 141 first, then one of theirs about every 6.9 s; 156 and 157 only from the third. What they'd do to the player wasn't seen (hit as X'rhun is.) From Bob's Chronofoil capture 5f05f877 of 2026-12-27, one win (a Red Mage), `questkit chronofoil --battle` and `npc-audit`.",
+    "animation_locks": {
+        "156": 0.6,
+        "157": 0.6
+    }
+}

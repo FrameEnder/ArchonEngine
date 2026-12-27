@@ -16,7 +16,7 @@ use crate::{
     FromServer,
     gamedata::{Attract, GameData},
     server::{
-        action::Knockback,
+        action::{Knockback, KnockbackKind},
         actor::NetworkedActor,
         instance::Instance,
         network::{DestinationNetwork, NetworkState},
@@ -86,6 +86,22 @@ pub(crate) fn begin(
     let starts = now + SETS_OFF_AFTER;
     let lands = starts + Duration::from_secs_f32(duration) + MOVES_AFTER;
     // It goes nowhere else from now on: its walk is set aside.
+    stands_still(instance, actor_id);
+    instance.knockbacks.push(Knockback {
+        actor: actor_id,
+        starts,
+        lands,
+        to,
+        rotation,
+        started: false,
+        rush: Some(duration),
+        kind: KnockbackKind::Rush,
+    });
+    instance.busy_npcs.insert(actor_id, lands);
+}
+
+/// Its walk is set aside, and whatever else was moving it.
+fn stands_still(instance: &mut Instance, actor_id: ObjectId) {
     if let Some(NetworkedActor::Npc {
         navmesh_path,
         navmesh_path_lerp,
@@ -98,16 +114,6 @@ pub(crate) fn begin(
     instance
         .knockbacks
         .retain(|pending| pending.actor != actor_id);
-    instance.knockbacks.push(Knockback {
-        actor: actor_id,
-        starts,
-        lands,
-        to,
-        rotation,
-        started: false,
-        rush: Some(duration),
-    });
-    instance.busy_npcs.insert(actor_id, lands);
 }
 
 /// Tells everyone round it that it's off (`action::update_knockbacks`, which lands it.)
@@ -117,15 +123,18 @@ pub fn sets_off(
     rushing: &Knockback,
     duration: f32,
 ) {
+    // (One thrown goes though the hit was its last, as it falls.)
+    let thrown = rushing.kind == KnockbackKind::Thrown;
     if !matches!(instance.actors.get(&rushing.actor),
-        Some(NetworkedActor::Npc { spawn, .. }) if spawn.common.health_points > 0)
+        Some(NetworkedActor::Npc { spawn, .. }) if thrown || spawn.common.health_points > 0)
     {
         return;
     }
     let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::NpcRush {
         rotation: rushing.rotation,
         duration,
-        unk1: 2,
+        // (2 on every rush, 0 on the one throw.)
+        unk1: if thrown { 0 } else { 2 },
         position: Position(rushing.to),
     });
     network.send_in_range_instance(
