@@ -2329,7 +2329,9 @@ pub fn npc_behavior(
             let rotation_can_act = (can_take_action || reaches_with_rotation)
                 && !paralysed
                 && !at_mounted
-                && !holds_actions;
+                && !holds_actions
+                // (Its rotation waits with the rest: Axe in the Stone's first big megalocrab and its 567.)
+                && !timeline_held;
             let can_take_action = can_take_action && !paralysed && !at_mounted && !holds_actions;
 
             // Only update the timeline on exact second marks. A timeline that always plays (Sastasha's giant clams opening

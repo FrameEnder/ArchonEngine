@@ -44,6 +44,8 @@ KNOWN = Path(__file__).resolve().parent.parent / "sidetalk_known.json"
 # say; or {"scene", "flags" (when not HIDE_HOTBAR), "after", "var", "mask"}: `after` is played in place of `scene`
 # once the quest's variable `var` has a bit of `mask` set (a line for before an emote and one for after it).
 HAND = Path(__file__).resolve().parent.parent / "sidetalk_hand.json"
+# Event objects (EObj) are numbered from here, event NPCs from 1000000.
+FIRST_EVENT_OBJECT = 2000000
 # Retail played this kind of talk with HIDE_HOTBAR (quest 466's, Bob's Chronofoil captures; `quests.md`).
 FLAGS = 0x2000
 # What a plain talk is made of.
@@ -325,6 +327,10 @@ def build(roots=(travel.DUMPS,), result: dict | None = None) -> dict:
         # The talks read by hand, then the rest worked out.
         read = (hand.get(str(quest)) or {}).get("lines", {})
         scenes = {}
+        # The objects read by hand too (Axe in the Stone's rocks: the word on what to do with each when it's talked to
+        # rather than struck, 2026-12-27): only NPCs' talks are looked for.
+        talks = list(talks) + [(int(sequence), int(base)) for base, lines in read.items() for sequence in lines
+                               if int(base) >= FIRST_EVENT_OBJECT and (int(sequence), int(base)) not in talks]
         for sequence, base in talks:
             if str(sequence) in read.get(str(base), {}):
                 line = read[str(base)][str(sequence)]

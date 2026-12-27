@@ -67,7 +67,6 @@ TALKS_SECOND_WAVE = { { 31, 103 } }
 WAVE_2_AFTER = 2
 WAVE_3_AFTER = 2
 CARBUNCLE_AFTER_CAST = 15
-WON_AFTER_DEATH = 3
 
 BATTLE = Battle.new()
 -- Aersthota holds the crew off the others; Geissfryn and K'lyhia fight from range and heal her (retail's Physick at
@@ -237,11 +236,14 @@ function onActorDeath(director, layout_id, position)
     if phase >= SEQUENCE_THIRD_WAVE and next(standing) == nil and not winning then
         winning = true
         timers = {}
-        after(WON_AFTER_DEATH, won)
+        BATTLE:atNextLook(won)
     end
 end
 
 function won(director)
+    if over then
+        return
+    end
     over = true
     timers = {}
     sequence(director, SEQUENCE_WON)

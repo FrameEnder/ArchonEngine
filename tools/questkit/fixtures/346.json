@@ -1,0 +1,71 @@
+{
+  "quest": 346,
+  "script": "ClsThm021_00346",
+  "source": "Bob's Chronofoil capture e0ec7ded (2026-12-27, game 2026.11.25)",
+  "params": {"ACTOR0": 1001708, "ENEMY0": 351, "ENEMY1": 385, "ENEMY2": 205},
+  "steps": [
+    {
+      "talk": 1001708,
+      "layout": 3994611,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [351, 3746484],
+      "name": 262,
+      "expect": {"sequence": 1, "vars": "010000000000", "notices": [[0, [1, 3]]]}
+    },
+    {
+      "kill": [351, 3746485],
+      "name": 262,
+      "expect": {"sequence": 1, "vars": "020000000000", "notices": [[0, [2, 3]]]}
+    },
+    {
+      "kill": [385, 3746539],
+      "name": 632,
+      "expect": {"sequence": 1, "vars": "021000000000", "notices": [[1, [1, 3]]]}
+    },
+    {
+      "kill": [351, 3746486],
+      "name": 262,
+      "expect": {"sequence": 1, "vars": "131000000000", "notices": [[0, [3, 3]]]}
+    },
+    {
+      "kill": [385, 3746543],
+      "name": 632,
+      "expect": {"sequence": 1, "vars": "132000000000", "notices": [[1, [2, 3]]]}
+    },
+    {
+      "kill": [385, 3746542],
+      "name": 632,
+      "expect": {"sequence": 1, "vars": "233000000000", "notices": [[1, [3, 3]]]}
+    },
+    {
+      "kill": [205, 3746783],
+      "name": 318,
+      "expect": {"sequence": 1, "vars": "233100000000", "notices": [[2, [1, 3]]]}
+    },
+    {
+      "kill": [205, 3746772],
+      "name": 318,
+      "expect": {"sequence": 1, "vars": "233200000000", "notices": [[2, [2, 3]]]}
+    },
+    {
+      "kill": [205, 3746775],
+      "name": 318,
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, [3, 3]]]}
+    },
+    {
+      "talk": 1001708,
+      "layout": 3994611,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

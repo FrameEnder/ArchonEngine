@@ -2,6 +2,7 @@
   "quest_battle": 48,
   "source": "Bob's Chronofoil capture cc62ad94 (2026-10-28, an arcanist), visit 0.54, won",
   "tolerance": 2.0,
+  "npc_health": "held",
   "scenes": {
     "9": 8.29
   },

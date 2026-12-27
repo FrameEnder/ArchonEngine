@@ -146,7 +146,6 @@ SETS_OFF_AFTER = 2.1
 STANDS = 5.0
 HOUND_STANDS = 2.6
 AETHER_STANDS = 4.8
-FALL_AFTER = 5
 WAVE_AFTER = 1
 TALK_AFTER = 4
 TALK_WAVE_AFTER = 10
@@ -192,6 +191,8 @@ local fail_in = nil
 local phase = 1
 local half = 1
 local wave = 1
+-- How many of the first half's have been defeated (`counted`.)
+local defeated = 0
 local standing = {}
 local timers = {}
 local said = {}
@@ -287,6 +288,9 @@ end
 
 -- All but one of a first half's wave are down: the next, or the scene.
 function nextFirst(director)
+    if over then
+        return
+    end
     wave = wave + 1
     if wave > #WAVES_FIRST then
         cutscene(director)
@@ -530,18 +534,31 @@ function onActorDeath(director, layout_id, position)
         won(director)
         return
     end
+    if half == 1 then
+        BATTLE:atDefeated(counted)
+        return
+    end
     if not standing[layout_id] then
         return
     end
     standing[layout_id] = nil
-    if half == 1 then
-        if left() == 1 then
-            after(FALL_AFTER, nextFirst)
-        end
-    elseif layout_id == SUMMONER then
+    if layout_id == SUMMONER then
         called(director)
     elseif left() == 0 then
         nextSecond(director)
+    end
+end
+
+-- One more of the first half's defeated: all but one of those who came, whichever wave's, bring the next (the 2nd of 3,
+-- the 5th of 6, the 9th of 10.)
+function counted(director)
+    defeated = defeated + 1
+    local out = 0
+    for n = 1, math.min(wave, #WAVES_FIRST) do
+        out = out + #WAVES_FIRST[n]
+    end
+    if half == 1 and wave <= #WAVES_FIRST and defeated >= out - 1 then
+        nextFirst(director)
     end
 end
 

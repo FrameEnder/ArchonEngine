@@ -5,6 +5,8 @@
   "lines": {"1003983": {"2": null}, "1003989": {"2": null}, "1003991": {"2": null}, "1003993": {"2": null}, "1004236": {"2": null}, "1006018": {"7": null}, "1003985": {"255": 46}}},
  "265": {"why": "Sequence 4 in the rows' order: the Order's 10 and 11, Aldis 12, the carnifex 13, Mylla 14, ACTOR5 15 (empty), the unsettled gladiator 16 (the guild member's line).",
   "lines": {"1004436": {"4": null}}},
+ "313": {"why": "Sequence 3: Rhotgeim's 15 is empty and 16 his line of before again. Each rock has two scenes, in the rows' order: talked to (its listener of kind 1), the system's word on what to do with it (8, 10, 12; in 5, 21, 23, 25), then the action's (9, 11, 13; 22, 24, 26: recorded). Objects' scenes have retail's 0x2001. The one by the crew's place (1002673) isn't talked to in 10: 33 is the range's, 34 to 41 empty.",
+  "lines": {"1002108": {"3": 16}, "2001480": {"3": {"scene": 8, "flags": 8193}}, "2001481": {"3": {"scene": 10, "flags": 8193}}, "2001482": {"3": {"scene": 12, "flags": 8193}}, "2001483": {"5": {"scene": 21, "flags": 8193}}, "2001484": {"5": {"scene": 23, "flags": 8193}}, "2001485": {"5": {"scene": 25, "flags": 8193}}, "1002673": {"10": null}}},
  "461": {"why": "Sequence 6: Hirskskrat's 47 to 49 (trade, question, cutscene), then ACTOR3 50 and ACTOR4 51 (empty), K'lyhia 52, as in every sequence before it.",
   "lines": {"1005230": {"6": null}}},
  "517": {"why": "Sequence 2: the range's 3, the two villagers' 4 and 5 (NPCA, NPCB), ACTOR4 6 and ACTOR5 7 (empty).",

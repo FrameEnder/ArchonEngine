@@ -1,0 +1,72 @@
+{
+  "quest": 104,
+  "script": "ClsRog021_00104",
+  "source": "Bob's Chronofoil capture e0ec7ded (2026-12-27, game 2026.11.25)",
+  "params": {"ACTOR0": 1009943, "ENEMY0": 338, "ENEMY1": 347, "ENEMY2": 383},
+  "steps": [
+    {
+      "talk": 1009943,
+      "layout": 5013506,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [347, 3929333],
+      "name": 417,
+      "expect": {"sequence": 1, "vars": "010000000000", "notices": [[1, [1, 3]]]}
+    },
+    {
+      "kill": [347, 3929336],
+      "name": 417,
+      "expect": {"sequence": 1, "vars": "020000000000", "notices": [[1, [2, 3]]]}
+    },
+    {
+      "kill": [347, 3929334],
+      "name": 417,
+      "expect": {"sequence": 1, "vars": "130000000000", "notices": [[1, [3, 3]]]}
+    },
+    {
+      "kill": [338, 3929379],
+      "name": 392,
+      "expect": {"sequence": 1, "vars": "130100000000", "notices": [[0, [1, 3]]]}
+    },
+    {
+      "kill": [338, 3929382],
+      "name": 392,
+      "expect": {"sequence": 1, "vars": "130200000000", "notices": [[0, [2, 3]]]}
+    },
+    {
+      "kill": [338, 3929381],
+      "name": 392,
+      "expect": {"sequence": 1, "vars": "230300000000", "notices": [[0, [3, 3]]]}
+    },
+    {
+      "kill": [383, 3929307],
+      "name": 640,
+      "expect": {"sequence": 1, "vars": "231300000000", "notices": [[2, [1, 3]]]}
+    },
+    {
+      "kill": [383, 3929305],
+      "name": 640,
+      "expect": {"sequence": 1, "vars": "232300000000", "notices": [[2, [2, 3]]]}
+    },
+    {
+      "kill": [383, 3929306],
+      "name": 640,
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, [3, 3]]]}
+    },
+    {
+      "talk": 1009943,
+      "layout": 5013506,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 3, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -206,6 +206,23 @@ the capture had left for each, so it isn't every FATE's rule; 555 is one a quest
 slot with another FATE meanwhile. How soon 555 comes back after it's **completed** isn't in the capture (Bob left the
 zone 47 s after); then it's upstream's: another FATE of the zone at random.
 
+## FATE 227, seen to 60 %: not built
+
+Middle La Noscea, from Bob's Chronofoil capture e0ec7ded (2026-12-27): there as he came (54 s in), at 60 % as he left (183 s).
+Nine of its fifteen fell; how it began and how it ends weren't seen.
+
+* **The enemies**: layout 4101455, BNpcBase 338, BNpcName 392, level 2, 51 HP; an auto-attack (872) every 3.03 s and 591 every
+  8.1 s, 2 to 4 each on the guards.
+* **They come in threes**: three stood as he came, and three more came 0.1 to 0.5 s after the Defeated of the 1st, the 4th and
+  the 7th: whenever two were left of those out. Each three came 60 to 90 yalms south of where they fight and ran in. FATE
+  555's come one for one, 5.2 s after.
+* **Guards on your side** (layout 4101479, BNpcBase 1152, BNpcName 981, level 1, 220 HP; three) fight them with 870, 474 (a
+  2.5 s cast) and 720 (a 2.5 s cast round themselves), and one that fell was followed by another 0.4 s after its Defeated.
+  4101491 (BNpcBase 1192, flags 1) stands by. What the guards kill counts (the first two), and what any player does (the third; he was counted in with his own first, `FateTakingPart`.)
+* Its FateStatus: 15 to defeat, the byte at 13 a 5 (as 267's.)
+
+The framework has nothing for the threes or for a FATE's own side, whose NPCs would have to fight without a director.
+
 ## Quests that want a FATE completed (`onFateCompleted(fate_id, player)`)
 
 The Rise and Fall of Gentlemen (1204) wants FATE 555 completed (its `FATE0`). In the capture its EventNotice and

@@ -60,8 +60,6 @@ FINISH_SCENE = 6
 FINISH_SCENE_FLAGS = 0x2001
 -- How many updates (half a second each) to wait after the player falls before sending them out.
 FAIL_DELAY_UPDATES = 12
--- "Duty Complete" came 2 s after the last enemy's health reached 0, as its death animation ended.
-WON_DELAY_UPDATES = 4
 
 -- The ally's battle talk (DirectorPopupMessage): their BNpcName and portrait here, and the content's text IDs, as
 -- retail sent them.
@@ -133,7 +131,6 @@ end)
 
 local over = false
 local fail_in = nil
-local won_in = nil
 
 function onSetup(director)
     director:set_sequence(SEQUENCE_START)
@@ -153,16 +150,6 @@ function onUpdate(director, health, player_health, info)
         if fail_in <= 0 then
             fail_in = nil
             director:fail_quest_battle()
-        end
-        return
-    end
-    if won_in ~= nil then
-        won_in = won_in - 1
-        if won_in <= 0 then
-            won_in = nil
-            director:set_sequence(SEQUENCE_WON)
-            director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS,
-                QUEST_VARS_AFTER_WIN)
         end
         return
     end
@@ -196,9 +183,16 @@ function onActorDeath(director, layout_id, position)
         end
     end
     if waves_done and BATTLE:enemiesLeft() == 0 and BATTLE.alive[BNPC_BOSS] == nil then
-        over = true
         BATTLE:clearSteps()
-        won_in = WON_DELAY_UPDATES
+        BATTLE:atNextLook(function(d)
+            if over then
+                return
+            end
+            over = true
+            d:set_sequence(SEQUENCE_WON)
+            d:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS,
+                QUEST_VARS_AFTER_WIN)
+        end)
     end
 end
 

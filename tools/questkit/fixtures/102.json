@@ -1,0 +1,58 @@
+{
+  "quest": 102,
+  "script": "ClsRog011_00102",
+  "source": "Bob's Chronofoil capture e0ec7ded (2026-12-27, game 2026.11.25)",
+  "params": {
+    "CLASSJOB": 29,
+    "ACTOR0": 1009944,
+    "ACTOR1": 1009943,
+    "TERRITORYTYPE0": 129,
+    "POPRANGE0": 5341051,
+    "LCUT_POS0": 5120981,
+    "LCUT_POS1": 5120983,
+    "LCUT_POS2": 5121028,
+    "LCUT_POS3": 5404447,
+    "LOGMESSAGE_MONSTER_NOTE_PAGE_UNLOCK": 1020,
+    "UNLOCK_IMAGE_CLASS_ROG": 258,
+    "GEARSET_UNLOCK": 1905,
+    "LCUT_BGM0": 97,
+    "LCUT_BGM1": 87,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "HOW_TO_JOB": 94
+  },
+  "steps": [
+    {
+      "talk": 1009944,
+      "layout": 5013509,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009944,
+      "layout": 5013509,
+      "territory": 129,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 3, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "effects": [
+        {"zone": 129}
+      ],
+      "arrivals": [[-151.84, -129.44, 259.44, -0.0]],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1009943,
+      "layout": 5013506,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0xf8482efb", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

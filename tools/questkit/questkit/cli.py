@@ -76,6 +76,8 @@ def _fixture_chronofoil(args) -> int:
     if args.recording:
         for layout, base in Recordings.open(args.recording).layout_bases().items():
             bases.setdefault(layout, base)
+    for layout, base in fixtures.fixture_layout_bases().items():
+        bases.setdefault(layout, base)
     if args.dumps:
         for layout, base in fixtures.dump_layout_bases(Path(args.dumps)).items():
             bases.setdefault(layout, base)

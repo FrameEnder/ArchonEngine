@@ -275,6 +275,33 @@ def _fill_from(steps: list[dict], previous: list[dict]):
             step["talk"], step["layout"] = known[step["_actor"]], step["_actor"]
 
 
+def step_layout_bases(steps: list[dict]) -> dict[int, int]:
+    """The layout IDs a fixture's steps name, to the base IDs of who or what they are."""
+    bases: dict[int, int] = {}
+    for step in steps:
+        if not step.get("layout"):
+            continue
+        if "talk" in step:
+            bases[step["layout"]] = step["talk"]
+        for key in ("event_item", "emote", "action"):
+            if key in step:
+                bases[step["layout"]] = step[key][1]
+    return bases
+
+
+def fixture_layout_bases(folder: Path | None = None) -> dict[int, int]:
+    """Those every fixture made so far names (they were checked): a second run of a quest, or another quest at the same
+    NPC, has them without a hand filling them in (Axe in the Stone's eight objects in its second run, 2026-12-27.) One
+    two fixtures disagree on is left out."""
+    bases: dict[int, int] = {}
+    unsure: set[int] = set()
+    for path in sorted((folder or repo.FIXTURES).glob("*.json")):
+        for layout, base in step_layout_bases(json.loads(path.read_text()).get("steps", [])).items():
+            if bases.setdefault(layout, base) != base:
+                unsure.add(layout)
+    return {layout: base for layout, base in bases.items() if layout not in unsure}
+
+
 def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int, int], source: str = "",
                           previous: dict | None = None) -> dict:
     """A fixture from a quest's events in Chronofoil captures (chronofoil_quest.quest_events): every talk (including
@@ -298,15 +325,7 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
     # The existing fixture's base IDs win over the dumps' guess (a todo's locations zipped with its listeners): they
     # were checked, and the guess can pair them the wrong way round (Following the Evidence's EOBJECT3 and 4, fixed by
     # hand in 911.json and paired wrongly again from Bob's third run, capture 21f967d2 of 2026-11-07.)
-    for step in previous_steps:
-        if "talk" in step and step.get("layout"):
-            known[step["layout"]] = step["talk"]
-        elif "event_item" in step and step.get("layout"):
-            known[step["layout"]] = step["event_item"][1]
-        elif "emote" in step and step.get("layout"):
-            known[step["layout"]] = step["emote"][1]
-        elif "action" in step and step.get("layout"):
-            known[step["layout"]] = step["action"][1]
+    known.update(step_layout_bases(previous_steps))
 
     steps: list[dict] = []
     state: dict = dict(start) if start else {}

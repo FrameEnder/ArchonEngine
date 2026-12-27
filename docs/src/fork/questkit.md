@@ -166,7 +166,8 @@ the dumps (`--dumps`: a todo's locations are the layout IDs of who it's done wit
 `fixtures.dump_layout_bases`; since 2026-12-09 without the listeners of condition type 3, which listen to the layout
 object in their condition value, an event range's 5000000 or an enemy, and with a location listed twice counted once:
 Courage of Stone's Stone of Courage had come out as 5000000. It can miss: Brotherly Love's todo 2 is at 4309068, but
-retail's Claxio was talked to at 3853930) or the existing fixture, whose base IDs win over the dumps' (since 2026-11-07: the dumps' pairing gave
+retail's Claxio was talked to at 3853930) or any fixture made before (`fixture_layout_bases`, since 2026-12-27: a second run
+of a quest needs no filling in) or the existing fixture, whose base IDs win over the dumps' (since 2026-11-07: the dumps' pairing gave
 Following the Evidence's EOBJECT3 and 4 the wrong way round in every run, fixed by hand in `911.json` once), which also gives what the capture can't (`spawns`, and kills it can't name) by matching the state each step left
 the quest in. A key item used on an object (EventStart type 8: the actor is the object, the argument the item) is an `event_item`
 step since 2026-11-12, its base from the existing fixture's step with the same layout (before, a todo: Drowning Out the
@@ -659,7 +660,9 @@ Since 2026-12-27: `--make --positions` keeps where the player and the NPCs stood
 lost` writes `<id>-lost.json`; a cast aimed at a spot carries it to `onActorCast`, as the server's does; **instant
 actions** are kept (`instants`) and heard there too; a fixture can hold the player's **job gauge** (`gauge`:
 `[[t, {"white_mana": 53}], …]`, seen as `info.player.gauge`); and `spawn_bnpc` gives the script an actor ID, as the server's
-does. A way given to `sweep_bnpc_path` whose points the server can't read (it takes `{ x, y, z }` by place) fails
+does. An NPC brought out less than a second off
+retail's falls on retail's clock (`lateness`): the simulator's own half-second steps made two falls change places. The
+director's clock (`now`) is at each fall's own time as the script hears of it. A way given to `sweep_bnpc_path` whose points the server can't read (it takes `{ x, y, z }` by place) fails
 (`point_problems`.)
 
 A battle whose director played a scene of its own between the opening and the fight has a **lead-in** (`lead_in`:
@@ -826,6 +829,8 @@ quest's client script and `quest.json` (kawari-questdump), its fixtures and its 
 the folders given keep the lines they had. It prints how many talks got a line, how many NPCs have nothing to say,
 and the talks left to write by hand that `tools/questkit/sidetalk_known.json` doesn't already list (`--left`: all of
 them).
+
+(Since 2026-12-27 a hand reading can be an event object's too, whose talks aren't looked for: Axe in the Stone's rocks.)
 
 `tools/questkit/sidetalk_hand.json` has the talks read by hand, by quest: `why` (the reading) and `lines`, an NPC's
 line in each sequence: a scene; `null` for an NPC with nothing to say; or `{"scene", "flags", "after", "var", "mask"}`

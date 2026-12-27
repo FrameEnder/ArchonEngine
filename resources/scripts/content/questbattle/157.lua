@@ -142,7 +142,6 @@ CLOSING_AFTER = 10
 SCENE_AFTER = 10
 SEVEN_STAND = 11
 ARCHERS_AFTER = 12
-DOWN_AFTER = 5
 AXES_READY_AFTER = 10
 AXES_AFTER = 16
 BEROALD_AFTER = 18
@@ -365,6 +364,9 @@ function allDown(layouts)
 end
 
 function archersDown(director)
+    if over then
+        return
+    end
     sequence(director, SEQUENCE_ARCHERS_DOWN)
     talks({ { TALK_AFTER, SPEAKER_BEROALD, 118 }, { 14, SPEAKER_BEROALD, 119 } })
     after(AXES_READY_AFTER, function(d)
@@ -382,6 +384,9 @@ function archersDown(director)
 end
 
 function axesDown(director)
+    if over then
+        return
+    end
     sequence(director, SEQUENCE_AXES_DOWN)
     director:bnpc_control(BEROALD, CONTROL_WEAPON, { 1, 1, 1 })
     director:sweep_bnpc(BEROALD, BEROALD_FORWARD.x, BEROALD_FORWARD.y, BEROALD_FORWARD.z, RUN)
@@ -562,9 +567,9 @@ function onActorDeath(director, layout_id, position)
     end
     standing[layout_id] = nil
     if phase == SEQUENCE_ARCHERS and allDown(ARCHERS) then
-        after(DOWN_AFTER, archersDown)
+        BATTLE:atDefeated(archersDown)
     elseif phase == SEQUENCE_AXES and allDown(AXES) then
-        after(DOWN_AFTER, axesDown)
+        BATTLE:atDefeated(axesDown)
     end
 end
 

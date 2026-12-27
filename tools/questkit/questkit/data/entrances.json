@@ -146,6 +146,18 @@
    "circle": null
   },
   {
+   "capture": "e0ec7ded",
+   "territory": 262,
+   "content_finder_condition": 328,
+   "position": [
+    158.822,
+    33.731,
+    89.793
+   ],
+   "facing": -0.0886,
+   "circle": null
+  },
+  {
    "capture": "01779132",
    "territory": 270,
    "content_finder_condition": 335,

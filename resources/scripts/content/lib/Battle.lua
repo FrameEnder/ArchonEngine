@@ -104,6 +104,9 @@ function Battle.new()
     self.hold = {}       -- ally layout ID -> the update it may start fighting (others wait for the tank)
     self.away = {}       -- enemy layout ID -> the update until which allies leave it be (on its way in: Battle:walk)
     self.tank_priority = 0
+    self.look_at = {}    -- when the enemies down are looked at next (Battle:atNextLook), on the director's clock
+    self.looking = {}    -- what waits for that
+    self.defeats = {}    -- what waits for one enemy's Defeated (Battle:atDefeated): { when, fn }
     self.heal_pending = {} -- target -> the update until which it's being healed by someone
     return self
 end
@@ -725,6 +728,66 @@ function Battle:onCleared(group, fn)
     table.insert(self.triggers, { kind = "cleared", group = group, fn = fn })
 end
 
+-- When an enemy counts as defeated: as its Defeated goes out, this long after its health reached 0. A wave that comes
+-- with so many defeated comes with the last one's: Axe in the Stone's with the 2nd, 5th and 10th in both runs, though
+-- a 3rd and a 6th were at 0 by then, and Lord of the Inferno's with the 4th of its first though five were (2026-12-27.)
+Battle.DEFEATED_AFTER = 2.0
+
+-- Calls fn(director) as the Defeated of the enemy that just fell goes out (onActorDeath, after Battle:died.)
+function Battle:atDefeated(fn)
+    table.insert(self.defeats, { self.fell_at + Battle.DEFEATED_AFTER, fn })
+    self:startLooking()
+end
+
+-- When retail looks at who's down, in seconds after an enemy's health reached 0: as its Defeated goes out, and as its
+-- body is taken away. Whoever is at 0 by then counts, Defeated or not: a battle's last enemy falling 9.3 s after
+-- another won it 0.4 s later, not 2 (Axe in the Stone's second run), and the same made the wins of 14, 21, 35, 50, 51,
+-- 64 and 75 come 0.2 to 1.9 s after the last fall in one of their runs; the other runs' 2.05 s are its own Defeated
+-- (every won battle in Bob's and Connor's captures, 2026-12-27.)
+Battle.LOOKS_AFTER = { 2.0, 9.6 }
+
+-- Calls fn(director) the next time the enemies down are looked at: what waits for everyone to have fallen (the win),
+-- asked for as the last of them falls (onActorDeath, after Battle:died.) On the director's timer (0.1 s), which it sets up as
+-- `onTimer`; a script with an onTimer of its own calls Battle:look from it.
+function Battle:atNextLook(fn)
+    table.insert(self.looking, fn)
+    self:startLooking()
+end
+
+function Battle:startLooking()
+    if onTimer == nil then
+        onTimer = function(director, now) self:look(director, now) end
+    end
+end
+
+function Battle:look(director, now)
+    local still, looked = {}, false
+    for _, at in ipairs(self.look_at) do
+        if at <= now then
+            looked = true
+        else
+            table.insert(still, at)
+        end
+    end
+    self.look_at = still
+    local waiting_for = self.defeats
+    self.defeats = {}
+    for _, defeat in ipairs(waiting_for) do
+        if defeat[1] <= now then
+            defeat[2](director)
+        else
+            table.insert(self.defeats, defeat)
+        end
+    end
+    if looked then
+        local waiting = self.looking
+        self.looking = {}
+        for _, fn in ipairs(waiting) do
+            fn(director)
+        end
+    end
+end
+
 function Battle:fire(director, trigger)
     trigger.done = true
     trigger.fn(director)
@@ -775,6 +838,7 @@ function Battle:update(director, health, player_health, info)
     self.health = health or {}
     self.player_health = player_health
     self.info = info or {}
+    self:look(director, director:now())
     self:runPending(director)
     self:runHeals(director)
     self:runTanks(director)
@@ -794,6 +858,14 @@ end
 function Battle:died(director, layout)
     local was_enemy = self.alive[layout] and self.roles[layout] ~= nil and self.roles[layout].side == "enemy"
     self.alive[layout] = nil
+    if was_enemy then
+        -- (One already past isn't the next for what's asked for from now on.)
+        self:look(director, director:now())
+        self.fell_at = director:now()
+        for _, after in ipairs(Battle.LOOKS_AFTER) do
+            table.insert(self.look_at, director:now() + after)
+        end
+    end
     -- Its health phases it never reached happen now (as the fight would have brought them.)
     self.health[layout] = nil
     for ally, target in pairs(self.targets) do

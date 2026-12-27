@@ -3,6 +3,20 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## The Rogue, the first hunts and Axe in the Stone again (2026-12-27, unplayed)
+
+From Bob's Chronofoil capture e0ec7ded: 101, 102, 104, 312 and 346, each once, and 313 with quest battle 25 a second time
+([Quest Battles](quest-battles.md#quest-battle-25--axe-in-the-stone-contentquestbattle25lua)).
+
+* **The marauder's ring** after 37 (his sixth) wasn't seen: from the start again, a guess. He went back and forth between
+  the third wave's two big ones, which nothing in two runs explains: here he stays on one.
+* **The conjurer's Cure for her allies** (under 50 %) is a guess: none was under 92 %. She passed one over with you at 62 %.
+* **The big ones' 567** came 8.4 s apart on the conjurer and 6.4 on the marauder: here either on both.
+* **The rocks' word when talked to** (313) is the client script's; no run has it.
+* **FATE 227** ([FATEs](fates.md#fate-227-seen-to-60--not-built)) has no script: it needs enemies who come in threes and NPCs of
+  its own side who fight without a director, and its end wasn't captured.
+* **Battle 14** still has a wait of its own before its win (it isn't on the library); its second run's came 0.7 s sooner.
+
 ## The Samurai and Red Mage quests, and battles 157 and 161 (2026-12-27, unplayed)
 
 From Bob's Chronofoil capture 5f05f877: quests 218, 219, 2559, 2560, 2576, 2577 and 3193, each once, quest battle 157 twice

@@ -1,0 +1,71 @@
+{
+  "quest": 312,
+  "script": "ClsExc021_00312",
+  "source": "Bob's Chronofoil capture e0ec7ded (2026-12-27, game 2026.11.25)",
+  "params": {"ACTOR0": 1000927, "ENEMY0": 347, "ENEMY1": 338, "ENEMY2": 49},
+  "steps": [
+    {
+      "talk": 1000927,
+      "layout": 1673098,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [347, 3929333],
+      "name": 417,
+      "expect": {"sequence": 1, "vars": "010000000000", "notices": [[0, [1, 3]]]}
+    },
+    {
+      "kill": [347, 3929335],
+      "name": 417,
+      "expect": {"sequence": 1, "vars": "020000000000", "notices": [[0, [2, 3]]]}
+    },
+    {
+      "kill": [347, 3929334],
+      "name": 417,
+      "expect": {"sequence": 1, "vars": "130000000000", "notices": [[0, [3, 3]]]}
+    },
+    {
+      "kill": [49, 3929495],
+      "name": 49,
+      "expect": {"sequence": 1, "vars": "130100000000", "notices": [[2, [1, 3]]]}
+    },
+    {
+      "kill": [49, 3929497],
+      "name": 49,
+      "expect": {"sequence": 1, "vars": "130200000000", "notices": [[2, [2, 3]]]}
+    },
+    {
+      "kill": [49, 3929489],
+      "name": 49,
+      "expect": {"sequence": 1, "vars": "230300000000", "notices": [[2, [3, 3]]]}
+    },
+    {
+      "kill": [338, 3929379],
+      "name": 392,
+      "expect": {"sequence": 1, "vars": "231300000000", "notices": [[1, [1, 3]]]}
+    },
+    {
+      "kill": [338, 4101455],
+      "name": 392,
+      "expect": {"sequence": 1, "vars": "232300000000", "notices": [[1, [2, 3]]]}
+    },
+    {
+      "kill": [338, 4101455],
+      "name": 392,
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[1, [3, 3]]]}
+    },
+    {
+      "talk": 1000927,
+      "layout": 1673098,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

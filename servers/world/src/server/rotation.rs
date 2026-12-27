@@ -21,8 +21,9 @@ pub const WEAVE_DELAY: Duration = Duration::from_millis(1000);
 pub const FIGHT_OVER_AFTER: Duration = Duration::from_secs(20);
 
 /// An NPC that has used nothing for this long begins its `Rotation::ring` again: X'rhun (The Crimson Duelist) went on where
-/// he was 9.4 and 9.6 s after his last action, and began again after 13.4 s (Bob's Chronofoil capture 5f05f877.)
-pub const RING_OVER_AFTER: Duration = Duration::from_secs(12);
+/// he was 9.4 and 9.6 s after his last action, and began again after 13.4 s (Bob's Chronofoil capture 5f05f877); Axe in
+/// the Stone's marauder went on after 12.6 (0cafbf61.)
+pub const RING_OVER_AFTER: Duration = Duration::from_secs(13);
 
 /// What the Action sheet says about an action, as far as rotations go.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -72,6 +73,8 @@ pub struct RotationState {
     drawn: std::cell::RefCell<HashMap<u32, f32>>,
     /// Where it is in its `Rotation::ring`: the step to come.
     ring_at: usize,
+    /// The one of its `Rotation::gaps` it waits after its last action, drawn as it used it.
+    gap: Option<f32>,
 }
 
 /// What the NPC's situation is when it's choosing.
@@ -159,7 +162,8 @@ impl RotationState {
         mechanics: &mut impl FnMut(u32) -> Option<ActionMechanics>,
     ) -> Option<u32> {
         let now = situation.now;
-        let pace = Duration::from_secs_f32(rotation.pace.max(0.5));
+        let pace_seconds = self.gap.unwrap_or(rotation.pace);
+        let pace = Duration::from_secs_f32(pace_seconds.max(0.5));
         if !rotation.ring.is_empty()
             && self
                 .latest
@@ -202,11 +206,11 @@ impl RotationState {
             }
             // Its own cooldown: `every`, or the recast for abilities and for GCD actions with a longer one.
             let cooldown = if no_gcd {
-                Some(entry.every.unwrap_or(action.recast.max(rotation.pace)))
+                Some(entry.every.unwrap_or(action.recast.max(pace_seconds)))
             } else {
                 entry
                     .every
-                    .or((!action.gcd || action.recast > rotation.pace).then_some(action.recast))
+                    .or((!action.gcd || action.recast > pace_seconds).then_some(action.recast))
             };
             // Counted from the last use of it, or of any entry of its `slot`, or the last time it came due and its
             // `chance` passed it by.
@@ -419,6 +423,11 @@ impl RotationState {
             // A new fight: each `first_uses` is drawn again.
             self.drawn.borrow_mut().clear();
         }
+        // (Not for an ability between two of its weaponskills or spells: the wait is from one of those to the next.)
+        let between = self.last_gcd.is_some() && mechanics.is_some_and(|m| !m.gcd);
+        if !between || !rotation.ring.is_empty() {
+            self.gap = fastrand::choice(&rotation.gaps).copied();
+        }
         self.latest = Some(now);
         self.used.insert(action, now);
         self.used_on.insert((action, target), now);
@@ -505,6 +514,7 @@ mod tests {
         Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LIFE_SURGE,
@@ -646,6 +656,7 @@ mod tests {
         let rotation = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![RotationAction {
                 action: VORPAL_THRUST,
                 ..Default::default()
@@ -663,6 +674,7 @@ mod tests {
         let rotation = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![RotationAction {
                 action: LEG_SWEEP,
                 ..Default::default()
@@ -675,6 +687,7 @@ mod tests {
         let rotation = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![RotationAction {
                 action: LEG_SWEEP,
                 every: Some(3.0),
@@ -705,6 +718,7 @@ mod tests {
         let rotation = Rotation {
             pace: 2.5,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: THUNDER,
@@ -767,6 +781,7 @@ mod tests {
         let finisher = Rotation {
             pace: 2.5,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![RotationAction {
                 action: TRUE_THRUST,
                 target_hp_below: Some(20.0),
@@ -815,6 +830,7 @@ mod tests {
         let rotation = Rotation {
             pace: 3.1,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: HEAL,
@@ -900,6 +916,7 @@ mod tests {
         let rotation = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LEG_SWEEP,
@@ -948,6 +965,7 @@ mod tests {
         let rotation = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LEG_SWEEP,
@@ -994,6 +1012,7 @@ mod tests {
         let both = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![slotted.clone(), other.clone()],
         };
         let drawn = state.wait_for(&both, &slotted);
@@ -1016,6 +1035,7 @@ mod tests {
         let never = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: LEG_SWEEP,
@@ -1067,6 +1087,7 @@ mod tests {
         let passed = Rotation {
             pace: 3.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![never.actions[0].clone()],
         };
         assert_eq!(
@@ -1135,6 +1156,7 @@ mod tests {
         let rotation = Rotation {
             pace: 2.5,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![
                 RotationAction {
                     action: THUNDER,
@@ -1204,6 +1226,7 @@ mod tests {
         let rotation = Rotation {
             pace: 2.0,
             ring: Vec::new(),
+            gaps: Vec::new(),
             actions: vec![RotationAction {
                 action: 538,
                 every: Some(10.6),
@@ -1240,6 +1263,61 @@ mod tests {
             }
         }
         assert_eq!(used, vec![538, 535, 538, 535]);
+    }
+
+    /// Axe in the Stone's conjurer (quest battle 25, BNpcBase 713), her timeline's own rotation: each wait between two
+    /// spells is one of retail's (Bob's Chronofoil captures 0cafbf61 and e0ec7ded), not the same each time.
+    #[test]
+    fn gaps_are_retails_one_drawn_each_time() {
+        let path = format!(
+            "{}/../../resources/timelines/QB25Conjurer_713.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let timeline: kawari::common::Timeline =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let rotation = timeline.rotation.unwrap();
+        let gcd = Some(ActionMechanics {
+            gcd: true,
+            recast: 2.5,
+            ..Default::default()
+        });
+        let start = Instant::now();
+        let mut state = RotationState::default();
+        let (mut waits, mut last) = (Vec::new(), None);
+        for tick in 0..2000 {
+            let at = tick as f32 * 0.1;
+            let now = start + Duration::from_secs_f32(at);
+            let situation = Situation {
+                now,
+                target: ObjectId(9),
+                target_hp: 100.0,
+                self_hp: 100.0,
+                allies: HashMap::new(),
+                side: Vec::new(),
+                random_foe: None,
+                players: vec![(ObjectId(1), if last.is_none() { 60.0 } else { 100.0 })],
+                itself: ObjectId(2),
+                statuses: Vec::new(),
+            };
+            let Some(action) = state.choose(&rotation, &situation, &mut |_| gcd) else {
+                continue;
+            };
+            // The player hurt: her Cure first.
+            assert_eq!(action == 120, last.is_none(), "{at}");
+            state.record(&rotation, action, ObjectId(9), now, gcd);
+            if let Some(last) = last {
+                waits.push(at - last);
+            }
+            last = Some(at);
+        }
+        for wait in &waits {
+            assert!(
+                rotation.gaps.iter().any(|gap| (gap - wait).abs() < 0.11),
+                "{wait}"
+            );
+        }
+        let spread = |from: f32, to: f32| waits.iter().any(|wait| (from..to).contains(wait));
+        assert!(spread(3.0, 4.5) && spread(5.0, 6.5) && spread(7.0, 8.5));
     }
 
     /// The Crimson Duelist's X'rhun (quest battle 161, BNpcBase 6798), his timeline's own rotation: his eight in retail's

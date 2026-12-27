@@ -178,6 +178,13 @@ pub struct Rotation {
     /// 2026-12-27: 10 of the 11 times he came to the choice.)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ring: Vec<RingStep>,
+    /// Retail's times from one of these to the next, in seconds: the NPC takes one at random each time, in place of
+    /// `pace`. Retail's NPCs wait a time of their own and then as many times 2 s more as they please: Axe in the
+    /// Stone's conjurer (quest battle 25, BNpcBase 713) began her spells 3.6, 5.6 or 7.6 s apart, its big megalocrabs
+    /// (957) their 567 6.4 or 8.4 (Bob's Chronofoil captures 0cafbf61 and e0ec7ded.) Waits for someone to fight are
+    /// left out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gaps: Vec<f32>,
 }
 
 /// One step of a `Rotation::ring`.

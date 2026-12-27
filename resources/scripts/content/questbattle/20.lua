@@ -53,7 +53,6 @@ FIRST_WAVE_DOWN = 2
 SECOND_WAVE_DOWN = 5
 
 -- Timers, in updates (half a second each.)
-DEATH_NOTICED_AFTER = 4
 SECOND_WAVE_AFTER_SEQUENCE_3 = 60
 WAVE_OUT_AFTER = 1
 SEQUENCE_10_AFTER = 20
@@ -199,6 +198,7 @@ function onActorDeath(director, layout_id, position)
         return
     end
     BATTLE:died(director, layout_id)
+    standing[layout_id] = nil
     -- The second wave's fifth brought the third at once on retail, not 2 s later.
     if inList(WAVE_2, layout_id) then
         second_down = second_down + 1
@@ -206,7 +206,10 @@ function onActorDeath(director, layout_id, position)
             thirdWave(director)
         end
     end
-    after(DEATH_NOTICED_AFTER, function(d) deathNoticed(d, layout_id) end)
+    BATTLE:atDefeated(function(d) deathNoticed(d, layout_id) end)
+    if third_wave_out and next(standing) == nil then
+        BATTLE:atNextLook(won)
+    end
 end
 
 -- The director hears of a death once its animation has played (2.0 s after the health reached 0, both times it acted
@@ -215,20 +218,23 @@ function deathNoticed(director, layout_id)
     if over then
         return
     end
-    standing[layout_id] = nil
     if inList(WAVE_1, layout_id) then
         first_down = first_down + 1
         if phase == SEQUENCE_FIGHTING and first_down >= FIRST_WAVE_DOWN then
             firstDown(director)
         end
     end
-    if third_wave_out and next(standing) == nil then
-        over = true
-        timers = {}
-        phase = SEQUENCE_WON
-        director:set_sequence(SEQUENCE_WON)
-        director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS)
+end
+
+function won(director)
+    if over then
+        return
     end
+    over = true
+    timers = {}
+    phase = SEQUENCE_WON
+    director:set_sequence(SEQUENCE_WON)
+    director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS)
 end
 
 -- Losing sends you back to where you entered, still on the same step of the quest, so you can try again.

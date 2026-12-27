@@ -8,18 +8,47 @@
             "npcs": 20
         },
         "567": {
-            "npcs": 31
+            "npcs": 30
         }
     },
     "rotation": {
         "pace": 6.4,
+        "gaps": [
+            8.43,
+            8.44,
+            6.37,
+            8.38,
+            8.37,
+            6.38,
+            6.65,
+            6.36,
+            6.49,
+            6.37,
+            6.41,
+            6.37,
+            8.44,
+            8.41,
+            8.43,
+            8.37,
+            6.41,
+            8.37,
+            8.39,
+            6.36,
+            7.52,
+            6.37,
+            7.1,
+            6.37
+        ],
         "actions": [
             {
                 "action": 567,
-                "comment": "13 uses by 4 of the 5: every 6.4 s (8.4 s for the first of them)"
+                "comment": "34 uses: 8.4 s from one to the next on the conjurer (10 of 12), 6.4 to 7.5 on the marauder (12 of 12); one of them at random here"
             }
         ]
     },
     "timepoints": [],
-    "comment": "Axe in the Stone's big enemies (quest battle 25, layer QB_ClsExc050_001): level 15, 797 HP, five of them. From Bob's Chronofoil capture 0cafbf61 of 2026-11-17 (one run, won, a Marauder of 8; `questkit chronofoil --battle 0.15`): auto-attacks every 3.0 s for 18 to 26 and 567 every 6.4 to 8.4 s for 26 to 47 (median 31), on the two allies only, from 5.7 to 6.4 yalms centre to centre. Hitbox not recorded."
+    "comment": "Axe in the Stone's big enemies (quest battle 25, layer QB_ClsExc050_001): level 15, 797 HP, five of them. Auto-attacks every 3.03 s for 18 to 23 and 567 for 26 to 34, on the two allies only, about half of them missing (they're 20 and 25 levels under them), from 5.7 to 6.4 yalms centre to centre. From Bob's Chronofoil captures 0cafbf61 of 2026-11-17 (a Marauder of 8) and e0ec7ded of 2026-12-27 (a Marauder of 5), both won; `questkit chronofoil --battle` and `npc-audit 262`. Hitbox not recorded.",
+    "animation_locks": {
+        "567": 2.4
+    }
 }

@@ -570,6 +570,17 @@ class DumpLayoutBasesTest(unittest.TestCase):
             }))
             self.assertEqual(fixtures.dump_layout_bases(Path(tmp)), {3785247: 2000966})
 
+    def test_the_fixtures_made_before_name_them(self):
+        # Axe in the Stone's rocks and nest, and the rogues' doorman, whom no packet and no dump names.
+        bases = fixtures.fixture_layout_bases()
+        self.assertEqual([bases[layout] for layout in (4013497, 4013503, 3629570, 5013509)],
+                         [2001481, 2001483, 2000284, 1009944])
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, talk in (("1", 10), ("2", 11)):
+                (Path(tmp) / f"{name}.json").write_text(json.dumps(
+                    {"steps": [{"talk": talk, "layout": 5}, {"action": [31, 20], "layout": 6}]}))
+            self.assertEqual(fixtures.fixture_layout_bases(Path(tmp)), {6: 20})
+
 
 class QuestEnemiesInDropInsTest(unittest.TestCase):
     """Every enemy a quest's fixture saw retail bring out (`spawns`) is in a drop-in, or the server can't spawn it
@@ -3844,6 +3855,9 @@ class BattleFrameworkTest(unittest.TestCase):
         # The director lives in Lua and logs through one long-lived Python function (lupa mixes up short-lived
         # Python objects passed back and forth.)
         self.director = self.lua.eval("""setmetatable({}, { __index = function(_, name)
+            if name == "now" then
+                return function() return 0 end
+            end
             return function(_, ...) LOG(name, ...) end
         end })""")
         self.lua.execute("""
@@ -5031,6 +5045,82 @@ class SamuraiAndRedMageJoined(unittest.TestCase):
         text = transcribe.Transcript(dump, [("test", fixture)]).write("a made-up capture")
         self.assertIn("[ENEMY1] = { needed = 3, byte = 1, high = true, notice = 1 }", text)
         self.assertNotIn("elseif sequence == 1 and base_id == ENEMY0", text)
+
+
+class RogueJoined(unittest.TestCase):
+    """Bob's Chronofoil capture e0ec7ded (2026-12-27): the Rogue joined (101, 102) and its first hunt (104), the
+    Marauder's and the Thaumaturge's (312, 346), and Axe in the Stone (313) and its battle (25) a second time."""
+
+    fixture = UldahsSideQuests.fixture
+    replays = UldahsSideQuests.replays
+    line = staticmethod(UldahsSideQuests.line)
+
+    def test_the_first_hunts_in_any_order(self):
+        # Where each kind is counted (the client's IsTodoChecked): UI8A's low nibble, UI8B's high and low.
+        for number, places in ((312, (0, 1, 2)), (346, (0, 1, 2)), (104, (2, 0, 1))):
+            fixture = self.fixture(number)
+            p, steps = fixture["params"], fixture["steps"]
+            for order in ([0, 1, 2] * 3, [2, 2, 2, 1, 1, 1, 0, 0, 0], [1, 0, 0, 2, 0, 1, 2, 2, 1]):
+                counts, at_place, done, kills = [0, 0, 0], [0, 0, 0], 0, []
+                for at, kind in enumerate(order):
+                    counts[kind] += 1
+                    at_place[places[kind]] = counts[kind]
+                    done += counts[kind] == 3
+                    last = at == len(order) - 1
+                    base = p[f"ENEMY{kind}"]
+                    variables = "%02x%02x00000000" % (done << 4 | at_place[0], at_place[1] << 4 | at_place[2])
+                    kills.append({"kill": [base, 1], "name": base, "expect": {
+                        "sequence": 255 if last else 1, "vars": "0" * 12 if last else variables,
+                        "notices": [[kind, [counts[kind], 3]]]}})
+                self.replays(fixture, steps[:1] + kills + steps[-1:])
+
+    def test_told_no(self):
+        # The receptionist's first question, his ride in to the guild, and Jacke's reward window closed.
+        for number, index, results in ((101, 0, [0, 0]), (102, 1, [0, 0])):
+            fixture = self.fixture(number)
+            steps = copy.deepcopy(fixture["steps"])
+            no = {key: copy.deepcopy(value) for key, value in steps[index].items()
+                  if key in ("talk", "layout", "what", "scenes")}
+            no["scenes"][0]["results"] = results
+            no["expect"] = dict(steps[index - 1]["expect"], notices=[]) if index else {"accepted": False, "notices": []}
+            self.replays(fixture, steps[:index] + [no] + steps[index:])
+
+    def test_the_rocks_talked_to(self):
+        fixture = self.fixture(313)
+        steps = fixture["steps"]
+        at = next(i for i, step in enumerate(steps) if step.get("expect", {}).get("sequence") == 3)
+        told = [self.line(scene, steps[at]["expect"], talk=base) for scene, base in
+                ((16, 1002108), (8, 2001480), (10, 2001481), (12, 2001482))]
+        for step in told[1:]:
+            step["scenes"][0]["flags"] = "0x2001"
+        self.replays(fixture, steps[:at + 1] + told + steps[at + 1:])
+
+    def test_when_enemies_count_as_down(self):
+        # 25's win came 0.4 s after the last fall in its second run, as an earlier body went, and 1.8 s after in its
+        # first (2 s after the last fall: 1.6 s late); its waves with the 2nd, 5th and 10th Defeated. 45's second wave
+        # with the 4th, a 5th at 0 by then; 161's with the 2nd, 5th and 9th; 157's archers' end with their 4th, though
+        # a body had gone before with all four at 0.
+        from questkit import battle_sim
+        for name, sequences in (("25", (4, 5, 6, 7)), ("25-e0ec7ded", (4, 5, 6, 7)), ("45-dags", (3,)), ("45", (3,)),
+                                ("161", (3, 4, 5)), ("157-lost", (20, 25)), ("21", (3, 7)), ("35-0cafbf61", (6,)),
+                                ("64-da424662", (5,)), ("75", (5,)), ("50", (7,))):
+            result = battle_sim.simulate(json.loads((battle_sim.BATTLES / f"{name}.json").read_text()))
+            self.assertEqual(result.problems, [], name)
+            off = {value: script - retail for kind, value, retail, script in result.matched if kind == "sequence"}
+            for sequence in sequences:
+                self.assertLess(abs(off[sequence]), 0.2, (name, sequence))
+
+    def test_whom_the_allies_go_for(self):
+        # Retail's SetTargets of both runs, in order.
+        from questkit import battle_sim
+        for name, conjurers in (("25", [4107432, 4107370, 4107372, 4107433, 4107420, 4107435, 4107437, 4107427]),
+                                ("25-e0ec7ded", [4107432, 4107370, 4107433, 4107420, 4107419, 4107435, 4107437,
+                                                 4107427])):
+            result = battle_sim.simulate(json.loads((battle_sim.BATTLES / f"{name}.json").read_text()))
+            sent = {who: [args[1] for _, called, args in result.calls if called == "set_hate" and args[0] == who]
+                    for who in (4107368, 4107369)}
+            self.assertEqual(sent[4107368], conjurers, name)
+            self.assertEqual(sent[4107369], [4107434, 4107435, 4107437, 4107427], name)
 
 
 class ClassBattlesOfTheCrystals(unittest.TestCase):

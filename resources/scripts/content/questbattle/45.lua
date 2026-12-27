@@ -74,13 +74,11 @@ FINISH_SCENE = 7
 FINISH_SCENE_FLAGS = 0xF8402EFB
 FAIL_DELAY_UPDATES = 12
 
--- When things move on: enemies left (the adds), and the timers, in updates (half a second each.)
-SEQUENCE_3_AT = 5
+-- When things move on: enemies down, and the timers, in updates (half a second each.)
+FIRST_WAVE_DOWN = 4
 SEQUENCE_4_AFTER = 60
 SECOND_WAVE_DOWN = 4
 WON_AFTER = 110
--- Sequence 3 came 2 s after the enemy's health reached 0 (2.0 s in every won run), as its death animation ended.
-DEATH_COUNTS_AFTER = 4
 
 -- Who's talking (DirectorPopupMessage): the scout by its ENpcResident (an event NPC: kind 3), the Flames by their
 -- BNpcName, each with retail's portrait. The content's text IDs, as retail sent them.
@@ -135,6 +133,7 @@ BATTLE:enemy(BNPC_LEADER, { group = "boss", attacks = BNPC_LEAD })
 local over = false
 local lost = false
 second_wave_down = 0
+local first_wave_down = 0
 local fail_in = nil
 local phase = 1
 -- Timers of their own, side by side (Battle:steps runs one queue, one step after another): { updates left, fn }.
@@ -171,10 +170,6 @@ function arrive(director, wave)
     end
     table.sort(ids)
     BATTLE:spawn(director, ids)
-end
-
-function addsLeft()
-    return #BATTLE:living("adds")
 end
 
 function onSetup(director)
@@ -254,12 +249,15 @@ function onActorDeath(director, layout_id, position)
             thirdWave(director)
         end
     end
-    after(DEATH_COUNTS_AFTER, function(d) counted(d) end)
+    if FIRST_WAVE[layout_id] ~= nil then
+        BATTLE:atDefeated(counted)
+    end
 end
 
--- The waves move on by how many adds are left, once a death has played out.
+-- The second wave comes with the fourth Defeated of the first's (Dags' run: at that one, though a fifth was at 0.)
 function counted(director)
-    if phase == 1 and addsLeft() <= SEQUENCE_3_AT then
+    first_wave_down = first_wave_down + 1
+    if not over and phase == 1 and first_wave_down >= FIRST_WAVE_DOWN then
         phase = 2
         director:set_sequence(3)
         after(SEQUENCE_4_AFTER, function(d) secondWave(d) end)

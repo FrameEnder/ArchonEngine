@@ -5,37 +5,84 @@
     "timeline_always_plays": false,
     "recorded_amounts": {
         "127": {
-            "npcs": 175
+            "npcs": 174
         },
         "119": {
-            "npcs": 125
+            "npcs": 126
         },
         "121": {
-            "npcs": 47.5
+            "npcs": 46.5
         },
         "120": {
-            "players": 410
+            "players": 414.5
         }
     },
     "rotation": {
-        "pace": 6.5,
+        "pace": 5.6,
+        "gaps": [
+            7.58,
+            5.58,
+            7.6,
+            7.71,
+            5.56,
+            5.58,
+            7.57,
+            4.91,
+            5.61,
+            3.57,
+            7.03,
+            5.56,
+            6.59,
+            3.74,
+            7.57,
+            6.61,
+            5.57,
+            8.24,
+            5.6,
+            5.57,
+            4.59,
+            8.17,
+            5.58,
+            3.57,
+            5.61,
+            5.57,
+            5.12,
+            3.21,
+            5.57,
+            4.06
+        ],
         "actions": [
             {
-                "action": 121,
-                "every": 37,
-                "comment": "Aero: 2 uses, 37.1 s apart"
-            },
-            {
-                "action": 119,
-                "every": 19,
-                "comment": "Stone: 3 uses, 3.6 to 34.1 s apart"
+                "action": 120,
+                "heals_below": {
+                    "players": 65.0,
+                    "side": 50.0
+                },
+                "comment": "Cure: four times, all on the player, at 60 to 64 % as it began; passed over once at 62 and never used at 66 and more. No ally of hers was under 92 %: 50 for them is a guess"
             },
             {
                 "action": 127,
-                "comment": "Stone II: 9 uses, every 5.6 to 21.0 s (median 9.4)"
+                "slot": "spell",
+                "weight": 18,
+                "every": 3.0,
+                "comment": "Stone II: 18 of her 32 spells on an enemy"
+            },
+            {
+                "action": 119,
+                "slot": "spell",
+                "weight": 8,
+                "every": 3.0,
+                "comment": "Stone: 8, one cut off by its target's fall"
+            },
+            {
+                "action": 121,
+                "slot": "spell",
+                "weight": 6,
+                "every": 3.0,
+                "comment": "Aero: 6"
             }
         ]
     },
     "timepoints": [],
-    "comment": "Axe in the Stone's first ally (quest battle 25, layer QB_ClsExc050_001), a conjurer: level 35, 1220 HP. From Bob's Chronofoil capture 0cafbf61 of 2026-11-17 (one run, won, a Marauder of 8; `questkit chronofoil --battle 0.15`): no auto-attack; Stone II, Stone and Aero on the enemies from about 14 yalms (median damage), and one Cure (120, cast by the director's heals) on the player at 60 % for 410. Hitbox not recorded."
+    "comment": "Axe in the Stone's first ally (quest battle 25, layer QB_ClsExc050_001), a conjurer: level 35, 1220 HP. No auto-attack; Stone II, Stone and Aero on the enemies from about 14 yalms, which of them at random, and Cure on the player. From Bob's Chronofoil captures 0cafbf61 of 2026-11-17 (a Marauder of 8) and e0ec7ded of 2026-12-27 (a Marauder of 5), both won; `questkit chronofoil --battle` and `npc-audit 262`. Hitbox not recorded."
 }

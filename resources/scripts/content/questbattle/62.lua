@@ -69,8 +69,6 @@ TALK_101_AFTER = 10
 TALK_102_AFTER = 30
 TALK_103_AFTER = 10
 TALK_104_AFTER = 20
--- The win came 2.1 s after the last one's health reached 0 (its death animation.)
-WON_AFTER_DEATH = 5
 
 -- Who's talking (DirectorPopupMessage, by whom it came from), with retail's names and portraits.
 SPEAKER_ESCORT = { layout = BNPC_ESCORT, name = 1418, icon = 73182 }
@@ -199,6 +197,9 @@ function secondWave(director)
 end
 
 function won(director)
+    if over then
+        return
+    end
     over = true
     timers = {}
     sequence(director, SEQUENCE_WON)
@@ -273,7 +274,7 @@ function onActorDeath(director, layout_id, position)
         left[layout_id] = nil
         if next(left) == nil and phase >= SEQUENCE_THIRD_WAVE then
             timers = {}
-            after(WON_AFTER_DEATH, won)
+            BATTLE:atNextLook(won)
         end
     end
 end

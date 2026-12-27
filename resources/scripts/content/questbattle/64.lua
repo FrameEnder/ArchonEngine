@@ -58,8 +58,6 @@ TALK_122_AFTER = 11
 TALK_123_AFTER = 21
 TALK_125_AFTER = 3
 TALK_128_AFTER = 11
--- The win came 2.1 s after the last one's health reached 0 (its death animation.)
-WON_AFTER_DEATH = 5
 
 -- Who's talking (DirectorPopupMessage, by whom it came from), with retail's names and portraits. The two event NPCs
 -- aren't battle NPCs: kind 3.
@@ -132,6 +130,9 @@ function onCommence(director)
 end
 
 function won(director)
+    if over then
+        return
+    end
     over = true
     timers = {}
     director:set_sequence(SEQUENCE_WON)
@@ -193,7 +194,7 @@ function onActorDeath(director, layout_id, position)
         end
     end
     if next(left) == nil then
-        after(WON_AFTER_DEATH, won)
+        BATTLE:atNextLook(won)
     end
 end
 

@@ -1366,6 +1366,7 @@ fn build_rotation(actions: &[ClassAction]) -> Rotation {
         pace: BOT_PACE,
         actions: entries,
         ring: Vec::new(),
+        gaps: Vec::new(),
     }
 }
 

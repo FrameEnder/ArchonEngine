@@ -180,20 +180,28 @@ function onUpdate(director, health, player_health, info)
     BATTLE:update(director, health, player_health, info)
 end
 
+function won(director)
+    if over then
+        return
+    end
+    over = true
+    timers = {}
+    phase = SEQUENCE_WON
+    director:set_sequence(SEQUENCE_WON)
+    director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS,
+        QUEST_VARS_AFTER_WIN)
+end
+
 function onActorDeath(director, layout_id, position)
     if over then
         return
     end
     standing[layout_id] = nil
     BATTLE:died(director, layout_id)
-    -- Won once the third wave has come and nothing is left standing (retail: the last of them, then at once.)
+    -- Won once the third wave has come and nothing is left standing (retail: 0.2 s after the
+    -- last of them, as an earlier one's body was taken away: Battle:atNextLook.)
     if phase >= SEQUENCE_THIRD_WAVE and next(standing) == nil then
-        over = true
-        timers = {}
-        phase = SEQUENCE_WON
-        director:set_sequence(SEQUENCE_WON)
-        director:complete_quest_battle(QUEST_SEQUENCE_AFTER_WIN, false, FINISH_SCENE, FINISH_SCENE_FLAGS,
-            QUEST_VARS_AFTER_WIN)
+        BATTLE:atNextLook(won)
     end
 end
 

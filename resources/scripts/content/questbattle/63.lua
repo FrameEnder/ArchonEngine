@@ -66,8 +66,6 @@ TALK_103_AFTER = 10
 TALK_104_AFTER = 20
 SEQUENCE_5_AFTER = 11
 TALK_105_AFTER = 12
--- The win came 2.1 s after the boss's health reached 0 (his death animation.)
-WON_AFTER_DEATH = 5
 
 -- Who's talking (DirectorPopupMessage, by whom it came from), with retail's names and portraits.
 SPEAKER_ALLY = { layout = BNPC_ALLY, name = 1486, icon = 73184 }
@@ -165,6 +163,9 @@ function secondWave(director)
 end
 
 function won(director)
+    if over then
+        return
+    end
     over = true
     timers = {}
     sequence(director, SEQUENCE_WON)
@@ -239,7 +240,7 @@ function onActorDeath(director, layout_id, position)
     -- run of 2026-11-12 an archer of the second wave outlived him by 2.8 s.)
     if next(standing) == nil then
         phase = SEQUENCE_WON
-        after(WON_AFTER_DEATH, won)
+        BATTLE:atNextLook(won)
     end
 end
 

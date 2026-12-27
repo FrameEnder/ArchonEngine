@@ -95,7 +95,7 @@ Director methods (`servers/world/src/server/director.rs`), the ones the fork add
 | `walk_in_event(actor_id, path, { x, y, z }, rotation, speed, argument, kind)` | (2026-12-06) A WalkInEvent to that player: the client walks them along the zone's ClientPath to the spot (`speed` 150 unless given) and says so when it's there (`onWalkInFinished`.) |
 | `aim_action(npc, action, x, y, z)` | (`npc` an actor ID too since 2026-12-06, for one of several helpers; and a cast the director starts, `use_action` or `actor_use_action`, is placed where it's aimed: its ActorCast's position and its area's.) (2026-11-18) Where the NPC's action at no one is aimed from now on: the position its landing carries (`Instance::action_aims`), which is where the client plays it to. Cape Westwind's boss's leap, 28872, names the arena's middle ([Combat](combat.md), "An action at no one that isn't an area"). |
 | `jump_bnpc(npc, x, y, z, rotation, speed, keep_facing)` | (`speed`, the ActorMove's speed byte, 90 unless given, and `keep_facing`, true to land facing as it stood, since 2026-11-18: Cape Westwind's boss's were 60 and kept.) An NPC (actor ID or layout ID) leaps somewhere: ActorControl `SnapNextMove` (239) then an ActorMove there (speed byte 90), as retail's Kottos landed each leap; it carries on from where it lands. Without `rotation` it faces the way it leapt (retail's Kottos did). |
-| `hold_timeline(npc, seconds)` | Holds an NPC's timeline (actor ID or layout ID) that long: what comes due meanwhile waits until then (late, not dropped), while it moves and auto-attacks as ever (`Instance::timeline_held`; a longer hold already on stays, `hold_timeline_until`). A boss's next attack waits for its helpers' to land: the Magitek Vanguard F-1's (Bob, 2026-11-22: its Targeted Support marks were still down into its Hypercharge). |
+| `hold_timeline(npc, seconds)` | Holds an NPC's timeline, its rotation too since 2026-12-27, (actor ID or layout ID) that long: what comes due meanwhile waits until then (late, not dropped), while it moves and auto-attacks as ever (`Instance::timeline_held`; a longer hold already on stays, `hold_timeline_until`). A boss's next attack waits for its helpers' to land: the Magitek Vanguard F-1's (Bob, 2026-11-22: its Targeted Support marks were still down into its Hypercharge). |
 | `busy_bnpc(npc, seconds)` | Keeps an NPC (actor ID or layout ID) from moving, turning or acting on its own for that long, its timeline still counting (`Instance::busy_npcs`): Kottos from its 28543 to its 28546, through its leaps. |
 | `guard_front(npc, degrees)` | (2026-11-18) The NPC holds a guard up in front of it, `degrees` to each side of its facing (nil or 0 lowers it): a damaging hit from inside it is blocked for nothing (effect 6) with none of its statuses, and the script hears `onActorGuarded`. Cape Westwind's boss with his shield up after 28866. `action::guards_against`; test `a_guard_takes_a_hit_from_in_front`. |
 | `root_bnpc(npc, seconds)` | Keeps an NPC (actor ID or layout ID) where it stands for that long: it doesn't move, but acts as ever, its timeline and attacks included (`Instance::rooted_npcs`; `busy_bnpc` would hold its timeline's actions back until it's over): Lady Amandine standing 4.9 s beside her eye where she leapt, using 28643 there. |
@@ -206,6 +206,7 @@ BATTLE:onHealth(BNPC_BOSS, 75, function(director) BATTLE:spawn(director, WAVE_1)
 | `holdBack(layouts)` / `release(director, layouts)` | Keeps allies out of the fight, spawned or not, until released (the tank then goes at once, the others `FOLLOW_DELAY` later): Victory in Peril's allies appear during a cutscene and wait for it to end. |
 | `change(director, name, changes)` | A new context: `changes = { [layout] = { focus = … } }` from now on (the boss gone, someone joining). |
 | `steps(list)` | Timed steps, one after another: `{ updates after the one before, kind, … }` with kinds `sequence`, `talk`, `say`, `yell`, `spawn`, `remove`, `action`, `change`, `call`. A step runs the update after its count is up. |
+| `atDefeated(fn)`, `atNextLook(fn)` | (2026-12-27; from `onActorDeath`, after `died`) Once, as the Defeated of the one that just fell goes out (2.0 s): for counting towards the next wave; and the next time retail looks at whether everyone is down: for the win ([below](#when-enemies-count-as-down).) |
 | `onHealth(layout, percent, fn)`, `onCleared(group or list, fn)` | Phases: once an NPC's health reaches a mark (or it falls before it), once a group (or a list) that arrived has all fallen. |
 
 **Roles.** Every class belongs to one of three roles (the ClassJob sheet's `Role`: 1 tank, 2 melee and 3 ranged DPS,
@@ -303,6 +304,30 @@ a quest's entering event, 0 for every other event (228 events across the capture
 
 `!directorscene <scene> [flags]` plays any scene of the current director, which is how the victory fanfare scene
 (60001, from the client's generic director script) was found.
+
+### When enemies count as down
+
+(2026-12-27, from every battle in Bob's and Connor's captures.) A step that waits for enemies to have fallen doesn't come as
+the last one's health reaches 0. Two rules:
+
+* **So many defeated bring the next wave**: each counts as its Defeated goes out, 2.0 s after its fall, and the step comes with
+  the last one's (within 0.1 s). Those at 0 whose Defeated is still to come don't count: Axe in the Stone's waves came with the
+  2nd, 5th and 10th in both runs, though a 3rd and a 6th were at 0 by then; Lord of the Inferno's second with the 4th, though
+  five were (Dags' run); The Crimson Duelist's with the 2nd, 5th and 9th; Master Musosai's archers' end with their 4th, though a
+  body had gone 1.2 s before with all four at 0.
+* **Everyone down wins**: retail looks at whether anyone is above 0 **as an enemy's Defeated goes out and as a body is taken
+  away (9.6 s after its fall)**. Mostly that's the last one's own Defeated (51 of the runs won, 2.04 to 2.09 s after its fall);
+  in nine runs another's look came first, the win 0.18 to 1.95 s after the last fall, each 9.6 s after an earlier one (14, 21,
+  25 twice, 35, 50, 51, 64, 75), and in 53, 65 and 81 within 0.2 s of that. Two runs fit neither: 61's of capture 21f967d2
+  (the win at the last's Defeated, though another's went out 0.1 s before) and 48's (0.4 s after its vanguard fell.)
+
+Some steps are a third kind, at once as the health reaches 0 (Lord of the Inferno's third wave, The Crimson Duelist's in the
+valley, a boss's fall): what a battle uses is read from its runs.
+
+Kawari: `Battle:atDefeated` and `Battle:atNextLook`, on the director's 0.1 s timer (the library sets up `onTimer` when a script
+first asks; one with its own calls `Battle:look`.) The first is used by 19, 20, 21, 25, 45, 157 and 161, the second by 20, 21,
+25, 35, 50, 51, 53, 62, 63, 64, 65, 75 and 81, which each had a wait of their own (0 to 2.5 s) before. Against retail's runs of
+them the wins are within 0.25 s, but for 35's first run and 157's (3.3 and 0.9 s sooner), whose steps before that come sooner.
 
 ## The battles
 
@@ -1607,22 +1632,23 @@ retail runs. Since 2026-10-28 (the Maelstrom's, Bob's Chronofoil capture cc62ad9
 ### Quest battle 25 — Axe in the Stone (`content/questbattle/25.lua`)
 
 * Territory 262, taken to be a copy of Lower La Noscea (as 249 is), layer `QB_ClsExc050_001` of the `sea_s1f2`
-  drop-in: 18 NPCs with retail's layout IDs, levels, HP, spots, gear and flags (Bob's Chronofoil capture 0cafbf61 of
-  2026-11-17, `--battle 0.15`, ContentFinderCondition 328: one run, won in 110 s, a Marauder of 8). A conjurer
-  (4107368, base 713, level 35, 1220 HP) is beside you from the start, a marauder (4107369, base 715, level 40,
-  1601 HP) from the third wave; eleven small megalocrabs (714, level 5, 65 HP) go for you, five big ones (957, level
-  15, 797 HP) for the allies. The player starts at (158.82, 33.73, 89.79), facing 0.436; the opening scene 1 is
-  0xF841AEFB.
-* Sequence 2 at the start with the conjurer and the first wave standing; 3 3.1 s later, when they set on each other;
-  the conjurer's 84 and 85 5.1 and 10.1 s after it. **Two small crabs down**: sequence 4 and the second wave 0.5 s
-  later; **four**: sequence 5, the third wave and the marauder (Defiance at once), its 86 10.0 s later; **eight**:
-  sequence 6 and the fourth wave, its 87 5.1 s later; everyone down: sequence 7, "Duty Complete", scene 7
-  (0xF8402EFB) and out; the quest moves to 255. Each came 1.6 to 2.1 s after the health that brought it (the death
-  animation: `DEATH_NOTICED_AFTER`).
-* The counts are read from one run: a count of all enemies (three, five, ten) fits it as well; "the wave is down"
-  doesn't (a small crab and big ones were still up). Timelines `QB25Megalocrab_714`, `QB25Megalocrab_957` (action
-  567, script `QB25Megalocrab_00567`), `QB25Conjurer_713` (Stone II, Stone, Aero; its one Cure on the player at 60 %
-  is the director's), `QB25Marauder_715`. `questkit battle-sim 25`: every step within 0.7 s.
+  drop-in: 18 NPCs with retail's layout IDs, levels, HP, spots, gear and flags. From Bob's Chronofoil captures 0cafbf61 of
+  2026-11-17 (a Marauder of 8, won in 110 s) and e0ec7ded of 2026-12-27 (a Marauder of 5, won in 141 s); ContentFinderCondition
+  328. **Two runs, both won.** A conjurer (4107368, base 713, level 35, 1220 HP) is beside you from the start, a marauder
+  (4107369, base 715, level 40, 1601 HP) from the third wave; eleven small megalocrabs (714, level 5, 65 HP) go for you,
+  five big ones (957, level 15, 797 HP) for the allies.
+* **The flow** is the script's header: the 2nd, 5th and 10th enemy defeated bring the waves, everyone down wins ([when enemies
+  count as down](#when-enemies-count-as-down).) The second run is what showed those rules: the first alone had been read as
+  two, four and eight small ones, which came 2.3 s late in it, and the win 3.7.
+* **Whom the conjurer goes for** (her SetTargets, the same rule both runs): whoever came first, in the order retail spawned
+  them, big or small, but the last big one from the moment it comes. **The marauder**: 4107434, then 4107435, 4107437 and
+  the last small one. He uses Defiance as he sets off, 4.9 s after he came.
+* **What they use** (timelines `QB25Conjurer_713`, `QB25Marauder_715`, `QB25Megalocrab_714`, `QB25Megalocrab_957`): she casts
+  one of Stone II, Stone and Aero at random, and Cure when you're under 65 % (`heals_below`); he has six in a ring; the big
+  ones' 567. Their waits are retail's, one drawn each time ([`gaps`](combat.md#class-rotations-serverrotationrs)).
+* **Checked** with `questkit battle-sim 25` against both runs (`25.json`, `25-e0ec7ded.json`): 25 events each, within 0.2 s;
+  `npc-audit 262` clean. Tests `RogueJoined`. Not settled: [known
+  issues](known-issues.md#the-rogue-the-first-hunts-and-axe-in-the-stone-again-2026-12-27-unplayed).
 
 ### Quest battle 24 — Victory in Peril (`content/questbattle/24.lua`)
 
@@ -2372,7 +2398,7 @@ Mage: every mark is one sighting. Not played.
   thaumaturges (6780); in the valley beyond, three more of ahrimans (6779), bogies (6797) and thaumaturges (6781); the
   summoner (6782); his hound (6778, 21980 HP) and what it spits (6784).
 * **The flow** is the script's header. What moves each part on: all but one of a wave down (3, 4, 5: three times of
-  three, 2.0 s after the fall); you in event range 6794489 (7: the player's positions say within 0.1 s); a wave of the
+  three, with the last one's Defeated); you in event range 6794489 (7: the player's positions say within 0.1 s); a wave of the
   valley all down (8 and 9, 10 and 11, 12 and 13, in one go); you strike the summoner (14); his 7871 (15); the last of the
   aether's 3269 (16); the hound's first 7873 (17); the hound's end (18.)
 * **The way to him.** Three barriers (EObj 2002872, layouts 7021131 to 7021133) stand across the valley, one opened after

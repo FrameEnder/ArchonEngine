@@ -112,6 +112,7 @@ from . import contract, repo
 BATTLES = repo.ROOT / "tools" / "questkit" / "battles"
 QUEST_BATTLE_SCRIPTS = repo.SCRIPTS / "content" / "questbattle"
 DROPINS = repo.ROOT / "resources" / "dropins"
+LATE_FROM = 1.0  # (`lateness`)
 TICK = 0.5
 TIMER = 0.1  # the server's DIRECTOR_TIMER_MILLISECONDS
 SCENE_COMMENCE = 60000
@@ -668,6 +669,13 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
     walks = [0]  # walks the script has sent the player on, not yet ended
     bars_due: list[float] = []  # when the event actions the script started on an object talk end
 
+    def lateness(layout: int, info: dict) -> float:
+        """How much later than retail the script brought an NPC out, by which its health and its fall come later too.
+        Under a second is the simulator's own half-second steps, not the script's doing: retail's clock then, or two
+        falls a moment apart change places (Fool Me Twice, 63, 2026-12-27.)"""
+        late = spawned[layout] - (info.get("spawn") or 0.0)
+        return late if abs(late) >= LATE_FROM else 0.0
+
     def follow_calls(outside_update: bool = True):
         nonlocal seen_calls
         for t, name, args in calls[seen_calls:]:
@@ -730,7 +738,7 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                 if layout not in alive or (at, layout, action) in cast_heard:
                     continue
                 info = npcs.get(layout) or {}
-                if t >= at + spawned[layout] - (info.get("spawn") or 0.0):
+                if t >= at + lateness(layout, info):
                     cast_heard.add((at, layout, action))
                     if g.onActorCast is not None:
                         g.onActorCast(director, layout, action, 0, *aimed)
@@ -741,7 +749,7 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                 if layout not in alive or (at, layout, action) in landed_heard:
                     continue
                 info = npcs.get(layout) or {}
-                if t >= at + LANDS_AFTER + spawned[layout] - (info.get("spawn") or 0.0):
+                if t >= at + LANDS_AFTER + lateness(layout, info):
                     landed_heard.add((at, layout, action))
                     if g.onActionLanded is not None:
                         g.onActionLanded(director, layout, action, players)
@@ -751,7 +759,7 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                 if layout not in alive or ("npcs", at, layout, action) in landed_heard:
                     continue
                 info = npcs.get(layout) or {}
-                if t >= at + LANDS_AFTER + spawned[layout] - (info.get("spawn") or 0.0):
+                if t >= at + LANDS_AFTER + lateness(layout, info):
                     landed_heard.add(("npcs", at, layout, action))
                     if g.onActionLandedOnNpcs is not None:
                         g.onActionLandedOnNpcs(director, layout, action, lua.table(*on), 0)
@@ -799,21 +807,28 @@ def simulate(fixture: dict, script: Path | None = None) -> SimResult:
                     g.onEventActionCast(director, 1, 2)
                 follow_calls()
             # Deaths, by retail's clock counted from when the script spawned each one.
+            # (In the order they fell, each at its own time on the director's clock, as the server's are: what waits for
+            # the next look at who's down, Battle:atNextLook, goes by it.)
+            falls = []
             for layout in sorted(alive):
                 info = npcs.get(layout)
                 if info is None or info.get("death") is None or layout in pooled:
                     continue
-                offset = spawned[layout] - (info["spawn"] or 0.0)
-                if t >= info["death"] + offset:
-                    alive.discard(layout)
-                    dead.add(layout)
-                    if g.onActorDeath is not None:
-                        g.onActorDeath(director, layout, None)
-                    follow_calls()
+                falls.append((info["death"] + lateness(layout, info), layout))
+            for fell, layout in sorted(fall for fall in falls if t >= fall[0]):
+                if layout not in alive:
+                    continue
+                alive.discard(layout)
+                dead.add(layout)
+                clock[0] = max(fell, t - TICK + TIMER) if t > 0 else t
+                if g.onActorDeath is not None:
+                    g.onActorDeath(director, layout, None)
+                follow_calls()
+                clock[0] = t
             health, info_table = {}, {}
             for layout in alive - not_yet:
                 spec = npcs.get(layout)
-                offset = spawned[layout] - ((spec or {}).get("spawn") or 0.0)
+                offset = lateness(layout, spec or {})
                 # `"npc_health": "held"`: an NPC's health only changes when it's hit, so it holds between samples
                 # (a run where the player stopped attacking for a while); otherwise it's interpolated.
                 at = _health_then if fixture.get("npc_health") == "held" else _health_at

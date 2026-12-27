@@ -77,14 +77,12 @@ SECOND_WAVE_DOWN = 6
 BOSS_HALF = 50
 
 -- Timers, in updates (half a second each.)
-DEATH_NOTICED_AFTER = 4
 WAVE_OUT_AFTER = 1
 SEQUENCE_4_AFTER = 20
 TALK_START_AFTER = 10
 TALK_166_AFTER = 10
 TALK_167_AFTER = 20
 TALK_168_AFTER = 20
-WON_AFTER = 0
 -- A timer started from onActorDeath counts the update it was started in, so one more.
 FROM_DEATH = 1
 
@@ -222,6 +220,9 @@ function thirdWave(director, from_death)
 end
 
 function won(director)
+    if over then
+        return
+    end
     over = true
     timers = {}
     phase = SEQUENCE_WON
@@ -267,16 +268,16 @@ function onActorDeath(director, layout_id, position)
         end
     end
     if inWave(WAVE_1, layout_id) then
-        after(DEATH_NOTICED_AFTER, function(d)
+        BATTLE:atDefeated(function(d)
             first_down = first_down + 1
             if phase == SEQUENCE_FIGHTING and first_down >= FIRST_WAVE_DOWN then
                 secondWave(d)
             end
         end)
     end
-    -- The win came with the last one's health at 0 on retail (0.3 s after), not after its death animation.
+    -- 0.3 s after the last fell on retail, as an earlier one's body was taken away (Battle:atNextLook.)
     if phase >= SEQUENCE_THIRD_WAVE and next(standing) == nil then
-        after(WON_AFTER + FROM_DEATH, won)
+        BATTLE:atNextLook(won)
     end
 end
 

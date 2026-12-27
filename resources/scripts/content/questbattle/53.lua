@@ -76,7 +76,6 @@ WAVE_2_AFTER = 2
 ARRIVAL_AFTER = 5
 WAVE_3_AFTER = 2
 CARBUNCLE_AFTER_CAST = 15
-WON_AFTER_DEATH = 2
 
 BATTLE = Battle.new()
 BATTLE:ally(BNPC_KLYHIA, { role = "tank", focus = { "crew" }, range = 10 })
@@ -219,7 +218,7 @@ function onActorDeath(director, layout_id, position)
     elseif phase >= SEQUENCE_DOESMAGA and not winning then
         winning = true
         timers = {}
-        after(WON_AFTER_DEATH, won)
+        BATTLE:atNextLook(won)
     end
 end
 
@@ -233,6 +232,9 @@ function onSceneFinished(director, scene)
 end
 
 function won(director)
+    if over then
+        return
+    end
     over = true
     timers = {}
     sequence(director, SEQUENCE_WON)

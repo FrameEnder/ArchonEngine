@@ -155,7 +155,6 @@ GENERATOR_APPEAR_TIMELINE = 142
 GENERATOR_APPEAR_DELAY = 0.8
 CARBUNCLE_AFTER_CAST = 15
 LAST_WAVE_AFTER = 2
-WON_AFTER_DEATH = 3
 
 BATTLE = Battle.new()
 BATTLE:ally(BNPC_WEDGE, { role = "dps", focus = { "first" }, order = "oldest", range = 10 })
@@ -420,7 +419,10 @@ function onActorDeath(director, layout_id, position)
     if phase >= SEQUENCE_LAST_WAVE and next(standing) == nil and not winning then
         winning = true
         timers = {}
-        after(WON_AFTER_DEATH, function(d)
+        BATTLE:atNextLook(function(d)
+            if over then
+                return
+            end
             over = true
             timers = {}
             sequence(d, SEQUENCE_WON)

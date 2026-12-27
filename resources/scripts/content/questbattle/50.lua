@@ -60,7 +60,6 @@ WAVE_2_AFTER = 1
 WAVE_3_AFTER = 2
 -- Her carbuncle came out 1.3 s after her first Summon II's 5.7 s cast ended.
 CARBUNCLE_AFTER_CAST = 15
-WON_AFTER_DEATH = 5
 
 BATTLE = Battle.new()
 -- K'lyhia and her carbuncle go for the oldest goblin out, a summoner from range and her carbuncle up close.
@@ -213,11 +212,14 @@ function onActorDeath(director, layout_id, position)
     if phase >= SEQUENCE_THIRD_WAVE and next(standing) == nil and not winning then
         winning = true
         timers = {}
-        after(WON_AFTER_DEATH, won)
+        BATTLE:atNextLook(won)
     end
 end
 
 function won(director)
+    if over then
+        return
+    end
     over = true
     timers = {}
     sequence(director, SEQUENCE_WON)

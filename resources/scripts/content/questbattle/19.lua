@@ -7,7 +7,7 @@
 -- of 2026-11-05, `questkit chronofoil --battle 0.5`: one run, won; a level 14 gladiator synced to 14.)
 --
 -- Timed against the run (seconds from the fight starting, the director's scene 60000; deaths as the director heard
--- of them, 2 s after the health reached 0, `DEATH_NOTICED_AFTER`):
+-- of them, 2 s after the health reached 0, `Battle:atDefeated`):
 --   0       sequence 2: the three thugs on the gladiator
 --   5.9     battle talk 107 (the gladiator, no portrait)
 --   the second of the three down (18.4): sequence 3, the next three 0.6 s later, on the gladiator; talk 108 10.1 s
@@ -45,7 +45,6 @@ FAIL_DELAY_UPDATES = 12
 SECOND_WAVE_AFTER_DOWN = 2
 
 -- Timers, in updates (half a second each.)
-DEATH_NOTICED_AFTER = 4
 SECOND_WAVE_AFTER = 1
 LEADER_AFTER = 10
 LEADER_FIGHT_AFTER = 10
@@ -177,7 +176,7 @@ function onActorDeath(director, layout_id, position)
         return
     end
     BATTLE:died(director, layout_id)
-    after(DEATH_NOTICED_AFTER, function(d) deathNoticed(d, layout_id) end)
+    BATTLE:atDefeated(function(d) deathNoticed(d, layout_id) end)
 end
 
 -- The director hears of a death once its animation has played (retail: 1.8-2.1 s after the health reached 0, all

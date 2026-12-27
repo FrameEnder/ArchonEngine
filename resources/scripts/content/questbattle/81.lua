@@ -63,7 +63,6 @@ SISTERS_AFTER = 1
 DIVE_AFTER = 4
 DIVE_EVERY = 2
 FALLS_AFTER_DIVE = 5
-WON_AFTER_DEATH = 4
 
 BATTLE = Battle.new()
 BATTLE:ally(BNPC_YMHITRA, {
@@ -188,7 +187,10 @@ function onActorDeath(director, layout_id, position)
     if phase >= SEQUENCE_SISTERS and next(standing) == nil and not winning then
         winning = true
         timers = {}
-        after(WON_AFTER_DEATH, function(d)
+        BATTLE:atNextLook(function(d)
+            if over then
+                return
+            end
             over = true
             timers = {}
             sequence(d, SEQUENCE_WON)

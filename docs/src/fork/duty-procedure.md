@@ -181,3 +181,6 @@ For every new duty, and for every change to one:
 * 2026-12-27: quest battles 157 (territory 666, **two pulls, one lost**) and 161 (territory 668, **one pull**), both from
   Bob's capture 5f05f877 and both audits clean with their scripts (`--script questbattle/157.lua`.) Fewer than three
   pulls each: what one sighting can't settle is in `known-issues.md`.
+  The same day, quest battle 25 (territory 262), from its two captures (0cafbf61, e0ec7ded): **two pulls**, the audit clean. The
+  second was won with other gaps between the falls, and showed the first's "2 s after the last one falls" for what it was, one
+  case of a rule all the other battles' wins then confirmed: a wait that fits one run is held up to every battle at hand.
