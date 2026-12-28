@@ -225,6 +225,7 @@ async fn initial_setup(
                     teleport_reason: TeleportReason::NotSpecified,
                     warp_started: None,
                     active_minion: 0,
+                    ornament: 0,
                     party_id: 0,
                     rejoining_party: false,
                     login_time: None,
@@ -232,6 +233,7 @@ async fn initial_setup(
                     glamour_information: None,
                     extraction_of: None,
                     extraction_due: None,
+                    item_uses_due: Default::default(),
                     event_handler_id: None,
                     event_base_override: None,
                     recipe: None,
@@ -295,6 +297,7 @@ async fn initial_setup(
                     layer_filter_shown: 0,
                     layer_filter_check: None,
                     watching_cutscene: false,
+                    camera_mode: false,
                     position_sequence: 0,
                     capture: kawari_world::capture::PacketCapture::new(&get_config().world, id),
                     outgoing: Default::default(),
@@ -939,6 +942,18 @@ async fn process_packet(
                                             .unlock
                                             .ornaments
                                             .data_truncated(),
+                                        framers_kits_mask: connection
+                                            .player_data
+                                            .unlock
+                                            .framers_kits
+                                            .data_truncated(),
+                                        unlocked_secret_recipe_books: connection
+                                            .player_data
+                                            .unlock
+                                            .secret_recipe_books
+                                            .data_truncated()
+                                            .try_into()
+                                            .unwrap_or_default(),
                                         caught_fish_mask: connection
                                             .player_data
                                             .unlock
@@ -1291,61 +1306,38 @@ async fn process_packet(
                                     connection.respawn_player(false).await;
                                 }
                                 ClientTriggerCommand::Dismount { sequence } => {
-                                    // TODO: Move all this to FromServer::ActorDismounted so all of the logic can be consolidated
-                                    connection.conditions = Conditions::default();
-                                    connection.send_conditions().await;
-
-                                    // SetMode isn't important, no, but it's included for accuracy.
-                                    connection
-                                        .set_character_mode(CharacterMode::Normal, 0, true)
-                                        .await;
-
-                                    // Retail indeed does send an AC, not an ACS for this, with where the player lands.
-                                    let (unk1, unk2, unk3) = kawari::common::dismount_landing(
-                                        &connection.player_data.volatile.position,
-                                        connection.player_data.volatile.rotation as f32,
-                                    );
-                                    connection
-                                        .actor_control(
-                                            connection.player_data.character.actor_id,
-                                            ActorControlCategory::PlayDismountAnimation {
-                                                unk1,
-                                                unk2,
-                                                unk3,
-                                            },
-                                        )
-                                        .await;
-
-                                    // TODO: This should only be sent when the player is actually riding pillion, but for now, it doesn't seem to hurt sending it unconditionally.
-                                    connection
-                                        .actor_control(
-                                            connection.player_data.character.actor_id,
-                                            ActorControlCategory::RidePillion {
-                                                target_actor_id: ObjectId::default(),
-                                                target_seat_index: 0,
-                                            },
-                                        )
-                                        .await;
-
-                                    connection
-                                        .actor_control_self(ActorControlCategory::Dismount {
-                                            sequence,
-                                        })
-                                        .await;
-
-                                    // TODO: Remove this `let party_id` in an upcoming party refactor, this is temporary
-                                    let party_id = if connection.party_id != 0 {
-                                        Some(connection.party_id)
-                                    } else {
-                                        None
-                                    };
-                                    connection
-                                        .handle
-                                        .send(ToServer::Dismounted(
-                                            connection.player_data.character.actor_id,
-                                            party_id,
-                                        ))
-                                        .await;
+                                    connection.dismount(sequence).await;
+                                }
+                                // Getting about (`zone_connection/movement.rs`.)
+                                ClientTriggerCommand::StartFlying => {
+                                    connection.start_flying().await;
+                                }
+                                ClientTriggerCommand::BeginSwimming => {
+                                    connection.begin_swimming().await;
+                                }
+                                ClientTriggerCommand::EndSwimming => {
+                                    connection.end_swimming().await;
+                                }
+                                ClientTriggerCommand::PutAwayOrnament
+                                | ClientTriggerCommand::PutAwayOrnament2 => {
+                                    connection.put_away_ornament(trigger.trigger.clone()).await;
+                                }
+                                ClientTriggerCommand::GroupPoseOrIdleCamera { on, .. } => {
+                                    connection.set_camera_mode(on).await;
+                                }
+                                ClientTriggerCommand::AskAfterDeliveryClient { npc } => {
+                                    connection.answer_delivery_client(npc).await;
+                                }
+                                // (With an Unknown345 of 16 bytes between, whose meaning isn't known: not sent.)
+                                ClientTriggerCommand::RequestTimers => {
+                                    connection.send_challenge_log_times().await;
+                                    connection.send_retainer_list().await;
+                                }
+                                ClientTriggerCommand::RequestRetainers => {
+                                    connection.send_retainer_list().await;
+                                }
+                                ClientTriggerCommand::AbandonQuest { quest } => {
+                                    connection.abandon_quest(quest).await;
                                 }
                                 // The chocobo companion's menu and window, and its saddlebag (zone_connection/companion.rs.)
                                 ClientTriggerCommand::WithdrawCompanion { unk1 } => {
@@ -2499,6 +2491,8 @@ async fn process_packet(
                             if connection.spawned_in {
                                 connection.player_data.volatile.rotation = *rotation as f64;
                                 connection.player_data.volatile.position = *position;
+
+                                connection.moved(*anim_type).await;
 
                                 let party_id = if connection.party_id != 0 {
                                     Some(connection.party_id)
@@ -5049,6 +5043,8 @@ async fn process_packet(
                                 connection.player_data.volatile.rotation = *rotation as f64;
                                 connection.player_data.volatile.position = *position;
 
+                                connection.moved(*anim_type).await;
+
                                 let party_id = if connection.party_id != 0 {
                                     Some(connection.party_id)
                                 } else {
@@ -5713,8 +5709,15 @@ async fn process_server_msg(
                     connection.event_finish(events).await;
                 }
             }
-            FromServer::ItemUsedUp(item_id) => {
-                connection.item_used_up(item_id).await;
+            FromServer::ItemUsedUp {
+                item,
+                high_quality,
+                page,
+                slot,
+            } => {
+                connection
+                    .use_up_with_effect(item, high_quality, page, slot)
+                    .await;
             }
             FromServer::CompanionExp(exp) => {
                 connection.companion_gained_exp(exp).await;
@@ -6027,11 +6030,14 @@ async fn process_server_msg(
                     .await;
             }
             FromServer::ActorDismounted(from_actor_id) => {
-                // SetMode seems unnecessary (the dismount sequence works without it) but it's included for accuracy.
-                connection
-                    .set_character_mode(CharacterMode::Normal, 0, true)
-                    .await;
-                connection.player_data.volatile.current_mount = 0;
+                // (Someone else getting off near this player left this one's own mount and mode alone from 2026-12-28.)
+                if from_actor_id == connection.player_data.character.actor_id {
+                    // SetMode seems unnecessary (the dismount sequence works without it) but it's included for accuracy.
+                    connection
+                        .set_character_mode(CharacterMode::Normal, 0, true)
+                        .await;
+                    connection.player_data.volatile.current_mount = 0;
+                }
                 connection
                     .actor_control(
                         from_actor_id,
@@ -6133,6 +6139,7 @@ async fn process_server_msg(
                     )
                     .await;
             }
+            FromServer::OrnamentOut(id) => connection.ornament_out(id).await,
             FromServer::SetCurrentMount(current_mount) => {
                 connection.player_data.volatile.current_mount = current_mount as i32;
             }
@@ -6499,6 +6506,7 @@ async fn client_turns(
         connection.capture.flush_if_due();
 
         let gate_wait = until_unix_time(connection.next_gate_change());
+        let item_use_due = connection.next_item_use();
         tokio::select! {
             biased; // client data should always be prioritized
             n = connection.socket.read(&mut buf) => {
@@ -6533,6 +6541,11 @@ async fn client_turns(
                 if connection.extraction_due.is_some() =>
             {
                 connection.finish_extraction().await;
+            }
+            // What the items used bring about (`zone_connection/item_use.rs`.)
+            _ = sleep_until_or_never(item_use_due), if item_use_due.is_some() =>
+            {
+                connection.finish_item_uses().await;
             }
             // A GATE beginning or ending (`gate.rs`), told to whoever is in the Gold Saucer.
             _ = tokio::time::sleep(gate_wait) => {

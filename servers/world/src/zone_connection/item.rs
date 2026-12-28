@@ -22,13 +22,6 @@ use kawari::{
 use physis::equipment::EquipSlot;
 use strum::IntoEnumIterator;
 
-/// What a coffer that holds the same for whoever opens it gives: its one set (`player:open_coffer`'s third argument.)
-/// The Cleric's Attire Coffer (20648, the White Mage's level 50 quest's reward) gave Connor its five pieces
-/// (6074-6078; his Chronofoil capture e834e436); with no set listed for it Bob's gave nothing (2026-11-18.)
-pub(crate) fn coffer_for_anyone(contents: &[Vec<u32>]) -> Vec<u32> {
-    contents.first().cloned().unwrap_or_default()
-}
-
 impl ZoneConnection {
     /// Inform other clients (including yourself) that you changed your equipped model ids.
     pub async fn inform_equip(&mut self) {
@@ -391,8 +384,7 @@ impl ZoneConnection {
             ],
         });
         self.send_ipc_self(ipc).await;
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.send_inventory().await;
     }
 
@@ -432,8 +424,7 @@ impl ZoneConnection {
             self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
             return;
         }
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.send_inventory().await;
         self.actor_control_self(ActorControlCategory::LogMessagePlayer {
             log_message: LOG_MESSAGE_ITEM_POP_UP,
@@ -446,180 +437,6 @@ impl ZoneConnection {
         .await;
         self.send_event_log_message(LOG_MESSAGE_ITEM_OBTAINED, vec![id])
             .await;
-    }
-
-    /// A gear coffer opened (`items/Coffer.lua`): what it holds, a set of pieces per class (a gladiator's sword and
-    /// shield, everyone else's one weapon); the first set whose first piece the current class or job can equip (that
-    /// item's ClassJobCategory) is given, as an event gives an item, and the coffer used up. Nothing for the class, not
-    /// in the bags, no room for the set, or in instanced content (the item's description: it can't be opened there):
-    /// nothing happens and the coffer is kept. Retail's own packets for this aren't recorded yet.
-    pub async fn open_coffer(&mut self, coffer_id: u32, contents: &[Vec<u32>], for_anyone: bool) {
-        if self.content_finder_condition_id != 0 || self.content_handler_id.is_some() {
-            tracing::info!("Coffer {coffer_id} not opened: in instanced content");
-            return;
-        }
-        if self.player_data.inventory.count_in_bags(coffer_id) == 0 {
-            tracing::warn!("Coffer {coffer_id} opened, but there's none in the bags");
-            return;
-        }
-        let class_job = self.player_data.classjob.current_class as u8;
-        let given: Vec<u32> = if for_anyone {
-            coffer_for_anyone(contents)
-        } else {
-            let mut game_data = self.game_data.lock();
-            contents
-                .iter()
-                .find(|set| {
-                    set.first().is_some_and(|main| {
-                        game_data
-                            .get_item_info(ItemInfoQuery::ById(*main))
-                            .is_some()
-                            && {
-                                let category = game_data.get_item_classjobcategory(*main);
-                                game_data
-                                    .get_applicable_classjobs(category as u16)
-                                    .contains(&class_job)
-                            }
-                    })
-                })
-                .cloned()
-                .unwrap_or_default()
-        };
-        if given.is_empty() {
-            tracing::info!("Coffer {coffer_id} holds nothing for class {class_job}");
-            return;
-        }
-        // Room for every piece, tried on a copy first (the coffer's own slot isn't freed until it's opened.)
-        let mut trial = self.player_data.inventory.clone();
-        let fits = {
-            let mut game_data = self.game_data.lock();
-            given.iter().all(|id| {
-                game_data
-                    .get_item_info(ItemInfoQuery::ById(*id))
-                    .is_some_and(|info| trial.add_obtained_item(Item::new(&info, 1)))
-            })
-        };
-        if !fits {
-            self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
-            return;
-        }
-        tracing::info!("Coffer {coffer_id} opened for class {class_job}: {given:?}");
-        // As retail opened a Level 18 Weapon Coffer for a gladiator (Bob's Chronofoil capture c99fe374 of 2026-10-28,
-        // Dags: the Carnage Sword and the Iron Lantern Shield): ActorControlSelf 527 (1232, 0, the item) for each
-        // piece, the coffer's slot emptied, then for each piece the ack (0xFFFFFFFF, 6), its slot and LogMessage 789
-        // (the "obtained" pop-up); no log line of its own.
-        const COFFER_OBTAINED: u32 = 527;
-        const COFFER_OBTAINED_ARG: u32 = 1232;
-        const LOG_MESSAGE_ITEM_POP_UP: u32 = 789;
-        for id in &given {
-            self.actor_control_self(ActorControlCategory::Unknown {
-                category: COFFER_OBTAINED,
-                param1: COFFER_OBTAINED_ARG,
-                param2: 0,
-                param3: *id,
-                param4: 0,
-                param5: 0,
-            })
-            .await;
-        }
-        self.item_used_up(coffer_id).await;
-        for id in given {
-            let new_item = {
-                let mut game_data = self.game_data.lock();
-                game_data
-                    .get_item_info(ItemInfoQuery::ById(id))
-                    .map(|info| Item::new(&info, 1))
-            };
-            let Some(placed) =
-                new_item.and_then(|item| self.player_data.inventory.add_obtained_item_at(item))
-            else {
-                self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
-                continue;
-            };
-            self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
-                .await;
-            self.send_inventory_slot(placed.0, placed.1).await;
-            self.actor_control_self(ActorControlCategory::LogMessagePlayer {
-                log_message: LOG_MESSAGE_ITEM_POP_UP,
-                param1: id,
-                param2: 0,
-                param3: 0,
-                param4: 0,
-                param5: 0,
-            })
-            .await;
-        }
-    }
-
-    /// A coffer of one thing out of many opened (`items/Coffer.lua`'s LOOT_COFFERS; Keybound Brawler's, 52450): one
-    /// row drawn by its weight, the coffer used up. As retail's 40 openings went (Connor's Chronofoil captures of
-    /// 2026-11-03 to 11-09), 1.65 to 1.7 s after the cast's ActionEffect: ActorControlSelf 527 `[1232, 0, item]` (a
-    /// high-quality item as its ID plus 1,000,000; `[1233, 0, item, quantity]` for more than one), the coffer's
-    /// slot emptied, the ack (0xFFFFFFFF, 6), the item's slot (its high-quality flag set); no pop-up's LogMessage.
-    /// Until 2026-11-15 the coffer wasn't in any table and said so in chat (Bob: "completely non-functional").
-    pub async fn open_loot_coffer(&mut self, coffer_id: u32, loot: &[(u32, u32, bool, u32)]) {
-        const COFFER_OBTAINED: u32 = 527;
-        const COFFER_OBTAINED_ONE: u32 = 1232;
-        const COFFER_OBTAINED_SEVERAL: u32 = 1233;
-        const HQ_ITEM: u32 = 1_000_000;
-        const ITEM_FLAG_HQ: u8 = 1;
-        if self.content_finder_condition_id != 0 || self.content_handler_id.is_some() {
-            tracing::info!("Coffer {coffer_id} not opened: in instanced content");
-            return;
-        }
-        if self.player_data.inventory.count_in_bags(coffer_id) == 0 {
-            tracing::warn!("Coffer {coffer_id} opened, but there's none in the bags");
-            return;
-        }
-        let Some((id, quantity, hq)) = draw_loot(loot, |below| fastrand::u32(..below)) else {
-            return;
-        };
-        let item = self
-            .game_data
-            .lock()
-            .get_item_info(ItemInfoQuery::ById(id))
-            .map(|info| {
-                let mut item = Item::new(&info, quantity as i32);
-                if hq {
-                    item.item_flags |= ITEM_FLAG_HQ;
-                }
-                item
-            });
-        let Some(item) = item else {
-            tracing::warn!("Coffer {coffer_id}: item {id} isn't in the game's data");
-            return;
-        };
-        // Room for it, tried on a copy first (the coffer's own slot isn't freed until it's opened.)
-        if !self
-            .player_data
-            .inventory
-            .clone()
-            .add_obtained_item(item.clone())
-        {
-            self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
-            return;
-        }
-        tracing::info!("Coffer {coffer_id} opened: {quantity} of {id} (high quality: {hq})");
-        let several = quantity > 1;
-        self.actor_control_self(ActorControlCategory::Unknown {
-            category: COFFER_OBTAINED,
-            param1: if several {
-                COFFER_OBTAINED_SEVERAL
-            } else {
-                COFFER_OBTAINED_ONE
-            },
-            param2: 0,
-            param3: id + if hq { HQ_ITEM } else { 0 },
-            param4: if several { quantity } else { 0 },
-            param5: 0,
-        })
-        .await;
-        self.item_used_up(coffer_id).await;
-        if let Some((container, slot)) = self.player_data.inventory.add_obtained_item_at(item) {
-            self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-                .await;
-            self.send_inventory_slot(container, slot).await;
-        }
     }
 
     /// An item won from a coffer (`server/loot.rs`): the LootMessages went to the party already; retail then sent the
@@ -640,8 +457,7 @@ impl ZoneConnection {
             self.send_notice(ERR_INVENTORY_ADD_FAILED).await;
             return;
         };
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.send_inventory_slot(placed.0, placed.1).await;
         self.actor_control_self(ActorControlCategory::LogMessagePlayer {
             log_message: LOG_MESSAGE_ITEM_POP_UP,
@@ -683,19 +499,13 @@ impl ZoneConnection {
         self.obtain_loot(id).await;
     }
 
-    /// An InventoryActionAck with this context and action (upstream's `InventoryActionAck`; the fork's callers'
-    /// are all `General`, 7, or `Discard`, 6, with nothing else set, as retail's.)
-    pub async fn send_inventory_ack(
-        &mut self,
-        context_id: u32,
-        action: InventoryActionAckAction,
-        trading_action: u8,
-    ) {
-        debug_assert_eq!(trading_action, 0);
+    /// An InventoryActionAck: to the client's own item operation (`context_id` is that one's), or `u32::MAX` for an
+    /// item the server gives, takes or changes itself.
+    pub async fn send_inventory_ack(&mut self, context_id: u32) {
         let ipc =
             ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryActionAck(InventoryActionAck {
                 context_id,
-                action,
+                action: ack_action(context_id),
                 trading_action: TradingAction::Unknown0,
                 equipped_items_inventory_type: ContainerType::Inventory0, // TODO: wrong!!
             }));
@@ -1154,17 +964,6 @@ pub(crate) fn gearset_container_sent(with_plate: bool) -> u32 {
     if with_plate { 3101 } else { 3103 }
 }
 
-#[cfg(test)]
-mod gearset_tests {
-    /// Known issues: retail's 3103 came with five of nine gearsets, "what decides it isn't known", and wasn't sent;
-    /// it's the plate: 3101 with one.
-    #[test]
-    fn a_gearset_s_container_is_followed_as_retail_s_was() {
-        assert_eq!(super::gearset_container_sent(false), 3103);
-        assert_eq!(super::gearset_container_sent(true), 3101);
-    }
-}
-
 /// LootMessage's kind for gil an enemy dropped (the amount.)
 const LOOT_MESSAGE_GIL: u32 = 9;
 /// LootMessage's kind for an item obtained directly (an enemy's drop, a Duty Support coffer's item.)
@@ -1174,104 +973,35 @@ const LOOT_MESSAGE_ALREADY_HAVE: u32 = 8;
 const LOOT_ALREADY_HAVE_REASON: u32 = 8;
 const LOOT_MESSAGE_LOST: u32 = 2;
 
-/// One of a loot coffer's rows (item, quantity, high quality, weight) by its weight: `pick(total)` is a number below
-/// the weights' sum.
-pub fn draw_loot(
-    loot: &[(u32, u32, bool, u32)],
-    pick: impl FnOnce(u32) -> u32,
-) -> Option<(u32, u32, bool)> {
-    let total: u32 = loot.iter().map(|row| row.3).sum();
-    if total == 0 {
-        return None;
+/// An ack's action: 6 for what the server does itself, 7 for the client's own operation (retail's, 4,005 of 4,005 and
+/// 1,069 of 1,069 in Bob's and Connor's Chronofoil captures.) Quests' seals, an event's items, a coffer's in a duty,
+/// achievements' and materia's went out with 7 until 2026-12-28.
+fn ack_action(context_id: u32) -> InventoryActionAckAction {
+    if context_id == u32::MAX {
+        InventoryActionAckAction::Discard
+    } else {
+        InventoryActionAckAction::General
     }
-    let mut left = pick(total);
-    for (id, quantity, hq, weight) in loot {
-        if left < *weight {
-            return Some((*id, *quantity, *hq));
-        }
-        left -= weight;
-    }
-    None
 }
 
 #[cfg(test)]
-mod loot_coffer_tests {
-    use super::draw_loot;
+mod ack_tests {
+    use super::*;
 
-    /// Bob, 2026-11-18: the Cleric's Attire Coffer (20648) "doesn't give anything". Retail's gave a White Mage its
-    /// five pieces (Connor's Chronofoil capture e834e436); the script lists them, for whoever opens it.
     #[test]
-    fn an_attire_coffer_gives_its_set_to_whoever_opens_it() {
-        let script = std::fs::read_to_string("../../resources/scripts/items/Coffer.lua").unwrap();
-        let lua = mlua::Lua::new();
-        lua.load(&script).exec().unwrap();
-        let fixed: mlua::Table = lua.globals().get("FIXED_COFFERS").unwrap();
-        let set: Vec<u32> = fixed.get(20648).unwrap();
-        assert_eq!(set, vec![6074, 6075, 6076, 6077, 6078]);
-        // The Beastmaster's and the Blue Mage's, as they came (Bob's Chronofoil capture 811cb228 of 2026-12-26.)
-        for (coffer, first) in [(52649, 50727), (24587, 24582)] {
-            let set: Vec<u32> = fixed.get(coffer).unwrap();
-            assert_eq!(set, (first..first + 5).collect::<Vec<u32>>());
-        }
-        assert_eq!(super::coffer_for_anyone(&[set.clone()]), set);
-        assert!(super::coffer_for_anyone(&[]).is_empty());
+    fn the_server_s_own_acks_are_retail_s() {
+        assert_eq!(ack_action(u32::MAX), InventoryActionAckAction::Discard);
+        assert_eq!(ack_action(41), InventoryActionAckAction::General);
     }
+}
 
-    /// A Beastmaster's gourd (item 49805's ItemAction: type 50454, Data 1) teaches the beast in Data[0], by the script
-    /// (Bob's Chronofoil capture 811cb228 of 2026-12-26.)
+#[cfg(test)]
+mod gearset_tests {
+    /// Known issues: retail's 3103 came with five of nine gearsets, "what decides it isn't known", and wasn't sent;
+    /// it's the plate: 3101 with one.
     #[test]
-    fn a_gourd_teaches_its_beast() {
-        let script = std::fs::read_to_string("../../resources/scripts/items/Items.lua").unwrap();
-        let lua = mlua::Lua::new();
-        lua.load(&script).exec().unwrap();
-        lua.load(
-            "taught = {}
-             runAction = function() return {} end
-             player = { learn_from_item = function(_, kind, id, item) taught = { kind, id, item } end }
-             dispatchItem(player, 49805, 50454, { 1, 0, 0, 203 }, 0, false, false)",
-        )
-        .exec()
-        .unwrap();
-        let taught: (String, u32, u32) = lua
-            .load("return taught[1], taught[2], taught[3]")
-            .eval()
-            .unwrap();
-        assert_eq!(taught, ("beast".to_string(), 1, 49805));
-    }
-
-    /// Bob, 2026-11-15: the Keybound Coffer "completely non-functional". Its rows are retail's 40 openings: each is
-    /// drawn as often as it came.
-    #[test]
-    fn a_loot_coffer_s_rows_come_by_their_weight() {
-        let loot = [
-            (5827, 1, false, 4),
-            (41708, 3, false, 3),
-            (46253, 1, true, 2),
-        ];
-        let drawn: Vec<_> = (0..9).map(|n| draw_loot(&loot, |_| n).unwrap().0).collect();
-        assert_eq!(
-            drawn,
-            [5827, 5827, 5827, 5827, 41708, 41708, 41708, 46253, 46253]
-        );
-        assert_eq!(draw_loot(&loot, |_| 8), Some((46253, 1, true)));
-        assert_eq!(draw_loot(&[], |_| 0), None);
-    }
-
-    /// The script's table for 52450 is the 40 openings.
-    #[test]
-    fn the_keybound_coffer_s_table_is_the_forty_openings() {
-        let script = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../resources/scripts/items/Coffer.lua"
-        ))
-        .unwrap();
-        let table = script.split("[52450] = {").nth(1).unwrap();
-        let table = table.split("\n    },").next().unwrap();
-        let weights: u32 = table
-            .lines()
-            .filter_map(|line| line.trim().strip_prefix("{ ")?.strip_suffix(" },"))
-            .filter_map(|row| row.rsplit(", ").next()?.parse::<u32>().ok())
-            .sum();
-        assert_eq!(weights, 40);
+    fn a_gearset_s_container_is_followed_as_retail_s_was() {
+        assert_eq!(super::gearset_container_sent(false), 3103);
+        assert_eq!(super::gearset_container_sent(true), 3101);
     }
 }

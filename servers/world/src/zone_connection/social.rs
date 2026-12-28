@@ -350,6 +350,9 @@ impl ZoneConnection {
         if self.watching_cutscene {
             mask.set_status(OnlineStatus::ViewingCutscene);
         }
+        if self.camera_mode {
+            mask.set_status(OnlineStatus::CameraMode);
+        }
         mask
     }
 

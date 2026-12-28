@@ -409,6 +409,8 @@ pub struct EffectsBuilder {
     pub mp_cost_override: Option<u16>,
     /// MP restored to the caster after the action resolves.
     pub restore_mp: u32,
+    /// GP given back, to a Disciple of the Land.
+    pub restore_gp: u32,
     /// Status effects removed from the caster after the action resolves.
     pub consumed_effects: Vec<u16>,
     /// Status effects on the caster that lose a single stack after the action resolves.
@@ -956,6 +958,16 @@ impl UserData for EffectsBuilder {
         // Restores MP to the caster.
         methods.add_method_mut("restore_mp", |_, this, amount: u32| {
             this.restore_mp = this.restore_mp.saturating_add(amount);
+            Ok(())
+        });
+        // Restores GP to the user, and shows it: retail's effect kind 13 with the amount (Bob's Chronofoil capture
+        // 63fcdf06: a high-quality Cordial's `0D 00 00 00 00 00 5E 01`, 350.)
+        methods.add_method_mut("restore_gp", |_, this, amount: u16| {
+            this.restore_gp = this.restore_gp.saturating_add(amount as u32);
+            this.effects.push(TargetEffect(TargetEffectKind::GainGp {
+                unk: [0; 5],
+                amount,
+            }));
             Ok(())
         });
         // Overrides the MP cost from the Action sheet (for example, 0 for a free cast.)

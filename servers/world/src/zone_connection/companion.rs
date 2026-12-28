@@ -2,9 +2,8 @@
 //! saddlebag, and the Gysahl Greens used up. The companion in the world is the server's (`server/companion.rs`.)
 //! See `docs/src/fork/chocobo.md`; the packets are from Bob's Chronofoil capture of 2026-10-24.
 
-use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
-    common::LegacyEquipmentModelId,
+    common::{ItemOperationKind, LegacyEquipmentModelId},
     ipc::zone::{
         ActorControlCategory, ContainerInfo, ItemOperation, ServerZoneIpcData, ServerZoneIpcSegment,
     },
@@ -241,20 +240,20 @@ impl ZoneConnection {
                 self.send_inventory_slot(container, slot).await;
             }
         }
-        self.send_inventory_ack(action.context_id, InventoryActionAckAction::General, 0)
-            .await;
+        self.send_inventory_ack(action.context_id).await;
         self.player_data.item_sequence += 1;
     }
 
     /// An aetheryte ticket used: as retail (Bob's Chronofoil capture b8432613, five uses of the Vesper Bay ticket), its
-    /// slot one fewer, then PrepareZoning (warp type 6, hidden, faded as a teleport) to the pop range, and the landing's
+    /// slot one fewer with its transaction, then PrepareZoning (warp type 6, hidden, faded as a teleport) to the pop range, and the landing's
     /// ZoneIn with a teleport's 110.
     pub async fn teleport_by_ticket(&mut self, item_id: u32, territory_id: u16, pop_range_id: u32) {
         if self.player_data.inventory.count_in_bags(item_id) == 0 {
             tracing::warn!("Aetheryte ticket {item_id} used, but there's none in the bags");
             return;
         }
-        self.item_used_up(item_id).await;
+        self.use_up_with_transaction(item_id, ItemOperationKind::AetheryteTicket)
+            .await;
         self.teleport_reason = crate::zone_connection::TeleportReason::Aetheryte;
         self.handle
             .send(crate::ToServer::Warp(

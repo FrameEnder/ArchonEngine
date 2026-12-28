@@ -3,6 +3,17 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## Client triggers answered (2026-12-28, unplayed)
+
+* InFlight, Swimming, the group pose's status, an accessory put away, a quest abandoned from the journal and the Timers
+  window's answers ([Travel](travel.md#flight-swimming-and-getting-off),
+  [Windows](character-windows.md#timers-retainers-the-camera-and-delivery-clients)) are retail's, untried here. **Look at
+  flight first**: if the condition should ever stay on after landing, the client would think itself in the air.
+* Still unknown: 428 `[a, b]` (retail: ActorControlSelf 580 `[a, b]` and an EventFinish of 0x000B00CA, four times), 404
+  and 402 (the free company chest's containers), 315, 422, 611 (a mounting-prohibited area's edge), 2010, 2253 (Triple
+  Triad's or mahjong's), 3100 at login. Those Bob's client sends that retail never answered: 105, 441, 449, 507, 831, 1201.
+  1128 and 1144 (housing) aren't in a capture.
+
 ## The Rogue, the first hunts and Axe in the Stone again (2026-12-27, unplayed)
 
 From Bob's Chronofoil capture e0ec7ded: 101, 102, 104, 312 and 346, each once, and 313 with quest battle 25 a second time
@@ -185,7 +196,7 @@ dumps of the three quests ([Events](events.md#the-path-infernal)).
 * The GM commands that complete or reset every quest send the whole journal (`QuestActiveList`) mid-session, which
   the client doesn't take over a slot that holds another quest ([Quests](quests.md), "Journal slots stay put"): the
   journal can be stale after them until the next login.
-* How retail tells the client a quest was abandoned isn't captured: Kawari empties its slot as for a finished one.
+* What retail does with what a quest gave when it's abandoned isn't known: it stays in the bags here.
 
 ## What `npc-audit` still finds (2026-12-11)
 
@@ -1222,8 +1233,6 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   active spells aren't built. Only the Cu Sith Gourd teaches a beast.
 * **A guess**: a Beastmaster's list of beasts is sent at login too (`send_beasts_at_login`). No Beastmaster's login is in
   a capture; other characters' have no such packet.
-* A learned item's result and a coffer's pieces come right after the ActionEffect here, 0.62 s and 1.65 s after it on
-  retail; the InventoryTransaction for the item used up isn't sent.
 * **Moves to a pop range** (2026-12-26): twelve older quests put the player on one of the pop range's points now, and five
   leave the layer filter's warp to the server ([questkit](questkit.md#transcribe)). Replayed, not played again. The
   Ultimate Weapon's (4522) move into 1053 keeps its spot: the same in all three runs.
@@ -1321,14 +1330,6 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * Several packets in one TCP read ([Packet layouts](packet-layouts.md#several-packets-in-one-read-2026-11-10)): the
   lobby's fix (`take_packets`) and the zone and chat connections' (2026-11-10, the lost connection after a duty) are
   untested in game. The first reads of a zone connection (its setup, before `client_loop`) still take one packet each.
-* A coffer's pieces come as its bar ends; retail's came 1.1 s after it (the opening animation). Items' own cast times
-  (CastTimeSeconds) are untested in game: if the coffers' is 0 in the sheet, they still open at once.
-* Weapon coffers: only the "Level N Weapon Coffer"s and Thornmarch (Hard)'s Mogpon Coffer (36138, 2026-12-05) are
-  filled in, from the wiki; the rest say their contents aren't known. Bob, 2026-12-05: "this needs implementing as
-  for every coffer period". There are more than 500 items with the coffers' action (ItemAction 388 and 2462, action
-  4647) and none's contents are in the client's data (AdditionalData links to no sheet), so each is a wiki page
-  to read and match to the Item sheet: not done, a job of its own (a questkit command that reads the wiki's page
-  for each and writes the table is the way). Opening one on retail was recorded once (the Level 18, a gladiator's).
 
 ## Chocobo porters (2026-10-30)
 
@@ -2688,15 +2689,6 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * **Healer bots' heals** are one single-target GCD heal (`heal_action`); they don't use the healers' abilities
   (Lustrate, Excogitation, Indomitability, Tetragrammaton, Divine Benison...) or area heals, and the rotation scripts
   can't see the party's HP.
-* **Combat items:** HQ items are used (since 2026-11-12) but give their NQ values, but for food's (Well Fed's HQ
-  param); elixirs give their caps.
-* **Item recasts**: retail's ActorControlSelf 17 for an action (sent by Kawari since 2026-10-18, `action.rs`; 72 of
-  77 action requests in Bob's bundle 20261111-194208, the rest mounts) comes for an item too when it has a recast, with
-  its own group, an action of its own and the Item row's recast: item 8575 `(60, 2894, 180000)`, 20309
-  `(59, 8667, 1500)`, 25005 `(58, 944, 600)`, a HQ potion 1006141 `(68, 1055, 21600)` (Bob's Chronofoil captures,
-  2026-11-11 survey); most items had none. Where the group (58-68) comes from isn't in the Item or ItemAction rows
-  icarus reads, and there's no game install here to find out, so Kawari sends none for items and doesn't track their
-  recasts (the client keeps its own).
 * Barriers (since 2026-11-11, [Combat](combat.md#barriers)) are the 7.x tooltips' sizes; retail's Galvanize after
   Adloquium left 2.43-2.50 times the heal as shield nine times in Bob's captures (other players' Scholars, Duty Finder)
   and 1.18-1.93 four times, not worked out (a critical heal's Catalyze, two barriers at once, or the tooltip being
@@ -2717,10 +2709,25 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 
 ## Items
 
-* Items that teach **folklore** (4107) or **secret recipe books** (2136) aren't handled (the server doesn't keep those
-  unlocks yet); they say "Unhandled item type".
-* Learning something from an item has no log message of its own on Kawari; whether retail sends one (or the client
-  prints it from the actor control) isn't known.
+Everything of 2026-12-28 ([Items](items.md)) is from captures or sheets and **not played yet**.
+
+* **Folklore tomes** (4107) aren't handled. PlayerSetup's three 2-byte masks (Miner, Botanist, Fisher) and the bit (the
+  GatheringSubCategory row's place in its class's) are known, but the client is told of a new one by a packet of its own
+  (a u16 row and a u8, `0x140be4830`) whose opcode isn't: no capture has a tome used. They say "Unhandled item type".
+* **Coffers**: 22357's contents aren't known to anyone. Which come in high quality is known for two. Retail's odds for the
+  seven that give one thing aren't known, only how often each came to LuminaSupplemental's players. 1952 in a duty is by
+  the line's own words. A piece goes to the bags; retail puts gear in the armoury chest by a setting of the client's.
+* **Guesses, no retail use recorded**: Phoenix Down's revive (as Raise's), the status potions (841; their Poison does no
+  damage), Company Seal Vouchers' and certifications' packets, a Fantasia being used up as it's used, and that Storm Tracers,
+  Reagan Pepper, crackers and the like are used up as confetti is.
+* **Items that still do nothing**, and are kept: crafting and gathering manuals (816), regeneration potions of the deep
+  dungeons (8667: status 648 for 30 s from 20309, its ticks not worked out), Sanction (850), chocobo feed (2483), Triple
+  Triad card packs, eggs and gift bags (2120), Tales of Adventure (25174), field notes (19743), Occult Crescent's soul
+  shards (43142), relic scrolls (1058), Company-issue tonics (1053), and a few one-off ones. Their numbers in the
+  ItemAction sheet aren't statuses or actions, and no capture has one used.
+* A used item's recast is only told to the client; an early use isn't refused.
+* A Cordial's GP comes with its effect; retail's came 0.62 s later with the EffectResult.
+* Fashion accessories learned here before 2026-12-28 are other ones than their items' (the row was taken for the Order).
 
 ## Spiritbond, condition and materia extraction
 
@@ -2740,9 +2747,6 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 
 * **Hair highlights** of characters saved before `77d5315`, or imported from an Auracite dump (its plugin always
   writes `has_highlights` false), are off until set again at the aesthetician (or with a Fantasia) (character windows, "Hair highlights").
-
-* **Achievements**: retail follows every `AchievementCompleted` (515) with ActorControl 518 and the same ID; Kawari
-  doesn't send 518 (it isn't in `ActorControlCategory`), so what others nearby see when you earn one is probably missing.
 
 * **Adventurer Plate**: Kawari has no free companies, so the crest and FC name are empty. CharaCardData's byte 0x43 (`unk13`, 1 on retail), the state number at 0x1C (2) and Data32's first u32 (0 on
   retail; FFXIVClientStructs calls it a timestamp) aren't understood. Plates saved before
@@ -2832,7 +2836,6 @@ See [Grand Companies](grand-company.md). Untested in game (2026-10-29).
 * **The quartermaster** sends no InventoryTransactions (retail sent three a purchase). Ventures (21072, which Kawari
   keeps as a currency) bought there aren't checked. A purchase over the seals the client showed is refused with no
   message.
-* **Seals** still aren't capped by rank (GrandCompanyRank's MaxSeals: 10,000 at rank 1).
 * **My Little Chocobo**: a name longer than 17 bytes comes in a text yield of a size not recorded (the client's
   limit isn't known: Kawari takes up to 20 characters), and retail's answer to an unusable name isn't known (Kawari
   resumes the yield with 0). Retail's Unknown452 after the hand-over and Unknown159 (seen after the officer's menu and
@@ -2953,9 +2956,8 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 * Entering a zone, Kawari sends FateInit before CreateFateContext; retail creates the contexts first (during the
   loading screen) and sends FateInit after the player has loaded in. Not known to break anything.
 * What 2352 (`UnkFate2`, sent with the FATE start NPC's actor ID on leaving) does isn't known.
-* FATE rewards ([Level Sync](level-sync.md#fate-rewards)) are gold rank's EXP and gil only, for whoever helped defeat
-  its enemies; no Grand Company seals, items, ranks or the reward window (opcode 291 on 2026.09.15, 72 bytes, not
-  known for 2026.10.06).
+* FATE rewards ([Level Sync](level-sync.md#fate-rewards)) are gold rank's EXP, gil and Grand Company seals, for whoever helped
+  defeat its enemies; no items, ranks or the reward window (opcode 291 on 2026.09.15, 72 bytes, not known for 2026.10.06).
 
 ## Combat (found 2026-10-17)
 
@@ -3048,7 +3050,6 @@ Fixed in code and by test or simulation; none played yet.
 
 * A duty waits for every player's opening before it begins, and holds its enemies and the party's bots meanwhile;
   a player who never finishes it (a crash in the opening) holds the duty until they leave and someone else is ready.
-* The party's cutscene states retail shows (ActorControl 519, the status icon 504) aren't sent.
 * A razor plume of the Howling Eye whose monolith is already broken goes for the player (`set_hate` on someone gone);
   retail's choice then isn't recorded.
 * "Moving sometimes stutters" on the airship (bundle 20261111-112150): nothing on the server's side shows it (every

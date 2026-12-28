@@ -53,6 +53,10 @@ pub struct LuaPlayer {
     pub max_hp: u32,
     pub mp: u16,
     pub max_mp: u16,
+    /// Its target's level, for item scripts (a potion that only works up to one.)
+    pub target_level: u8,
+    /// The item being used is used up with its effect (`player:use_up_item()`, items/Items.lua.)
+    pub uses_up_item: bool,
     /// Its class or job (ClassJob row), for action scripts (`player.classjob`.)
     pub classjob: u8,
     /// Its job gauge's counters by name (`JobGauge::named`), for action scripts (`player:gauge("beast")`.)
@@ -1661,32 +1665,21 @@ impl UserData for LuaPlayer {
                 Ok(())
             },
         );
-        // A gear coffer (items/Coffer.lua): the current class's pieces of what it holds given, the coffer used up.
+        // A coffer opened (items/Coffer.lua): what it holds (`coffers.rs`) given, the coffer used up.
+        methods.add_method_mut("open_coffer", |_, this, item_id: u32| {
+            this.queued_tasks.push(LuaTask::OpenCoffer { item_id });
+            Ok(())
+        });
+        // The item being used goes with its effect (items/Items.lua, `use_up`.)
+        methods.add_method_mut("use_up_item", |_, this, _: ()| {
+            this.uses_up_item = true;
+            Ok(())
+        });
         methods.add_method_mut(
-            "open_coffer",
-            |_, this, (item_id, contents, for_anyone): (u32, Vec<Vec<u32>>, Option<bool>)| {
-                this.queued_tasks.push(LuaTask::OpenCoffer {
-                    item_id,
-                    contents,
-                    for_anyone: for_anyone.unwrap_or(false),
-                });
-                Ok(())
-            },
-        );
-        // A coffer of one thing out of many (items/Coffer.lua's LOOT_COFFERS): one of its rows given, the coffer used
-        // up.
-        methods.add_method_mut(
-            "open_loot_coffer",
-            |_, this, (item_id, rows): (u32, Vec<Vec<u32>>)| {
-                let loot = rows
-                    .iter()
-                    .filter_map(|row| match row[..] {
-                        [item, quantity, hq, weight] => Some((item, quantity, hq != 0, weight)),
-                        _ => None,
-                    })
-                    .collect();
+            "redeem_seal_voucher",
+            |_, this, (item_id, seals): (u32, u32)| {
                 this.queued_tasks
-                    .push(LuaTask::OpenLootCoffer { item_id, loot });
+                    .push(LuaTask::RedeemSealVoucher { item_id, seals });
                 Ok(())
             },
         );
@@ -1836,6 +1829,7 @@ impl UserData for LuaPlayer {
         fields.add_field_method_get("max_hp", |_, this| Ok(this.max_hp));
         fields.add_field_method_get("mp", |_, this| Ok(this.mp));
         fields.add_field_method_get("max_mp", |_, this| Ok(this.max_mp));
+        fields.add_field_method_get("target_level", |_, this| Ok(this.target_level));
         fields.add_field_method_get("homepoint", |_, this| {
             Ok(this.player_data.aetheryte.homepoint)
         });

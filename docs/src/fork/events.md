@@ -415,8 +415,8 @@ director. A lost game (the barrier at 0) pays the MGP and MGC without the coffer
 **The Keybound Coffer** (52450) is opened like a gear coffer (action 4647, a 2.0 s cast) and gives one thing: in
 Connor's 40 openings, 30 different things (ActorControlSelf 527 `[1232, 0, item]`, a high-quality one as its ID plus
 1,000,000, `[1233, 0, 41708, 3]` for three of 41708; then the coffer's slot emptied, the ack and the item's slot,
-1.65 to 1.7 s after the cast's effect). Retail's table and odds aren't known, so Kawari's coffer gives one of those
-40 draws (`LOOT_COFFERS` in `items/Coffer.lua`, `ZoneConnection::open_loot_coffer`; [Items](items.md)).
+1.65 to 1.7 s after the cast's effect). Its things and their odds are LuminaSupplemental's count since 2026-12-28 (147
+things; `resources/data/coffers.json`'s `one_of`; [Items](items.md#coffers)); until then one of those 40 draws.
 
 **The MGC trader** (SpecialShop 1549, 54 purchases): the client returns `[0, the item's place]`; retail sends the
 MGC's new count (378), the ack, the item's slot, the event's LogMessage 750 `[item]` and the shop's scene 0 again

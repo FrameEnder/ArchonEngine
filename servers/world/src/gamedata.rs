@@ -77,6 +77,7 @@ use icarus::NpcYell::NpcYellSheet;
 use icarus::Omen::OmenSheet;
 use icarus::OnlineStatus::OnlineStatusSheet;
 use icarus::Opening::OpeningSheet;
+use icarus::Ornament::OrnamentSheet;
 use icarus::ParamGrow::{ParamGrowRow, ParamGrowSheet};
 use icarus::PlaceName::PlaceNameSheet;
 use icarus::PreHandler::PreHandlerSheet;
@@ -237,6 +238,7 @@ pub struct GameData {
     pub housing_map_marker_info_sheet: HousingMapMarkerInfoSheet,
     pub npc_yell_sheet: NpcYellSheet,
     pub mount_sheet: MountSheet,
+    pub ornament_sheet: OrnamentSheet,
     pub emote_sheet: EmoteSheet,
     pub online_status_sheet: OnlineStatusSheet,
     pub craft_action_sheet: CraftActionSheet,
@@ -976,6 +978,22 @@ pub struct GatheringPointBonusInfo {
     pub bonus_value: u16,
 }
 
+/// The Grand Company seals a FATE of this level gives at gold rank: five and three quarters a level, rounded down.
+fn fate_seals(level: u32) -> u32 {
+    level * 23 / 4
+}
+
+/// `GameData::item_recast` from the rows' numbers.
+fn item_recast(
+    group: u8,
+    action: u32,
+    seconds: u32,
+    high_quality: bool,
+) -> Option<(u32, u32, u32)> {
+    let percent = if high_quality { 90 } else { 100 };
+    (group > 0 && seconds > 0).then(|| (group as u32 - 1, action, seconds * percent))
+}
+
 impl GameData {
     pub async fn new() -> Self {
         let game_data_mutex = Arc::new(Mutex::new(GameData {
@@ -1069,6 +1087,7 @@ impl GameData {
         load_sheet!(HousingMapMarkerInfoSheet, housing_map_marker_info_sheet);
         load_sheet!(NpcYellSheet, npc_yell_sheet);
         load_sheet!(MountSheet, mount_sheet);
+        load_sheet!(OrnamentSheet, ornament_sheet);
         load_sheet!(EmoteSheet, emote_sheet);
         load_sheet!(OnlineStatusSheet, online_status_sheet);
         load_sheet!(CraftActionSheet, craft_action_sheet);
@@ -2230,6 +2249,24 @@ impl GameData {
         Some(self.mount_sheet.row(mount_id)?.Order)
     }
 
+    /// A fashion accessory's bit in the unlock mask: its Ornament row's Order.
+    pub fn find_ornament_order(&mut self, ornament_id: u32) -> Option<u32> {
+        u32::try_from(self.ornament_sheet.row(ornament_id)?.Order).ok()
+    }
+
+    /// Whose a secret recipe book's recipes are (the ClassJob) and how many there are. `None` with none.
+    pub fn recipes_in_book(&mut self, book: u32) -> Option<(u32, u32)> {
+        let mut class_job = None;
+        let mut count = 0;
+        for (_, row) in self.recipe_sheet.into_iter().flatten_subrows() {
+            if row.SecretRecipeBook as u32 == book {
+                class_job = Some(row.CraftType as u32 + 8);
+                count += 1;
+            }
+        }
+        class_job.map(|class_job| (class_job, count))
+    }
+
     /// Gets the Item ID of the Orchestrion Roll.
     pub fn find_orchestrion_item_id(&mut self, orchestrion_id: u32) -> Option<u32> {
         for (id, row) in self.item_sheet.into_iter().flatten_subrows() {
@@ -2308,14 +2345,30 @@ impl GameData {
             .map_or(0, |row| row.CastTimeSeconds as u32 * 1000)
     }
 
+    /// An item's recast as retail tells it (ActorControlSelf 17): the group (its ItemAction's own Action row's
+    /// CooldownGroup less 1), that action, and the Item row's Cooldowns in hundredths of a second. Retail's five:
+    /// `[68, 1055, 21600]`, `[60, 2894, 180000]`, `[59, 8667, 1500]`, `[58, 944, 600]`; the first a high-quality item's,
+    /// a tenth shorter than its 240 s.
+    pub fn item_recast(&mut self, item_id: u32, high_quality: bool) -> Option<(u32, u32, u32)> {
+        let row = self.item_sheet.row(item_id)?;
+        let action = self.item_action_sheet.row(row.ItemAction as u32)?.Action as u32;
+        let group = self.action_sheet.row(action)?.CooldownGroup;
+        item_recast(group, action, row.Cooldowns as u32, high_quality)
+    }
+
     /// Whether an item is a mount or a minion: its ItemAction's type is 1322 (a mount) or 853 (a minion), as
     /// `items/Items.lua` names them (`loot::roll_contents`'s drop rate.)
     pub fn is_mount_or_minion(&mut self, item_id: u32) -> bool {
-        self.lookup_item_action_data(item_id)
+        self.lookup_item_action_data(item_id, false)
             .is_some_and(|(action, ..)| action == ITEM_ACTION_MOUNT || action == ITEM_ACTION_MINION)
     }
 
-    pub fn lookup_item_action_data(&mut self, item_id: u32) -> Option<(u16, [u16; 9], u32)> {
+    /// `high_quality`: the ItemAction's DataHQ, where it has one (a Potion's 40% up to 200 for 32% up to 160.)
+    pub fn lookup_item_action_data(
+        &mut self,
+        item_id: u32,
+        high_quality: bool,
+    ) -> Option<(u16, [u16; 9], u32)> {
         if let Some(row) = self.item_sheet.row(item_id) {
             let additional_data = row.AdditionalData;
 
@@ -2323,7 +2376,11 @@ impl GameData {
 
             return Some((
                 item_action_row.Action,
-                item_action_row.Data,
+                if high_quality && item_action_row.DataHQ != [0; 9] {
+                    item_action_row.DataHQ
+                } else {
+                    item_action_row.Data
+                },
                 additional_data,
             ));
         }
@@ -5017,13 +5074,14 @@ impl GameData {
 
     /// A FATE's rewards at gold rank, as retail gave them (Bob's Chronofoil captures: FATE 222, level 13, 1320 EXP and
     /// 26 gil; FATE 1409, level 50, 11700 EXP and 100 gil): EXP is ParamGrow's ScaledQuestXP × QuestExpModifier at the
-    /// FATE's level, gil twice its level. Returns (EXP, gil.)
-    pub fn get_fate_rewards(&mut self, id: u32) -> Option<(u32, u32)> {
+    /// FATE's level, gil twice its level, and the seals `fate_seals`. Returns (EXP, gil, seals.)
+    pub fn get_fate_rewards(&mut self, id: u32) -> Option<(u32, u32, u32)> {
         let level = self.fate_sheet.row(id)?.ClassJobLevel as u32;
         let grow = self.param_grow_sheet.row(level)?;
         Some((
             grow.ScaledQuestXP as u32 * grow.QuestExpModifier as u32,
             level * 2,
+            fate_seals(level),
         ))
     }
 
@@ -5797,4 +5855,42 @@ pub(crate) fn worn_over(worn: LegacyEquipmentModelId, own: u32, dye: u8) -> Lega
         model.stain = dye;
     }
     model
+}
+
+#[cfg(test)]
+mod retail_number_tests {
+    use super::{fate_seals, item_recast};
+
+    /// Every FATE's seals in Bob's and Connor's Chronofoil captures: 227, 239, 240, 361, 222, 233 and 238, 586, 555 and
+    /// 1409, by their levels.
+    #[test]
+    fn retail_s_fate_seals() {
+        for (level, seals) in [
+            (3, 17),
+            (4, 23),
+            (7, 40),
+            (10, 57),
+            (13, 74),
+            (14, 80),
+            (44, 253),
+            (46, 264),
+            (50, 287),
+        ] {
+            assert_eq!(fate_seals(level), seals);
+        }
+    }
+
+    /// Retail's (Bob's Chronofoil captures 63fcdf06, 1aac5be2, 612b5f0f and 61a9a4f3), from the sheets' numbers.
+    #[test]
+    fn retail_s_item_recasts() {
+        assert_eq!(item_recast(69, 1055, 240, true), Some((68, 1055, 21600)));
+        assert_eq!(
+            item_recast(61, 2894, 1800, false),
+            Some((60, 2894, 180_000))
+        );
+        assert_eq!(item_recast(60, 8667, 15, false), Some((59, 8667, 1500)));
+        assert_eq!(item_recast(59, 944, 6, false), Some((58, 944, 600)));
+        // Food and minions had none.
+        assert_eq!(item_recast(0, 844, 0, true), None);
+    }
 }

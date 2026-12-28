@@ -39,7 +39,9 @@ A quest finished with nothing after it had always been right (the list was all e
 unseen. An emptied slot is quest 0 in `quest.active` while others sit after it (`clear_quest_slot`, `place_quest`,
 `tracked_slots` in `zone_connection/quest.rs`); the gaps close at the next login, when the client takes the whole
 list as it is. Abandoning a quest and the quests finished with another (`finished_with`) empty their slots the same
-way. The GM commands that complete or reset every quest still send the list mid-session.
+way. **Abandoning one from the journal** is client trigger **800** `[quest]`; retail answered with that slot emptied and
+the tracker, nothing more (four abandoned: captures 5b1bb948, d9454551 and 17338003; `abandon_quest`). The server didn't
+know the trigger until 2026-12-28, so a quest abandoned in the client was back at the next login. The GM commands that complete or reset every quest still send the list mid-session.
 
 Single quest updates (`UpdateQuest`) go to the quest's own journal slot. A padding mistake here once made the client
 read every variable one byte off (fixed in `4ed1233`, then `3f2d23e`): objectives never ticked and key items never

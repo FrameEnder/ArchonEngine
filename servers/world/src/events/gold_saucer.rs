@@ -20,7 +20,6 @@
 //!   down is yield 11 (resume 25), and a won round is paid when the player stops.
 
 use async_trait::async_trait;
-use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
     common::{
         ContainerType, DirectorEvent, DirectorTrigger, HandlerId, ObjectTypeId, timestamp_secs,
@@ -103,21 +102,21 @@ impl ZoneConnection {
     }
 
     /// An MGP Voucher used (ItemAction type 3800, its MGP in Data[0]: 100 for the voucher from Scratch It Rich): one
-    /// fewer, the log line and the MGP. Not won at an attraction, so it doesn't count towards What Happens in the
-    /// Saucer. Retail's use wasn't recorded.
+    /// fewer, the MGP, then ActorControlSelf 527 `[4765, 0, MGP]` (retail's, twice: Bob's Chronofoil captures 61a9a4f3,
+    /// 30,000, and caa5e908, 100.) Not won at an attraction, so it doesn't count towards What Happens in the Saucer.
     pub async fn redeem_mgp_voucher(&mut self, item_id: u32, mgp: u32) {
         if self.player_data.inventory.count_in_bags(item_id) == 0 {
             tracing::warn!("MGP voucher {item_id} used, but there's none in the bags");
             return;
         }
         self.item_used_up(item_id).await;
-        self.actor_control_self(ActorControlCategory::LogMessageActorNumber {
+        self.set_mgp_by(mgp as i64).await;
+        self.actor_control_self(ActorControlCategory::LogMessageNumber {
             log_message: LOG_MGP_OBTAINED,
-            actor_id: self.player_data.character.actor_id,
+            unk: 0,
             value: mgp,
         })
         .await;
-        self.set_mgp_by(mgp as i64).await;
     }
 
     /// The MGP changed by `amount` (up to the cap), and its slot sent.
@@ -165,8 +164,7 @@ impl ZoneConnection {
             keybound_rewards,
         };
         let (mgp, mgc) = keybound_rewards(score);
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.change_mgp(mgp as i64).await;
         // Retail's 378 gave 10,000 as the most a player holds.
         let held = self.player_currency(KEYBOUND_MGC);
@@ -192,8 +190,7 @@ impl ZoneConnection {
                 }
             };
             if let Some((container, slot)) = placed {
-                self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-                    .await;
+                self.send_inventory_ack(u32::MAX).await;
                 self.send_inventory_slot(container, slot).await;
                 lines.push((KEYBOUND_LOG_COFFER, vec![KEYBOUND_COFFER, 1]));
             } else {
@@ -221,8 +218,7 @@ impl ZoneConnection {
             value: mgp,
         })
         .await;
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.change_mgp(mgp as i64).await;
     }
 
@@ -418,9 +414,7 @@ impl EventHandler for MiniCactpotEventHandler {
                         value: mgp,
                     })
                     .await;
-                connection
-                    .send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-                    .await;
+                connection.send_inventory_ack(u32::MAX).await;
                 connection.change_mgp(mgp as i64).await;
                 connection
                     .add_to_achievement_counter(COUNTER_MINI_CACTPOT_MGP, mgp)

@@ -96,6 +96,9 @@ pub enum TargetEffectKind {
     /// Seen during Head Graze.
     #[brw(magic = 8u8)]
     InterruptAction,
+    /// GP given back (fork: a high-quality Cordial's, `0D 00 00 00 00 00 5E 01`, Bob's Chronofoil capture 63fcdf06.)
+    #[brw(magic = 13u8)]
+    GainGp { unk: [u8; 5], amount: u16 },
     /// Executes/combies an action combo.
     #[brw(magic = 27u8)]
     ExecuteCombo {

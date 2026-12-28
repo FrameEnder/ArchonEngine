@@ -5,7 +5,6 @@
 //! (docs/src/fork/crafting.md.) The rules of each step are `crate::crafting`'s.
 
 use async_trait::async_trait;
-use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
     common::{CharacterMode, ContainerType},
     constants::COMPLETED_RECIPES_BITMASK_SIZE,
@@ -437,9 +436,7 @@ impl CraftingEventHandler {
         made: Option<(ContainerType, u16)>,
     ) {
         Self::send_slots(connection, taken).await;
-        connection
-            .send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-            .await;
+        connection.send_inventory_ack(u32::MAX).await;
         Self::send_slots(connection, made.as_slice()).await;
     }
 

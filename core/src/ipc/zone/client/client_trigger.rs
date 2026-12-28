@@ -64,6 +64,13 @@ pub enum ClientTriggerCommand {
         source_actor_id: ObjectId,
     },
 
+    /// The player's fashion accessory is put away (fork): 109 twice and 110 nine times in Bob's Chronofoil captures; what
+    /// sends which isn't known, only that the answer's second number tells them apart.
+    #[brw(magic = 109u32)]
+    PutAwayOrnament,
+    #[brw(magic = 110u32)]
+    PutAwayOrnament2,
+
     /// The client requests to ride pillion with another player.
     #[brw(magic = 106u32)]
     RidePillionRequest {
@@ -143,7 +150,13 @@ pub enum ClientTriggerCommand {
 
     /// The client begins using the Idle Camera or Group Pose feature.
     #[brw(magic = 314u32)]
-    GroupPoseOrIdleCamera { unk1: u32, unk2: u32 },
+    GroupPoseOrIdleCamera {
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        on: bool,
+        /// 721193 (0x000B0129) in all of retail's.
+        unk2: u32,
+    },
 
     /// The client opens the World Visit menu.
     #[brw(magic = 316u32)]
@@ -340,6 +353,23 @@ pub enum ClientTriggerCommand {
         /// Index into the GatheringPoint Excel sheet.
         id: u32,
     },
+
+    /// The player abandons a quest from the journal (fork): the quest's row less 65536.
+    #[brw(magic = 800u32)]
+    AbandonQuest { quest: u32 },
+
+    /// The client asks after its retainers away from a bell (fork): retail sent the bell's list, 46 times.
+    #[brw(magic = 1400u32)]
+    RequestRetainers,
+
+    /// The Timers window opened (fork): retail answered with the week's end (ActorControlSelf 336, as to 1301) and the
+    /// retainers, once.
+    #[brw(magic = 2600u32)]
+    RequestTimers,
+
+    /// The client asks after a custom delivery client (fork): their ENpcBase.
+    #[brw(magic = 2300u32)]
+    AskAfterDeliveryClient { npc: u32 },
 
     /// Seen right before the server sends DirectorVars etc.
     #[brw(magic = 801u32)]
@@ -1101,6 +1131,47 @@ mod tests {
                 tab_pressed: 1
             }
         );
+    }
+
+    /// What retail answered and Kawari called unknown until 2026-12-28 (Bob's and Connor's Chronofoil captures): quest
+    /// 1481 abandoned (5b1bb948), an accessory put away (1aac5be2, 3c680060), the camera on and off (188a140b), a
+    /// delivery client asked after (075f502a), the retainers (3c680060).
+    #[test]
+    fn read_the_once_unknown() {
+        let read = |command: u16, params: [u32; 2]| {
+            let mut bytes = vec![0u8; 32];
+            bytes[..2].copy_from_slice(&command.to_le_bytes());
+            bytes[4..8].copy_from_slice(&params[0].to_le_bytes());
+            bytes[8..12].copy_from_slice(&params[1].to_le_bytes());
+            ClientTrigger::read_le(&mut Cursor::new(&bytes))
+                .unwrap()
+                .trigger
+        };
+        for (command, params, expected) in [
+            (
+                800,
+                [1481, 0],
+                ClientTriggerCommand::AbandonQuest { quest: 1481 },
+            ),
+            (109, [0, 0], ClientTriggerCommand::PutAwayOrnament),
+            (110, [0, 0], ClientTriggerCommand::PutAwayOrnament2),
+            (
+                314,
+                [1, 721193],
+                ClientTriggerCommand::GroupPoseOrIdleCamera {
+                    on: true,
+                    unk2: 721193,
+                },
+            ),
+            (
+                2300,
+                [1031801, 0],
+                ClientTriggerCommand::AskAfterDeliveryClient { npc: 1031801 },
+            ),
+            (1400, [0, 0], ClientTriggerCommand::RequestRetainers),
+        ] {
+            assert_eq!(read(command, params), expected);
+        }
     }
 
     /// Retail's client asking for its beasts (Bob's Chronofoil capture 811cb228: 0x975 and zeros.)

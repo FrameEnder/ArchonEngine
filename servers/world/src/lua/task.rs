@@ -122,6 +122,11 @@ pub enum LuaTask {
     AddExp {
         amount: i32,
     },
+    /// A Company Seal Voucher used (`zone_connection/item_use.rs`.)
+    RedeemSealVoucher {
+        item_id: u32,
+        seals: u32,
+    },
     /// An MGP Voucher used: one fewer, and its MGP (`ZoneConnection::redeem_mgp_voucher`.)
     RedeemMgpVoucher {
         item_id: u32,
@@ -366,18 +371,9 @@ pub enum LuaTask {
         territory_id: u16,
         pop_range_id: u32,
     },
-    /// A gear coffer opened (`ZoneConnection::open_coffer`): what it holds, a set of pieces per class.
+    /// A coffer opened (`zone_connection/item_use.rs`.)
     OpenCoffer {
         item_id: u32,
-        contents: Vec<Vec<u32>>,
-        /// Its one set is whoever opens it's (a job quest's attire coffer), not chosen by their class.
-        for_anyone: bool,
-    },
-    /// A coffer of one thing out of many opened (`ZoneConnection::open_loot_coffer`): its rows of item, quantity,
-    /// high quality and weight.
-    OpenLootCoffer {
-        item_id: u32,
-        loot: Vec<(u32, u32, bool, u32)>,
     },
     ToggleHowTo {
         value: bool,

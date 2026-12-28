@@ -849,6 +849,17 @@ pub enum ItemOperationKind {
     /// Seen while selling to a shop (upstream's, 2026-11: ItemOperation's opcode + 119.)
     // TODO: see if this offset is correct with the next patch!
     UnkShop = BASE_INVENTORY_ACTION + 118,
+    /// What ends the transaction of an item used up (InventoryTransactionFinish), by what it did. In Bob's and Connor's Chronofoil captures these are as far from the first operation in every version from
+    /// 2026.06.18 to 2026.11.25: a Triple Triad card's, an orchestrion roll's, most others' (food, a
+    /// Cordial, confetti; minions, mounts, emotes, barding, recipe books, fashion accessories), a framer's kit's, facewear's, a Beastmaster's gourd's.
+    LearnCard = BASE_INVENTORY_ACTION + 94,
+    LearnOrchestrion = BASE_INVENTORY_ACTION + 114,
+    UseItem = BASE_INVENTORY_ACTION + 126,
+    /// An aetheryte ticket's (85 uses.)
+    AetheryteTicket = BASE_INVENTORY_ACTION + 127,
+    LearnFramersKit = BASE_INVENTORY_ACTION + 176,
+    LearnFacewear = BASE_INVENTORY_ACTION + 186,
+    LearnBeast = BASE_INVENTORY_ACTION + 208,
     UnkDiscard = 0x90,
     /// Seen while equipping gearsets (upstream's, an older version's; retail's are `EquipMannequin` and
     /// `GearsetGlamour`.)

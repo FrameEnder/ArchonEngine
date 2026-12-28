@@ -5,7 +5,7 @@ use crate::{
     event::EventHandler,
     inventory::{CrystalsStorage, CurrencyStorage, Item},
     lua::{LuaPlayer, LuaTask},
-    zone_connection::OldLocation,
+    zone_connection::{OldLocation, item_use::ItemUse},
 };
 use icarus::AetherCurrent::AetherCurrentSheet;
 use kawari::{
@@ -701,7 +701,11 @@ impl ZoneConnection {
                     .await;
                 }
                 LuaTask::LearnFromItem { kind, id, item_id } => {
-                    self.learn_from_item(kind, *id, *item_id).await;
+                    self.use_item(ItemUse::Learn {
+                        kind: kind.clone(),
+                        id: *id,
+                        item: *item_id,
+                    });
                 }
                 LuaTask::FeedCompanionOnion { item_id } => {
                     self.feed_companion_onion(*item_id).await;
@@ -1069,21 +1073,26 @@ impl ZoneConnection {
                     territory_id,
                     pop_range_id,
                 } => {
-                    self.teleport_by_ticket(*item_id, *territory_id, *pop_range_id)
-                        .await;
+                    self.use_item(ItemUse::Ticket {
+                        item: *item_id,
+                        territory: *territory_id,
+                        pop_range: *pop_range_id,
+                    });
                 }
                 LuaTask::RedeemMgpVoucher { item_id, mgp } => {
-                    self.redeem_mgp_voucher(*item_id, *mgp).await;
+                    self.use_item(ItemUse::MgpVoucher {
+                        item: *item_id,
+                        mgp: *mgp,
+                    });
                 }
-                LuaTask::OpenCoffer {
-                    item_id,
-                    contents,
-                    for_anyone,
-                } => {
-                    self.open_coffer(*item_id, contents, *for_anyone).await;
+                LuaTask::RedeemSealVoucher { item_id, seals } => {
+                    self.use_item(ItemUse::SealVoucher {
+                        item: *item_id,
+                        seals: *seals,
+                    });
                 }
-                LuaTask::OpenLootCoffer { item_id, loot } => {
-                    self.open_loot_coffer(*item_id, loot).await;
+                LuaTask::OpenCoffer { item_id } => {
+                    self.use_item(ItemUse::Coffer { item: *item_id });
                 }
                 LuaTask::ToggleHowTo { value, id } => {
                     if *value {

@@ -61,11 +61,13 @@ pub use achievement::{
 pub use gathering::GatheringState;
 mod housing;
 mod item;
+mod item_use;
 mod linkshell;
 mod lua;
 mod mail;
 mod marketboard;
 mod mender;
+mod movement;
 mod party;
 mod player_currency;
 pub(crate) mod quest;
@@ -182,6 +184,8 @@ pub struct ZoneConnection {
     /// 147 with the warp and the event's EventFinish follow it (`warp_prepared`.)
     pub warp_started: Option<u32>,
     pub active_minion: u32,
+    /// The fashion accessory out (Ornament row), 0 for none: it comes along from zone to zone (`movement.rs`.)
+    pub ornament: u16,
     /// The player's party id number, used for networking party-related events
     pub party_id: u64,
     /// The player's status when connecting/reconnecting. If true, they need to rejoin their party.
@@ -197,6 +201,8 @@ pub struct ZoneConnection {
     pub extraction_of: Option<(kawari::common::ContainerType, u16)>,
     /// The extraction under way and when its materia comes (2.37 s after the action, as retail's.)
     pub extraction_due: Option<(Instant, kawari::common::ContainerType, u16)>,
+    /// Items used whose results (a coffer's pieces, a lesson) are still to come (`zone_connection/item_use.rs`.)
+    pub item_uses_due: std::collections::VecDeque<(Instant, item_use::ItemUse)>,
 
     pub last_keep_alive: Instant,
 
@@ -370,6 +376,8 @@ pub struct ZoneConnection {
     /// OccupiedInCutSceneEvent, Viewing Cutscene among their online statuses, and their party told (ActorControl 519;
     /// `set_watching_cutscene`.)
     pub watching_cutscene: bool,
+    /// In the group pose or idle camera (an online status, 18; `set_camera_mode`.)
+    pub camera_mode: bool,
     /// The last of retail's count of the times the server put the player somewhere (`position_sequence_after`.)
     pub position_sequence: u32,
     /// The chocobo porter's ride being warped to (ChocoboTaxi row, its Location), until the client has finished zoning.

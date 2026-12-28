@@ -71,6 +71,7 @@ pub use common::{
     WarpInfo, WarpTarget,
 };
 
+pub mod coffers;
 pub mod collision;
 pub mod entrance_facing;
 pub mod event_item_effects;

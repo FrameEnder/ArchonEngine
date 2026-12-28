@@ -775,10 +775,18 @@ fn remove_actor(data: &mut WorldServer, network: &mut NetworkState, actor_id: Ob
 /// The owner rides their own chocobo (Mount 1): the companion goes in (ActorControl 272 on it, then it's taken away),
 /// its clock stops, and the owner is told (928 with 12, 263 with 1) around the Mount packet.
 pub(super) fn mounted(data: &mut WorldServer, network: &mut NetworkState, owner: ObjectId) {
+    if !data.companions.contains_key(&owner) {
+        return;
+    }
+    send_self(network, owner, unknown(928, ACS_MOUNT_SEATS, 0));
+    goes_in(data, network, owner);
+}
+
+/// The companion goes in till its owner's off the mount or out of the water.
+fn goes_in(data: &mut WorldServer, network: &mut NetworkState, owner: ObjectId) {
     let Some(companion) = data.companions.get_mut(&owner) else {
         return;
     };
-    send_self(network, owner, unknown(928, ACS_MOUNT_SEATS, 0));
     let Some(actor_id) = companion.actor.take() else {
         return;
     };
@@ -797,6 +805,58 @@ pub(super) fn mounted(data: &mut WorldServer, network: &mut NetworkState, owner:
         network,
         owner,
         ActorControlCategory::SetPetEntityId { unk1: 1 },
+    );
+}
+
+/// The owner took to the water (client trigger 608): the companion, if it's out, goes in as for a ride and its clock
+/// stops (retail's 263 with 1, twice, when one was out.)
+pub(super) fn swimming(data: &mut WorldServer, network: &mut NetworkState, owner: ObjectId) {
+    if data
+        .companions
+        .get(&owner)
+        .is_none_or(|companion| companion.actor.is_none() || companion.leaving.is_some())
+    {
+        return;
+    }
+    goes_in(data, network, owner);
+}
+
+/// The owner came out of the water (client trigger 609): retail's 263 with 0, CompanionUpdate and SetPetParameters,
+/// companion or no; and a companion that went in comes out again, as after a ride.
+pub(super) fn out_of_the_water(
+    data: &Arc<Mutex<WorldServer>>,
+    network: &Arc<Mutex<NetworkState>>,
+    game_data: &Arc<Mutex<GameData>>,
+    owner: ObjectId,
+) {
+    let mut data = data.lock();
+    let Some(companion) = data.companions.get(&owner).cloned() else {
+        return;
+    };
+    if companion.paused.is_some_and(|left| !left.is_zero()) {
+        spawn(&mut data, network, game_data, owner, true, false);
+        return;
+    }
+    tell_none_out(&mut network.lock(), owner, &companion);
+}
+
+/// Retail's three packets where no companion's about: 263 with 0, CompanionUpdate, SetPetParameters.
+fn tell_none_out(network: &mut NetworkState, owner: ObjectId, companion: &Companion) {
+    send_self(
+        network,
+        owner,
+        ActorControlCategory::SetPetEntityId { unk1: 0 },
+    );
+    send_update(network, owner, companion, true);
+    send_self(
+        network,
+        owner,
+        ActorControlCategory::SetPetParameters {
+            pet_id: 0,
+            unk2: 0,
+            unk3: 0,
+            unk4: 7,
+        },
     );
 }
 
@@ -1015,23 +1075,7 @@ pub(super) fn handle_companion_messages(
             } else if !companion.is_out() {
                 // Retail at zone-in with no companion out: 263 with 0, CompanionUpdate, SetPetParameters.
                 let companion = companion.clone();
-                let mut network = network.lock();
-                send_self(
-                    &mut network,
-                    *owner,
-                    ActorControlCategory::SetPetEntityId { unk1: 0 },
-                );
-                send_update(&mut network, *owner, &companion, true);
-                send_self(
-                    &mut network,
-                    *owner,
-                    ActorControlCategory::SetPetParameters {
-                        pet_id: 0,
-                        unk2: 0,
-                        unk3: 0,
-                        unk4: 7,
-                    },
-                );
+                tell_none_out(&mut network.lock(), *owner, &companion);
             }
             false
         }

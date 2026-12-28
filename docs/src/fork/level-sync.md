@@ -87,9 +87,11 @@ synced White Mage sent Stone, not Glare). Kawari sent the real level there, now 
 A completed FATE (progress 100) gives everyone who helped defeat its enemies (`fate_participants`) its gold-rank
 rewards (`get_fate_rewards`): **EXP** ParamGrow's ScaledQuestXP × QuestExpModifier at the FATE's level, **gil** twice
 its level, as retail in Bob's Chronofoil captures (FATE 222, level 13: 1320 EXP and 26 gil; FATE 1409, level 50: 11700
-and 100). Retail also gave about 5.7 Grand Company seals a level and sometimes items, in this order: ActorControl 2353
-(the FATE, 7), the EXP, the item and gil and seals, then its reward window (opcode 291 on 2026.09.15). Kawari gave
-nothing before.
+and 100), and **Grand Company seals** for the player's company, five and three quarters a level rounded down (since
+2026-12-28; `fate_seals`): 17, 23, 40, 57, 74, 80, 253, 264 and 287 at levels 3, 4, 7, 10, 13, 14, 44, 46 and 50, all ten
+FATEs' in the captures. Over what the rank holds, LogMessage 1301 follows 1300 (four times at 80,000). Retail's order:
+ActorControl 2353 (the FATE, 7), the EXP, the item (sometimes; not given) and gil and seals, then its reward window
+(opcode 291 on 2026.09.15).
 
 ## Not done
 

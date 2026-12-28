@@ -88,6 +88,8 @@ pub enum QueuedTaskData {
     PlayerAction { action_id: u32 },
     /// Generically send a packet segment, only used for `do_change_zone`. Don't abuse this as a generic task, you almost certainly want to create a new variant.
     PacketSegment { segment: ServerZoneIpcSegment },
+    /// A fashion accessory comes out (`action::ornament_arrives`.)
+    OrnamentArrives { id: u32 },
     /// A mount appearing under `from_actor_id` (its Mount packet), sent to everyone near, itself too (`action.rs`.)
     MountArrives { segment: ServerZoneIpcSegment },
     /// An action's result as its hit lands (EffectResultBasic), sent to everyone near `from_actor_id`, the target.

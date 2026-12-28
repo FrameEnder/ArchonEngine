@@ -779,6 +779,43 @@ impl Inventory {
         None
     }
 
+    /// Uses up one of an item where it was used from (a page of the bags and a slot), or, should it not be there, the
+    /// first stack of the same quality. Says which slot it came from.
+    pub fn use_up_one_from(
+        &mut self,
+        item_id: u32,
+        high_quality: bool,
+        page: u16,
+        slot: u16,
+    ) -> Option<(ContainerType, u16)> {
+        const ITEM_FLAG_HQ: u8 = 1;
+        let is_it = |item: &Item| {
+            item.item_id == item_id
+                && item.quantity > 0
+                && (item.item_flags & ITEM_FLAG_HQ != 0) == high_quality
+        };
+        let named = self
+            .pages
+            .get(page as usize)
+            .is_some_and(|page| (slot as u32) < page.max_slots() && is_it(page.get_slot(slot)));
+        let (page, slot) = if named {
+            (page as usize, slot)
+        } else {
+            self.pages.iter().enumerate().find_map(|(index, page)| {
+                (0..page.max_slots() as u16)
+                    .find(|slot| is_it(page.get_slot(*slot)))
+                    .map(|slot| (index, slot))
+            })?
+        };
+        let page = &mut self.pages[page];
+        let item = page.get_slot_mut(slot);
+        item.quantity -= 1;
+        if item.quantity == 0 {
+            *item = Item::default();
+        }
+        Some((page.kind, slot))
+    }
+
     fn empty_saddlebag() -> [GenericStorage<MAX_NORMAL_STORAGE>; 2] {
         SADDLEBAG_PAGES.map(GenericStorage::new)
     }
@@ -1759,5 +1796,41 @@ mod tests {
 
         assert_eq!(inventory.equipped.get_slot(3).item_id, 3010);
         assert_eq!(inventory.armoury_body.get_slot(0).item_id, 2990);
+    }
+
+    /// Retail's high-quality Cordial came out of the slot it was used from (page 1, slot 16: Bob's Chronofoil capture
+    /// 63fcdf06), and not out of a normal one's stack.
+    #[test]
+    fn an_item_is_used_up_where_it_was_used() {
+        let mut inventory = Inventory::default();
+        let cordial = |quantity, item_flags| Item {
+            item_id: 6141,
+            quantity,
+            item_flags,
+            stack_size: 999,
+            ..Default::default()
+        };
+        *inventory.pages[0].get_slot_mut(3) = cordial(5, 0);
+        *inventory.pages[0].get_slot_mut(4) = cordial(2, 1);
+        *inventory.pages[1].get_slot_mut(16) = cordial(94, 1);
+        assert_eq!(
+            inventory.use_up_one_from(6141, true, 1, 16),
+            Some((ContainerType::Inventory1, 16))
+        );
+        assert_eq!(inventory.pages[1].get_slot(16).quantity, 93);
+        // Not where the client said: the first of its quality, and the last one's slot is emptied.
+        for _ in 0..2 {
+            assert_eq!(
+                inventory.use_up_one_from(6141, true, 2, 0),
+                Some((ContainerType::Inventory0, 4))
+            );
+        }
+        assert!(inventory.pages[0].get_slot(4).is_empty_slot());
+        assert_eq!(inventory.pages[0].get_slot(3).quantity, 5);
+        assert_eq!(inventory.use_up_one_from(6142, false, 0, 3), None);
+        assert_eq!(
+            inventory.use_up_one_from(6141, false, 9, 999),
+            Some((ContainerType::Inventory0, 3))
+        );
     }
 }

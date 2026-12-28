@@ -11,7 +11,6 @@
 //! 3. Closing the list is scene 10 returning 1 first: the event ends.
 
 use async_trait::async_trait;
-use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
     common::{ContainerType, ERR_INVENTORY_ADD_FAILED, HandlerId, ObjectTypeId},
     ipc::zone::{EventLogMessage, SceneFlags},
@@ -123,9 +122,7 @@ impl GrandCompanyShopEventHandler {
         connection
             .send_inventory_slot(ContainerType::Currency, active as u16)
             .await;
-        connection
-            .send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-            .await;
+        connection.send_inventory_ack(u32::MAX).await;
         connection.send_inventory_slot(container, slot).await;
         tracing::info!(
             "Quartermaster {}: bought {count} of {item} for {total} seals",

@@ -306,8 +306,14 @@ pub enum FromServer {
     /// An action (its Action row) landed on an event NPC or object the server doesn't have as an actor: a quest that
     /// listens for it starts its event (type ActionResult.)
     ActionOnEventObject(u32, ObjectTypeId),
-    /// An item was used and is used up (Gysahl Greens): the zone connection takes one from the bags.
-    ItemUsedUp(u32),
+    /// An item was used and goes with its effect, about to be sent (`player:use_up_item`): the zone connection takes one
+    /// from the bags, from the page and slot the client used it from.
+    ItemUsedUp {
+        item: u32,
+        high_quality: bool,
+        page: u16,
+        slot: u16,
+    },
     /// The player's companion gained this much EXP from a kill: the zone connection ranks it up (`companion.rs`.)
     CompanionExp(u32),
     /// The player used an emote (its Emote row) on an actor: the zone connection starts the quest event that listens
@@ -344,6 +350,8 @@ pub enum FromServer {
     LinkshellInviteAccepted(u64, u64, String, String),
     /// Inform the zone connection about their current mount's model id. Helps persist mounts across zone transitions and through log-outs.
     SetCurrentMount(u16),
+    /// The player's fashion accessory came out (its Ornament row.)
+    OrnamentOut(u16),
     /// Put the player on a mount as an event does, or take them off one (0): a duty's director's `mount_player`
     /// (the Praetorium's armour.) `ZoneConnection::mount_by_event` and `dismount_by_event`.
     MountByEvent(u16),

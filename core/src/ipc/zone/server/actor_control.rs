@@ -971,6 +971,11 @@ pub enum ActorControlCategory {
     #[brw(magic = 540u32)]
     JobHowTo { how_to: u32 },
 
+    /// A secret recipe book learned (fork: retail's `[9, 16]` for SecretRecipeBook 76, Bob's Chronofoil capture
+    /// 281f92fb): the byte of the mask, and the bit in it.
+    #[brw(magic = 337u32)]
+    SecretRecipeBookUnlock { byte: u32, bit: u32 },
+
     /// A materia extracted (an ActorControl from the player, retail's first packet of the result: Bob's Chronofoil
     /// capture abdc2c14 of 2026-12-05, three extractions: `[5714, 1, 15133, 1]`, `[5664, 1, 4096, 1]`,
     /// `[5677, 1, 2044, 1]`). The materia item and the gear's; the two 1s weren't seen as anything else (how many,
@@ -1008,6 +1013,10 @@ pub enum ActorControlCategory {
         unk3: u32,
         unk4: u32,
     },
+
+    /// The answer to client trigger 2300 (fork: the custom delivery client's number back, 22 of 22.)
+    #[brw(magic = 1700u32)]
+    DeliveryClientAnswer { npc: u32 },
 
     /// The client marks `id` complete if `unk1` is 1, and takes `unk2` and `unk3` as its progress (current, max).
     /// One glamour dresser slot changed: its index and the item now there (0 when restored; same capture.)
@@ -1152,7 +1161,8 @@ pub enum ActorControlCategory {
 
     #[brw(magic = 938u32)]
     ToggleOrnamentUnlock {
-        id: u32, // Index to Ornament sheet
+        /// The Ornament row's Order, not the row (fork: retail's 34 for row 36.)
+        id: u32,
         #[br(map = read_bool_from::<u32>)]
         #[bw(map = write_bool_as::<u32>)]
         unlocked: bool,
@@ -1160,9 +1170,26 @@ pub enum ActorControlCategory {
 
     #[brw(magic = 940u32)]
     SetOrnament {
-        /// Index into the Ornament Excel sheet.
+        /// Index into the Ornament Excel sheet, 0 as it's put away.
         id: u32,
+        /// 0 with one taken out; put away, 0 after client trigger 109 and 1 after 110 (fork: retail's, 13 uses.)
+        by: u32,
     },
+
+    /// A framer's kit learned (fork: retail's `[119, 1, 41377]`, Bob's Chronofoil capture 612b5f0f): its item's
+    /// AdditionalData, which is its bit in PlayerSetup's mask, and the item.
+    #[brw(magic = 942u32)]
+    FramersKitUnlock {
+        id: u32,
+        #[br(map = read_bool_from::<u32>)]
+        #[bw(map = write_bool_as::<u32>)]
+        unlocked: bool,
+        item_id: u32,
+    },
+
+    /// The item an unlock link was learned from, after it was used up (fork: retail's in all nine such uses.)
+    #[brw(magic = 946u32)]
+    LearnedFromItem { item_id: u32 },
 
     #[brw(magic = 944u32)]
     SetGlasses {
@@ -1687,6 +1714,54 @@ mod tests {
     use binrw::{BinRead, BinWrite};
 
     use super::*;
+
+    /// What retail told of things learned from items, and of a fashion accessory out and away (Bob's Chronofoil captures
+    /// 281f92fb, 612b5f0f, c4bb29c9, ea704111 and 1aac5be2), each as its category and numbers.
+    #[test]
+    fn learned_from_items_as_retail() {
+        let numbers = |category: ActorControlCategory| -> Vec<u32> {
+            let mut cursor = Cursor::new(Vec::new());
+            category.write_le(&mut cursor).unwrap();
+            let mut bytes = cursor.into_inner();
+            bytes.resize(16, 0);
+            bytes
+                .chunks(4)
+                .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+                .collect()
+        };
+        for (category, retail) in [
+            (
+                ActorControlCategory::SecretRecipeBookUnlock { byte: 9, bit: 16 },
+                [337, 9, 16, 0],
+            ),
+            (
+                ActorControlCategory::FramersKitUnlock {
+                    id: 119,
+                    unlocked: true,
+                    item_id: 41377,
+                },
+                [942, 119, 1, 41377],
+            ),
+            (
+                ActorControlCategory::LearnedFromItem { item_id: 52291 },
+                [946, 52291, 0, 0],
+            ),
+            (
+                ActorControlCategory::SetOrnament { id: 36, by: 0 },
+                [940, 36, 0, 0],
+            ),
+            (
+                ActorControlCategory::SetOrnament { id: 0, by: 1 },
+                [940, 0, 1, 0],
+            ),
+            (
+                ActorControlCategory::DeliveryClientAnswer { npc: 1031801 },
+                [1700, 1031801, 0, 0],
+            ),
+        ] {
+            assert_eq!(numbers(category), retail);
+        }
+    }
 
     /// Retail's emote of a player sitting down in a chair, byte for byte (Bob's Chronofoil capture 61a9a4f3, Ul'dah):
     /// the emote 50, its text hidden, and the seat's facing quantized as the ActorSetPos before it had it (8153.)

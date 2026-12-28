@@ -286,6 +286,7 @@ impl ZoneConnection {
             rotation: self.player_data.volatile.rotation as f32,
             voice: self.player_data.customize.chara_make.voice_id as u8,
             active_minion: self.active_minion as u16,
+            ornament_id: self.ornament_shown(),
             // TODO: Dismount if entering a duty? Towns are probably fine to leave alone.
             current_mount: self.player_data.volatile.current_mount as u16,
             mode: self.player_data.volatile.mode,

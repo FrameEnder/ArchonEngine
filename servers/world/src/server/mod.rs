@@ -83,6 +83,7 @@ pub mod drop_rates;
 pub mod duty_finder;
 mod effect;
 mod fall;
+pub(crate) use fall::is_flying;
 pub mod game_events;
 mod gate;
 mod glamour;
@@ -2361,6 +2362,20 @@ pub async fn server_main_loop(
                                     );
                                 }
                             }
+                            QueuedTaskData::OrnamentArrives { id } => {
+                                let mut network = network.lock();
+                                let mut data = data.lock();
+                                if let Some(instance) =
+                                    data.find_actor_instance_mut(task.from_actor_id)
+                                {
+                                    action::ornament_arrives(
+                                        &mut network,
+                                        instance,
+                                        task.from_actor_id,
+                                        *id,
+                                    );
+                                }
+                            }
                             QueuedTaskData::EffectResultLands { segment } => {
                                 let mut network = network.lock();
                                 let data = data.lock();
@@ -3885,6 +3900,39 @@ pub async fn server_main_loop(
                         }
                         // Sent ahead of those; retail sent nothing back.
                         ClientTriggerCommand::RequestFateStates => {}
+                        // The player's own side of these is `zone_connection/movement.rs`.
+                        ClientTriggerCommand::BeginSwimming => {
+                            companion::swimming(
+                                &mut data.lock(),
+                                &mut network.lock(),
+                                from_actor_id,
+                            );
+                        }
+                        ClientTriggerCommand::EndSwimming => {
+                            companion::out_of_the_water(&data, &network, &game_data, from_actor_id);
+                        }
+                        ClientTriggerCommand::PutAwayOrnament
+                        | ClientTriggerCommand::PutAwayOrnament2 => {
+                            let by = u32::from(
+                                trigger.trigger == ClientTriggerCommand::PutAwayOrnament2,
+                            );
+                            let mut network = network.lock();
+                            let mut data = data.lock();
+                            if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
+                                if let Some(actor) = instance.find_actor_mut(from_actor_id) {
+                                    actor.get_common_spawn_mut().ornament_id = 0;
+                                }
+                                network.send_in_range_inclusive_instance(
+                                    from_actor_id,
+                                    instance,
+                                    FromServer::ActorControl(
+                                        from_actor_id,
+                                        ActorControlCategory::SetOrnament { id: 0, by },
+                                    ),
+                                    DestinationNetwork::ZoneClients,
+                                );
+                            }
+                        }
                         // The client asks after each FATE enemy it's shown; retail sent nothing back (84 of them in
                         // capture 76e7c0c8.)
                         ClientTriggerCommand::RequestFateNpc { .. } => {}
@@ -4531,7 +4579,7 @@ pub async fn server_main_loop(
                 }
                 ToServer::Dismounted(from_actor_id, party_id) => {
                     let mut network = network.lock();
-                    let data = data.lock();
+                    let mut data = data.lock();
 
                     let mut ids_to_dismount = Vec::new();
                     ids_to_dismount.push(from_actor_id);
@@ -4554,9 +4602,13 @@ pub async fn server_main_loop(
                     }
 
                     for id in ids_to_dismount {
-                        let Some(instance) = data.find_actor_instance(id) else {
+                        let Some(instance) = data.find_actor_instance_mut(id) else {
                             continue;
                         };
+                        // (Those who come later don't see them riding.)
+                        if let Some(actor) = instance.find_actor_mut(id) {
+                            actor.get_common_spawn_mut().current_mount = 0;
+                        }
 
                         let msg = FromServer::ActorDismounted(id);
                         network.send_in_range_inclusive_instance(

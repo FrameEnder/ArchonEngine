@@ -206,7 +206,6 @@ pub fn handle_action_messages(
         let cast_action;
         {
             let mut game_data = game_data.lock();
-            can_target_dead = game_data.action_can_target_dead(request.action_id);
             // An item is used through its ItemAction's own action (its type: an Action row), whose cast it has and
             // whose ID the cast bar shows: retail's Vesper Bay Aetheryte Ticket (item 30362) cast action 9994 for 5 s
             // (Bob's Chronofoil capture b8432613); the item's ID read as an Action row gave some unrelated action's.
@@ -218,13 +217,15 @@ pub fn handle_action_messages(
                 MOUNT_ACTION
             } else if request.action_type == ActionType::Item {
                 game_data
-                    .lookup_item_action_data(item_and_hq(request.action_id).0)
+                    .lookup_item_action_data(item_and_hq(request.action_id).0, false)
                     .map(|(action, _, _)| action as u32)
                     .filter(|action| *action != 0)
                     .unwrap_or(request.action_id)
             } else {
                 request.action_id
             };
+            // (An item's by its own action too: Phoenix Down's, not whatever action 4570 is.)
+            can_target_dead = game_data.action_can_target_dead(cast_action);
             // Not an action the Action sheet has (an ActionRequest the server doesn't handle yet): ignored, rather
             // than taking the server down.
             let Some(cast) = game_data.get_casttime(cast_action) else {
@@ -403,6 +404,31 @@ pub fn handle_action_messages(
                 FromServer::PacketSegment(ipc, *from_actor_id),
                 DestinationNetwork::ZoneClients,
             );
+        }
+
+        // An item's recast, as retail told it: its ItemAction's own action (an Action row, whose group it is) and the
+        // Item row's Cooldowns.
+        if request.action_type == ActionType::Item
+            && let NetworkedActor::Player { .. } = actor
+        {
+            let (item, high_quality) = item_and_hq(request.action_id);
+            let recast = game_data.lock().item_recast(item, high_quality);
+            if let Some((cooldown_group, action_id, centiseconds)) = recast {
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorControlSelf(
+                    ActorControlSelf {
+                        category: ActorControlCategory::SetCooldownTimerMax {
+                            cooldown_group,
+                            action_id,
+                            milliseconds: centiseconds,
+                        },
+                    },
+                ));
+                network.lock().send_to_by_actor_id(
+                    *from_actor_id,
+                    FromServer::PacketSegment(ipc, *from_actor_id),
+                    DestinationNetwork::ZoneClients,
+                );
+            }
         }
 
         // A cast lands as its bar ends. Retail sends a player's ActionEffect half a second before that (Bob's Chronofoil
@@ -1036,20 +1062,18 @@ pub fn execute_action(
         }
     }
 
-    // We need to set the ornament so new players see it
-    if request.action_type == ActionType::Ornament {
-        let mut data = data.lock();
-        let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
-            return;
-        };
-
-        let Some(actor) = instance.find_actor_mut(from_actor_id) else {
-            return;
-        };
-
-        let common = actor.get_common_spawn_mut();
-
-        common.ornament_id = request.action_id as u16;
+    // The accessory comes out a moment after the effect (`ORNAMENT_ARRIVES_AFTER`.)
+    if request.action_type == ActionType::Ornament
+        && let Some(instance) = data.lock().find_actor_instance_mut(from_actor_id)
+    {
+        instance.insert_task(
+            from_id,
+            from_actor_id,
+            ORNAMENT_ARRIVES_AFTER,
+            QueuedTaskData::OrnamentArrives {
+                id: request.action_id,
+            },
+        );
     }
 
     // Targeting/cost info, only relevant to normal actions.
@@ -1240,6 +1264,9 @@ pub fn execute_action(
         lua_player.max_hp = common_spawn.max_health_points;
         lua_player.mp = common_spawn.resource_points;
         lua_player.max_mp = common_spawn.max_resource_points;
+        lua_player.target_level = instance
+            .find_actor(request.target.object_id)
+            .map_or(0, |target| target.get_common_spawn().level);
 
         effects_builder = match &request.action_type {
             ActionType::None => None,
@@ -1257,6 +1284,22 @@ pub fn execute_action(
             }
             _ => unimplemented!(),
         };
+
+        // An item that goes with its effect, before it, as retail's (`items/Items.lua`, `use_up`.)
+        if request.action_type == ActionType::Item && lua_player.uses_up_item {
+            let (item, high_quality) = item_and_hq(request.action_id);
+            let (page, slot) = item_place(request.arg);
+            network.lock().send_to_by_actor_id(
+                from_actor_id,
+                FromServer::ItemUsedUp {
+                    item,
+                    high_quality,
+                    page,
+                    slot,
+                },
+                DestinationNetwork::ZoneClients,
+            );
+        }
 
         // A status the script spares those bearing another isn't among the target's effects
         // (`EffectsBuilder::spare_bearers`.)
@@ -2651,8 +2694,8 @@ pub fn execute_action(
                     // TODO: Not sure if this is correct in every item situation
                     // If the action is an item being used, the animation id doesn't necessarily match the action id.
                     action_animation_id = if request.action_type == ActionType::Item
-                        && let Some((action_type, _, _)) =
-                            game_data.lookup_item_action_data(request.action_id)
+                        && let Some((action_type, _, _)) = game_data
+                            .lookup_item_action_data(item_and_hq(request.action_id).0, false)
                     {
                         action_type
                     } else {
@@ -2865,13 +2908,6 @@ pub fn execute_action(
         }
 
         if summon_companion {
-            if request.action_type == ActionType::Item {
-                network.lock().send_to_by_actor_id(
-                    from_actor_id,
-                    FromServer::ItemUsedUp(request.action_id),
-                    DestinationNetwork::ZoneClients,
-                );
-            }
             companion::summon(&data, &network, &game_data, from_actor_id);
         }
 
@@ -3907,11 +3943,19 @@ fn apply_caster_results(
         }
     }
 
-    if mp_cost > 0 || effects_builder.restore_mp > 0 {
+    if mp_cost > 0 || effects_builder.restore_mp > 0 || effects_builder.restore_gp > 0 {
         if let Some(actor) = instance.find_actor_mut(from_actor_id) {
             let common_spawn = actor.get_common_spawn_mut();
             let mp = (common_spawn.resource_points.saturating_sub(mp_cost) as u32)
                 .saturating_add(effects_builder.restore_mp)
+                .saturating_add(
+                    // (A gatherer's resource points are GP.)
+                    if crate::common::is_gatherer(common_spawn.classjob_id) {
+                        effects_builder.restore_gp
+                    } else {
+                        0
+                    },
+                )
                 .min(common_spawn.max_resource_points as u32);
             common_spawn.resource_points = mp as u16;
         }
@@ -4918,8 +4962,9 @@ pub fn execute_item_action(
     let is_misc;
     {
         let mut game_data = game_data.lock();
-        (action_type, action_data, additional_data) =
-            game_data.lookup_item_action_data(key).unwrap_or_default();
+        (action_type, action_data, additional_data) = game_data
+            .lookup_item_action_data(key, hq)
+            .unwrap_or_default();
         is_misc = game_data.item_is_misc(key);
     }
 
@@ -4979,6 +5024,12 @@ pub fn item_and_hq(action_id: u32) -> (u32, bool) {
     }
 }
 const HQ_ITEM_OFFSET: u32 = 1_000_000;
+
+/// Where an item was used from, by the request's last number: the bag's page in its low half, the slot in its high
+/// (retail's Cordial from page 1, slot 16: `01 00 10 00`; the slot emptied next was that one.)
+fn item_place(arg: u32) -> (u16, u16) {
+    (arg as u16, (arg >> 16) as u16)
+}
 
 /// Handles mount-related actions.
 pub fn execute_mount_action(
@@ -5043,6 +5094,35 @@ pub fn mount_segment(mount: u32, barding: Option<[u8; 14]>) -> ServerZoneIpcSegm
     })
 }
 
+/// The action every fashion accessory's use is (Action 20061.)
+const ORNAMENT_ACTION: u16 = 20061;
+
+/// How long after its action's effect a fashion accessory comes out: retail's 0.62 to 0.66 s, eight of eight.
+const ORNAMENT_ARRIVES_AFTER: Duration = Duration::from_millis(620);
+
+/// The two effects of retail's (Bob's Chronofoil captures, all eight: `3D 00 00 00 00 00 00 00` and
+/// `1B 00 00 00 00 80 5D 4E`.)
+fn ornament_effects() -> [TargetEffect; 8] {
+    let mut effects = [TargetEffect::default(); 8];
+    effects[0] = TargetEffect(TargetEffectKind::SummonCompanion {
+        param0: 0,
+        param1: 0,
+        param2: 0,
+        param3: 0,
+        param4: 0,
+        value: 0,
+    });
+    effects[1] = TargetEffect(TargetEffectKind::ExecuteCombo {
+        sequence: 0,
+        unk2: 0,
+        unk3: 0,
+        unk4: 0,
+        unk5: 0x80,
+        action_id: ORNAMENT_ACTION,
+    });
+    effects
+}
+
 /// Handles ornament-related actions.
 pub fn execute_ornament_action(
     network: Arc<Mutex<NetworkState>>,
@@ -5055,17 +5135,15 @@ pub fn execute_ornament_action(
 
     let common_spawn = actor.get_common_spawn();
 
-    let effects = [TargetEffect::default(); 8]; // TODO: is there an ornament effect?
-
     let ipc = ActionEffect {
         animation_target_id: request.target,
         targets: vec![request.target],
         action_id: request.action_id,
-        animation_lock: ANIMATION_LOCK_TIME,
+        animation_lock: ANIMATION_LOCK_AFTER_CAST, // retail's 0.1
         rotation: common_spawn.rotation,
-        spell_id: request.action_id as u16,
+        spell_id: ORNAMENT_ACTION,
         source_sequence: request.sequence,
-        effects,
+        effects: ornament_effects(),
         action_type: request.action_type,
         global_sequence: network.global_action_sequence,
         ..Default::default()
@@ -5081,17 +5159,33 @@ pub fn execute_ornament_action(
         DestinationNetwork::ZoneClients,
     );
 
-    // TODO: set in commonspawn for new spawns?
-
-    network.send_ac_in_range_inclusive_instance(
-        instance,
-        from_actor_id,
-        ActorControlCategory::SetOrnament {
-            id: request.action_id,
-        },
-    );
-
+    // The accessory itself follows ORNAMENT_ARRIVES_AFTER later (`execute_action` queues it.)
     None
+}
+
+/// The accessory out: UsingFashionAccessory, then ActorControl 940 with its Ornament row, to its bearer and those around.
+pub fn ornament_arrives(
+    network: &mut NetworkState,
+    instance: &mut Instance,
+    player: ObjectId,
+    id: u32,
+) {
+    let Some(actor) = instance.find_actor_mut(player) else {
+        return;
+    };
+    // (New players see it.)
+    actor.get_common_spawn_mut().ornament_id = id as u16;
+    network.send_to_by_actor_id(
+        player,
+        FromServer::OrnamentOut(id as u16),
+        DestinationNetwork::ZoneClients,
+    );
+    network.send_in_range_inclusive_instance(
+        player,
+        instance,
+        FromServer::ActorControl(player, ActorControlCategory::SetOrnament { id, by: 0 }),
+        DestinationNetwork::ZoneClients,
+    );
 }
 
 /// Where the living battle NPCs that shelter from an area attack stand (`action_sheltered_by`), by actor ID.

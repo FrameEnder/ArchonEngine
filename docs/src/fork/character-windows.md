@@ -175,6 +175,17 @@ differently isn't known, and categories 6, 7, 9 to 11, 13 and 14 weren't opened)
 nothing is counted, completed or rewarded yet, since no capture has a challenge under way (the ContentsNote sheet has
 the entries: their category in ContentType, RequiredAmount, the reward).
 
+## Timers, retainers, the camera and delivery clients
+
+Client triggers retail answered and the server didn't know until 2026-12-28 (`zone_connection/movement.rs`, `main.rs`):
+
+* **2600**, the Timers window: the week's end (ActorControlSelf 336, as the Challenge Log's) and the retainers (RetainerInfo
+  ten times and its end), once. An `Unknown345` of 16 bytes came between; its meaning isn't known and it isn't sent.
+* **1400**: the retainers alone, as a summoning bell's list, 40 of 46.
+* **314** `[1 or 0, 721193]`, the group pose or idle camera on and off: the online status Camera Mode (18), which others see
+  (SetStatusIcon and SetOnlineStatus, 9 of 10).
+* **2300** `[NPC]`, asked of custom delivery clients: ActorControlSelf 1700 with the same number, 22 of 22.
+
 ## Achievement Certificates (Jonathas)
 
 Jonathas (Old Gridania, CustomTalk 0x000B006B, `CmnDefAchievementReward_00107.lua`) hands out Achievement

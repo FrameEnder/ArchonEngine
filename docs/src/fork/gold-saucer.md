@@ -41,8 +41,9 @@ The currency's slot 9 (item 29). Retail's packets around it:
   the log line.
 * The cap is 9,999,999 (the public wikis).
 * **MGP Vouchers** (ItemAction type 3800, the MGP in Data[0]: Scratch It Rich's MGP Voucher, item 10131, is 100): used,
-  one fewer, the log line (528) and the MGP (`redeem_mgp_voucher`, `items/Items.lua`). Not recorded on retail; before,
-  using one did nothing (Bob's bundle 20261030-021002.)
+  0.62 s later one fewer, the MGP and the log line, 527 `[4765, 0, MGP]` (retail's, twice: captures 61a9a4f3 and caa5e908;
+  `redeem_mgp_voucher`, [Items](items.md#using-one)). Before 2026-10-29 using one did nothing (Bob's bundle
+  20261030-021002.)
 * **Achievements** (Type 1 counters, the Achievement sheet's Keys): MGP won at the attractions, 356 (What Happens in the
   Saucer, 1,000 to 10,000,000: every MGP won, `change_mgp`); GATEs completed, 363 (Enemy at the GATE, 1 to 100: Air Force
   One); the Jumbo Cactpot's MGP, 365 (You Could Already Be a Winner); the Mini Cactpot's, 366 (Dream Small, 1 to

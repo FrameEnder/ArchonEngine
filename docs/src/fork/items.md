@@ -16,11 +16,14 @@ whose switch is at `0x868890`), with the ID where the client reads it:
 | 1322 | Mount | Data[0] (stored by the Mount's `Order`) | `unlock.mounts` |
 | 2633, 43141 | An **unlock link**: emotes, hairstyles, and many others | Data[0] | `unlock.unlocks` |
 | 3357 | Triple Triad card | the item's AdditionalData | `unlock.triple_triad_cards` |
-| 20086 | Fashion accessory (Ornament) | Data[0] | `unlock.ornaments` |
+| 20086 | Fashion accessory (Ornament) | Data[0] (stored by the Ornament's `Order`, since 2026-12-28) | `unlock.ornaments` |
 | 25183 | Orchestrion roll | the item's AdditionalData | `unlock.orchestrion_rolls` |
 | 37312 | Facewear (a Glasses row; its `Style` is what's unlocked) | the item's AdditionalData | `unlock.glasses_styles` |
 | 50454 | A Beastmaster's beast (an XBMPet row) | Data[0] | `unlock.beasts` (row N is bit N - 1) |
-| 2136, 4107 | Secret recipe book, folklore tome | Data[0] | not kept yet |
+| 2136 | Secret recipe book (a SecretRecipeBook row) | Data[0] | `unlock.secret_recipe_books` |
+| 29459 | Framer's kit | the item's AdditionalData | `unlock.framers_kits` |
+| 18083 | An achievement (the Ishgardian Restoration's writs, contests' certifications; by their descriptions, no retail use) | Data[0] | `unlock.achievements` |
+| 4107 | Folklore tome (a GatheringSubCategory row) | Data[0] | not kept yet ([Known Issues](known-issues.md#items)) |
 
 ## Items newer than the last action
 
@@ -33,18 +36,69 @@ learned). The lookups return nothing for a missing row now, and the combo is ask
 52291 (ItemAction 2633): ActorControlSelf 41 `[641, 1]`, the slot emptied, the InventoryTransaction and
 ActorControlSelf 946 with the item.
 
-Coffers that hold one thing out of many (the Keybound Coffer) are in `items/Coffer.lua`'s `LOOT_COFFERS`: rows of
-item, quantity, high quality and how often it came (`player:open_loot_coffer`, [Events](events.md)).
-
 ## Using one
 
-`Items.lua` calls `player:learn_from_item(kind, id, item_id)` (LuaTask::LearnFromItem); the connection
-(`zone_connection/unlock.rs`, `learn_from_item`) checks it isn't known already, unlocks it with the same actor control
-the GM commands use (ToggleMountUnlock, ToggleUnlock, ToggleMinionUnlock…), and **uses up one of the item** from the
-bags (`Inventory::use_up_one`), as retail does. If it's already known nothing happens and the item is kept.
+An item's use is an ActionRequest of type Item whose last number is where it was used from (the bags' page in the low
+half, the slot in the high), and a high-quality one's ID is 1,000,000 more. What retail does then, from every item used in
+Bob's and Connor's Chronofoil captures (2026-06-18 to 2026-12-27), and since 2026-12-28 this server:
 
-Before this, only minions and orchestrion rolls were handled, by toggling (using the item again un-learned it) and
-without using the item up; mounts, unlock links, cards, accessories, barding and facewear did nothing.
+1. **Its recast**, where it has one: ActorControlSelf 17 `[group, action, hundredths of a second]`. The action is its
+   ItemAction's own, the group that Action row's CooldownGroup less 1, the time the Item row's Cooldowns, a tenth shorter
+   for a high-quality one: a HQ Cordial's `[68, 1055, 21600]`, the Eternity Ring's `[60, 2894, 180000]`, a Sustaining
+   Potion's `[59, 8667, 1500]`, confetti's `[58, 944, 600]` (`GameData::item_recast`). The server doesn't refuse an early
+   use itself.
+2. **The item gone, before its effect**, when the effect is all there is to it (food, potions, a Cordial, confetti,
+   Gysahl Greens): the slot, an InventoryTransaction (Update with what's left, Discard with 1 for the last) and its finish
+   (the first item operation + 126), all ahead of the ActionEffect. `items/Items.lua` says which with
+   `player:use_up_item()`; `ZoneConnection::use_up_with_effect` takes it from the slot it was used from. **Until
+   2026-12-28 only the greens were used up**: food, potions, ethers, elixirs, antidotes and fireworks lasted for ever.
+3. **The ActionEffect.**
+4. **What it brings about, later**, for the rest: a lesson or an MGP Voucher 0.62 s after the effect, an aetheryte
+   ticket 1.07 s, a coffer 1.65 s. These wait on the connection (`zone_connection/item_use.rs`: `ItemUse`, `use_item`, and
+   the main loop's `finish_item_uses`), and use the item up themselves.
+
+**A lesson** (`learn_from_item`): what tells the client of it (ToggleMountUnlock, ToggleUnlock, ToggleMinionUnlock…), a
+card's log line (4744 with the card), the slot, the InventoryTransaction and its finish, then for an unlock link
+ActorControlSelf **946** `[item]`, for an accessory the log line 5701 with its Ornament row. The finish names what it was,
+as far from the first item operation in every version since June: a card + 94, a roll + 114, a framer's kit + 176,
+facewear + 186, a Beastmaster's gourd + 208, a ticket + 127, all others + 126. If it's known already nothing happens and
+the item is kept.
+
+* **Fashion accessories** go by the Ornament sheet's **Order**, as mounts do: retail's ActorControlSelf 938 had 34 for row
+  36, 52 for 55 and 15 for 16, and the client reads PlayerSetup's mask so. The server used the row, so an item taught
+  another accessory. Using the item again teaches the right one.
+* **A secret recipe book**: ActorControlSelf **337** `[byte, bit]` of the 14-byte mask (`[9, 16]` for row 76) and
+  EventLogMessage 1228 `[class, how many recipes it has]` (`[12, 49]`: Master Leatherworker VIII's 49), counted from the
+  Recipe sheet.
+* **A framer's kit**: ActorControlSelf **942** `[kit, 1, item]`. The kit is the item's AdditionalData and its bit in
+  PlayerSetup's 44-byte mask: Bob's next logins after three kits (119 to 121) had just those bits.
+
+**A Cordial** (1055): the GP in Data[0] (DataHQ[0] for a high-quality one), shown by the ActionEffect's kind **13**. Any
+item's high-quality copy takes its numbers from the ItemAction's DataHQ now: a HQ Potion heals 40 % up to 200, not 32 % up
+to 160. Elixirs heal their share of the maximum up to their cap (they gave the cap, and 6 or 8 MP).
+
+**An MGP Voucher** (3800): its slot, the MGP's, then ActorControlSelf 527 `[4765, 0, MGP]`.
+
+From the sheets and descriptions only, no retail use: **Phoenix Down** (43336, a revive as Raise's), the **status
+potions** (841: the status and seconds their descriptions give, up to the level they name; the Poison only shows),
+**Company Seal Vouchers** (41120) and certifications (18083).
+
+Item acknowledgements (InventoryActionAck): **6** for what the server does itself (context -1), **7** for the client's own
+operation: 4,005 of 4,005 and 1,069 of 1,069. Quests' seals, an event's items, a duty's coffer, achievements' items and
+materia went out with 7 until 2026-12-28 (`send_inventory_ack`).
+
+Tests: `item_use.rs` (`what_the_script_uses_up`, `the_script_s_lessons`, `a_lesson_s_transaction_ends_with_its_own_operation`,
+…), `retail_s_item_recasts`, `an_item_is_used_up_where_it_was_used`, `learned_from_items_as_retail`,
+`the_server_s_own_acks_are_retail_s`.
+
+## Fashion accessories
+
+Taking one out (an ActionRequest of type Ornament): the ActionEffect named action **20061**, lock 0.1, with effect kinds 61
+and 27, and **0.62 s later** the condition UsingFashionAccessory (64) and ActorControl 940 `[Ornament row, 0]` from the
+player, eight of eight. Putting it away is client trigger **109** or **110**: the condition cleared and 940 `[0, 0]` or
+`[0, 1]`. It comes along from zone to zone and stays through a ride; a duty hides it, condition and all, and it's back
+after. The server showed it at once without the condition, and never put it away (`action.rs`'s `ornament_arrives`,
+`zone_connection/movement.rs`).
 
 ## Beasts
 
@@ -59,9 +113,8 @@ bytes: bit N is row N + 1). From Bob's Chronofoil capture 811cb228 (2026-12-26):
   to everyone around), the gourd's slot emptied, and the InventoryTransaction. 0.03 s later the client sent
   **client trigger 2421** with nothing in it, and got `Beasts` with the first bit set.
 
-`learn_from_item`'s kind "beast" does this (`learn_beast`, `send_beasts` in `zone_connection/unlock.rs`), straight after
-the effect as every item that teaches here, and without the InventoryTransaction. Tests: `the_beast_list`,
-`a_gourd_teaches_its_beast`, `the_beasts_as_retail_sent_them`, `read_request_beasts`.
+`learn_from_item`'s kind "beast" does this (`learn_beast`, `send_beasts` in `zone_connection/unlock.rs`). Tests:
+`the_beast_list`, `the_script_s_lessons`, `the_beasts_as_retail_sent_them`, `read_request_beasts`.
 
 ## Casting an item
 
@@ -78,70 +131,46 @@ player teleports (`player:teleport_by_ticket(item, territory, pop range)`): Prep
 (`WarpType::Ticket`, hidden and faded as a teleport, flags 0x0A), into the territory at the pop range, and the
 landing's ZoneIn carries a teleport's 110. Where each ticket goes is retail's landing, by item: the Vesper Bay ticket
 went to Western Thanalan (140), pop range 8366917 (ZoneInit's, just outside Vesper Bay's gates) all five times. Other
-tickets say in chat that where they go isn't known. Retail also sent an InventoryTransaction for the ticket; Kawari
-sends the slot only.
+tickets say in chat that where they go isn't known. The ticket goes and the zoning starts 1.07 s after the effect, with
+an InventoryTransaction, as in all 85 of retail's uses.
 
-## Gear coffers
+## Coffers
 
-**A job quest's attire coffer** holds the same for whoever opens it (`FIXED_COFFERS` in `items/Coffer.lua`;
-`player:open_coffer`'s third argument, since 2026-11-18). The Cleric's Attire Coffer (20648, Heart of the Forest's
-reward): Connor's Chronofoil capture e834e436 has a White Mage open it, action 4647 as every gear coffer's, and
-1.65 s after its ActionEffect five ActorControlSelf 527 `[1232, 0, item]`, the coffer's slot emptied, and items
-6074 to 6078 into the Armoury Chest's head, body, hands, legs and feet (containers 3201, 3202, 3203, 3205, 3206),
-each with LogMessage 788 (the Level 18 Weapon Coffer's pieces came with 789: not looked into, 789 is sent). The
-script had no entry for it, so Bob's gave nothing (2026-11-18). The Beast Herder's coffer (52649, from Strangers in the
-Wood: 50727 to 50731) and the True Blue Attire's (24587, from Out of the Blue: 24582 to 24586) went the same in Bob's
-capture 811cb228 (2026-12-26), 1.65 s after the effect, each piece with 789. The other jobs' coffers aren't in a
-capture.
-Test `an_attire_coffer_gives_its_set_to_whoever_opens_it`.
+673 items open into others: ItemAction 388 and 2462 (action **4647**: gear coffers, attire coffers, ward potions, gift
+boxes) and 1085 (action **29153**: sets of arms, attire and accessories). What each holds isn't in the client's data (its
+AdditionalData links to no sheet), so it's a table, **`resources/data/coffers.json`**, read by
+`servers/world/src/coffers.rs`; `items/Coffer.lua` only hands the item over (`player:open_coffer(item)`). Bob asked for
+"every coffer period" on 2026-12-05; until 2026-12-28 there were 20, and the job quests' (the Samurai's 20620 among them)
+said "What coffer 20620 holds isn't known yet".
 
-Every gear coffer (the "Level N Weapon Coffer"s, the raid and tome coffers, also the ward potions) has ItemAction
-**388**, whose action is **4647** (ItemAction 2462 has it too); `items/Items.lua` sends action 4647 to
-`items/Coffer.lua`. What a coffer holds isn't in the client: its AdditionalData (1000238 for the Level 18 Weapon
-Coffer, 1000239… for the next ones) links to no sheet, so the contents are a table in the script, by coffer: sets of
-item IDs, one per class, the first piece deciding (its ClassJobCategory includes the current class or job: a
-paladin gets the gladiator's set), a gladiator's sword coming with its shield. `player:open_coffer(coffer, sets)`
-(`ZoneConnection::open_coffer`) uses the coffer up and gives the set in retail's order (Bob's Chronofoil capture
-c99fe374 of 2026-10-28, Dags, a gladiator, opening the Level 18 Weapon Coffer: the Carnage Sword and the Iron Lantern
-Shield, the gladiator's set the script has): ActorControlSelf **527** (1232, 0, the item) for each piece, then the
-coffer's slot emptied, then for each piece the ack (0xFFFFFFFF, 6), its slot and LogMessage 789 (the "obtained"
-pop-up); retail sent no log line of its own (no EventLogMessage 750). Before all that, retail's coffer cast: ActorCast
-(spell 4647, type Item, the coffer as the action, 2.0 s) and the Casting condition, its ActionEffect half a second
-before the bar's end, and the pieces 1.65 s after that (1.1 s after the bar). Kawari cast nothing, since the bar came
-from action 4647's own cast time (none), and gave the pieces at once (Bob's bundle 20261110-091329, "coffer gave item
-before progress bar completed"): since 2026-11-10 an item casts for the Item sheet's CastTimeSeconds when it has any
-(`GameData::item_cast_time_ms`, `server/action.rs`), the action's otherwise, and the pieces come as the bar ends. It does nothing, keeping the coffer, in
-instanced content (the item's description says it can't be opened there), when the class has no set, or when the
-bags can't hold the set. A coffer not in the table says so in chat.
+**Where it's from.** LuminaSupplemental.Excel's `ItemSupplement.csv` (Critical-Impact, GPLv3) and ffxiv-teamcraft's
+`loot-sources.json` (MIT): facts of what comes out of what, kept as item IDs. Read against each other (208 of the 4647s
+agree; the rest are weapons added for later jobs, belts that are gone, and some in one only), against the Item sheet (one
+piece a slot for each class, the item level in the coffer's own name), and against the 36 kinds opened in the captures,
+every one of which gave what the table has. It matched every entry of the old one, made from the wiki. By the
+description, a coffer is one of:
 
-A second opening on retail (Bob's Chronofoil capture abdc2c14 of 2026-12-05: a White Mage, the Level 50 Weapon Coffer
-(IL 70), 31691): the cast, the ActionEffect 1.48 s on, and 1.64 s after it ActorControlSelf 527 `[1232, 0, 2048]`, the
-coffer's slot emptied, the ack, the staff's slot (item 2048, the table's conjurer's) and ActorControlSelf 517
-`[789, 2048]`: the same packets and times as the first, and the wiki's contents for that class.
+| Kind | How many | Gives |
+|---|---|---|
+| `by_class` ("determined by" the class) | 374 | every piece the current class or job can wear (its ClassJobCategory): a gladiator the sword and the shield; a conjurer the wand and the shield conjurers can hold (retail's 31332, 31335, 31336) |
+| `everything` | 292 | all of it, to whoever opens it |
+| `one_of` | 7 | one thing by its weight, how often it came in LuminaSupplemental's count (the Keybound Coffer 52450, whose 41708 comes in threes; the Wrapped Gifts and the like) |
 
-Filled in, from the FFXIV Console Games Wiki's pages (every "Level N Weapon Coffer" since 2026-10-30; until then
-only the Level 18 and 24 ones were, and the Level 21 one said in chat that its contents weren't known: Bob's bundle
-20261030-201929). Each wiki name matched exactly one item in the Item sheet, of the class its place in the list says. The
-level 50 coffers have the scholar's book apart from the arcanist's and summoner's (ClassJobCategory ACN SMN, then SCH):
+`high_quality` is the coffers whose pieces are HQ: the level 71 to 100 dungeon gear's, three runs of IDs (26824 to 26878,
+35666 to 35715, 43476 to 43525). Retail's 26868 and 26872, both of the first, were; the rest are taken to be alike.
 
-| Coffer | Item | From | Sets |
-|---|---|---|---|
-| Level 18 Weapon Coffer | 31329 | Life, Materia and Everything | 1611 + 2241 (GLA), 1758, 1827, 1688, 8662, 1897, 2111, 2149, 2002 |
-| Level 21 Weapon Coffer | 31330 | Microbrewing | 1614 + 2242 (GLA), 1764, 1833, 1694, 8663, 1899, 2116, 2151, 2010 |
-| Level 24 Weapon Coffer | 31331 | Meeting with the Resistance | 1625 + 2246 (GLA), 1766, 1836, 1697, 9193, 1905, 2118, 2156, 2011 |
-| Level 28 Weapon Coffer | 31332 | Skeletons in Her Closet | 1627 + 2250 (GLA), 1769, 1838, 1699, 8664, 1908, 2069, 2160, 1967 |
-| Level 34 Weapon Coffer | 31333 | You Can't Take It with You | 1637 + 2260 (GLA), 1778, 1847, 1708, 8665, 1917, 2123, 2166, 2023 |
-| Level 36 Weapon Coffer | 31334 | Road to Redemption | 1639 + 2262 (GLA), 1781, 1850, 1711, 8666, 1920, 2078, 2169, 2026 |
-| Level 40 Weapon Coffer | 31335 | By the Lights of Ishgard | 1650 + 2270 (GLA), 1786, 1855, 1716, 9209, 1925, 2083, 2174, 1974 |
-| Level 45 Weapon Coffer | 31336 | Fool Me Twice | 1659 + 2287 (GLA), 1796, 1867, 1728, 8667, 1937, 2094, 2185, 1981 |
-| Level 49 Weapon Coffer | 31337 | A Hero in Need | 1663 + 2296 (GLA), 1803, 1872, 1733, 8668, 1942, 2133, 2189, 2044 |
-| Level 50 Weapon Coffer (IL 70) | 31691 | It's Possibly a Primal | 1666 + 2302 (GLA), 1806, 1875, 1736, 9225, 1945, 2136, 2193 (ACN SMN), 2048, 2194 (SCH) |
-| Level 50 Weapon Coffer (IL 90) | 31696 | When Yugiri Met the Fraternity | 1679 + 2311 (GLA), 1818, 1888, 1748, 9241, 1957, 2141, 2217 (ACN SMN), 2054, 2218 (SCH) |
-| Level 50 Weapon Coffer (IL 110) | 31701 | The Reason Roaille | 7351 + 7350 (GLA), 7353, 7354, 7352, 9247, 7355, 7357, 7358 (ACN SMN), 7356, 7359 (SCH) |
-| Mogpon Coffer (IL 75) | 36138 | Thornmarch (Hard)'s coffer | 1672 (GLA, no shield), 1812, 10446 (DRK), 1881, 1742, 20368 (SAM), 9229, 1951, 10508 (MCH), 2137, 2207, 20369 (RDM), 14890 (CNJ: the two-handed one, not the wand 1992), 2208 (SCH), 10570 (AST) |
+**How it goes** (`open_coffer` in `zone_connection/item_use.rs`): the cast (the Item sheet's CastTimeSeconds, 2.0 s), the
+ActionEffect half a second before the bar's end, and **1.65 s after that** ActorControlSelf 527 for each piece (`[1232, 0,
+item]`; `[1233, 0, item, quantity]` for several; HQ as the ID plus 1,000,000), the coffer's slot, then for each the ack
+(-1, 6), its slot and, for gear only, LogMessage **789** (into the bags) or **788** (into the armoury chest; this server
+puts it in the bags).
 
-The order in each row is the script's: GLA, MRD, LNC, PGL, ROG, ARC, THM, ACN, CNJ (and SCH). The jobs that came
-later (DRK, MCH, AST and on) have nothing in them, as the wiki lists them, so the coffer says so and stays.
+**When it can't be opened** it's kept, with a log line at the same moment: **1951** `[coffer]`, nothing in it is the class's
+(capture df31880a: a samurai and a red mage with 31701 and 31696); **1950** `[coffer, piece]`, a unique piece they have
+already (216f28eb: Paladin's Ancient Arms, six tries); 1952 `[coffer]` in a duty, by that line's own words (no retail
+try). With no room for all of it, the server's own notice.
+
+Not known: 22357 (nobody lists it; it says so in chat).
 
 ## Selling to NPCs, wear and repair
 

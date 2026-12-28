@@ -1,7 +1,6 @@
 //! Retainers at a summoning bell and the retainer vocate (docs/src/fork/retainers.md.) The order of the packets follows
 //! Bob's Chronofoil captures of retail (2026-09-15, and 2026-10-18 on 2026.10.06 with hiring.)
 
-use kawari::ipc::zone::InventoryActionAckAction;
 use kawari::{
     common::{ContainerType, ItemOperationKind, ObjectId},
     ipc::zone::{
@@ -341,8 +340,7 @@ impl ZoneConnection {
                     self.send_ipc_self(ipc).await;
                     self.player_data.item_sequence += 1;
                 }
-                self.send_inventory_ack(action.context_id, InventoryActionAckAction::General, 0)
-                    .await;
+                self.send_inventory_ack(action.context_id).await;
                 let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::InventoryTransaction {
                     sequence: self.player_data.item_sequence,
                     operation_type: ItemOperationKind::Update,
@@ -373,8 +371,7 @@ impl ZoneConnection {
                 self.send_inventory_slot(container, slot).await;
             }
         }
-        self.send_inventory_ack(action.context_id, InventoryActionAckAction::General, 0)
-            .await;
+        self.send_inventory_ack(action.context_id).await;
         self.player_data.item_sequence += 1;
         self.save_called_retainer();
     }

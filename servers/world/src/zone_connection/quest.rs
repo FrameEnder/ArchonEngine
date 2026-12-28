@@ -1,7 +1,6 @@
 //! Quests!
 
 use icarus::Quest::QuestSheet;
-use kawari::ipc::zone::InventoryActionAckAction;
 use mlua::Function;
 
 use crate::{
@@ -607,8 +606,7 @@ impl ZoneConnection {
             );
             return;
         };
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         if let Some(how_to) = how_to {
             self.actor_control_self(ActorControlCategory::JobHowTo { how_to })
                 .await;
@@ -659,6 +657,8 @@ impl ZoneConnection {
     /// them. A quest's reward and the Hunting Log's (`zone_connection/hunting_log.rs`) both come through here.
     pub async fn give_company_seals(&mut self, company: u32, count: u32) {
         const LOG_MESSAGE_SEALS: u32 = 1300;
+        /// "You were unable to receive all the company seals."
+        const LOG_MESSAGE_NOT_ALL_SEALS: u32 = 1301;
         const LOG_MESSAGE: u32 = 517;
         let currency = match company {
             1 => CurrencyKind::StormSeal,
@@ -679,12 +679,10 @@ impl ZoneConnection {
         let slot = company as u16;
         let seals = self.player_data.inventory.currency.get_slot_mut(slot);
         seals.item_id = currency as u32;
-        seals.quantity = seals.quantity.saturating_add_unsigned(count);
-        if let Some(cap) = cap {
-            seals.quantity = seals.quantity.min(cap as i32);
-        }
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
-            .await;
+        let wanted = seals.quantity.saturating_add_unsigned(count);
+        seals.quantity = cap.map_or(wanted, |cap| wanted.min(cap as i32));
+        let all_received = seals.quantity == wanted;
+        self.send_inventory_ack(u32::MAX).await;
         self.send_inventory_slot(ContainerType::Currency, slot)
             .await;
         self.actor_control_self(ActorControlCategory::Unknown {
@@ -696,6 +694,18 @@ impl ZoneConnection {
             param5: 0,
         })
         .await;
+        // (Four FATEs' seals at the cap of 80,000: Bob's Chronofoil captures 3c680060 and ea704111.)
+        if !all_received {
+            self.actor_control_self(ActorControlCategory::Unknown {
+                category: LOG_MESSAGE,
+                param1: LOG_MESSAGE_NOT_ALL_SEALS,
+                param2: 0,
+                param3: 0,
+                param4: 0,
+                param5: 0,
+            })
+            .await;
+        }
     }
 
     /// Marks quest `id` completed with no rewards: its FinishQuest, as retail sends one for a quest another replaces
@@ -830,9 +840,20 @@ impl ZoneConnection {
             self.clear_quest(index).await;
         }
 
-        // TODO: inform the player, im not sure what this looks like in retail
-
         self.send_quest_tracker().await;
+    }
+
+    /// The player abandons a quest from the journal (client trigger 800.) Retail's answer was the quest's slot emptied
+    /// and the tracker, no more (four abandoned across Bob's and Connor's Chronofoil captures 5b1bb948, d9454551 and
+    /// 17338003.) One that isn't in the journal gets no answer. What the quest gave stays in the bags: no item's
+    /// slot came with any of the four, though whether those quests had given any isn't known.
+    pub async fn abandon_quest(&mut self, quest: u32) {
+        if self.quest_slot(adjust_quest_id(quest)).is_none() {
+            tracing::warn!("Quest {quest} can't be abandoned: it isn't in the journal");
+            return;
+        }
+        tracing::info!("Quest {quest} abandoned");
+        self.cancel_quest(quest).await;
     }
 
     pub async fn set_quest_sequence(&mut self, id: u32, sequence: u8) {
@@ -1387,10 +1408,10 @@ impl ZoneConnection {
         }
     }
 
-    /// A FATE this player helped with was completed: its EXP and gil (gold rank; retail also gave Grand Company seals,
-    /// about 5.7 a level, and sometimes items, not done.)
+    /// A FATE this player helped with was completed: its EXP and gil and Grand Company seals
+    /// (gold rank; retail sometimes gave items too, not done.)
     pub async fn give_fate_rewards(&mut self, fate_id: u32) {
-        let Some((exp, gil)) = self.game_data.lock().get_fate_rewards(fate_id) else {
+        let Some((exp, gil, seals)) = self.game_data.lock().get_fate_rewards(fate_id) else {
             return;
         };
         let (exp, gil) = (drop_rates::exp(exp, "fates"), drop_rates::gil(gil, "fates"));
@@ -1404,6 +1425,11 @@ impl ZoneConnection {
         self.send_inventory().await;
         if exp > 0 {
             self.add_fate_exp(exp as i32).await;
+        }
+        // Seals for the company they're in, after the EXP as retail.
+        let company = self.player_data.grand_company.active_company as u32;
+        if company != 0 && seals > 0 {
+            self.give_company_seals(company, seals).await;
         }
     }
 

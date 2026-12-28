@@ -4,7 +4,6 @@
 //! capture b23b91ef (2026-10-26); see docs/src/fork/character-windows.md.
 
 use kawari::ipc::zone::ActorControlCategory;
-use kawari::ipc::zone::InventoryActionAckAction;
 
 use crate::{ItemInfoQuery, ZoneConnection};
 
@@ -78,8 +77,7 @@ impl ZoneConnection {
             .unlock
             .player_currencies
             .set(item_id, count);
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::Discard, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.send_player_currency(item_id).await;
     }
 

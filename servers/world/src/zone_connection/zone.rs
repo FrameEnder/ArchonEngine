@@ -478,6 +478,12 @@ impl ZoneConnection {
         // change gear, teleport or mount out in the open (Bob's bundle 20261110-095652.)
         self.conditions.remove_condition(Condition::InCombat);
         self.conditions.remove_condition(Condition::Casting);
+        // Nor flying or swimming; a fashion accessory comes along, but not into a duty.
+        self.conditions.remove_condition(Condition::InFlight);
+        self.conditions.remove_condition(Condition::Swimming);
+        let accessory = self.ornament_shown() != 0;
+        self.conditions
+            .toggle_condition(Condition::UsingFashionAccessory, accessory);
 
         self.send_conditions().await;
 

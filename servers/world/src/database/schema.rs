@@ -164,6 +164,8 @@ diesel::table! {
         gold_saucer -> Text,
         allied_society_ranks -> Text,
         beasts -> Text,
+        secret_recipe_books -> Text,
+        framers_kits -> Text,
     }
 }
 

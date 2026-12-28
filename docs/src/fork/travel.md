@@ -439,6 +439,21 @@ retail (both mounts, three captures), 3.2 times for the flying character in A Re
 Kawari with the flag wrongly set: the flag seems to have put the client on a faster speed. With the flag as retail's,
 the speed should be too; not yet checked in game.
 
+## Flight, swimming and getting off
+
+What the client says of these, and retail's answers (every use in Bob's and Connor's Chronofoil captures), are in
+`zone_connection/movement.rs` since 2026-12-28; before, the server ignored all but the dismount.
+
+* **Client trigger 616**, off the ground: the condition InFlight (47), 626 of 687. It ends with the first move that isn't
+  flying (the animation type's 0x01 gone), within 0.1 s in 520 of the 541 that ended on a move, some 2.3 s
+  later in the other 21. What the client does with the condition isn't known: it flew without it here.
+* **608**, into the water: off the mount if they rode in (as a dismount: SetMode 1, the conditions, 930 with the landing),
+  the weapon away (ActorControl 0 `[0, 0, 1]`), Swimming (50), and with a companion out ActorControlSelf 263 `[1]` (it
+  goes in and its clock stops, as for a ride). **609**, out: the condition cleared, 263 `[0]`, CompanionUpdate and
+  SetPetParameters, and the companion comes out again.
+* **Someone else's dismount** (`ActorDismounted`) put everyone near them off their own mount on the server: it's only the
+  one who got off now. And one who got off is no longer shown riding to players who come later.
+
 ## Weather
 
 Kawari forecasts weather like the client (WeatherRate's chances against a roll for each 8 Eorzean hour window,

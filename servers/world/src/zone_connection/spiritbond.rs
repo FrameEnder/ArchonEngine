@@ -2,7 +2,6 @@
 //! Materialize events that use them (materia extraction, self-repair with Dark Matter). The rules are
 //! `crate::spiritbond`'s; docs/src/fork/spiritbond.md has the packets and where each number comes from.
 
-use kawari::ipc::zone::InventoryActionAckAction;
 use std::{io::Cursor, time::Instant};
 
 use binrw::BinRead;
@@ -539,8 +538,7 @@ impl ZoneConnection {
             },
         )
         .await;
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.send_inventory_slot(at.0, at.1).await;
         self.send_inventory_slot(container, slot).await;
         self.send_conditions().await;
@@ -635,8 +633,7 @@ impl ZoneConnection {
             item.spiritbond_or_collectability = 0;
         }
         self.send_inventory_slot(container, slot).await;
-        self.send_inventory_ack(u32::MAX, InventoryActionAckAction::General, 0)
-            .await;
+        self.send_inventory_ack(u32::MAX).await;
         self.send_inventory().await;
         let message = EventLogMessage {
             handler_id: event.id,
