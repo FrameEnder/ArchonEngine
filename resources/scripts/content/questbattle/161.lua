@@ -3,12 +3,13 @@
 -- X'rhun Tia (6798) fights beside you, twice brought out; against you three waves of what the summoner (6782) sent,
 -- then three more on the way to him, a barrier across it after each, then what he calls (6778). Layout IDs, levels,
 -- HP, positions, display flags, looks, the start spot and whom each goes for first are retail's: Bob's Chronofoil
--- captures of 2026-12-27, 5f05f877 and df31880a, two characters' wins as a Red Mage (`questkit chronofoil --battle`.)
+-- captures of 2026-12-27, 5f05f877, df31880a and 60bb0f75, three characters' wins as a Red Mage and one loss of the
+-- third's (`questkit chronofoil --battle`.)
 --
 -- Retail's flow (seconds from scene 60000 or from the sequence before):
 --   0       sequence 2; everyone sets off 2.1 s in; talk 78 at 5.05
 --   all but one of a wave down (2.0 s after the fall): sequence 3 and the next wave 0.3 s later, talk 79 5.1 s after;
---           again: sequence 4 and the third wave (the one left was the thaumaturge all four times)
+--           again: sequence 4 and the third wave (the one left was the thaumaturge all eight times)
 --   everyone of the third down, seen as the next is defeated: sequence 5 with scene 5, whoever is left fades
 --   the scene over: sequence 6, you're put in the valley, X'rhun runs ahead to its bend 2.9 s after and waits there;
 --           talk 83 5.06 s after
@@ -25,11 +26,12 @@
 --   the hound at 0: sequence 18, "Duty Complete", then the battle's scene 18; the quest goes to 3.
 -- X'rhun's lines on your mana come by the same three rules in each half (90, 91, 92 in the first; 94, 95, 96 in the
 -- second): 92 and 96 0.65 s after the half's first Enchanted Riposte and not after another, 94 as both your manas
--- reached 80, twice (83, 85; not at 83, 79); 90 wasn't said at 53, 53 nor at 70, 73.
+-- reached 80, three times (83, 85 and 85, 80 among them; not at 83, 79); 90 wasn't said at 53, 53 nor at 70, 73.
+-- The loss: at the player's fall sequence 254, and out 5.07 s after (60bb0f75, with the third wave out.)
 --
 -- Not seen on retail, so guessed: 90 comes at 80 and 80 as 94 did; 91 and 95 when one mana is 30 or more ahead of the
--- other (what the client marks as uneven; it was 20 apart at the most here); X'rhun's fall loses the battle, with talk
--- 97; the summoner killed before his 7871 is done brings the hound all the same.
+-- other (what the client marks as uneven; it was 24 apart at the most here, and nothing was said); X'rhun's fall loses
+-- the battle, with talk 97; the summoner killed before his 7871 is done brings the hound all the same.
 
 START_POSITION = { x = -503.879, y = -19.479, z = 41.255 }
 START_ROTATION = 0.1708

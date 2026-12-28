@@ -285,7 +285,9 @@ Deepcroft, the Copperbell Mines and the Bowl of Embers (Bob's Chronofoil capture
    (`director:boss_fell(n)`, which `Dungeon:fell` says) and FinalBossExp with the clear, before its tomestones, with the
    rested part on top and to players synced down too. Exact: Snowcloak 24,464, 42,809 and 55,034 (rested) of 16,310,
    28,540 and 36,690, three players each; The Akh Afah Amphitheatre (Hard) 1,754 of 1,170, three of three. None for an
-   unrestricted party. The other bonuses retail's White Mage at 87 had on top (150 and 250 % in all) aren't given.
+   unrestricted party. Since 2026-12-27 with the bonuses
+   a kill has: the Armoury Bonus (150 % in all for a rested White Mage at 87), worn items and food
+   ([Combat](combat.md#bonuses-on-exp).)
 6. With each lot of tomestones **LogMessage 2164** `[the amount, 28]`, or 2173 `[28]` from a player who had all they can;
    the first-timer's 4226 comes before its slot. At a first clear ActorControlSelf **130** `[the InstanceContent, 1]`
    (28 of 44 clears, none of them a repeat).

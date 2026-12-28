@@ -5180,13 +5180,14 @@ class CraftersJoined(unittest.TestCase):
         # third wave's end waits for everyone, and the line for 80 of both manas.
         from questkit import battle_sim
         for name, sequences in (("157-df31880a", (25, 26, 27, 28)), ("157", (27, 28)), ("161-df31880a", (3, 4, 5, 8)),
-                                ("161", (5, 8))):
+                                ("161", (5, 8)), ("157-60bb0f75", (25, 26, 27, 28)),
+                                ("161-60bb0f75", (3, 4, 5, 8)), ("161-60bb0f75-lost", (3, 4))):
             result = battle_sim.simulate(json.loads((battle_sim.BATTLES / f"{name}.json").read_text()))
             self.assertEqual(result.problems, [], name)
             matched = {(kind, value): script - retail for kind, value, retail, script in result.matched}
             for sequence in sequences:
                 self.assertLess(abs(matched["sequence", sequence]), 0.6, (name, sequence))
-            if name == "161-df31880a":
+            if name in ("161-df31880a", "161-60bb0f75"):
                 self.assertLess(abs(matched["talk", 94]), 0.6)
 
 
@@ -5227,7 +5228,7 @@ class ClassBattlesOfTheCrystals(unittest.TestCase):
         sequences = [args for _, args in self.said(result, "set_sequence")]
         self.assertEqual(sequences[1:6], [2, 3, 4, 5, 9])
 
-    def test_beroalds_sanguine_blade_waits_for_half_his_health(self):
+    def test_beroalds_sanguine_blade_waits_for_sixty_percent(self):
         def whole(fixture):
             fixture["npcs"]["6984416"]["hp"] = [[0, 100.0]]
         result = self.run_with("157", whole)
@@ -5235,6 +5236,17 @@ class ClassBattlesOfTheCrystals(unittest.TestCase):
         self.assertIn(9503, used)
         self.assertNotIn(9507, used)
         self.assertNotIn(124, self.talks(result))
+
+    def test_a_sanguine_blade_puts_his_round_off(self):
+        # The director stops his timeline's clock for 4.6 s with each 9507 and never with a 9503 (four pulls; until
+        # 2026-12-27 it held what came due instead, which moved nothing after it.)
+        result = self.run_with("157", lambda fixture: None)
+        blades = [t for t, called, args in result.calls if called == "use_action" and args[:2] == [6984416, 9507]]
+        delays = [(t, args) for t, args in ((t, args) for t, called, args in result.calls if called == "delay_timeline")]
+        self.assertTrue(blades)
+        self.assertEqual([args for _, args in delays], [[6984416, 4.6]] * len(blades))
+        for blade, (at, _) in zip(blades, delays):
+            self.assertLess(abs(at - blade), 1.0)
 
     def test_xrhuns_words_on_the_mana(self):
         def mana(fixture):

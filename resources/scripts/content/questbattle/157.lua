@@ -3,13 +3,13 @@
 -- Musosai, who first tests you (7851), then stands by you (8002); Beroald (7852) with his four archers (7854) and two
 -- axes (7853); and what his Fast Blade leaves behind (7855). Layout IDs, levels, HP, positions, display flags, looks
 -- and the start spot are retail's: Bob's Chronofoil captures of 2026-12-27, 5f05f877 (two pulls as a Samurai, the first
--- lost to Beroald's 9507 and the second won with the Echo) and df31880a (another character's win), `questkit chronofoil
--- --battle`.
+-- lost to Beroald's 9507 and the second won with the Echo), df31880a and 60bb0f75 (two other characters' wins),
+-- `questkit chronofoil --battle`.
 --
--- Retail's flow, the same in the three pulls as far as the first went (seconds from scene 60000 or from the sequence
+-- Retail's flow, the same in the four pulls as far as the first went (seconds from scene 60000 or from the sequence
 -- before):
 --   0       sequence 2; talk 105 at 2.05; Musosai takes you on at 7.06 with talk 106; talks 107, 108 and 109 at 12.1,
---           30.1 and 36.5 to 36.7; every 2.0 s, one time in four, he says one of NpcYell 6324 to 6327 (39 in some 165)
+--           30.1 and 36.5 to 36.7; every 2.0 s, one time in four, he says one of NpcYell 6324 to 6327 (50 in some 215)
 --   an Iaijutsu of a kind he hasn't seen yet lands: the next sequence (3, 4), its talk 2.05 s later (7487: 112, 7489:
 --           110)
 --   Musosai at half his health: sequence 9, he's out of it; talk 113 2.05 s after
@@ -22,19 +22,18 @@
 --           weapons out at 5.1; 8.1 s after: sequence 21, they fight
 --   both axes down (2.0 s after): sequence 25, Beroald comes forward; talks 120 and 121 2.05 and 7.05 s after; 9.05 s
 --           after: sequence 26, he fights; talks 122 and 123 3.0 and 8.0 s after
---   Beroald at a tenth of his health: sequence 27 with the blow that does it (12.6 to 7.1 %, 11.5 to 6.9 %), and he goes
---           for Musosai; talk 124 4.05 s, a 9503 12.8 and 13.15 s after
+--   Beroald at a tenth of his health: sequence 27 with the blow that does it (12.6 to 7.1 %, 11.5 to 6.9 %, 11.1 to
+--           4.8 %), and he goes for Musosai; talk 124 4.05 s, a 9503 12.8 to 13.3 s after
 --   as that lands: sequence 28; talk 125 2.05 s after; 5.17 s after: sequence 29, Musosai's 9505 fells him; talk 126
 --           2.06 s after; 7.1 s after: sequence 30, talk 127 2.05 s after; 7.05 s after: sequence 35, "Duty Complete"
 --   won, the quest goes to 2 and the player back to where they went in.
 -- Beroald's round (his timeline has 9501 and 9502): 0.6 s after a 9502 he uses 9503 (what it leaves uses 9504 down
--- the same line 1.07 s after it lands), or, at half his health or less, 9507: at 45, 44, 26 and 19 % and not at 63 %
--- (three times), every round of it: df31880a's had two, 26.0 s apart, its longer cast putting the round off by 4.6 s.
--- He shouts 2.07 s after a 9501 that hit (three of three) and once in six after one that didn't.
+-- the same line 1.07 s after it lands), or, at 60 % of his health or less, 9507, every round of it: at 58, 45, 44, 30,
+-- 26 and 19 % and not at 63 (three times.) With a 9507 the next 9501 is 4.6 s later. Even odds, he shouts: 2.07 s after
+-- a 9501 (6335, six of twelve), just before a 9503 (6337, three of six) or a 9507 (6336, four of six.)
 --
 -- Not seen on retail, so guessed: talk 111 is Tenka Goken's (7488; the three talks follow the three kinds, by Sen);
--- 9507 comes at half his health (between 45 and 63 %); his health never goes under 1 before Musosai's 9505 (the least
--- seen was 4 %); whether he shouts with 9503 and 9507 is even odds (two of five and three of four.)
+-- that it's 60 % (between 58 and 63); his health never goes under 1 before Musosai's 9505 (the least seen was 4 %.)
 
 START_POSITION = { x = -82.143, y = -13.13, z = 0.001 }
 START_ROTATION = -1.5395
@@ -101,9 +100,9 @@ ACTION_FAST_BLADE = 9503
 ACTION_FAST_BLADE_2 = 9504
 ACTION_REBUKE = 9505
 ACTION_SANGUINE = 9507
-SANGUINE_BELOW = 50
--- How much longer his round takes with a Sanguine Blade in it than with a Fast Blade, in seconds (14.7 s from the
--- Shield Bash before it to the next Bloodstain, against 10.0.)
+SANGUINE_BELOW = 60
+-- How much longer his round takes with a Sanguine Blade in it than with a Fast Blade, in seconds (14.7 and 16.7 s from
+-- the Shield Bash before it to the next Bloodstain, against 10.0 and 12.05.)
 SANGUINE_LONGER = 4.6
 ON_MUSOSAI_BELOW = 10
 
@@ -124,8 +123,8 @@ SPEAKER_BEROALD = { layout = BEROALD, name = 6683 }
 
 -- What he says of each kind of Iaijutsu, the first time it lands.
 TECHNIQUES = { [ACTION_HIGANBANA] = 110, [ACTION_TENKA] = 111, [ACTION_MIDARE] = 112 }
--- What he mutters, as often as retail's did (15, 11, 4 and 9 of 39.)
-MUTTERS = { { 6324, 15 }, { 6325, 11 }, { 6326, 4 }, { 6327, 9 } }
+-- What he mutters, as often as retail's did (18, 15, 5 and 12 of 50.)
+MUTTERS = { { 6324, 18 }, { 6325, 15 }, { 6326, 5 }, { 6327, 12 } }
 MUTTERS_FIRST = 19
 MUTTERS_EVERY = 4
 MUTTERS_CHANCE = 0.25
@@ -134,7 +133,6 @@ YELL_BLOODSTAIN = 6335
 YELL_SANGUINE = 6336
 YELL_FAST_BLADE = 6337
 YELL_CHANCE = 0.5
-YELL_MISSED_CHANCE = 1 / 6
 
 -- Timers, in updates (half a second each). A timer of n fires n / 2 s after it's set by another timer or in onUpdate,
 -- (n - 1) / 2 s after it's set before the next update (onCommence, onActorDeath, onSceneFinished.)
@@ -183,7 +181,6 @@ local seen = {}
 local kinds_seen = 0
 local mutter_in = nil
 local standing = {}
-local bloodstain_hit = false
 local last_info = {}
 
 function after(updates, fn)
@@ -443,7 +440,7 @@ function special(director)
         director:yell(BEROALD, YELL_SANGUINE)
     end
     director:use_action(BEROALD, ACTION_SANGUINE, BEROALD)
-    director:hold_timeline(BEROALD, SANGUINE_LONGER)
+    director:delay_timeline(BEROALD, SANGUINE_LONGER)
 end
 
 function onActorCast(director, layout_id, action_id)
@@ -453,18 +450,11 @@ function onActorCast(director, layout_id, action_id)
     if action_id == ACTION_SHIELD_BASH then
         after(SPECIAL_AFTER, special)
     elseif action_id == ACTION_BLOODSTAIN then
-        bloodstain_hit = false
         after(YELL_BLOODSTAIN_AFTER, function(d)
-            if phase == SEQUENCE_BEROALD and (bloodstain_hit or math.random() < YELL_MISSED_CHANCE) then
+            if phase == SEQUENCE_BEROALD and math.random() < YELL_CHANCE then
                 d:yell(BEROALD, YELL_BLOODSTAIN)
             end
         end)
-    end
-end
-
-function onActionLanded(director, layout_id, action_id, players)
-    if layout_id == BEROALD and action_id == ACTION_BLOODSTAIN then
-        bloodstain_hit = true
     end
 end
 

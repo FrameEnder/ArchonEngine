@@ -441,7 +441,12 @@ impl RotationState {
         // (Not for an ability between two of its weaponskills or spells: the wait is from one of those to the next.)
         let between = self.last_gcd.is_some() && mechanics.is_some_and(|m| !m.gcd);
         if !between || !rotation.ring.is_empty() {
-            self.gap = fastrand::choice(&rotation.gaps).copied();
+            let own = rotation
+                .actions
+                .iter()
+                .find(|entry| entry.action == action && !entry.gaps.is_empty())
+                .map_or(&rotation.gaps, |entry| &entry.gaps);
+            self.gap = fastrand::choice(own).copied();
         }
         self.latest = Some(now);
         self.used.insert(action, now);
@@ -1394,8 +1399,8 @@ mod tests {
         }
         // Not sooner than his pace.
         assert_eq!(turn(19.0, 100.0, 100.0, false), None);
-        // At 58 % he fights on, and what 7874 makes instant comes next though the player is hurt by then.
-        assert_eq!(turn(20.6, 58.0, 100.0, false), Some((7874, 9)));
+        // At 61 % he fights on, and what 7874 makes instant comes next though the player is hurt by then.
+        assert_eq!(turn(20.6, 61.0, 100.0, false), Some((7874, 9)));
         assert_eq!(turn(24.7, 53.8, 100.0, true), Some((7875, 9)));
         // Then a heal, and with its Dualcast 7876 at once, no 7874 first.
         assert_eq!(turn(26.8, 52.3, 100.0, false), Some((7882, 1)));
@@ -1408,8 +1413,8 @@ mod tests {
         assert_eq!(turn(68.2, 100.0, 100.0, false), Some((7874, 9)));
     }
 
-    /// After his 7876 X'rhun begins again about one time in five, and only then (4 of 19 in Bob's Chronofoil captures
-    /// 5f05f877 and df31880a.)
+    /// After his 7876 X'rhun begins again about three times in ten, and only then (8 of 28 in Bob's Chronofoil
+    /// captures 5f05f877, df31880a and 60bb0f75.)
     #[test]
     fn a_ring_begins_again_as_often_as_retails() {
         let path = format!(
@@ -1454,9 +1459,30 @@ mod tests {
         let again = choices.iter().filter(|next| **next == 7874).count();
         assert!(choices.iter().all(|next| [7874, 7877].contains(next)));
         let share = again as f32 / choices.len() as f32;
-        assert!((0.13..0.28).contains(&share), "{share}");
+        assert!((0.22..0.38).contains(&share), "{share}");
         for (action, next) in [(7877, 7878), (7878, 7879), (7879, 7880), (7880, 7874)] {
             assert!(after(action).iter().all(|one| *one == next), "{action}");
+        }
+    }
+
+    /// The Crimson Duelist's imps (BNpcBase 6785) wait by what they did: 8.0 s after a 510, 8.8 to 12.6 after a 511
+    /// (Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75.)
+    #[test]
+    fn an_action_has_waits_of_its_own() {
+        let path = format!(
+            "{}/../../resources/timelines/QB161Imp_6785.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let timeline: kawari::common::Timeline =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let rotation = timeline.rotation.unwrap();
+        let now = Instant::now();
+        for _ in 0..50 {
+            let mut state = RotationState::default();
+            state.record(&rotation, 510, ObjectId(1), now, None);
+            assert_eq!(state.gap, Some(8.0));
+            state.record(&rotation, 511, ObjectId(1), now, None);
+            assert!((8.8..=12.6).contains(&state.gap.unwrap()));
         }
     }
 }

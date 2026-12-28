@@ -139,21 +139,108 @@ const NO_EXP_SOURCE: ObjectId = ObjectId(0xE000_0000);
 /// The size of one level's EXP bar in rested EXP's units (seconds.)
 const RESTED_SECONDS_PER_BAR: i64 = 201_600;
 
-/// What rested EXP adds to `base` EXP and the pool left, from Bob's Chronofoil captures (20+ kills, exact): with
-/// enough in the pool, the total is floor(1.5 × base) − 1 and it uses up floor((base + part) × 201600 / the bar's EXP);
-/// otherwise the part is floor(pool × the bar's EXP / 201600 / 3) and the pool empties.
-pub fn rested_exp_part(base: i32, pool: i32, exp_to_next: i32) -> (i32, i32) {
+/// What rested EXP adds to `base` EXP, the percentage shown for it and the pool left. The part is half of the base; it
+/// uses up three times itself of the bar, in whole seconds, and what those seconds are worth is what's given: so at
+/// levels 1 and 2, whose bars are whole numbers of seconds, all of the half, and mostly one less above. The message says
+/// 50 % while the pool lasts. A shorter pool gives what it's worth and empties, the message saying what that came to.
+/// From Bob's Chronofoil captures: with the bonuses below it gives the EXP, the percentage and the seconds of
+/// all 2,078 gains it was checked on (what doesn't fit: gains with an EXP Bonus status, 1050, and some turn-ins', see
+/// known-issues.md.) Until
+/// 2026-12-27 it was floor(1.5 × base) − 1 at every level, with 48 or 49 % shown.
+pub fn rested_exp_part(base: i32, pool: i32, exp_to_next: i32) -> (i32, i32, i32) {
     if pool <= 0 || base <= 0 || exp_to_next <= 0 {
-        return (0, pool.max(0));
+        return (0, 0, pool.max(0));
     }
-    let full = (base * 3 / 2 - 1 - base).max(0);
-    let cost = (base + full) as i64 * RESTED_SECONDS_PER_BAR / exp_to_next as i64;
-    if pool as i64 >= cost {
-        (full, pool - cost as i32)
-    } else {
-        let part = (pool as i64 * exp_to_next as i64 / RESTED_SECONDS_PER_BAR / 3) as i32;
-        (part.min(full), 0)
+    let bar = exp_to_next as i64;
+    let cost = (base / 2) as i64 * 3 * RESTED_SECONDS_PER_BAR / bar;
+    let used = cost.min(pool as i64);
+    let part = (used * bar / (RESTED_SECONDS_PER_BAR * 3)) as i32;
+    let shown = if used == cost { 50 } else { part * 100 / base };
+    (part, shown, pool - used as i32)
+}
+
+/// What an EXP gain has on top of its own EXP, in percent.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ExpBonuses {
+    /// The kill chain's, or a gather's chain and boon.
+    pub chain: i32,
+    /// The Armoury Bonus (`armoury_bonus`.)
+    pub armoury: i32,
+    /// What's worn (`worn_exp_bonus`) and food.
+    pub worn: i32,
+}
+
+impl ExpBonuses {
+    /// The EXP with these on `base`, and the percentage the message shows for them. The chain's part is rounded down and
+    /// then gets the Armoury Bonus like the base; what's worn adds to the base alone (retail: a level 1 enemy's 50 EXP
+    /// is 124 with a 25 % chain and the Armoury Bonus, 134 with 20 % from a helm too; Bob's Chronofoil captures 227583fd
+    /// and 60bb0f75.)
+    pub fn apply(&self, base: i32) -> (i32, i32) {
+        let with_chain = base + base * self.chain / 100;
+        let total = with_chain + with_chain * self.armoury / 100 + base * self.worn / 100;
+        let shown = self.chain + self.chain * self.armoury / 100 + self.armoury + self.worn;
+        (total, shown)
     }
+}
+
+/// The Armoury Bonus in percent: for a class below the highest of the player's battle classes, twice the EXP of enemies,
+/// duties' bosses and FATEs. Retail: every kill of such a class (277 of them across 14 of Bob's Chronofoil captures, at
+/// levels 1 to 11, 86 and 87) had it, however far below, none of the highest class's did, and no crafter's or gatherer's
+/// EXP (levels 58 and 72, and 2 and 3.) By their own levels, not the synced one. From level 90 it's half as much by the
+/// Console Games Wiki; no capture has a class there.
+pub fn armoury_bonus(level: u16, highest: u16) -> i32 {
+    match level {
+        _ if level >= highest => 0,
+        0..90 => 100,
+        _ => 50,
+    }
+}
+
+/// Worn items that give more EXP: the item, the percentage and the level (the synced one, while synced) up to which it
+/// does. The game says so in their descriptions only (no attribute of theirs has it), so they're listed. Seen working in
+/// Bob's Chronofoil captures: the Helm of Light (60bb0f75, +20 at levels 1 to 5), the Brand-new Ring (up to 30, and at 31
+/// synced to 27), Neophyte's Ring (52) and Menphina's Earring (25 to 52), 508 kills; the others are by their
+/// descriptions.
+const WORN_EXP_BONUSES: [(u32, i32, u16); 12] = [
+    (2632, 20, 10),   // Garlond Goggles
+    (2633, 20, 10),   // Moogle Cap
+    (2634, 20, 10),   // Helm of Light
+    (8567, 20, 25),   // Friendship Circlet
+    (14043, 30, 30),  // Brand-new Ring
+    (16039, 30, 50),  // Ala Mhigan Earrings
+    (24589, 30, 70),  // Aetheryte Earring
+    (31393, 10, 80),  // Bozjan Earring
+    (33648, 30, 80),  // Menphina's Earring
+    (41081, 30, 90),  // Azeyma's Earrings
+    (44410, 30, 60),  // Neophyte's Ring
+    (52439, 30, 100), // Halone's Earring
+];
+
+/// What the worn items add to EXP at this level, in percent (`WORN_EXP_BONUSES`): two add up (60 % with a ring and an
+/// earring.)
+pub fn worn_exp_bonus(worn: impl IntoIterator<Item = u32>, level: u16) -> i32 {
+    worn.into_iter()
+        .filter_map(|item| {
+            WORN_EXP_BONUSES
+                .iter()
+                .find(|(id, _, up_to)| *id == item && level <= *up_to)
+        })
+        .map(|(_, percent, _)| percent)
+        .sum()
+}
+
+/// Which bonuses an EXP gain gets.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum ExpGain {
+    /// None: a quest's, a duty's first clear, a first gather or synthesis.
+    Plain,
+    /// An enemy's, or a duty's boss's: all of them.
+    Battle,
+    /// Crafting's and gathering's: all but the Armoury Bonus.
+    Trade,
+    /// A FATE's: the Armoury Bonus alone (60bb0f75's gave 48 with 100 % shown and left the rested pool alone, with the
+    /// Helm of Light on.)
+    Fate,
 }
 
 /// The main stat modifier for a level, see `LEVEL_MAIN`.
@@ -1219,39 +1306,85 @@ impl ZoneConnection {
         self.send_ipc_from(actor_id, ipc).await;
     }
 
-    /// Adds EXP to the current classjob, handles level-up and so on.
-    /// Gives EXP that the rested bonus doesn't apply to, e.g. a quest's reward.
+    /// Gives EXP that no bonus applies to, e.g. a quest's reward.
     pub async fn add_exp(&mut self, exp: i32) {
-        self.gain_exp(exp, 0, false, NO_EXP_SOURCE).await;
+        self.gain_exp(exp, 0, ExpGain::Plain, NO_EXP_SOURCE).await;
     }
 
-    /// Gives EXP from gathering, which the rested bonus applies to while it lasts, on top of `bonus_percent`.
-    pub async fn add_exp_with_bonus(&mut self, exp: i32, bonus_percent: u32) {
-        self.gain_exp(exp, bonus_percent as i32, true, NO_EXP_SOURCE)
+    /// Gives EXP from crafting or gathering, on top of it `bonus_percent`, the rested bonus while it lasts, and what's
+    /// worn and eaten.
+    pub async fn add_trade_exp(&mut self, exp: i32, bonus_percent: u32) {
+        self.gain_exp(exp, bonus_percent as i32, ExpGain::Trade, NO_EXP_SOURCE)
             .await;
     }
 
-    /// Gives EXP for defeating `source` (a kill chain's bonus in percent on top, and the rested bonus.)
-    pub async fn add_kill_exp(&mut self, exp: i32, chain_percent: u32, source: ObjectId) {
-        self.gain_exp(exp, chain_percent as i32, true, source).await;
+    /// Gives EXP for a duty's boss, with every bonus a kill gets.
+    pub async fn add_duty_exp(&mut self, exp: i32) {
+        self.gain_exp(exp, 0, ExpGain::Battle, NO_EXP_SOURCE).await;
     }
 
-    async fn gain_exp(
-        &mut self,
-        base: i32,
-        bonus_percent: i32,
-        rested_applies: bool,
-        source: ObjectId,
-    ) {
-        // As retail (Bob's Chronofoil captures): the chain's bonus on the base, then the rested part on top, the
-        // message showing both bonuses as one percentage.
-        let rested = if rested_applies {
-            self.use_exp_bonus(base)
+    /// Gives a FATE's EXP.
+    pub async fn add_fate_exp(&mut self, exp: i32) {
+        self.gain_exp(exp, 0, ExpGain::Fate, NO_EXP_SOURCE).await;
+    }
+
+    /// Gives EXP for defeating `source` (a kill chain's bonus in percent on top, and all the others.)
+    pub async fn add_kill_exp(&mut self, exp: i32, chain_percent: u32, source: ObjectId) {
+        self.gain_exp(exp, chain_percent as i32, ExpGain::Battle, source)
+            .await;
+    }
+
+    /// The bonuses this gain gets now.
+    fn exp_bonuses(&self, chain: i32, gain: ExpGain) -> ExpBonuses {
+        let mut game_data = self.game_data.lock();
+        let own_level = self.current_level(&game_data);
+        let armoury = if matches!(gain, ExpGain::Battle | ExpGain::Fate) {
+            armoury_bonus(own_level, self.highest_battle_level(&game_data))
         } else {
             0
         };
-        let exp = base + base * bonus_percent / 100 + rested;
-        let shown_percent = bonus_percent + rested * 100 / base.max(1);
+        let worn = if matches!(gain, ExpGain::Battle | ExpGain::Trade) {
+            let level = self.synced_level.map_or(own_level, u16::from);
+            let equipped = &self.player_data.inventory.equipped;
+            let items = (0..equipped.max_slots())
+                .map(|slot| equipped.get_slot(slot as u16))
+                .filter(|item| item.quantity > 0)
+                .map(|item| item.item_id);
+            worn_exp_bonus(items, level)
+                + self
+                    .well_fed
+                    .map_or(0, |well_fed| game_data.food_exp_bonus(well_fed))
+        } else {
+            0
+        };
+        ExpBonuses {
+            chain,
+            armoury,
+            worn,
+        }
+    }
+
+    /// The highest level among the player's battle classes: neither crafters and gatherers nor the limited jobs.
+    fn highest_battle_level(&self, game_data: &GameData) -> u16 {
+        (1..game_data.classjob_exp_indexes.len() as u16)
+            .filter(|class| crate::common::is_battle_class(*class as u8))
+            .filter_map(|class| game_data.get_exp_array_index(class))
+            .filter_map(|index| self.player_data.classjob.levels.0.get(index as usize))
+            .copied()
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// Adds EXP to the current classjob, handles level-up and so on.
+    async fn gain_exp(&mut self, base: i32, chain: i32, gain: ExpGain, source: ObjectId) {
+        let (total, shown) = self.exp_bonuses(chain, gain).apply(base);
+        let (rested, shown_rested) = if matches!(gain, ExpGain::Battle | ExpGain::Trade) {
+            self.use_rested_exp(base)
+        } else {
+            (0, 0)
+        };
+        let exp = total + rested;
+        let shown_percent = shown + shown_rested;
 
         self.actor_control_self(ActorControlCategory::EXPFloatingMessage {
             classjob_id: self.player_data.classjob.current_class as u32,
@@ -1341,19 +1474,21 @@ impl ZoneConnection {
         .await;
     }
 
-    /// Uses up rested EXP for `base` EXP earned, returning the extra EXP it gives (see `rested_exp_part`.)
-    pub fn use_exp_bonus(&mut self, base: i32) -> i32 {
+    /// Uses up rested EXP for `base` EXP earned, returning the extra EXP it gives and the percentage shown for it (see
+    /// `rested_exp_part`.)
+    fn use_rested_exp(&mut self, base: i32) -> (i32, i32) {
         if self.player_data.classjob.rested_exp <= 0 {
-            return 0;
+            return (0, 0);
         }
         let exp_to_next = {
             let mut game_data = self.game_data.lock();
             let current_level = self.current_level(&game_data);
             game_data.get_max_exp(current_level as u32)
         };
-        let (part, pool) = rested_exp_part(base, self.player_data.classjob.rested_exp, exp_to_next);
+        let (part, shown, pool) =
+            rested_exp_part(base, self.player_data.classjob.rested_exp, exp_to_next);
         self.player_data.classjob.rested_exp = pool;
-        part
+        (part, shown)
     }
 }
 
@@ -1437,16 +1572,88 @@ mod tests {
     /// pool's part, an empty pool nothing.
     #[test]
     fn rested_exp() {
-        // Full pool: floor(1.5 × base) − 1 in all.
+        // Full pool: half of it, less one at level 12 (8620.)
         for (base, total) in [(95, 141), (105, 156), (115, 171), (120, 179), (125, 186)] {
-            let (part, _) = rested_exp_part(base, 604_800, 6_000);
-            assert_eq!(base + part, total);
+            let (part, shown, _) = rested_exp_part(base, 604_800, 8_620);
+            assert_eq!((base + part, shown), (total, 50));
         }
         // Level 10 (ExpToNext 5900): 141 EXP used 4817 seconds.
-        assert_eq!(rested_exp_part(95, 604_800, 5_900), (46, 604_800 - 4_817));
+        assert_eq!(
+            rested_exp_part(95, 604_800, 5_900),
+            (46, 50, 604_800 - 4_817)
+        );
+        // Level 1 and 2's bars (300 and 450) are whole seconds: all of the half (5f05f877, 60bb0f75.)
+        assert_eq!(
+            rested_exp_part(50, 604_800, 300),
+            (25, 50, 604_800 - 50_400)
+        );
+        assert_eq!(
+            rested_exp_part(60, 312_535, 450),
+            (30, 50, 312_535 - 40_320)
+        );
+        // Level 4's (970) isn't (60bb0f75.)
+        assert_eq!(
+            rested_exp_part(55, 161_255, 970),
+            (26, 50, 161_255 - 16_834)
+        );
         // A short pool: 1317 seconds at level 12 (ExpToNext 8620) gave 18.
-        assert_eq!(rested_exp_part(120, 1_317, 8_620), (18, 0));
-        assert_eq!(rested_exp_part(120, 0, 8_800), (0, 0));
+        assert_eq!(rested_exp_part(120, 1_317, 8_620), (18, 15, 0));
+        // 29467 at level 1 gave 14, shown as 28 (227583fd.)
+        assert_eq!(rested_exp_part(50, 29_467, 300), (14, 28, 0));
+        assert_eq!(rested_exp_part(120, 0, 8_800), (0, 0, 0));
+    }
+
+    /// The other bonuses on EXP as retail gave them: (base, chain, Armoury Bonus, worn) and the EXP and percentage of the
+    /// message, without the rested part.
+    #[test]
+    fn exp_bonuses() {
+        for (base, chain, armoury, worn, given) in [
+            // Bob's Chronofoil captures 227583fd and e0ec7ded: a level 1 enemy, then level 3's.
+            (50, 0, 100, 0, (100, 100)),
+            (50, 20, 100, 0, (120, 140)),
+            (50, 25, 100, 0, (124, 150)),
+            (60, 25, 100, 0, (150, 150)),
+            (60, 30, 100, 0, (156, 160)),
+            (60, 40, 100, 0, (168, 180)),
+            (60, 50, 100, 0, (180, 200)),
+            // 60bb0f75, with the Helm of Light: 134 and 156; 110 for one enemy.
+            (50, 25, 100, 20, (134, 170)),
+            (60, 20, 100, 20, (156, 160)),
+            (50, 0, 100, 20, (110, 120)),
+            // Its syntheses' 172 of 144 (206 with the rested part) and a level 2 Miner's gathers, chain 5, 10 and 20 %.
+            (60, 0, 0, 20, (72, 20)),
+            (64, 5, 0, 20, (79, 25)),
+            (64, 10, 0, 20, (82, 30)),
+            (64, 20, 0, 20, (88, 40)),
+            // 1f510529 at 27 with the ring and the earring: 60 %.
+            (100, 0, 0, 60, (160, 60)),
+        ] {
+            let bonuses = ExpBonuses {
+                chain,
+                armoury,
+                worn,
+            };
+            assert_eq!(
+                bonuses.apply(base),
+                given,
+                "{base} {chain} {armoury} {worn}"
+            );
+        }
+    }
+
+    /// Who gets the Armoury Bonus, and what worn items give at which level (Bob's Chronofoil captures 60bb0f75: a Rogue
+    /// at 1 with a Paladin at 52; 77c501e3: the ring at 30, 31 and 31 synced to 27.)
+    #[test]
+    fn armoury_bonus_and_worn_items() {
+        assert_eq!(armoury_bonus(1, 52), 100);
+        assert_eq!(armoury_bonus(87, 90), 100);
+        assert_eq!(armoury_bonus(52, 52), 0);
+        assert_eq!(armoury_bonus(95, 100), 50);
+        assert_eq!(worn_exp_bonus([1680, 2634, 2991], 10), 20);
+        assert_eq!(worn_exp_bonus([1680, 2634, 2991], 11), 0);
+        assert_eq!(worn_exp_bonus([33648, 14043], 30), 60);
+        assert_eq!(worn_exp_bonus([33648, 14043], 31), 30);
+        assert_eq!(worn_exp_bonus([33648, 14043], 27), 60);
     }
 
     /// Retail max HP (Bob's Chronofoil captures): his own (level, job HP modifier, Vitality, HP), and synced party

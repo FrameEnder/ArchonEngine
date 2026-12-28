@@ -619,7 +619,7 @@ impl CraftingEventHandler {
                     let level = connection.current_level(&connection.game_data.lock()) as u8;
                     if let Some((exp, bonus)) = Self::synthesis_exp(&recipe, 0, max_quality, level)
                     {
-                        connection.add_exp_with_bonus(exp, bonus).await;
+                        connection.add_trade_exp(exp, bonus).await;
                     }
                 }
                 Self::back_to_log(connection, player).await;
@@ -722,7 +722,7 @@ impl CraftingEventHandler {
                 if let Some((exp, bonus)) =
                     Self::synthesis_exp(&recipe, quality, max_quality, level)
                 {
-                    connection.add_exp_with_bonus(exp, bonus).await;
+                    connection.add_trade_exp(exp, bonus).await;
                 }
                 if hq {
                     live_event(connection, LIVE_COMPLETE_HQ_AFTER, 0, 0, 0).await;

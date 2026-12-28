@@ -112,7 +112,7 @@ the node's statuses off, LiveEvent 39 with nothing, EventFinish (and the point u
 
 **EXP** (`gathering::gather_exp`): 4.98% of GatheringExp at the gatherer's level (a level 58 Miner got 241 for items of
 level 36–40, GatheringExp 4,845; 12 to 22 levels below changed nothing; further below a stand-in, 9.5% less a level).
-Bonus: rested EXP, +100% with the boon, the chain +5/10/20% for the 2nd–4th gather in a row at the node and +50% from
+Bonus: rested EXP, worn items and food ([Combat](combat.md#bonuses-on-exp); no Armoury Bonus), +100% with the boon, the chain +5/10/20% for the 2nd–4th gather in a row at the node and +50% from
 the 5th. The first gather of an item adds a fifth of GatheringExp (retail 968) as its own message, with no bonus.
 
 * **GP**: a gatherer's resource is GP (gear only for now); actions cost it through the action pipeline (Action sheet

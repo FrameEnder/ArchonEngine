@@ -48,7 +48,7 @@
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the ahrimans (BNpcName 6676): level 50, 2071 HP. 1913, or 1914 round itself (with Paralysis), one or the other about every 6.8 s. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, two wins by two Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the ahrimans (BNpcName 6676): level 50, 2071 HP. 1913, or 1914 round itself (with Paralysis), one or the other about every 6.8 s. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, three wins and a loss by three Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "1913": 2.1
     }

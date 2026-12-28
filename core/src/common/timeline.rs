@@ -24,6 +24,17 @@ pub struct Timeline {
     /// before. Otherwise they count from its spawn in whole seconds, used only when in reach (upstream's.)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub from_pull: bool,
+    /// With `from_pull`: after each timed action its clock stands still for one of these seconds, drawn at random, so all
+    /// that follows comes that much later. Retail's NPCs wait a time of their own and then 2 s more or not: Master
+    /// Musosai's Beroald (quest battle 157, BNpcBase 7852) used his 9502 9.3 s after his 9501 three times and 11.3 s nine
+    /// times, and the next 9501 10.0 s after it three times and 12.05 three times (Bob's Chronofoil captures 5f05f877,
+    /// df31880a and 60bb0f75 of 2026-12-27, four pulls); The Crimson Duelist's hound (6778) its 3245 7.0 or 9.1 s apart.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lingers: Vec<f32>,
+    /// With `from_pull`: where on its clock a fight begins, in seconds, one of these drawn at random each fight (0 when
+    /// there are none): the same hound used its 3245 three times, twice or once before its first 7873.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub starts: Vec<f32>,
     /// A series of actions (to play in sequence) on death.
     #[serde(default)]
     pub on_death: Vec<TimepointData>,
@@ -199,8 +210,8 @@ pub struct RingStep {
     /// the player stood at 53.8 % or he at 49.8 and his heal was ready (Bob's Chronofoil captures 5f05f877 and df31880a.)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub leads: bool,
-    /// How often the ring begins again after it instead of going on: X'rhun after his 7876, 4 times of 19 in the same
-    /// two captures (three times that wasn't the end of a lull.)
+    /// How often the ring begins again after it instead of going on: X'rhun after his 7876, 8 times of 28 in those two
+    /// and 60bb0f75, which neither where he stood, anyone's health nor the mana explains.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub again: Option<f32>,
 }
@@ -290,6 +301,11 @@ pub struct RotationAction {
     /// (Bob's Chronofoil captures 5458beb9, 7c9fbc6d and 2541c877 of 2026-12-25.) For one with no cast.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lead_in: Vec<u32>,
+    /// What it waits after this one, in place of its `Rotation::gaps`: The Crimson Duelist's imps (BNpcBase 6785) went on
+    /// 8.0 s after their 510 (five of five) and 8.8 to 12.6 after their 511, a cast (Bob's Chronofoil captures 5f05f877,
+    /// df31880a and 60bb0f75.)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gaps: Vec<f32>,
     /// Where the numbers came from (ignored by the server.)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
@@ -488,6 +504,16 @@ impl Timeline {
         self.points_between_after(from, to, None)
     }
 
+    /// Where on its clock a fight begins (`starts`), `roll` from 0 to 1.
+    pub fn start(&self, roll: f32) -> f32 {
+        drawn(&self.starts, roll)
+    }
+
+    /// How long its clock stands still after a timed action (`lingers`), `roll` from 0 to 1.
+    pub fn linger(&self, roll: f32) -> f32 {
+        drawn(&self.lingers, roll)
+    }
+
     /// `points_between` for the clock started by `anchor` (an action with `restarts`; `None` is the pull.)
     pub fn points_between_after(&self, from: f32, to: f32, anchor: Option<u32>) -> Vec<&Timepoint> {
         self.timepoints
@@ -505,6 +531,12 @@ impl Timeline {
             })
             .collect()
     }
+}
+
+/// One of `times` (0 when there are none), `roll` from 0 to 1.
+fn drawn(times: &[f32], roll: f32) -> f32 {
+    let at = (roll * times.len() as f32) as usize;
+    times.get(at).or(times.last()).copied().unwrap_or(0.0)
 }
 
 /// Represents a point on the timeline.
@@ -738,6 +770,8 @@ mod tests {
                 dying_action: None,
                 ends_with: None,
                 from_pull: false,
+                lingers: Vec::new(),
+                starts: Vec::new(),
                 timepoints: vec![Timepoint {
                     time: 20.0,
                     every: None,

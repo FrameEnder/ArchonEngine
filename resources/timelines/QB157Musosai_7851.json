@@ -14,5 +14,5 @@
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "Master Musosai's quest battle (157, quest 2560): Musosai as he tests you (BNpcName 6111, layout 6783224): level 50, 69462 HP. Nothing but his auto-attack, every 8.02 s, the first 5.6 and 6.4 s after he takes you on; what he says is the director's. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, three pulls (two Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`."
+    "comment": "Master Musosai's quest battle (157, quest 2560): Musosai as he tests you (BNpcName 6111, layout 6783224): level 50, 69462 HP. Nothing but his auto-attack, every 8.02 s, the first 5.6 and 6.4 s after he takes you on; what he says is the director's. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, four pulls (three Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`."
 }

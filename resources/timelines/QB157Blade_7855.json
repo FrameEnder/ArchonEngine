@@ -11,7 +11,7 @@
     "fixed": true,
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "Master Musosai's quest battle (157, quest 2560): what Beroald's 9503 leaves where he stood (BNpcName 108, layout 6984494), facing as he did: 9504 down the same line, 1.07 s after it. The director brings it out and has it use it. What 9504 does to you wasn't seen (it missed all three times; 1 to the second Musosai): 9501's amount, a guess. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, three pulls (two Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "Master Musosai's quest battle (157, quest 2560): what Beroald's 9503 leaves where he stood (BNpcName 108, layout 6984494), facing as he did: 9504 down the same line, 1.07 s after it. The director brings it out and has it use it. What 9504 does to you wasn't seen (it missed all three times; 1 to the second Musosai): 9501's amount, a guess. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, four pulls (three Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "9504": 2.1
     }

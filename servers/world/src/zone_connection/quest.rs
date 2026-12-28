@@ -1201,7 +1201,7 @@ impl ZoneConnection {
         let exp = drop_rates::exp(exp, "duties");
         if exp > 0 {
             tracing::info!("Duty {content_id}'s boss {boss:?} (none: its last): {exp} EXP");
-            self.add_exp_with_bonus(exp as i32, 0).await;
+            self.add_duty_exp(exp as i32).await;
         }
     }
 
@@ -1403,7 +1403,7 @@ impl ZoneConnection {
             .saturating_add_unsigned(gil);
         self.send_inventory().await;
         if exp > 0 {
-            self.add_exp(exp as i32).await;
+            self.add_fate_exp(exp as i32).await;
         }
     }
 

@@ -1,0 +1,72 @@
+{
+  "quest": 553,
+  "script": "ClsPgl021_00553",
+  "source": "Bob's Chronofoil capture 227583fd (2026-12-27, game 2026.11.25): another character",
+  "params": {"ACTOR0": 1003817, "ENEMY0": 351, "ENEMY1": 385, "ENEMY2": 205},
+  "steps": [
+    {
+      "talk": 1003817,
+      "layout": 3947222,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "kill": [351, 3746477],
+      "name": 262,
+      "expect": {"sequence": 1, "vars": "010000000000", "notices": [[0, [1, 3]]]}
+    },
+    {
+      "kill": [351, 3746475],
+      "name": 262,
+      "expect": {"sequence": 1, "vars": "020000000000", "notices": [[0, [2, 3]]]}
+    },
+    {
+      "kill": [351, 3746473],
+      "name": 262,
+      "expect": {"sequence": 1, "vars": "130000000000", "notices": [[0, [3, 3]]]}
+    },
+    {
+      "kill": [385, 3746514],
+      "name": 632,
+      "expect": {"sequence": 1, "vars": "131000000000", "notices": [[1, [1, 3]]]}
+    },
+    {
+      "kill": [385, 3746519],
+      "name": 632,
+      "expect": {"sequence": 1, "vars": "132000000000", "notices": [[1, [2, 3]]]}
+    },
+    {
+      "kill": [385, 3746523],
+      "name": 632,
+      "expect": {"sequence": 1, "vars": "233000000000", "notices": [[1, [3, 3]]]}
+    },
+    {
+      "kill": [205, 3746773],
+      "name": 318,
+      "expect": {"sequence": 1, "vars": "233100000000", "notices": [[2, [1, 3]]]}
+    },
+    {
+      "kill": [205, 3746772],
+      "name": 318,
+      "expect": {"sequence": 1, "vars": "233200000000", "notices": [[2, [2, 3]]]}
+    },
+    {
+      "kill": [205, 3746771],
+      "name": 318,
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, [3, 3]]]}
+    },
+    {
+      "talk": 1003817,
+      "layout": 3947222,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

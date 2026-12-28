@@ -167,7 +167,8 @@ Trained Perfection 3813 (Craftimizer's IDs), each with its steps left as its par
 
 * **EXP** (recipes with ExpRewarded; `crafting::synthesis_exp`): 180 for a level 1 recipe and 22,750 for a level 71 one, 4 %
   less for each level the crafter is above it (172 at level 2, 21,840 at 72), whatever the quality of a plain one; full
-  quality adds 300 %, rested EXP its half. A recipe's **first synthesis** gives three times its EXP more (540; 68,250),
+  quality adds 300 %, rested EXP its half, and worn items and food theirs ([Combat](combat.md#bonuses-on-exp): 60bb0f75's 144
+  with a Helm of Light was 172 and, rested, 206.) A recipe's **first synthesis** gives three times its EXP more (540; 68,250),
   before log 1178 and the synthesis' own, with no bonus on it. From Bob's Chronofoil captures df31880a (2026-12-27: eight
   crafters' first recipe, 540 then, at level 2 by then, 172) and 63fcdf06 (68,250 then 102,372 at +350 %; 32,756 at +50 %
   twice; a level 50 recipe at 72, 1,384 at +50 %). Between recipe levels 1, 50 and 71 it's a curve of even steps, a

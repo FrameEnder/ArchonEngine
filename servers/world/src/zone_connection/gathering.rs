@@ -474,7 +474,7 @@ impl ZoneConnection {
             let gathering_exp = crate::server::drop_rates::exp_signed(gathering_exp, "gathering");
             let exp = gathering::gather_exp(gathering_exp, level, item.level);
             let bonus = if pending.boon { 100 } else { 0 } + gathering::chain_bonus(chain);
-            self.add_exp_with_bonus(exp, bonus).await;
+            self.add_trade_exp(exp, bonus).await;
             if first_time {
                 self.add_exp(gathering::first_gather_exp(gathering_exp))
                     .await;

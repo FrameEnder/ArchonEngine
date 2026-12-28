@@ -26,23 +26,40 @@ From Bob's Chronofoil capture df31880a, 24 quests, each once. What it doesn't sh
 * The trades of 74, 108, 460, 461, 735, 736, 1460 and 3018 send NpcTradeTaken by the rule the other 227 follow; no capture
   of them was at hand.
 
+## Bonuses on EXP (2026-12-27, untested in game)
+
+[Combat](combat.md#bonuses-on-exp) has what's built. What isn't, or isn't seen:
+
+* **EXP Bonus** (status 1050, a party with a mentor, a new adventurer or a returner): kills showed 100 % more with it and
+  FATEs 50 %, in three captures of a White Mage at 87. The party's share of the EXP isn't worked out, so its numbers aren't
+  either, and nothing here gives the status.
+* The Armoury Bonus from level 90 (half as much) is the Console Games Wiki's; no capture has a lower class there.
+* The outfits from the online store that give 30 % up to level 30 as a full set aren't known to the server, and of the twelve
+  single items eight are by their descriptions alone.
+* A FATE's EXP with worn EXP gear was seen once (without the gear's bonus.)
+* 13 turn-ins of Connor's Conjurer at 48 (e834e436) had 19 to 77 % on them, by no bonus above, and four kills of his at 45
+  25 % more than theirs.
+* A Palace of the Dead floor set's EXP had the Armoury Bonus and no rested part (612b5f0f); this branch gives none there.
+
 ## The Samurai and Red Mage quests, and battles 157 and 161 (2026-12-27, unplayed)
 
-From Bob's Chronofoil captures 5f05f877 and df31880a (another character; not 218, 219 and 3193): quests 218, 219, 2559, 2560,
-2576, 2577 and 3193, quest battle 157 three times (one lost) and 161 twice ([Quest Battles](quest-battles.md#quest-battle-157--master-musosai-contentquestbattle157lua)).
+From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 (three characters; 218, 219 and 3193 by the first alone):
+quests 218, 219, 2559, 2560, 2576, 2577 and 3193, quest battle 157 four times (one lost) and 161 four times (one lost)
+([Quest Battles](quest-battles.md#quest-battle-157--master-musosai-contentquestbattle157lua)).
 
 **Guesses**, each marked where it stands in the battles' scripts, timelines or actions:
 
-* **157.** Talk 111 is Tenka Goken's (no run used it.) 9507 comes at half his health (at 45 % and less, not at 63.) Beroald's
-  health stays at 1 till Musosai fells him (killed sooner wasn't seen.) His shouts are drawn at random: even odds with 9503
-  and 9507 (two of five, three of four), one in six after a 9501 that missed. What 9503 and 9504 do to you: neither ever
-  hit, 9501's amount stands in. That status 53 (the axes') leaves magic alone.
-* **161.** Talk 90 comes at 80 and 80, as 94 did (not at 70 and 73); 91 and 95 at 30 apart (20 was the most.) That the first
-  two waves' next comes at all but one, not at the imps down: the one left was the thaumaturge all four times. X'rhun's fall loses it, with talk 97. The summoner
-  killed before his call is done brings the hound all the same. Whom X'rhun turns to next, but for which kind first (the
-  nearest.) What the thaumaturges of the valley (6781) would do to you.
-* **The rounds**: the hound's is one of 36.4 s for three that were 34.5 to 38.5; the second win's first 7873 came 7 s sooner
-  than the timeline's. What makes X'rhun begin again after 7876 (four times in 19) isn't known: it's drawn.
+* **157.** Talk 111 is Tenka Goken's (no run used it.) 9507 comes at 60 % of his health (at 58 % and less, not at 63.)
+  Beroald's health stays at 1 till Musosai fells him (4 % was the least.) His shouts and the 2 s more of his waits are drawn
+  at random, as often as they came. What 9503 and 9504 do to you: neither ever hit, 9501's amount stands in. That status 53
+  (the axes') leaves magic alone.
+* **161.** Talk 90 comes at 80 and 80, as 94 did (not at 70 and 73); 91 and 95 at 30 apart (24 was the most, and nothing was
+  said.) That the first two waves' next comes at all but one, not at the imps down: the one left was the thaumaturge all
+  eight times. X'rhun's fall loses it, with talk 97. The summoner killed before his call is done brings the hound all the
+  same. Whom X'rhun turns to next, but for which kind first (the nearest.) What the thaumaturges of the valley (6781) would
+  do to you.
+* What makes X'rhun begin again after 7876 (eight times in 28) isn't known: neither where he stood, anyone's health nor the
+  mana tells them apart. It's drawn.
 
 **Not known or not built:**
 
@@ -2027,8 +2044,7 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   cleared. Characters that cleared duties before 2026-10-28 have none recorded, so each one's next clear counts as its
   first (the clear EXP and the bonus once more).
 * A boss's EXP in a duty (since 2026-12-25) comes on top of its usual kill EXP for a player who isn't synced down; whether
-  retail gave both isn't known (every player in the captures at hand was synced.) Retail's bonuses besides the rested
-  one (150 % in all for a White Mage at 87) aren't given.
+  retail gave both isn't known (every player in the captures at hand was synced.)
 * Enemies' gil is fitted to levels 15-17 only (uniform, so level 17's 9 gil comes about a fifth as often as on retail); whether higher-level duties' enemies follow the same factor isn't
   recorded. Which enemies drop is "spawned with the instance" in Kawari, which matched retail's dungeons' trash in the
   three dungeons; a duty whose script spawns its trash itself would drop nothing. Each player rolls their own amount

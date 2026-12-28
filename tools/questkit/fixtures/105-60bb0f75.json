@@ -1,0 +1,40 @@
+{
+  "quest": 105,
+  "script": "ClsTan000_00105",
+  "source": "Bob's Chronofoil capture 60bb0f75 (2026-12-27, game 2026.11.25): another character",
+  "params": {
+    "ACTOR0": 1000352,
+    "SEQ_0_ACTOR0": 0,
+    "ACTOR1": 1000691,
+    "SEQ_1_ACTOR1": 1,
+    "UNLOCK_IMAGE_RECIPE_BOOK": 16,
+    "UNLOCK_IMAGE_CLASS_TAN": 27,
+    "HOW_TO_CLASS_CHANGE": 10,
+    "HOW_TO_GEAR_SET": 38,
+    "UNLOCK_IMAGE_GEAR_SET": 29,
+    "LOGMESSAGE_CRAFT_NOTE_PAGE_UNLOCK": 1188,
+    "GEARSET_UNLOCK": 1905,
+    "CLASSJOB": 12,
+    "HOW_TO_JOB": 94
+  },
+  "steps": [
+    {
+      "talk": 1000352,
+      "layout": 1143829,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000691,
+      "layout": 1170781,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 1, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

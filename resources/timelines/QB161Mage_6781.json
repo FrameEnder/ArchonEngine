@@ -21,7 +21,7 @@
     },
     "rotation": {
         "pace": 6.1,
-        "gaps": [6.1, 6.1, 6.1, 6.1, 6.1, 6.1, 7.1, 7.1, 7.2, 8.0, 8.1, 8.1, 8.1, 8.1, 9.1, 4.6, 4.5, 6.6],
+        "gaps": [6.1, 6.1, 6.1, 6.1, 6.1, 6.1, 7.1, 7.1, 7.2, 8.0, 8.1, 8.1, 8.1, 8.1, 9.1, 9.1, 9.1, 4.6, 4.6, 4.5, 6.6],
         "actions": [
             {
                 "action": 157,
@@ -33,15 +33,15 @@
                 "action": 141,
                 "every": 2.0,
                 "slot": "spell",
-                "weight": 4.0,
-                "comment": "8 uses, 4 of the 6 first"
+                "weight": 5.0,
+                "comment": "9 uses, 4 of the 9 first"
             },
             {
                 "action": 147,
                 "every": 2.0,
                 "slot": "spell",
-                "weight": 2.0,
-                "comment": "2 uses, both a first"
+                "weight": 4.0,
+                "comment": "6 uses, 4 of the 9 first"
             },
             {
                 "action": 142,
@@ -65,13 +65,13 @@
                 "slot": "spell",
                 "weight": 4.0,
                 "not_before": 3.0,
-                "comment": "4 uses, all the third's, 4.6 s apart three times"
+                "comment": "5 uses, one of them a first; 4.6 s apart"
             }
         ]
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the thaumaturges of its second half (BNpcNames 6691 and 6787), all three on X'rhun: level 50, 3469 HP. 141 or 147 first (four and two of the six), then one of theirs 4.1 or 6.1 s after the last one landed; 156 and 157 only from the third in the first of the two wins. What they'd do to the player wasn't seen (hit as X'rhun is.) From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, two wins by two Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the thaumaturges of its second half (BNpcNames 6691 and 6787), all three on X'rhun: level 50, 3469 HP. 141 or 147 first (four each of the nine, 156 once), then one of theirs 4.1 or 6.1 s after the last one landed; 157 only from the third in the first win. What they'd do to the player wasn't seen (hit as X'rhun is.) From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, three wins and a loss by three Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "156": 0.6,
         "157": 0.6

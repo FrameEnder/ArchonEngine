@@ -99,6 +99,7 @@ Director methods (`servers/world/src/server/director.rs`), the ones the fork add
 | `busy_bnpc(npc, seconds)` | Keeps an NPC (actor ID or layout ID) from moving, turning or acting on its own for that long, its timeline still counting (`Instance::busy_npcs`): Kottos from its 28543 to its 28546, through its leaps. |
 | `guard_front(npc, degrees)` | (2026-11-18) The NPC holds a guard up in front of it, `degrees` to each side of its facing (nil or 0 lowers it): a damaging hit from inside it is blocked for nothing (effect 6) with none of its statuses, and the script hears `onActorGuarded`. Cape Westwind's boss with his shield up after 28866. `action::guards_against`; test `a_guard_takes_a_hit_from_in_front`. |
 | `root_bnpc(npc, seconds)` | Keeps an NPC (actor ID or layout ID) where it stands for that long: it doesn't move, but acts as ever, its timeline and attacks included (`Instance::rooted_npcs`; `busy_bnpc` would hold its timeline's actions back until it's over): Lady Amandine standing 4.9 s beside her eye where she leapt, using 28643 there. |
+| `delay_timeline(npc, seconds)` | (2026-12-27) Stops a `from_pull` timeline's clock for that long (`Instance::timeline_stopped`): everything after comes that much later. A hold only puts off what comes due meanwhile, the clock going on, so what came after a held action stayed where it was. Beroald's round goes on 4.6 s later with a 9507 of his director's in it (quest battle 157). |
 | `restart_timeline(npc, anchor)` | Starts a `from_pull` timeline's clock again from now for its points `after` `anchor` (an action's ID, as a point with `restarts` does, or any number the timeline uses for a phase), so the director begins a boss's phase: Ifrit's at 80 % and 50 % (his lines' text IDs, 2601 and 2602) and after Hellfire (458). |
 | `move_bnpc(npc, x, y, z, rotation, speed)` | One ActorMove there (no snap), which the client walks the NPC along: the last Copperbell boss going to the middle for 28760. `speed` is the ActorMove's speed byte (90 unless given; retail's walk is 20, its run 60): Haukke Manor's eye drifting through the last room's door at a walk. |
 | `sweep_bnpc(npc, x, y, z, speed, delay, helper, action, every, cast_after, walking)` | Sends an NPC (actor ID or layout ID) down a straight line to (x, y, z) at `speed` yalms a second, `delay` seconds from now: an ActorMove each tick to where it will be by the next (byte `speed` × 10), as retail's every 0.31 s, and its position along the line on the server (a single ActorMove far off, as `move_bnpc` sends, snaps the NPC there on the client). Without `action`, just a run (the Stone Vigil's first boss to its Swinge spots). `helper` (an NPC, or the walker itself if nil) uses `action` (instant) where the walker is every `every` seconds, from `cast_after` seconds on (`delay` if nil) until it arrives, put there first with an ActorSetPos. The way ahead of it is a danger the party gets out of while it moves (`server/sweep.rs`). Retail's Koshchei's whirlwinds and their helpers in the Stone Vigil. A new sweep of the same NPC replaces its old one; a wipe ends them all. `walking` sends its ActorMoves with movement type 2 (its walk) whatever its speed, as quest battle 86's darting bombs; otherwise 0, a run. |
@@ -2367,41 +2368,43 @@ The main scenario's (88), patch 2.4, level 50, territory 410 (ContentFinderCondi
 
 The Samurai's second quest's (2560), patch 4.0, level 50, territory 666 (ContentFinderCondition 462); its NPCs are layer
 `QB_JobSam501_001` of `territory_666.json`. From Bob's Chronofoil captures of 2026-12-27: 5f05f877, two pulls as a Samurai,
-the first lost at its very end, the second won with the Echo; and df31880a, another character's win. **Three pulls, two
-wins.** Not played.
+the first lost at its very end, the second won with the Echo; and df31880a and 60bb0f75, two other characters' wins. **Four
+pulls, three wins.** Not played.
 
 * **Who.** Musosai tests you himself (BNpcBase 7851, 69462 HP, nothing but a swing every 8.02 s for 290), then stands by the
   wall (8002, untargetable). Beroald (7852, 27779 HP), four archers (7854) and two axes (7853). An event NPC, the
   announcer (1022929), has a quarter of the lines.
 * **The flow** is the script's header. What moves each part on: Musosai at half his health (9); the scene's end (12); 6.05 s
   after talk 115 (15); the archers down (20), the axes down (25); **Beroald at a tenth of his health** (27: with the blow that
-  took him from 12.6 to 7.1 % and from 11.5 to 6.9 %); then timers to the end. (From the first win alone 27 looked like 9507
+  took him from 12.6 to 7.1 %, from 11.5 to 6.9 and from 11.1 to 4.8); then timers to the end. (From the first win alone 27 looked like 9507
   lived through, 4.05 s after it; the second had two 9507s and went on past the first at 39 %.)
 * **The test.** The first Iaijutsu of each kind that lands on him is the next sequence and a word of his: Midare
   Setsugekka's 112 and Higanbana's 110, both pulls. The action scripts of the three tell the director
   (`effects:heard()`, `onPlayerAction`.)
-* **Beroald's round**, from his pull: 9501 (5 yalms round him) at 6.1 s and every 21.3; 9502 (a 20-yalm knock) between them;
-  0.6 s after each 9502, 9503 down a line, and 1.07 s after that lands the same line again (9504) by an unseen helper (7855)
-  put where he stood, facing as he did. At half his health or less it's 9507 instead, a half-circle of 40 yalms before
-  him: get behind him; every round of it (45, 44, 26 and 19 %), its round 4.6 s longer. He shouts after a 9501 that hit
-  (three of three) and once in six after one that didn't.
-* **The axes** begin with 720 or, both of them in the third pull, 474: status 53, half as much damage again for 15 s.
+* **Beroald's round**, from his pull: 9501 (5 yalms round him) at 6.1 s (8.6 once), 9502 (a 20-yalm knock) 9.3 or 11.3 s
+  after it (3 and 9 times), the next 9501 10.0 or 12.05 s after that (3 and 3): a wait of his own and 2 s more or not
+  (`Timeline::lingers`, [Combat](combat.md#enemy-damage-to-players)). 0.6 s after each 9502, 9503 down a line, and
+  1.07 s after that lands the same line again (9504) by an unseen helper (7855) put where he stood, facing as he did. At 60 %
+  of his health or less it's 9507 instead, a half-circle of 40 yalms before him: get behind him; every round of it (at 58,
+  45, 44, 30, 26 and 19 %, not at 63), the round 4.6 s longer (`delay_timeline`). Every other time he shouts: after a 9501
+  (six of twelve, hit or not), before a 9503 (three of six) or a 9507 (four of six.)
+* **The axes** begin with 720 or, both of them in two of the pulls, 474: status 53, half as much damage again for 15 s.
 * **The end.** At a tenth of his health he goes for Musosai, whose Rebuke (9505) fells him and throws him 10 yalms
   ([Combat](combat.md#knockbacks-on-npcs-serveractionrs)).
-* **Checked** with `questkit battle-sim 157` against the three pulls (`157.json`: 52 events; `157-lost.json`: 41;
-  `157-df31880a.json`: 53), each within 2 s; and `npc-audit 666` clean. Tests `ClassBattlesOfTheCrystals`.
+* **Checked** with `questkit battle-sim 157` against the four pulls (`157.json`: 52 events; `157-lost.json`: 41;
+  `157-df31880a.json`: 53; `157-60bb0f75.json`), each within 2 s; and `npc-audit 666` clean. Tests `ClassBattlesOfTheCrystals`.
 * **Guessed** ([known issues](known-issues.md#the-samurai-and-red-mage-quests-and-battles-157-and-161-2026-12-27-unplayed)).
 
 ### Quest battle 161 — The Crimson Duelist (`content/questbattle/161.lua`)
 
 The Red Mage's second quest's (2577), patch 4.0, level 50, territory 668 (ContentFinderCondition 458); its NPCs are layer
-`QB_JobRdm501_001` of `territory_668.json`. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, **two wins**
-by two characters, both Red Mages. Not played.
+`QB_JobRdm501_001` of `territory_668.json`. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27,
+**three wins and a loss** by three characters, all Red Mages. Not played.
 
 * **Who.** X'rhun Tia on your side (BNpcBase 6798, 27779 HP), one of him for each half. Three waves of imps (6785) and
   thaumaturges (6780); in the valley beyond, three more of ahrimans (6779), bogies (6797) and thaumaturges (6781); the
   summoner (6782); his hound (6778, 21980 HP) and what it spits (6784).
-* **The flow** is the script's header. What moves each part on: all but one of a wave down (3 and 4, with that one's Defeated: four times of four, the one left the thaumaturge each time);
+* **The flow** is the script's header. What moves each part on: all but one of a wave down (3 and 4, with that one's Defeated: eight times of eight, the one left the thaumaturge each time);
   everyone down (5, the first Defeated to go out after: the second win's third wave had one left for 4.9 s and waited, the
   first's last two fell together); you in event range 6794489 (7: the player's positions say within 0.1 s); a wave of the
   valley all down (8 and 9, 10 and 11, 12 and 13, in one go); you strike the summoner (14); his 7871 (15); the last of the
@@ -2412,15 +2415,18 @@ by two characters, both Red Mages. Not played.
 * **X'rhun** goes through eight actions in a ring, his Vercure between them on whoever is hurt enough
   ([Class rotations](combat.md#class-rotations-serverrotationrs), `ring` and `heals_below`), and leaps in with 7877
   (`NPC_LEAPS`), which hits those in its lane. In the first half he takes the imps before the thaumaturges, in the
-  second the thaumaturges before anyone. After his 7876 he begins the ring again four times in 19 (`again`); what 7874 makes
-  instant always follows it (`leads`), whoever is hurt; his heal is for a player under 58 % (healed at 57 and less, not
-  at 58.7 and more) and himself under half (healed at 47.5, not at 53.5).
-* **His words on your mana** are the same three in each half: as both reach 80 (90; 94: said at 83 and 85, not at 83 and 79), when one is far ahead of the other
-  (91; 95), and after the first Enchanted Riposte (92; 96). The script reads the gauge (`info.player.gauge`.)
+  second the thaumaturges before anyone. After his 7876 he begins the ring again eight times in 28 (`again`); what 7874 makes
+  instant always follows it (`leads`), whoever is hurt; his heal is for a player under 60 % (healed at 57.4 and less, not
+  at 60.8 and more) and himself under half (healed at 47.5, not at 53.5).
+* **His words on your mana** are the same three in each half: as both reach 80 (90; 94: said at 83 and 85 and at 85 and 80, not at 83 and 79), when one is far ahead of the other
+  (91; 95: not at 24 apart), and after the first Enchanted Riposte (92; 96). The script reads the gauge (`info.player.gauge`.)
 * **The summoner's Void Call** (7871, 14.7 s) is the end of him, and what the hound's Slabber (7873, where you stood as it
   began) leaves dies of its Mini (7872): `Timeline::ends_with` ([Combat](combat.md)). Mini gives Minimum (438): a tenth of
   the damage, half as much again taken.
-* **Checked** with `questkit battle-sim 161` (`161.json`: 58 events, `161-df31880a.json`: 57, each within 1.6 s) and
+* **Losing**: you fell with the third wave out: sequence 254 with your fall, and out 5.07 s later (60bb0f75.) The next pull
+  began it all again.
+* **Checked** with `questkit battle-sim 161` (`161.json`: 58 events, `161-df31880a.json`: 57, `161-60bb0f75.json` and
+  `161-60bb0f75-lost.json`, each within 1.6 s) and
   `npc-audit 668`, clean but for the imps' first swing (8.64 s in the first wave, whose bite and its lock come before it; the
   later waves' come as they arrive, which `first` is). Tests
   `ClassBattlesOfTheCrystals`.

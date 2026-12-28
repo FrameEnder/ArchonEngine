@@ -25,10 +25,11 @@
         "every": 3.03,
         "first": 0.5
     },
+    "lingers": [0.0, 2.0, 2.0],
     "timepoints": [
         {
             "time": 6.1,
-            "every": 21.3,
+            "every": 19.3,
             "data": {
                 "type": "action",
                 "action_id": 9501,
@@ -36,8 +37,8 @@
             }
         },
         {
-            "time": 17.4,
-            "every": 21.3,
+            "time": 15.4,
+            "every": 19.3,
             "data": {
                 "type": "action",
                 "action_id": 9502
@@ -45,7 +46,7 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "Master Musosai's quest battle (157, quest 2560): Beroald (BNpcName 6683, layout 6984416): level 50, 27779 HP. 9501 (5 yalms round himself) 6.1 s in and every 21.3; 9502 (a knock) 15.5 to 17.4 s in, then every 21.3 to 23.4; the 9503 or 9507 that follows each is the director's, from what health he has. What 9503 does wasn't seen (he missed with all seven): 9501's amount, a guess. 9507's one hit, 2332, was parried. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, three pulls (two Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "Master Musosai's quest battle (157, quest 2560): Beroald (BNpcName 6683, layout 6984416): level 50, 27779 HP. 9501 (5 yalms round himself) 6.1 s in (8.6 once); 9502 (a knock) 9.3 s after it (3 times) or 11.3 (9), the next 9501 10.0 s after that (3) or 12.05 (3), 4.6 s more with a 9507 between; the 9503 or 9507 that follows each is the director's, from what health he has. What 9503 does wasn't seen (he missed with all eight): 9501's amount, a guess. 9507's one hit, 2332, was parried. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, four pulls (three Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "9501": 2.1,
         "9503": 2.1,

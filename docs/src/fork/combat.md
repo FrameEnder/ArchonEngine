@@ -457,7 +457,10 @@ fighting; its actions still need a target. Nothing read the flag before, so the 
 2026-10-23). The clams' loop is retail's: shut for 4 s, open for 11 s (474 changes of their shells' state in Bob's
 capture of five runs; Kawari's whole-second timelines make it 16 s, shut 5); they never attack.
 
-Timeline fields the fork uses: `from_pull` (times from the NPC's pull to the half second instead of whole seconds from
+Timeline fields the fork uses: `lingers` (2026-12-27, with `from_pull`: after each timed action the clock stands still for one
+of these, drawn: Beroald's 0, 2 or 2 s, [quest battle 157](quest-battles.md)) and `starts` (where on the clock a fight begins,
+drawn: the hound of quest battle 161 has three, two or one of its 3245s before its first 7873; test
+`a_timelines_clock_stands_still`), `from_pull` (times from the NPC's pull to the half second instead of whole seconds from
 its spawn; each point fires when due, in reach or not, and may repeat every `every` seconds; an action point's
 `target` is `target` (default), `other` (someone else on its enmity list at random), `itself` or `nobody`, and one on
 `itself` goes the way of `facing`: `target` (default, the one it's fighting), `player` (the nearest player, whoever
@@ -803,9 +806,9 @@ Every tick (500 ms) the first ready entry is used:
 | `slot`, `weight` | (2026-11-21) Entries with the same `slot` are one turn between them: it comes every `every`, counted from the last use of any of them (`not_before` as each has it), and one of them is used then, picked at random by `weight` (1 when not given; `rotation::pick_by_weight`). Castrum Meridianum's BNpcBase 14578 and 14663 cast 29181 or 29182, and 14664 29183 or 29184 (43 to 18 times: `weight` 2.4), every 17.2 to 17.4 s, which of the two at random, in all five retail runs (`questkit rates`); each had an `every` of its own and both came, twice as often as retail's. Test `a_slot_is_one_turn_for_its_entries` |
 | `chance` | (2026-11-21) 0 to 1: how likely it is to be used each time it comes due; when the roll passes it by, it waits `every` again as if it had been used (`RotationState`'s `passed`). Castrum Meridianum's packs of three 14577 cast 29175 once, by one of the three in most runs: 7 of the 15 lives in five retail runs that fought past its first use (0.47); `questkit rates --fix` gives it where fewer than 80 % of four or more such lives used it. Test `a_chance_passed_by_waits_its_every_again` |
 | `lead_in` | (2026-12-25) What the NPC uses on itself right before this action, in order, 0.31 s from one to the next (`LEAD_IN_EVERY`): a ninja's mudras before the ninjutsu they make (quest battle 101's 3512 and 3513). For an action with no cast. |
-| `heals_below` | (2026-12-27) `{ "players": 58, "side": 40 }`: a heal, on the most hurt of the players under the first % and its own side under the second, itself among them (`Situation::players`, `HealsBelow`), and only while someone is. The Crimson Duelist's X'rhun's 7882: on the player at 31 to 57 % as it began, never as he chose with them at 58 % or more; on himself at 21 to 35 %, never at 47. |
-| `ring` | (2026-12-27; beside `actions`, not in it) `[{ "action": 7874, "unless": 1249 }, …]`: the actions the NPC goes through one after another, round and round, `pace` and its animation locks apart; `actions` come first, each by its own rules. A step with `unless` is passed over while it has that status; after one with `leads` the next comes whatever `actions` say (what his 7874 makes instant); after one with `again: 0.2` the ring begins again that often (his 7876: 4 of 19). Its place is kept until it has used nothing for 13 s (`RING_OVER_AFTER`), then it begins again: X'rhun went on after 9.4, 9.6 and 10.1 s and began again after 13.4 and 25.0; Axe in the Stone's marauder went on after 12.6. Out of its attack range the next step waits till its own range reaches (`ring_reaches`.) His is 7874, 7875, 7874, 7876, 7877, 7878, 7879, 7880. Tests `a_ring_begins_again_as_often_as_retails`, `a_ring_goes_round_in_its_order_with_heals_between`. |
-| `gaps` | (2026-12-27; beside `pace`) `[7.58, 5.58, …]`: retail's times from one of its actions to the next; it takes one at random each time, in place of `pace` (`RotationState::gap`; an ability between two of its weaponskills draws none.) Retail's NPCs wait a time of their own and then some number of 2 s more: Axe in the Stone's conjurer 3.6, 5.6 or 7.6 s, its big megalocrabs 6.4 or 8.4. Leave out the waits for someone to fight. Test `gaps_are_retails_one_drawn_each_time`. |
+| `heals_below` | (2026-12-27) `{ "players": 60, "side": 50 }`: a heal, on the most hurt of the players under the first % and its own side under the second, itself among them (`Situation::players`, `HealsBelow`), and only while someone is. The Crimson Duelist's X'rhun's 7882: on the player at 16 to 57 % as it began, never as he chose with them at 61 % or more; on himself at 21 to 47.5 %, never at 53.5. |
+| `ring` | (2026-12-27; beside `actions`, not in it) `[{ "action": 7874, "unless": 1249 }, …]`: the actions the NPC goes through one after another, round and round, `pace` and its animation locks apart; `actions` come first, each by its own rules. A step with `unless` is passed over while it has that status; after one with `leads` the next comes whatever `actions` say (what his 7874 makes instant); after one with `again: 0.3` the ring begins again that often (his 7876: 8 of 28). Its place is kept until it has used nothing for 13 s (`RING_OVER_AFTER`), then it begins again: X'rhun went on after 9.4, 9.6 and 10.1 s and began again after 13.4 and 25.0; Axe in the Stone's marauder went on after 12.6. Out of its attack range the next step waits till its own range reaches (`ring_reaches`.) His is 7874, 7875, 7874, 7876, 7877, 7878, 7879, 7880. Tests `a_ring_begins_again_as_often_as_retails`, `a_ring_goes_round_in_its_order_with_heals_between`. |
+| `gaps` | (2026-12-27; beside `pace`) `[7.58, 5.58, …]`: retail's times from one of its actions to the next; it takes one at random each time, in place of `pace` (`RotationState::gap`; an ability between two of its weaponskills draws none.) Retail's NPCs wait a time of their own and then some number of 2 s more: Axe in the Stone's conjurer 3.6, 5.6 or 7.6 s, its big megalocrabs 6.4 or 8.4. Leave out the waits for someone to fight. An action can have its own (`gaps` in its entry): the wait after it, in place of these. The Crimson Duelist's imps went on 8.0 s after a 510 and 8.8 to 12.6 after a 511. Tests `gaps_are_retails_one_drawn_each_time`, `an_action_has_waits_of_its_own`. |
 | (instant casts) | (2026-12-27) An NPC's rotation casts at once what a player would (`action::casts_at_once`: under Dualcast, 1249): X'rhun's 7875 and 7876, 5.0 s by the sheet, and his second heal in a row. |
 | (a slot's `not_before`) | (2026-12-27) One of a `slot` whose own `not_before` hasn't come isn't drawn: the imps' first of 510 and 511 is always 511 (seven of seven.) |
 | (a cast waits for a step) | (2026-11-21, Bob: "the enemies aren't waiting to cast their area of effect action before moving") A rotation action with a cast doesn't begin on a tick the NPC took a step (`npc_behavior::begins_now`): that step's ActorMove went out with the ActorCast and the client walked it half a second into its cast bar. It begins the next tick, standing. Retail's casters had stopped: the last step before every cast of 29171, 29173, 29174, 29181 and 29182 in Bob's captures 50e72631 and 9ba7d981 came at least 0.09 s before it, none with it. Test `an_area_retail_put_on_its_caster_is_cast_there` |
@@ -975,10 +978,7 @@ When a battle NPC dies, everyone on its enmity list, and their party in the same
   kill has 100, 80, 60, 40, 20, then 10 s to keep it going (`exp_chain_bonus`; it was +20/25/30 in a flat 60 s).
   Each counting kill sends ActorControlSelf 12 `ExpChain` (its place from 0, the window in hundredths) before the EXP
   message, as retail. In duties there are no chains, and players synced down get no kill EXP at all (retail).
-* **Rested EXP** (`rested_exp_part`): with enough in the pool the total is `floor(1.5 × base) − 1` and it uses up
-  `floor((base + part) × 201600 / the bar's EXP)` seconds; a short pool gives `floor(pool × the bar's EXP / 201600 /
-  3)` and empties. The chain's bonus is on the base, the rested part on top, the message showing both as one percent.
-  Kill and gathering EXP only.
+* **The other bonuses**: rested EXP, the Armoury Bonus, worn items and food: [below](#bonuses-on-exp).
 * **EXP packets:** the floating message's fourth value is the enemy (0xE0000000 for EXP from anything else); after a
   gain only SetEXP (ActorControlSelf 43: the EXP and rested pool) is sent, PlayerStats and the class info only on a
   level-up, whose message's fourth value is the level now (the synced one when synced).
@@ -996,6 +996,33 @@ the killer twice, an invalid ID for none) to everyone nearby 2.0 s later (Kawari
 the killer; it never sent Defeated before), DeadFadeOut 8.05 s after the death, DeleteActor 1.75 s after that (was 8 +
 2 s). Respawns count from the deletion, in retail's steps by level (`mob_respawn_time`): 15.7 s for levels 1–4, 30.9 s
 for 5–9, 61 s from 10 (retail also used 120.7 s at some spots of any level; Kawari used 120 s for everything).
+
+## Bonuses on EXP
+
+(2026-12-27, `ZoneConnection::gain_exp`, `ExpBonuses`, `armoury_bonus`, `worn_exp_bonus`, `rested_exp_part` in
+`zone_connection/stats.rs`; untested in game.) What an EXP gain has on top of its own EXP, worked out from every EXP message
+in Bob's Chronofoil captures: 60bb0f75's character got 20 % more than df31880a's for the same kills, syntheses and gathers,
+from a helm. These rules give the EXP, the percentage shown and the rested EXP used of all 2,078 gains with a bonus they were
+checked on (what they don't: [known issues](known-issues.md#bonuses-on-exp-2026-12-27-untested-in-game)).
+
+| | How much | Enemies, duties' bosses | Crafting, gathering | FATEs | Quests, a first clear, gather or synthesis |
+|---|---|---|---|---|---|
+| **Chain** (a gather's boon too) | [above](#defeating-enemies), [Gathering](gathering.md) | yes | yes | | |
+| **Armoury Bonus** | 100 % for a battle class below the highest of the player's battle classes, however far (277 kills of 277, levels 1 to 11, 86 and 87; none of the highest's); 50 % from 90, by the wiki | yes | no | yes | |
+| **Worn items** | 20, 30 or 10 % each up to a level of their own (the synced one, synced: the Brand-new Ring's 30 worked again at 31 synced to 27); two add up | yes | yes | no | |
+| **Food** | ItemFood's own column, 3 % for all | yes | yes | no | |
+| **Rested EXP** | half the EXP | yes | yes | no | |
+
+* All count from the EXP itself and add up, each rounded down, but the chain's part, which gets the Armoury Bonus too: a
+  level 1 enemy's 50 is 124 with 25 % and 100 (12 for the chain, doubled), and the message says 150 %.
+* **Rested EXP** is half the EXP; it takes three times that of the bar, in whole seconds (201,600 a bar), and gives what
+  those seconds are worth: the whole half where they come out even (levels 1 and 2), else mostly one less. The message says
+  50 %. A pool too short gives what it's worth, says what that came to, and is empty.
+* **The items** are listed by their IDs (`WORN_EXP_BONUSES`, twelve): only their descriptions say so, no column does.
+* Until then only the chain and rested EXP counted, the rested part was `floor(1.5 × EXP) − 1` at every level and shown as
+  48 or 49 %, and nobody had an Armoury Bonus: a lower class's kills gave half of retail's EXP.
+
+Tests `exp_bonuses`, `rested_exp`, `armoury_bonus_and_worn_items`.
 
 ## Healer engine and the White Mage kit
 

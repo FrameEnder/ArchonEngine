@@ -74,7 +74,8 @@ every 10.6 s, 430 the three times of nineteen it landed on Bob; 429, a 1.2 s cas
 30 s, five times, 34 to 63 s apart.
 
 Not from the capture, so as upstream has it: the start's packets (Kawari's own order), what the client is sent
-when the time runs out, and the rewards (gold's EXP and gil for whoever fought it). FATE 588 finished twice around
+when the time runs out, and the rewards (gold's EXP, with the Armoury Bonus
+since 2026-12-27, and gil for whoever fought it). FATE 588 finished twice around
 Bob in the same capture (its progress in steps of 8 or 9, the same four states at each end); he didn't fight in it,
 so it has no script.
 

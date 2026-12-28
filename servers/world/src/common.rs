@@ -805,6 +805,14 @@ pub fn is_gatherer(class_job: u8) -> bool {
     (16..=18).contains(&class_job)
 }
 
+/// Whether this ClassJob fights and isn't a limited job (Blue Mage 36, Beastmaster 43.)
+pub fn is_battle_class(class_job: u8) -> bool {
+    class_job != 0
+        && !is_crafter(class_job)
+        && !is_gatherer(class_job)
+        && ![36, 43].contains(&class_job)
+}
+
 /// The most resource points (MP, CP or GP) someone of this class has with these parameters. The client keeps the
 /// three apart and StatusEffectList fills the one the class uses (7.57, `0x140B38500`: ClassJobCategory 32 GP, 33
 /// CP, else MP.)

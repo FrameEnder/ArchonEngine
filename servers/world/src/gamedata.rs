@@ -4340,6 +4340,19 @@ impl GameData {
             .collect()
     }
 
+    /// What Well Fed with this param adds to EXP, in percent (ItemFood's own column: 3 for every food; Bob's Chronofoil
+    /// captures cc26e0ea and 63fcdf06 had it on dungeon bosses' and gathering's.)
+    pub fn food_exp_bonus(&mut self, well_fed: u16) -> i32 {
+        let row = if well_fed >= FOOD_HQ_PARAM {
+            well_fed - FOOD_HQ_PARAM
+        } else {
+            well_fed
+        };
+        self.item_food_sheet
+            .row(row as u32)
+            .map_or(0, |food| food.EXPBonusPercent as i32)
+    }
+
     /// What an item's materia (Materia row, grade) add: each its Materia.Value at its grade, and all of one attribute on
     /// the item together no more than the item allows (its cap at its own item level, as under sync:
     /// `round(ItemLevel[item level][attribute] × slot percent × MeldParam / 100000)`, less what the item already has; the

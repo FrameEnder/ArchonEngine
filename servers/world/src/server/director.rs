@@ -725,6 +725,13 @@ pub enum LuaDirectorTask {
         who: u32,
         seconds: f32,
     },
+    /// Stop a BNpc's timeline's clock (actor ID or layout ID) for `seconds`: everything after comes that much later
+    /// (`Instance::timeline_stopped`), where a hold only puts off what comes due meanwhile. Beroald's round (quest battle
+    /// 157) went on 4.6 s later with a 9507 of his director's in it than with a 9503.
+    DelayTimeline {
+        who: u32,
+        seconds: f32,
+    },
     /// A launcher (`launcher.rs`, by layout ID) goes on (`on`) or stops: retail's Praetorium launchers cast only while
     /// their stretch was fought (the first five from map effect 4 to the ten's fall, the ride's five from its first six
     /// falling to map effect 5, five runs), though the party was near before and after.
@@ -2018,6 +2025,11 @@ impl UserData for LuaDirector {
         methods.add_method_mut("hold_timeline", |_, this, (who, seconds): (u32, f32)| {
             this.tasks
                 .push(LuaDirectorTask::HoldTimeline { who, seconds });
+            Ok(())
+        });
+        methods.add_method_mut("delay_timeline", |_, this, (who, seconds): (u32, f32)| {
+            this.tasks
+                .push(LuaDirectorTask::DelayTimeline { who, seconds });
             Ok(())
         });
         // (`at`: seconds into the anchor's points to begin from, for a fight that goes round again: The Ultimate
@@ -5858,6 +5870,14 @@ fn run_director_tasks(
                     actor_id,
                     Instant::now() + Duration::from_secs_f32(seconds.max(0.0)),
                 );
+            }
+            LuaDirectorTask::DelayTimeline { who, seconds } => {
+                let Some(actor_id) = resolve_bnpc(instance, *who) else {
+                    tracing::warn!("Failed to find bnpc {who} to delay its timeline!");
+                    continue;
+                };
+                *instance.timeline_stopped.entry(actor_id).or_default() +=
+                    crate::server::npc_behavior::in_ticks(*seconds);
             }
             LuaDirectorTask::RestartTimeline { who, anchor, at } => {
                 let Some(actor_id) = resolve_bnpc(instance, *who) else {

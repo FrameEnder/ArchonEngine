@@ -17,5 +17,8 @@
         }
     ],
     "timeline_always_plays": false,
-    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the summoner (BNpcName 6786, layout 6794203): level 50, 34718 HP. One cast, 7871 (14.7 s), 0.7 s after he's taken on; he dies of it, 1.07 s after. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, two wins by two Red Mages, `questkit chronofoil --battle` and `npc-audit`."
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the summoner (BNpcName 6786, layout 6794203): level 50, 34718 HP. One cast, 7871 (14.7 s), 0.7 s after he's taken on; he dies of it, 1.07 s after. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, three wins and a loss by three Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
+    "animation_locks": {
+        "7871": 1.1
+    }
 }

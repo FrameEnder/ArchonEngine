@@ -22,35 +22,37 @@
                 "action": 720,
                 "every": 10.6,
                 "slot": "axe",
-                "weight": 5.0,
+                "weight": 6.0,
                 "first_uses": [
                     4.8,
+                    5.0,
                     7.0,
                     7.2,
                     7.8,
                     8.7
                 ],
-                "comment": "5 uses in the three pulls, 3 of them the first; 10.6 s from one of the two to the next"
+                "comment": "6 uses in the four pulls, 3 of them the first; 10.6 s from one of the two to the next"
             },
             {
                 "action": 474,
                 "every": 10.6,
                 "slot": "axe",
-                "weight": 2.0,
+                "weight": 3.0,
                 "first_uses": [
                     4.8,
+                    5.0,
                     7.0,
                     7.2,
                     7.8,
                     8.7
                 ],
-                "comment": "2 uses, by both of them first in the third pull: on themselves, with 53, half as much damage again for 15 s"
+                "comment": "3 uses, all of them the first, by both in the third pull and one in the fourth: on themselves, with 53, half as much damage again for 15 s"
             }
         ]
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "Master Musosai's quest battle (157, quest 2560): Beroald's two axes (BNpcName 6684, layouts 6984417 and 6984418): level 50, 2304 HP. 720 (a cone before him), or 474 on himself, first 4.8 to 9.0 s after the pull, again 10.6 s later. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, three pulls (two Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "Master Musosai's quest battle (157, quest 2560): Beroald's two axes (BNpcName 6684, layouts 6984417 and 6984418): level 50, 2304 HP. 720 (a cone before him), or 474 on himself, first 4.8 to 9.0 s after the pull, again 10.6 s later. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, four pulls (three Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "720": 2.1
     }

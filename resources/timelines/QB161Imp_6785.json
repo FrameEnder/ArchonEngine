@@ -25,22 +25,22 @@
         "actions": [
             {
                 "action": 511,
-                "every": 10.0,
                 "slot": "bite",
-                "comment": "13 uses, the first of each of the seven"
+                "gaps": [8.8, 10.5, 10.5, 10.6, 10.7, 10.8, 10.8, 10.8, 10.9, 10.9, 11.0, 12.5, 12.5, 12.5, 12.5, 12.5, 12.6],
+                "comment": "39 uses, the first of each of the 28"
             },
             {
                 "action": 510,
-                "every": 10.0,
                 "slot": "bite",
                 "not_before": 2.0,
-                "comment": "5 uses"
+                "gaps": [8.0],
+                "comment": "11 uses"
             }
         ]
     },
     "timepoints": [],
     "timeline_always_plays": false,
-    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the imps (BNpcName 6677): level 50, 2071 HP. 511 (a line, that drains) as they arrive, then 510 or 511, one as often as the other, 8.0 s after a 510 and 8.0 to 10.0 s after a 511. From Bob's Chronofoil captures 5f05f877 and df31880a of 2026-12-27, two wins by two Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
+    "comment": "The Crimson Duelist's quest battle (161, quest 2577): the imps (BNpcName 6677): level 50, 2071 HP. 511 (a line, that drains) as they arrive, then 510 or 511, one as often as the other, 8.0 s after a 510 and 8.0 to 10.0 s after a 511. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, three wins and a loss by three Red Mages, `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "510": 2.0,
         "511": 2.0

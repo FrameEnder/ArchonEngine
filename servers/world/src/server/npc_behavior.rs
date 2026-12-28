@@ -349,6 +349,20 @@ pub(crate) fn pose_messages(
 /// How much of a second one behaviour tick is (`SERVER_TICK_MILLISECONDS`.)
 pub const BEHAVIOR_TICK_SECONDS: f32 = 0.5;
 
+/// Seconds in `BEHAVIOR_TICK_SECONDS`, to the nearest.
+pub(crate) fn in_ticks(seconds: f32) -> i64 {
+    (seconds.max(0.0) / BEHAVIOR_TICK_SECONDS).round() as i64
+}
+
+/// One tick on a timeline's clock, unless it stands still for some yet (`Instance::timeline_stopped`), which is then one
+/// tick less.
+fn advance_clock(position: &mut i64, stopped: Option<&mut i64>) {
+    match stopped {
+        Some(ticks) if *ticks > 0 => *ticks -= 1,
+        _ => *position += 1, // NOTE: change if the length of a server tick changes
+    }
+}
+
 /// How far (in yalms) an enemy will chase from where it spawned before giving up, going home and healing up.
 /// TODO: per enemy, from Kawari Recorder's "World" recording (gave up at ~N yalms from spawn.)
 const LEASH_DISTANCE: f32 = 40.0;
@@ -1675,11 +1689,14 @@ pub fn npc_behavior(
 
             // NOTE: this is *intentional* as I believe in retail the timing of actions are dependent on when the actor spawned
             // This doesn't have an effect if you re-aggro them or whatever.
-            *timeline_position += 1; // NOTE: change if the length of a server tick changes
+            // (Unless its clock stands still: `Instance::timeline_stopped`.)
+            advance_clock(timeline_position, instance.timeline_stopped.get_mut(id));
             // A pull-relative timeline starts when the fight does, and again at the next one.
             if timeline.from_pull && *state != NpcState::Hate {
-                *timeline_position = 0;
-                *timeline_checked = 0;
+                let start = in_ticks(timeline.start(fastrand::f32()));
+                *timeline_position = start;
+                *timeline_checked = start;
+                instance.timeline_stopped.remove(id);
                 *timeline_anchor = None;
                 *timeline_hp_done = 0;
                 struck_since.remove(id);
@@ -2388,6 +2405,13 @@ pub fn npc_behavior(
                             .map(|point| (point.data.clone(), point.restarts))
                             .collect()
                     };
+                    let acts = |(data, _): &(TimepointData, bool)| {
+                        matches!(data, TimepointData::Action { .. })
+                    };
+                    if !timeline.lingers.is_empty() && due.iter().any(acts) {
+                        let ticks = in_ticks(timeline.linger(fastrand::f32()));
+                        *instance.timeline_stopped.entry(*id).or_default() += ticks;
+                    }
                 }
                 let forced = ready.map(|(data, on)| {
                     due.insert(0, (data, false));
@@ -3533,6 +3557,63 @@ fn can_notice(from: Vec3A, rotation: f32, to: Vec3A) -> bool {
 #[cfg(test)]
 mod notice_tests {
     use super::*;
+
+    /// Master Musosai's Beroald (quest battle 157, BNpcBase 7852) as four pulls of retail's had him (Bob's Chronofoil
+    /// captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27): 9502 9.3 or 11.3 s after his 9501, the next 9501 10.0 or
+    /// 12.05 s after that, and all of it 4.6 s later when his director puts a 9507 in (`director:delay_timeline`.)
+    #[test]
+    fn a_timelines_clock_stands_still() {
+        let path = format!(
+            "{}/../../resources/timelines/QB157Beroald_7852.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let timeline: kawari::common::Timeline =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let fight = |rolls: &[f32], delays: &[(i64, f32)]| -> Vec<(f32, u32)> {
+            let mut used = Vec::new();
+            let (mut position, mut checked, mut stopped) = (0i64, 0i64, 0i64);
+            for tick in 1..=in_ticks(75.0) {
+                for (_, seconds) in delays.iter().filter(|(at, _)| *at == tick) {
+                    stopped += in_ticks(*seconds);
+                }
+                advance_clock(&mut position, Some(&mut stopped));
+                let seconds = |ticks: i64| ticks as f32 * BEHAVIOR_TICK_SECONDS;
+                let due = timeline.points_between(seconds(checked), seconds(position));
+                checked = position;
+                for point in due {
+                    if let TimepointData::Action { action_id, .. } = &point.data {
+                        used.push((seconds(tick), *action_id));
+                        stopped += in_ticks(timeline.linger(rolls[used.len() % rolls.len()]));
+                    }
+                }
+            }
+            used
+        };
+        let waits = |used: &[(f32, u32)]| -> Vec<f32> {
+            used.windows(2).map(|pair| pair[1].0 - pair[0].0).collect()
+        };
+        // Never standing still, always, and the 9507 at 20 s.
+        let short = fight(&[0.0], &[]);
+        assert_eq!(short[0], (6.5, 9501));
+        assert!(short.iter().step_by(2).all(|(_, action)| *action == 9501));
+        for (wait, retail) in waits(&short).iter().zip([9.3, 10.0].iter().cycle()) {
+            assert!((wait - retail).abs() <= 0.5, "{wait} for {retail}");
+        }
+        let long = fight(&[0.9], &[]);
+        for (wait, retail) in waits(&long).iter().zip([11.3, 12.05].iter().cycle()) {
+            assert!((wait - retail).abs() <= 0.5, "{wait} for {retail}");
+        }
+        let delayed = fight(&[0.0], &[(in_ticks(20.0), 4.6)]);
+        assert_eq!(delayed[..2], short[..2]);
+        for (late, usual) in delayed[2..].iter().zip(&short[2..]) {
+            assert_eq!((late.0 - usual.0, late.1), (4.5, usual.1));
+        }
+        // Both lengths come, two of three the longer.
+        let longer = (0..300)
+            .filter(|roll| timeline.linger(*roll as f32 / 300.0) == 2.0)
+            .count();
+        assert_eq!(longer, 200);
+    }
 
     /// Bob's marks of 2026-12-25 (The Akh Afah Amphitheatre (Hard): "strange behaviors relating to the position, and
     /// timings of shiva"): she ran at 6 yalms a second; retail's at 12, stopping 4.4 to 4.6 yalms from her tank. Half
