@@ -1088,47 +1088,66 @@ impl Inventory {
     }
 
     /// Equips the given soul crystal and places the old one (if any) back into the Armoury Chest.
-    pub fn equip_soul_crystal(&mut self, id: u32) {
-        // NOTE: This has to match client behavior exactly! See ItemOperation code for more details.
 
-        // If we already have it equipped, do nothing.
-        if self.equipped.soul_crystal.item_id == id && self.equipped.soul_crystal.quantity > 0 {
-            return;
+    /// Puts a job's soul crystal on, from the Armoury Chest or the bags, and says which slots changed (none when it's on, or
+    /// there is none.)
+    ///
+    /// The client does it by itself as a job's weapon goes on, wherever the crystal is, and tells nobody: on retail the
+    /// Samurai's, the Red Mage's, the Blue Mage's and the Beastmaster's went on from the bags right after the quest that gave
+    /// them (Bob's Chronofoil captures 811cb228, 5f05f877, df31880a and 60bb0f75), the gearset the client sends some 12 s later
+    /// naming it as worn. What was on goes to the Armoury Chest: into its slot if it came from there, else the first free one.
+    /// (Only the Armoury Chest was looked in until 2026-12-29: Bob was a Beastmaster with no crystal on, his client saying
+    /// otherwise till the next gearset.)
+    pub fn equip_soul_crystal(&mut self, id: u32) -> Vec<(ContainerType, u16)> {
+        const WORN: (ContainerType, u16) = (
+            ContainerType::Equipped,
+            physis::equipment::EquipSlot::SoulCrystal as u16,
+        );
+        let worn = self.equipped.soul_crystal;
+        if worn.item_id == id && worn.quantity > 0 {
+            return Vec::new();
         }
-
-        for i in 0..self.armoury_soul_crystal.max_slots() as u16 {
-            // Find the soul crystal in the Armoury Chest.
-            let armoury_slot = self.armoury_soul_crystal.get_slot(i);
-            if armoury_slot.item_id == id && armoury_slot.quantity > 0 {
-                // Perform the swap.
-                let operation = ItemOperation {
-                    operation_type: ItemOperationKind::Exchange,
-                    src_storage_id: ContainerType::ArmorySoulCrystal,
-                    src_container_index: i,
-                    dst_storage_id: ContainerType::Equipped,
-                    dst_container_index: 13,
-                    ..Default::default()
-                };
-                self.process_action(&operation);
-
-                return;
+        let Some((container, slot)) = self.find_soul_crystal(id) else {
+            return Vec::new();
+        };
+        let crystal = self.get_item(container, slot).unwrap_or_default();
+        let mut changed = vec![(container, slot), WORN];
+        let mut left = Item::default();
+        if worn.quantity > 0 {
+            if container == ContainerType::ArmorySoulCrystal {
+                left = worn;
+            } else if let Some(free) = self.add_in_next_free_armory_slot(WORN.1) {
+                self.add_in_slot(worn, &free.container, free.slot);
+                changed.push((free.container, free.slot));
+            } else {
+                // (No room in the chest: in the crystal's place in the bags.)
+                left = worn;
             }
         }
+        self.add_in_slot(left, &container, slot);
+        self.add_in_slot(crystal, &WORN.0, WORN.1);
+        changed
     }
 
-    /// Checks if the soul crystal exists in your inventory.
-    pub fn has_soul_crystal(&mut self, id: u32) -> bool {
-        // TODO: can you move the soul crystal somewhere else?
-
-        for i in 0..self.armoury_soul_crystal.max_slots() as u16 {
-            // Find the soul crystal in the Armoury Chest.
-            let armoury_slot = self.armoury_soul_crystal.get_slot(i);
-            if armoury_slot.item_id == id && armoury_slot.quantity > 0 {
-                return true;
-            }
-        }
-
-        false
+    /// Where a soul crystal is that isn't worn: the Armoury Chest, then the bags.
+    pub fn find_soul_crystal(&self, id: u32) -> Option<(ContainerType, u16)> {
+        [
+            ContainerType::ArmorySoulCrystal,
+            ContainerType::Inventory0,
+            ContainerType::Inventory1,
+            ContainerType::Inventory2,
+            ContainerType::Inventory3,
+        ]
+        .into_iter()
+        .find_map(|container_type| {
+            let container = self.get_container(container_type)?;
+            (0..container.max_slots() as u16)
+                .find(|slot| {
+                    let item = container.get_slot(*slot);
+                    item.item_id == id && item.quantity > 0
+                })
+                .map(|slot| (container_type, slot))
+        })
     }
 
     /// Puts the equipment in `slot` back into the Armoury Chest.
@@ -1796,6 +1815,45 @@ mod tests {
 
         assert_eq!(inventory.equipped.get_slot(3).item_id, 3010);
         assert_eq!(inventory.armoury_body.get_slot(0).item_id, 2990);
+    }
+
+    /// A job's crystal goes on from the bags as well as the Armoury Chest, what was on into the chest's first free slot: the
+    /// Samurai's from page 0 slot 6 over the White Mage's, to 3400 slot 1 with 0 taken (Bob's Chronofoil capture 5f05f877.)
+    /// Bob's mark of 2026-12-29: "I am a beastmaster without a beastmaster crystal equiped".
+    #[test]
+    fn a_soul_crystal_goes_on_from_the_bags() {
+        const SAMURAI: u32 = 17741;
+        const WHITE_MAGE: u32 = 4547;
+        let mut inventory = Inventory::default();
+        *inventory.pages[0].get_slot_mut(6) = item(SAMURAI);
+        *inventory.equipped.get_slot_mut(13) = item(WHITE_MAGE);
+        *inventory.armoury_soul_crystal.get_slot_mut(0) = item(4542);
+        assert_eq!(
+            inventory.equip_soul_crystal(SAMURAI),
+            [
+                (ContainerType::Inventory0, 6),
+                (ContainerType::Equipped, 13),
+                (ContainerType::ArmorySoulCrystal, 1),
+            ]
+        );
+        assert_eq!(inventory.equipped.soul_crystal.item_id, SAMURAI);
+        assert!(inventory.pages[0].get_slot(6).is_empty_slot());
+        assert_eq!(
+            inventory.armoury_soul_crystal.get_slot(1).item_id,
+            WHITE_MAGE
+        );
+        // Worn already, and one they haven't got: nothing changes.
+        assert!(inventory.equip_soul_crystal(SAMURAI).is_empty());
+        assert!(inventory.equip_soul_crystal(47474).is_empty());
+        // From the chest the two change places.
+        assert_eq!(
+            inventory.equip_soul_crystal(WHITE_MAGE),
+            [
+                (ContainerType::ArmorySoulCrystal, 1),
+                (ContainerType::Equipped, 13),
+            ]
+        );
+        assert_eq!(inventory.armoury_soul_crystal.get_slot(1).item_id, SAMURAI);
     }
 
     /// Retail's high-quality Cordial came out of the slot it was used from (page 1, slot 16: Bob's Chronofoil capture

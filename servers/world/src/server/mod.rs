@@ -2130,6 +2130,29 @@ pub async fn server_main_loop(
                                     DestinationNetwork::ZoneClients,
                                 );
                             }
+                            QueuedTaskData::NpcBegins { request, cast_time } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index)
+                                    && instance.find_actor(task.from_actor_id).is_some_and(
+                                        |actor| {
+                                            // (Unless it was stopped, or felled, in the meantime.)
+                                            actor.get_common_spawn().health_points > 0
+                                                && matches!(actor, NetworkedActor::Npc { cast: Some(cast), .. }
+                                                    if cast.action_id == request.action_id)
+                                        },
+                                    )
+                                {
+                                    npc_behavior::begin_action(
+                                        &network,
+                                        &game_data,
+                                        instance,
+                                        task.from_actor_id,
+                                        request.clone(),
+                                        *cast_time,
+                                        0.0,
+                                    );
+                                }
+                            }
                             QueuedTaskData::NpcActs { action, target } => {
                                 let mut data = data.lock();
                                 if let Some(instance) = data.instances.get_mut(*instance_index)

@@ -2917,10 +2917,14 @@ async fn process_packet(
                                     socketed.item_id == id && socketed.quantity > 0
                                 }) {
                                     // The crystal they wear is this weapon's job's (`class_from_equipment`): it stays. It
-                                    // was taken off, it not being in the Armoury Chest (`has_soul_crystal`), so another
+                                    // was taken off, it not being in the Armoury Chest (`find_soul_crystal`), so another
                                     // White Mage's cane made her a conjurer.
                                 } else if let Some(id) = id
-                                    && connection.player_data.inventory.has_soul_crystal(id)
+                                    && connection
+                                        .player_data
+                                        .inventory
+                                        .find_soul_crystal(id)
+                                        .is_some()
                                 {
                                     tracing::info!(
                                         "*We* are equipping soul crystal {id} based on client behavior..."
@@ -2960,6 +2964,9 @@ async fn process_packet(
                                     connection.change_class_based_on_weapon().await;
                                 }
                             }
+
+                            // (None but that weapon's path: their client may think it's off.)
+                            connection.wear_job_crystal(true).await;
 
                             // This is also something done client-side.
                             connection.remove_incompatible_armor(action).await;

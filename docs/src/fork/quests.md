@@ -1688,6 +1688,16 @@ crystal's a Move from slot 13 to ArmorySoulCrystal slot 0, the rest each to itse
 count, the equipped container again, and the class change back to 6 (*A gearset's moves* above);
 `equip_gearset` takes the class from the gearset's weapon. Putting it back from the armoury was as the first time.
 
+**A crystal goes on by itself from the bags too** (2026-12-29, `Inventory::equip_soul_crystal`). As a job's weapon goes on, the client
+puts its crystal on wherever it is, and neither side says so: the Samurai's, Red Mage's, Blue Mage's and Beastmaster's on retail, each
+from the bags right after its quest (Bob's Chronofoil captures 811cb228, 5f05f877, df31880a, 60bb0f75), the crystal that was on going
+to the Armoury Chest's first free slot. The next gearset (254, some 12 s later) named it as worn. The server only looked in the
+Armoury Chest, so its answer to that gearset took the crystal off again, and the gearset Bob then saved had none: "I am a
+beastmaster without a beastmaster crystal equiped" (his mark of that day.) **A job with no class under it** (ClassJobParent itself:
+the Dark Knight on) **is never without its crystal** (`GameData::crystal_only_job`, `wear_job_crystal`): after a gearset, a move of
+equipment and on arriving in a zone it's put on from the chest or the bags, and the client told. If they haven't got it anywhere
+nothing is done; what retail says then isn't known. Test `a_soul_crystal_goes_on_from_the_bags`.
+
 **The class the equipment makes** (`class_from_equipment`, since 2026-11-10): the worn soul crystal's job when the
 weapon is one that job can use (its ClassJobCategory lists the job: a conjurer's cane with the White Mage's crystal,
 24), otherwise the weapon's class (the first its category lists). A weapon put on, a gearset (crystal included or
@@ -1698,7 +1708,7 @@ she stayed a conjurer with the crystal on, through the In the Eyes of Gods and M
 attributes (ClassJob's modifiers) and traits (bundles 20261109-195426, line 888 to 971, and 20261110-104012). Zoning in
 (and logging in) now puts a class that doesn't match the equipment right, quietly, and saves it
 (`match_class_to_equipment`). A second cane of the same family put on while the crystal is worn used to take the
-crystal off (it isn't in the Armoury Chest, `has_soul_crystal`), so it's kept now.
+crystal off (it isn't in the Armoury Chest, `find_soul_crystal`), so it's kept now.
 
 **Unlock links.** A quest's `REWARD…` parameters are unlock links it grants when finished (`get_quest_unlock_links`,
 `grant_quest_unlocks`): Spirithold Broken's `REWARD0 = 9` is the Recommendations window and `REWARD_LEVE = 5`

@@ -602,6 +602,33 @@ impl ZoneConnection {
         }
     }
 
+    /// A job that has no class under it (`GameData::crystal_only_job`) is never without its soul crystal: puts it on from the
+    /// Armoury Chest or the bags when it isn't, and tells the client if `tell`. What gets here is a gearset saved without
+    /// it, or a character left so before 2026-12-29 (Bob's Beastmaster: `Inventory::equip_soul_crystal`.)
+    pub async fn wear_job_crystal(&mut self, tell: bool) {
+        let class = self.player_data.classjob.current_class as u16;
+        let Some(crystal) = self.game_data.lock().crystal_only_job(class) else {
+            return;
+        };
+        let worn = self.player_data.inventory.equipped.soul_crystal;
+        if worn.item_id == crystal && worn.quantity > 0 {
+            return;
+        }
+        let changed = self.player_data.inventory.equip_soul_crystal(crystal);
+        if changed.is_empty() {
+            tracing::warn!(
+                "Job {class} without its soul crystal ({crystal}), which they haven't got"
+            );
+            return;
+        }
+        tracing::info!("Job {class}'s soul crystal ({crystal}) was off: put on");
+        if tell {
+            for (container, slot) in changed {
+                self.send_inventory_slot(container, slot).await;
+            }
+        }
+    }
+
     /// Changes the class based on the weapon equipped (and the soul crystal, see `class_from_equipment`.)
     pub async fn change_class_based_on_weapon(&mut self) {
         let Some(class) = self.class_from_equipment() else {
@@ -893,6 +920,7 @@ impl ZoneConnection {
 
         // Change class as needed.
         self.change_class_based_on_weapon().await;
+        self.wear_job_crystal(true).await;
 
         // Then finally, resend stats.
         self.send_stats().await;

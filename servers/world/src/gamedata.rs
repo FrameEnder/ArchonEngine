@@ -3512,6 +3512,15 @@ impl GameData {
         Some(self.classjob_sheet.row(classjob_id as u32)?.ItemSoulCrystal).filter(|x| *x != 0)
     }
 
+    /// The soul crystal a job can't be without, for one with no class of its own under it (its ClassJobParent is itself: the
+    /// Dark Knight, the Samurai, the Beastmaster...): its weapon alone makes them nothing else. None for a class, or a job that
+    /// is one without its crystal (a White Mage's a conjurer.)
+    pub fn crystal_only_job(&mut self, classjob_id: u16) -> Option<u32> {
+        let row = self.classjob_sheet.row(classjob_id as u32)?;
+        (row.ItemSoulCrystal != 0 && row.ClassJobParent as u32 == classjob_id as u32)
+            .then_some(row.ItemSoulCrystal)
+    }
+
     /// The job a quest unlocks (the ClassJob row whose UnlockQuest it is, `quest_id` being the Quest row) and that job's
     /// soul crystal: Seer Folly (66615) the White Mage's (24) and 4547.
     pub fn get_job_unlocked_by_quest(&mut self, quest_id: u32) -> Option<(u32, u32)> {

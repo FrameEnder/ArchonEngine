@@ -18,6 +18,16 @@ From Bob's Chronofoil captures 0b3334f2 and 1e72789c ([Events](events.md#starlig
 * The bell didn't name two NPCs within its reach once (layouts 1146392 and 2217679). It names them here, which starts nothing.
 * An event that's turned off while someone is in 1384 leaves them there; the way out still works.
 
+## Beroald's attack off his body's centre (157, Bob's mark of 2026-12-29)
+
+Not settled: which attack it was, and what the client drew ([Quest Battles](quest-battles.md)). The server's packets have every one
+of his areas on his own spot and facing. The step and swing in one instant is put right since; whether it was that needs his next run.
+
+## A job's soul crystal (2026-12-29, unplayed)
+
+Putting a job's weapon on with its crystal nowhere to be found (thrown away) still makes them that job without it, with a warning in
+the log: retail's answer wasn't captured. That the chest is looked in before the bags is a guess (no capture had the crystal in both.)
+
 ## Every enemy's first use of an action (2026-12-29, unplayed)
 
 39 kinds of enemy whose every action waits for a time in the fight (`first_uses` or `not_before` on all of a rotation's

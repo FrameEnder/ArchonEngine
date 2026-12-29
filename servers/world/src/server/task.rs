@@ -21,6 +21,11 @@ pub enum QueuedTaskData {
     },
     /// An NPC begins an action its director wanted while its last one was still going (`npc_behavior::own_action_over`.)
     NpcActs { action: u32, target: ObjectId },
+    /// An NPC's cast of its own begins (`npc_behavior::begin_action`), once its last action and its step are over.
+    NpcBegins {
+        request: ActionRequest,
+        cast_time: f32,
+    },
     LoseStatusEffect {
         effect_id: u16,
         effect_param: u16,

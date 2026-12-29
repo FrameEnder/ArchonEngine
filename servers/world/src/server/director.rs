@@ -1195,6 +1195,8 @@ pub struct ActorInfo {
     /// Its class or job (`info[…].class_job`): The Whorleater (Hard)'s Waterspout came down on the party's two healers,
     /// every time (Bob's Chronofoil captures of 2026-12-09, sixteen times.)
     pub class_job: u8,
+    /// Whether its cast bar is running (`info[…].casting`): Master Musosai's Beroald turns on him once his cast is over.
+    pub casting: bool,
     /// A player's job gauge by name (`info[…].gauge`, `job_gauge::GaugeField`; none for anyone else): The Crimson Duelist's
     /// lines come as the Red Mage's White and Black Mana reach a mark (Bob's Chronofoil capture 5f05f877.)
     pub gauge: Vec<(&'static str, i32)>,
@@ -2862,6 +2864,7 @@ impl DirectorData {
                 entry.set("id", actor.actor_id)?;
                 entry.set("base_id", actor.base_id)?;
                 entry.set("class_job", actor.class_job)?;
+                entry.set("casting", actor.casting)?;
                 if !actor.gauge.is_empty() {
                     let gauge = self.lua.0.create_table()?;
                     for (name, value) in &actor.gauge {
@@ -3688,6 +3691,7 @@ fn update_director(instance: &mut Instance) {
                 _ => 0,
             },
             class_job: common.classjob_id,
+            casting: is_casting(actor),
             gauge: match actor {
                 NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
                 _ => Vec::new(),
@@ -3726,6 +3730,7 @@ fn update_director(instance: &mut Instance) {
                 second_id: 0,
                 base_id: 0,
                 class_job: common.classjob_id,
+                casting: is_casting(actor),
                 gauge: match actor {
                     NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
                     _ => Vec::new(),
@@ -3766,6 +3771,7 @@ fn update_director(instance: &mut Instance) {
                     0
                 },
                 class_job: common.classjob_id,
+                casting: is_casting(actor),
                 gauge: Vec::new(),
             },
         );
@@ -3773,6 +3779,12 @@ fn update_director(instance: &mut Instance) {
     if let Some(director) = instance.directors.first_mut() {
         director.update(&npc_health, player_health, &info);
     }
+}
+
+/// Whether an NPC's cast bar is running (`ActorInfo::casting`.)
+fn is_casting(actor: &NetworkedActor) -> bool {
+    matches!(actor, NetworkedActor::Npc { cast: Some(cast), .. }
+        if !cast.bar_left(std::time::Instant::now()).is_zero())
 }
 
 /// The second on an NPC's enmity list among the living (`ActorInfo::second_id`): 0 with fewer than two.

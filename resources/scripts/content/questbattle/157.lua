@@ -414,11 +414,11 @@ function bladeAgain(updates)
         local blade = d:spawn_bnpc(BLADE, he.x, he.y, he.z, he.rotation)
         d:hold_bnpc(blade)
         d:delay(0)
-        -- (Unseen till it strikes, and gone as it does: retail's Appear and FadeOut in the same instant.)
-        d:appear_bnpc(blade, 0, BLADE_LANDS / 2, false, false)
         after(BLADE_LANDS, function(d2)
+            -- (Unseen till it strikes, and gone as it does: retail's FadeOut, Appear and 9504 in the same instant.)
             d2:delay(0.1)
             d2:fade_out_bnpc(blade)
+            d2:appear_bnpc(blade, 0, 0, false, false)
             d2:actor_use_action(blade, ACTION_FAST_BLADE_2)
             d2:delay(0)
             after(BLADE_GONE, function(d3) d3:despawn_bnpc(blade) end)
@@ -548,7 +548,11 @@ function onUpdate(director, health, player_health, info)
         testOver(director)
     end
     local beroald = health[BEROALD]
-    if phase == SEQUENCE_BEROALD and beroald ~= nil and beroald <= ON_MUSOSAI_BELOW then
+    -- (Not in the middle of a cast: in all three wins his last 9507 had landed 4.1 to 6.0 s before. Bob's run of 2026-12-29 had
+    -- him run off under it, its half-circle left where he had been.)
+    local he = last_info[BEROALD]
+    if phase == SEQUENCE_BEROALD and beroald ~= nil and beroald <= ON_MUSOSAI_BELOW
+            and not (he ~= nil and he.casting) then
         onMusosai(director)
     end
     BATTLE:update(director, health, player_health, info)

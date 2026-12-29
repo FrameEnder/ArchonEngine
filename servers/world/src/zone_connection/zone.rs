@@ -494,6 +494,7 @@ impl ZoneConnection {
         self.haste = 100;
         self.synced_fate = None;
         self.match_class_to_equipment();
+        self.wear_job_crystal(true).await;
         self.update_class_info().await;
         self.send_stats().await;
 

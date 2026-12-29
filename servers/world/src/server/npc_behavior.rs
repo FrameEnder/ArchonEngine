@@ -1088,6 +1088,8 @@ pub fn npc_behavior(
     instance.timeline_held.retain(|_, until| *until > busy_now);
     instance.rooted_npcs.retain(|_, until| *until > busy_now);
     instance.npc_locks.retain(|_, until| *until > busy_now);
+    instance.npc_arrivals.retain(|_, until| *until > busy_now);
+    let mut arrivals: Vec<(ObjectId, Instant)> = Vec::new();
     // NPCs whose step a wall or a drop cut short this tick: their path goes on from where they stopped.
     let mut walled: HashSet<ObjectId> = HashSet::new();
     // Party bots going round the way their player walked instead (`by_the_footsteps`): their new path.
@@ -1672,10 +1674,14 @@ pub fn npc_behavior(
             // Whether it took a step this tick (not only turned): a cast waits for the next (`stepped`, below.)
             let mut stepped = false;
             for msg in &actor_moves {
-                if let (_, FromServer::ActorMove(msg_id, pos, rotation, ..)) = msg
+                if let (_, FromServer::ActorMove(msg_id, pos, rotation, .., speed)) = msg
                     && *id == *msg_id
                 {
-                    stepped |= flat_distance(spawn.common.position.0, pos.0) >= MIN_STEP;
+                    let step = flat_distance(spawn.common.position.0, pos.0);
+                    if step >= MIN_STEP {
+                        stepped = true;
+                        arrivals.push((*id, busy_now + step_takes(step, *speed)));
+                    }
                     spawn.common.position = *pos;
                     spawn.common.rotation = *rotation;
                 }
@@ -2991,6 +2997,8 @@ pub fn npc_behavior(
         network.send_in_range_instance(id, instance, msg, DestinationNetwork::ZoneClients);
     }
 
+    instance.npc_arrivals.extend(arrivals);
+
     // The lock-on markers, from their targets to everyone around (retail: ActorControl 34 from the tank, the moment the
     // boss's cast began.)
     for (target, lockon) in new_lockons {
@@ -3021,120 +3029,35 @@ pub fn npc_behavior(
     }
 
     for (id, request, cast_time) in new_action_requests {
-        // An area retail placed on the caster's own spot is aimed there, wherever its target stands (`cast_spot`.)
-        if let Some(NetworkedActor::Npc {
-            cast: Some(cast),
-            spawn,
-            ..
-        }) = instance.find_actor_mut(id)
-        {
-            cast.target_position = cast_spot(
-                request.action_id,
-                spawn.common.position.0,
-                cast.target_position,
-            );
-        }
-        queue_leap(
-            instance,
-            id,
-            request.action_id,
-            request.target.object_id,
-            cast_time,
-        );
-        // No ToggleWeapon after each action: retail draws an NPC's weapon once as it takes someone on (94 ToggleWeapon
-        // in the Copperbell Mines' first stretch against Kawari's 523, Bob's captures of 2026-10-25). Kawari drew it
-        // again 0.5 s after every action, as NPCs had dropped out of their stance after acting (2026-10-13), probably from
-        // the lock (0.6) and swing (0) its NPC ActionEffects carried then, now retail's (`action.rs`.)
-        if cast_time == 0.0 {
-            // (An auto-attack on retail's clock swings when it's due: `swing_in`.)
-            let mut delay = swing_delays.get(&id).copied().unwrap_or(0.0);
-            // What it does right before it (`RotationAction::lead_in`: a ninja's mudras.)
-            for lead in lead_in_of(instance, id, request.action_id) {
-                let on_itself = ObjectTypeId {
-                    object_id: id,
-                    object_type: ObjectTypeKind::None,
-                };
+        // Once it's where its step takes it, and its last action is over (`own_action_over`.)
+        if cast_time > 0.0 {
+            let wait = own_action_over(instance, id, Instant::now());
+            if !wait.is_zero() {
+                if let Some(NetworkedActor::Npc {
+                    cast: Some(cast), ..
+                }) = instance.find_actor_mut(id)
+                {
+                    cast.until += wait;
+                }
                 instance.insert_task(
                     ClientId::default(),
                     id,
-                    Duration::from_secs_f32(delay),
-                    QueuedTaskData::CastAction {
-                        request: ActionRequest {
-                            action_id: lead,
-                            target: on_itself,
-                            ..request.clone()
-                        },
-                        interruptible: false,
-                    },
+                    wait,
+                    QueuedTaskData::NpcBegins { request, cast_time },
                 );
-                delay += kawari::common::LEAD_IN_EVERY;
+                continue;
             }
-            instance.insert_task(
-                ClientId::default(),
-                id,
-                Duration::from_secs_f32(delay),
-                QueuedTaskData::CastAction {
-                    request: request.clone(),
-                    interruptible: false,
-                },
-            );
-        } else {
-            // The cast's position is where it's aimed, and one placed on the ground names no target (`cast_aim`.)
-            let aim = retail_cast_aim(
-                request.action_id,
-                game_data
-                    .lock()
-                    .get_action_info(request.action_id)
-                    .map(|info| info.cast_type),
-            );
-            let (cast_target, position) = {
-                let actor = instance.find_actor(id).unwrap();
-                let aimed_at = match actor {
-                    NetworkedActor::Npc {
-                        cast: Some(cast), ..
-                    } => cast.target_position,
-                    _ => actor.position().0,
-                };
-                if aim == CastAim::Caster {
-                    (id, actor.position())
-                } else {
-                    cast_aim(aim, request.target.object_id, aimed_at)
-                }
-            };
-
-            // inform players that this enemy is casting
-            let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorCast {
-                spell_id: request.action_id as u16,
-                action_type: request.action_type,
-                omen_delay: retail_omen_delay(request.action_id),
-                action_id: request.action_id,
-                cast_time: npc_cast_bar_time(cast_time),
-                target: cast_target,
-                rotation: request.rotation1,
-                interruptible: false,
-                ballista_entity_id: ObjectId::default(),
-                position,
-            });
-
-            let mut network = network.lock();
-            network.send_in_range_instance(
-                id,
-                instance,
-                FromServer::PacketSegment(ipc, id),
-                DestinationNetwork::ZoneClients,
-            );
-            face_for_cast(&mut network, instance, id, request.rotation1);
-
-            instance.insert_task(
-                ClientId::default(),
-                id,
-                Duration::from_secs_f32(cast_time),
-                QueuedTaskData::CastAction {
-                    request: request.clone(),
-                    interruptible: false, // TODO
-                },
-            );
         }
+        let swing_delay = swing_delays.get(&id).copied().unwrap_or(0.0);
+        begin_action(
+            &network,
+            &game_data,
+            instance,
+            id,
+            request,
+            cast_time,
+            swing_delay,
+        );
     }
 
     // Poses: the line and its action timeline to everyone in range, and the NPC does nothing else meanwhile.
@@ -4260,9 +4183,156 @@ pub fn retail_omen_delay(action: u32) -> u8 {
     delays.get(&action).copied().unwrap_or(0)
 }
 
+/// An NPC's action begins: its cast bar and area to those around, or, an instant one, its effect on its way
+/// (`swing_delay` seconds from now.)
+pub fn begin_action(
+    network: &Arc<Mutex<NetworkState>>,
+    game_data: &Arc<Mutex<GameData>>,
+    instance: &mut Instance,
+    id: ObjectId,
+    request: ActionRequest,
+    cast_time: f32,
+    swing_delay: f32,
+) {
+    // An area retail placed on the caster's own spot is aimed there, wherever its target stands (`cast_spot`.)
+    if let Some(NetworkedActor::Npc {
+        cast: Some(cast),
+        spawn,
+        ..
+    }) = instance.find_actor_mut(id)
+    {
+        cast.target_position = cast_spot(
+            request.action_id,
+            spawn.common.position.0,
+            cast.target_position,
+        );
+    }
+    queue_leap(
+        instance,
+        id,
+        request.action_id,
+        request.target.object_id,
+        cast_time,
+    );
+    // No ToggleWeapon after each action: retail draws an NPC's weapon once as it takes someone on (94 ToggleWeapon
+    // in the Copperbell Mines' first stretch against Kawari's 523, Bob's captures of 2026-10-25). Kawari drew it
+    // again 0.5 s after every action, as NPCs had dropped out of their stance after acting (2026-10-13), probably from
+    // the lock (0.6) and swing (0) its NPC ActionEffects carried then, now retail's (`action.rs`.)
+    if cast_time == 0.0 {
+        // (An auto-attack on retail's clock swings when it's due: `swing_in`.)
+        // Nor before the step it took is over: with the step's ActorMove and the swing in one instant, as every one
+        // that came into reach had them, the client had it swinging a step away from where it stood.
+        let mut delay = swing_delay.max(instance.npc_arrivals.get(&id).map_or(0.0, |until| {
+            until
+                .saturating_duration_since(Instant::now())
+                .as_secs_f32()
+        }));
+        // What it does right before it (`RotationAction::lead_in`: a ninja's mudras.)
+        for lead in lead_in_of(instance, id, request.action_id) {
+            let on_itself = ObjectTypeId {
+                object_id: id,
+                object_type: ObjectTypeKind::None,
+            };
+            instance.insert_task(
+                ClientId::default(),
+                id,
+                Duration::from_secs_f32(delay),
+                QueuedTaskData::CastAction {
+                    request: ActionRequest {
+                        action_id: lead,
+                        target: on_itself,
+                        ..request.clone()
+                    },
+                    interruptible: false,
+                },
+            );
+            delay += kawari::common::LEAD_IN_EVERY;
+        }
+        instance.insert_task(
+            ClientId::default(),
+            id,
+            Duration::from_secs_f32(delay),
+            QueuedTaskData::CastAction {
+                request: request.clone(),
+                interruptible: false,
+            },
+        );
+    } else {
+        // The cast's position is where it's aimed, and one placed on the ground names no target (`cast_aim`.)
+        let aim = retail_cast_aim(
+            request.action_id,
+            game_data
+                .lock()
+                .get_action_info(request.action_id)
+                .map(|info| info.cast_type),
+        );
+        let (cast_target, position) = {
+            let actor = instance.find_actor(id).unwrap();
+            let aimed_at = match actor {
+                NetworkedActor::Npc {
+                    cast: Some(cast), ..
+                } => cast.target_position,
+                _ => actor.position().0,
+            };
+            if aim == CastAim::Caster {
+                (id, actor.position())
+            } else {
+                cast_aim(aim, request.target.object_id, aimed_at)
+            }
+        };
+
+        // inform players that this enemy is casting
+        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActorCast {
+            spell_id: request.action_id as u16,
+            action_type: request.action_type,
+            omen_delay: retail_omen_delay(request.action_id),
+            action_id: request.action_id,
+            cast_time: npc_cast_bar_time(cast_time),
+            target: cast_target,
+            rotation: request.rotation1,
+            interruptible: false,
+            ballista_entity_id: ObjectId::default(),
+            position,
+        });
+
+        let mut network = network.lock();
+        network.send_in_range_instance(
+            id,
+            instance,
+            FromServer::PacketSegment(ipc, id),
+            DestinationNetwork::ZoneClients,
+        );
+        face_for_cast(&mut network, instance, id, request.rotation1);
+
+        instance.insert_task(
+            ClientId::default(),
+            id,
+            Duration::from_secs_f32(cast_time),
+            QueuedTaskData::CastAction {
+                request: request.clone(),
+                interruptible: false, // TODO
+            },
+        );
+    }
+}
+
+/// How long the clients walk an NPC's step (`speed` its ActorMove's, tenths of a yalm a second): no longer than till its
+/// next one could come.
+fn step_takes(step: f32, speed: Option<u8>) -> Duration {
+    let speed = speed.map_or(NPC_RUN_SPEED, |speed| speed as f32 / 10.0);
+    Duration::from_secs_f32((step / speed.max(1.0)).min(LONGEST_STEP))
+}
+
+/// (A tick's.)
+const LONGEST_STEP: f32 = 0.5;
+
 /// How long until an NPC's last action is over: its effect out, where that's still to come, and the action's animation
 /// lock after it. Retail's NPCs begin no cast before: none of some 53,000 in Bob's and Connor's Chronofoil captures
 /// that came within 6 s of the caster's action before it (locks of 0.1 to 5.6 s), nor does another action of the caster's go off in a cast.
+///
+/// Nor before the step it has just taken is over: of 2,612 casts of theirs within 3 s of a step, 3 came in the same
+/// instant (all of one action's, 34717.) The step's ActorMove and the cast together had the client draw the area where the
+/// NPC was going and the NPC walking there. (Until 2026-12-29 only a rotation's casts waited: `begins_now`.)
 ///
 /// To the client an action's effect ends whatever its user is casting, the cast bar and the area on the ground with it.
 /// Master Musosai's Beroald began his 9503 and 9507 in the half second his 9502 was on its way, and Bob saw neither
@@ -4294,8 +4364,10 @@ pub(crate) fn own_action_over(instance: &Instance, id: ObjectId, now: Instant) -
         })
         .max();
     let locked = instance.npc_locks.get(&id).copied();
+    let arrives = instance.npc_arrivals.get(&id).copied();
     on_its_way
         .max(locked)
+        .max(arrives)
         .map_or(Duration::ZERO, |until| until.saturating_duration_since(now))
 }
 
@@ -4328,8 +4400,21 @@ pub fn npc_use_action(
             .unwrap_or(0) as f32
             / 1000.0
     };
-    if cast_time > 0.0 {
-        let wait = own_action_over(instance, actor_id, Instant::now());
+    {
+        // Nothing of its own goes off in the middle of its cast either: 16 of 9,888 casts on retail had anything else of the
+        // caster's in them. (Beroald swung at Musosai under his own 9507: Bob's run of 2026-12-29.)
+        let now = Instant::now();
+        let casting = match instance.find_actor(actor_id) {
+            Some(NetworkedActor::Npc {
+                cast: Some(cast), ..
+            }) => cast.bar_left(now),
+            _ => Duration::ZERO,
+        };
+        let wait = if cast_time > 0.0 {
+            own_action_over(instance, actor_id, now).max(casting)
+        } else {
+            casting
+        };
         if !wait.is_zero() {
             instance.insert_task(
                 ClientId::default(),

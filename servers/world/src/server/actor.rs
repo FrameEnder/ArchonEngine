@@ -93,6 +93,17 @@ pub struct NpcCast {
     pub target: ObjectId,
 }
 
+impl NpcCast {
+    /// How much longer its bar runs: none for an instant action, or one waiting for its swing.
+    pub fn bar_left(&self, now: Instant) -> std::time::Duration {
+        if self.length.is_zero() {
+            std::time::Duration::ZERO
+        } else {
+            self.until.saturating_duration_since(now)
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum NetworkedActor {
     Player {

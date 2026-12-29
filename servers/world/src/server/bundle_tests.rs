@@ -6608,6 +6608,33 @@ fn an_npc_begins_no_cast_before_its_last_action_is_over() {
         Duration::ZERO
     );
 
+    // Nor before the step it took is over (retail: 3 of 2,612 casts came with one, all of one action's.)
+    world.instance.npc_locks.clear();
+    let there = now + Duration::from_millis(134);
+    world.instance.npc_arrivals.insert(beroald, there);
+    assert_eq!(
+        own_action_over(&world.instance, beroald, now),
+        Duration::from_millis(134)
+    );
+    assert_eq!(
+        own_action_over(&world.instance, beroald, there),
+        Duration::ZERO
+    );
+
+    // And his bar runs till its end; an instant action, or a swing on its way, has none.
+    let mut cast = crate::server::actor::NpcCast {
+        until: now + Duration::from_secs(7),
+        length: Duration::from_secs(7),
+        target_position: glam::Vec3A::ZERO,
+        rotation: 0.0,
+        action_id: 9507,
+        target: beroald,
+    };
+    assert_eq!(cast.bar_left(now), Duration::from_secs(7));
+    assert_eq!(cast.bar_left(now + Duration::from_secs(8)), Duration::ZERO);
+    cast.length = Duration::ZERO;
+    assert_eq!(cast.bar_left(now), Duration::ZERO);
+
     // Someone else's action holds nobody.
     let other = world.enemy(ENEMY + 1, [5.0, 0.0, 2.0], 1605);
     assert_eq!(own_action_over(&world.instance, other, now), Duration::ZERO);

@@ -363,6 +363,8 @@ pub struct Instance {
     /// When the animation lock of each NPC's last action is over: it begins no cast before (`npc_behavior::
     /// own_action_over`.)
     pub npc_locks: HashMap<ObjectId, std::time::Instant>,
+    /// When each NPC that has just taken a step is there, as the clients walk it (`npc_behavior::own_action_over`.)
+    pub npc_arrivals: HashMap<ObjectId, std::time::Instant>,
     /// BNpcs that hold a guard up in front of them (`director:guard_front`), with how far to each side of their
     /// facing it reaches (radians): a hit from inside it is blocked for nothing (`action::guards_against`.)
     pub front_guards: HashMap<ObjectId, f32>,

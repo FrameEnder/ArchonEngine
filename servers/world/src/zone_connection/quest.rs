@@ -607,7 +607,7 @@ impl ZoneConnection {
         };
         let item_id = item.item_id;
         let inventory = &mut self.player_data.inventory;
-        if inventory.has_soul_crystal(item_id)
+        if inventory.find_soul_crystal(item_id).is_some()
             || inventory.count_in_bags(item_id) > 0
             || (inventory.equipped.soul_crystal.item_id == item_id
                 && inventory.equipped.soul_crystal.quantity > 0)
