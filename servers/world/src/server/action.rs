@@ -921,50 +921,215 @@ pub fn targets_event_object(
 }
 
 /// An action's cast on an event NPC or object ended. As retail (Bob's Chronofoil capture b23b91ef, Cure on Trial by
-/// Water's wounded Wood Wailer): the ActionEffect on it (0.1 s lock; retail's carried a heal Kawari doesn't show),
-/// then, about a second later, the quest's event of type ActionResult with the action as its argument, which the zone
-/// connection starts if a quest listens for it (`FromServer::ActionOnEventObject`.)
+/// Water's wounded Wood Wailer): the ActionEffect on it (retail's carried a heal Kawari doesn't show), then, as the action
+/// lands, the quest's event of type ActionResult with the action as its argument, which the zone connection starts if a
+/// quest listens for it (`event_npcs_hear_of`.)
 pub fn use_action_on_event_object(
     network: Arc<Mutex<NetworkState>>,
     data: Arc<Mutex<WorldServer>>,
+    game_data: Arc<Mutex<GameData>>,
     from_id: ClientId,
     from_actor_id: ObjectId,
     request: &ActionRequest,
 ) {
-    let data = data.lock();
-    let Some(instance) = data.find_actor_instance(from_actor_id) else {
+    let has_cast_time = game_data
+        .lock()
+        .get_casttime(request.action_id)
+        .is_some_and(|(_, cast_time)| cast_time > 0);
+    let mut data = data.lock();
+    let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
         return;
     };
     let Some(actor) = instance.find_actor(from_actor_id) else {
         return;
     };
-    let mut network = network.lock();
-    let ipc = ActionEffect {
-        animation_target_id: request.target,
-        targets: vec![request.target],
-        action_id: request.action_id,
-        animation_lock: EVENT_ITEM_ANIMATION_LOCK,
-        rotation: actor.rotation(),
-        spell_id: request.action_id as u16,
-        source_sequence: request.sequence,
-        action_type: ActionType::Action,
-        global_sequence: network.global_action_sequence,
-        ..Default::default()
+    {
+        let mut network = network.lock();
+        let ipc = ActionEffect {
+            animation_target_id: request.target,
+            targets: vec![request.target],
+            action_id: request.action_id,
+            animation_lock: animation_lock(ActionType::Action, request.action_id, has_cast_time),
+            rotation: actor.rotation(),
+            spell_id: request.action_id as u16,
+            source_sequence: request.sequence,
+            action_type: ActionType::Action,
+            global_sequence: network.global_action_sequence,
+            ..Default::default()
+        }
+        .package()
+        .unwrap();
+        network.global_action_sequence += 1;
+        network.send_in_range_inclusive_instance(
+            from_actor_id,
+            instance,
+            FromServer::PacketSegment(ipc, from_actor_id),
+            DestinationNetwork::ZoneClients,
+        );
     }
-    .package()
-    .unwrap();
-    network.global_action_sequence += 1;
-    network.send_in_range_inclusive_instance(
-        from_actor_id,
+    event_npcs_hear_of(
         instance,
-        FromServer::PacketSegment(ipc, from_actor_id),
-        DestinationNetwork::ZoneClients,
-    );
-    network.send_to(
         from_id,
-        FromServer::ActionOnEventObject(request.action_id, request.target),
-        DestinationNetwork::ZoneClients,
+        from_actor_id,
+        request.action_id,
+        vec![request.target],
     );
+}
+
+/// The quest's event for an action on event NPCs or objects comes as the action lands (`landings::after`): retail's
+/// EventStart of type ActionResult came each action's own time after its effect, the same as its EffectResult on anyone
+/// else: 0.49 s after 31, 0.62 after 11385, 1.02 after 120, 1.07 after 53, 1.42 after 97 and 48515 (42 in Bob's and
+/// Connor's Chronofoil captures.) Kawari's came with the effect until 2026-12-29.
+fn event_npcs_hear_of(
+    instance: &mut Instance,
+    from_id: ClientId,
+    from_actor_id: ObjectId,
+    action: u32,
+    targets: Vec<ObjectTypeId>,
+) {
+    instance.insert_task(
+        from_id,
+        from_actor_id,
+        landings::after(ActionType::Action, action, false),
+        QueuedTaskData::ActionOnEventObjects { action, targets },
+    );
+}
+
+/// The most an area action's effect names (AoeEffect8.)
+const MOST_EVENT_NPCS: usize = 8;
+
+/// A player's action of the Event category with an area round its user (Sleigh Bells Ring's bell, 48515, 8 yalms: the
+/// sleigh's own action, no target asked for) lands on the event NPCs and event objects of the layout inside it, which the
+/// client places itself. True if this was one.
+///
+/// Retail's nine (Bob's Chronofoil captures 0b3334f2 and 1e72789c, 2026-12-29): AoeEffect8 with up to eight of them by
+/// layout ID, or ActionEffect1 when there's one; effects 61 and 27 (the action's ID) on an NPC and none on an object; and a
+/// quest's event as it lands on one the quest listens for, nothing otherwise. They were picked from the layout, not from
+/// what the client shows: NPCs of the Starlight of 2021 and an object of 2017's were among them, though neither festival
+/// was on. (Two NPCs of the zone within reach weren't, 1146392 and 2217679, once; why isn't known.)
+pub fn use_action_among_event_npcs(
+    network: Arc<Mutex<NetworkState>>,
+    data: Arc<Mutex<WorldServer>>,
+    game_data: Arc<Mutex<GameData>>,
+    from_id: ClientId,
+    from_actor_id: ObjectId,
+    request: &ActionRequest,
+) -> bool {
+    let is_player = || {
+        data.lock()
+            .find_actor_instance(from_actor_id)
+            .and_then(|instance| instance.find_actor(from_actor_id))
+            .is_some_and(|actor| matches!(actor, NetworkedActor::Player { .. }))
+    };
+    if request.action_type != ActionType::Action || !is_player() {
+        return false;
+    }
+    let radius = {
+        let mut game_data = game_data.lock();
+        let is_event = game_data
+            .get_casttime(request.action_id)
+            .is_some_and(|(category, _)| category == ActionCategory::Event);
+        game_data
+            .get_action_info(request.action_id)
+            .filter(|info| is_event && info.is_area_of_effect() && info.range == 0)
+            .map(|info| info.effect_range as f32 + PLAYER_HITBOX_RADIUS)
+    };
+    let Some(radius) = radius else {
+        return false;
+    };
+    let mut data = data.lock();
+    let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
+        return true;
+    };
+    let Some(actor) = instance.find_actor(from_actor_id) else {
+        return true;
+    };
+    let (position, rotation) = (actor.position(), actor.rotation());
+    let mut near = instance.zone.event_npcs_near(position.0, radius);
+    near.truncate(MOST_EVENT_NPCS);
+    let targets: Vec<ObjectTypeId> = near
+        .iter()
+        .map(|(id, _)| ObjectTypeId {
+            object_id: ObjectId(*id),
+            object_type: ObjectTypeKind::EObjOrNpc,
+        })
+        .collect();
+    let effects: Vec<[TargetEffect; 8]> = near
+        .iter()
+        .map(|(_, is_object)| event_npc_effects(request.action_id, *is_object))
+        .collect();
+    {
+        let mut network = network.lock();
+        let animation_lock = animation_lock(ActionType::Action, request.action_id, false);
+        let ipc = if let [target] = targets[..] {
+            ActionEffect {
+                animation_target_id: ObjectTypeId::default(),
+                targets: vec![target],
+                action_id: request.action_id,
+                animation_lock,
+                rotation,
+                spell_id: request.action_id as u16,
+                source_sequence: request.sequence,
+                action_type: ActionType::Action,
+                global_sequence: network.global_action_sequence,
+                effects: effects[0],
+                ..Default::default()
+            }
+            .package()
+        } else {
+            AoeEffect {
+                animation_target_id: ObjectTypeId::default(),
+                action_id: request.action_id,
+                global_sequence: network.global_action_sequence,
+                animation_lock,
+                source_sequence: request.sequence,
+                rotation,
+                spell_id: request.action_id as u16,
+                action_type: ActionType::Action,
+                effects,
+                targets: targets.clone(),
+                ..Default::default()
+            }
+            .package()
+        }
+        .unwrap();
+        network.global_action_sequence += 1;
+        network.send_in_range_inclusive_instance(
+            from_actor_id,
+            instance,
+            FromServer::PacketSegment(ipc, from_actor_id),
+            DestinationNetwork::ZoneClients,
+        );
+    }
+    if !targets.is_empty() {
+        event_npcs_hear_of(instance, from_id, from_actor_id, request.action_id, targets);
+    }
+    true
+}
+
+/// What a quest's area action shows on an event NPC (`3D 00 00 00 00 00 00 00`, `1B 00 00 00 00 80`, the action), and on an
+/// event object (nothing), every time of retail's nine (`use_action_among_event_npcs`.)
+pub(crate) fn event_npc_effects(action: u32, is_object: bool) -> [TargetEffect; 8] {
+    let mut effects = [TargetEffect::default(); 8];
+    if !is_object {
+        effects[0] = TargetEffect(TargetEffectKind::SummonCompanion {
+            param0: 0,
+            param1: 0,
+            param2: 0,
+            param3: 0,
+            param4: 0,
+            value: 0,
+        });
+        effects[1] = TargetEffect(TargetEffectKind::ExecuteCombo {
+            sequence: 0,
+            unk2: 0,
+            unk3: 0,
+            unk4: 0,
+            unk5: 0x80,
+            action_id: action as u16,
+        });
+    }
+    effects
 }
 
 /// Executes an action, and returns a list of Tasks that must be executed by the client.
@@ -1166,6 +1331,7 @@ pub fn execute_action(
     // An NPC's own animation lock and swing (see `Timeline::animation_locks`.)
     let npc_animation_lock: Option<f32>;
     let npc_auto_attack: bool;
+    let from_npc: bool;
     // Which way an NPC faced as it began casting this: its hit goes out that way (it turned back to its target in the
     // tick the cast ended, and Kottos' Catapult swung the tank's way, Bob's bundle of 2026-10-26.)
     let npc_cast_rotation: Option<f32>;
@@ -1261,6 +1427,7 @@ pub fn execute_action(
         // Retail's NPC auto-attacks lock for 0.1 s and swing one of three ways, like a player's (Bob's Copperbell Mines
         // captures of 2026-10-25: 870 and 872, 0.1 every time, 0/1/2 a third each over 547); their other actions carry
         // a lock of their own, the same every use (the timeline's `animation_locks`). Kawari sent 0.6 and swing 0.
+        from_npc = matches!(actor, NetworkedActor::Npc { .. });
         (npc_animation_lock, npc_auto_attack) = match actor {
             NetworkedActor::Npc { timeline, .. } => {
                 let auto = timeline.is_autoattack(request.action_id)
@@ -2798,6 +2965,16 @@ pub fn execute_action(
                 let animation_lock = npc_animation_lock.unwrap_or_else(|| {
                     animation_lock(request.action_type, request.action_id, has_cast_time)
                 });
+                if from_npc
+                    && let Some(instance) = data.lock().find_actor_instance_mut(from_actor_id)
+                {
+                    let lock =
+                        npc_animation_lock.unwrap_or(crate::server::npc_behavior::LEAST_LOCK);
+                    instance.npc_locks.insert(
+                        from_actor_id,
+                        Instant::now() + Duration::from_secs_f32(lock.max(0.0)),
+                    );
+                }
                 // An NPC stands where it is through the lock of an action it cast on itself (`stand_through_lock`), and
                 // of one at no one (its leap: retail's boss began nothing and went nowhere for 28872's 2.1 s but
                 // where the director put him.)
@@ -4989,7 +5166,9 @@ fn animation_lock(action_type: ActionType, action_id: u32, has_cast_time: bool) 
 }
 
 /// Actions whose animation lock isn't the usual 0.6 s on retail, and theirs.
-const SPECIAL_ANIMATION_LOCKS: [(u32, f32); 29] = [
+const SPECIAL_ANIMATION_LOCKS: [(u32, f32); 30] = [
+    // Sleigh Bells Ring's bell (nine uses, Bob's captures 0b3334f2 and 1e72789c.)
+    (48515, 2.6),
     // The Beastmaster's combos, which come by themselves (`instinct.rs`; none is in a capture.)
     (44910, 0.0),
     (44911, 0.0),

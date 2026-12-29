@@ -562,6 +562,17 @@ def _chronofoil(args) -> int:
         count = chronofoil_hits.write([captures[n] for n in numbers], tables, args.hits)
         print(f"Wrote {count} of the players' own hits and heals to {args.hits}")
         return 0
+    if args.stationary:
+        from . import chronofoil_dropin
+
+        dropins = chronofoil_dropin.field_dropins(repo.ROOT / "resources" / "dropins")
+        by_zone = chronofoil_dropin.sightings_by_zone(captures, tables, set().union(*dropins.values()))
+        for path, territories in dropins.items():
+            seen = {layout: s for territory in territories for layout, s in by_zone.get(territory, {}).items()}
+            text, gained, lost = chronofoil_dropin.restate(path.read_text(), seen)
+            path.write_text(text)
+            print(f"{path.name}: {gained} spots stand still that wandered, {lost} wander that stood still")
+        return 0
     if args.dropin is not None:
         from . import chronofoil_dropin
 
@@ -1014,6 +1025,8 @@ def main(argv=None) -> int:
                         "zone changes and unlocks")
     p.add_argument("--dropin", metavar="TERRITORY", type=int,
                    help="write the territory's battle NPCs (every spawn seen) as a drop-in; needs --appends")
+    p.add_argument("--stationary", action="store_true",
+                   help="write which spots of the open world's drop-ins stand still anew; give it every capture")
     p.add_argument("--gathering", action="store_true",
                    help="with --dropin: the territory's gathering points instead of its battle NPCs")
     p.add_argument("--appends", help="the drop-in's LGB, e.g. bg/ffxiv/wil_w1/fld/w1f2/level/planmap.lgb")

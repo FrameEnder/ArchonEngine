@@ -150,7 +150,9 @@ ARCHERS_AFTER = 12
 AXES_READY_AFTER = 10
 AXES_AFTER = 16
 BEROALD_AFTER = 18
-SPECIAL_AFTER = 1
+-- (After the Shield Bash begins; its effect goes out in the half second after, and he begins nothing till its 0.6 s lock is
+-- over: `npc_behavior::own_action_over`.)
+SPECIAL_AFTER = 2
 BLADE_AFTER = 6
 BLADE_LANDS = 2
 BLADE_GONE = 3
@@ -415,8 +417,10 @@ function bladeAgain(updates)
         -- (Unseen till it strikes, and gone as it does: retail's Appear and FadeOut in the same instant.)
         d:appear_bnpc(blade, 0, BLADE_LANDS / 2, false, false)
         after(BLADE_LANDS, function(d2)
+            d2:delay(0.1)
             d2:fade_out_bnpc(blade)
             d2:actor_use_action(blade, ACTION_FAST_BLADE_2)
+            d2:delay(0)
             after(BLADE_GONE, function(d3) d3:despawn_bnpc(blade) end)
         end)
     end)

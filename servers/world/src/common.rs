@@ -305,9 +305,9 @@ pub enum FromServer {
     /// anything to it (`event_item_effects`' `works_below`: The Blood Price's bottle on an unhurt one doesn't.) The
     /// zone connection starts its quest's event (type EventItem.)
     EventItemUsed(u32, ObjectTypeId, Option<u32>, bool),
-    /// An action (its Action row) landed on an event NPC or object the server doesn't have as an actor: a quest that
-    /// listens for it starts its event (type ActionResult.)
-    ActionOnEventObject(u32, ObjectTypeId),
+    /// An action (its Action row) landed on event NPCs or objects the server doesn't have as actors: a quest that listens
+    /// for it on one of them starts its event (type ActionResult) with the first it takes.
+    ActionOnEventObject(u32, Vec<ObjectTypeId>),
     /// An item was used and goes with its effect, about to be sent (`player:use_up_item`): the zone connection takes one
     /// from the bags, from the page and slot the client used it from.
     ItemUsedUp {

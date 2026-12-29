@@ -121,6 +121,12 @@ pub trait EventHandler: std::fmt::Debug + Send + Sync {
     ) {
     }
 
+    /// Whether an action (its Action row) used on its NPC or object is for it now, asked before its event starts (the
+    /// client's own script asks the same: `IsActionTarget`.)
+    fn takes_action(&self, action: u32, player: &mut LuaPlayer) -> bool {
+        true
+    }
+
     /// An action (its Action row) was used on the event's NPC or object (an ActionResult event.)
     async fn on_action_result(
         &self,

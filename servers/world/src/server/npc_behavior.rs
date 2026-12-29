@@ -1087,6 +1087,7 @@ pub fn npc_behavior(
     let mut struck_since = std::mem::take(&mut instance.struck_since);
     instance.timeline_held.retain(|_, until| *until > busy_now);
     instance.rooted_npcs.retain(|_, until| *until > busy_now);
+    instance.npc_locks.retain(|_, until| *until > busy_now);
     // NPCs whose step a wall or a drop cut short this tick: their path goes on from where they stopped.
     let mut walled: HashSet<ObjectId> = HashSet::new();
     // Party bots going round the way their player walked instead (`by_the_footsteps`): their new path.
@@ -1702,6 +1703,8 @@ pub fn npc_behavior(
                 struck_since.remove(id);
             }
 
+            rotation_state.in_battle(*state == NpcState::Hate, Instant::now());
+
             // Kept busy by its director: its timeline counts on (above), but it does nothing of its own.
             if instance.busy_npcs.contains_key(id) {
                 continue;
@@ -1816,6 +1819,9 @@ pub fn npc_behavior(
                 // On retail's clock, taking the fight up starts it; turning to someone else leaves it be (Leviathan
                 // turned to his tank a second after taking the party on, his first swing 2.1 s after that.)
                 if let Some(clock) = &timeline.auto_attack {
+                    if clock.second.is_some() && !instance.auto_attack_due.contains_key(id) {
+                        instance.first_swings.insert(*id);
+                    }
                     start_auto_attack_clock(
                         &mut instance.auto_attack_due,
                         *id,
@@ -1918,6 +1924,10 @@ pub fn npc_behavior(
                         enmity.entry(*target_id).or_insert(1);
                         *autoattack_timing = 0;
                         if let Some(clock) = &timeline.auto_attack {
+                            if clock.second.is_some() && !instance.auto_attack_due.contains_key(id)
+                            {
+                                instance.first_swings.insert(*id);
+                            }
                             start_auto_attack_clock(
                                 &mut instance.auto_attack_due,
                                 *id,
@@ -1946,10 +1956,7 @@ pub fn npc_behavior(
                 if *state == NpcState::Wander
                     && !in_content
                     && current_target.is_none()
-                    && !instance
-                        .zone
-                        .stationary_npcs
-                        .contains(&spawn.common.layout_id)
+                    && !stands_at_post(&instance.zone, spawn)
                     && Instant::now().duration_since(*last_wander_timestamp) > MOB_WANDER_TIME
                 {
                     // Wander around home, rather than drifting further away each time.
@@ -2018,11 +2025,7 @@ pub fn npc_behavior(
             let mut reset_target = false;
             let mut reset_target_for_path = false;
             // Guards, and NPCs that never wander, stand at a post: after a fight they walk back to it.
-            let stands_at_post = guard
-                || instance
-                    .zone
-                    .stationary_npcs
-                    .contains(&spawn.common.layout_id);
+            let stands_at_post = stands_at_post(&instance.zone, spawn);
             let was_after_someone = matches!(current_target, Some(NpcTarget::Actor(_)));
             let can_take_action; // FIXME: this is kind of stupid because enemies can do ranged attacks, etc.
             // A party bot with a rotation script (`bot_rotation`) uses it from farther than its attack range: what it
@@ -2856,9 +2859,17 @@ pub fn npc_behavior(
                     } else {
                         due
                     };
+                    let second = timeline
+                        .auto_attack
+                        .as_ref()
+                        .and_then(|clock| clock.second)
+                        .filter(|_| instance.first_swings.remove(id));
+                    let next = second.map_or(every, |[soonest, latest]| {
+                        soonest + fastrand::f32() * (latest - soonest)
+                    });
                     instance
                         .auto_attack_due
-                        .insert(*id, from + Duration::from_secs_f32(every));
+                        .insert(*id, from + Duration::from_secs_f32(next));
                 }
                 let auto_attack = timeline.autoattack_with(status_effects.ids());
                 // Casters' "auto-attacks" are spells with a cast bar.
@@ -3527,6 +3538,20 @@ fn step_to_reach(step: f32, away: f32, reach: f32) -> f32 {
 
 /// How far inside its reach `step_to_reach` stops.
 const REACH_INSIDE: f32 = 0.1;
+
+/// Whether an NPC stands where it is while nobody's near: a guard (character data flag 0x4), whatever its drop-in says, and
+/// the spots of retail's that were never seen to move (`stationary`.) Of 871 sightings of guards in Bob's and Connor's
+/// Chronofoil captures (all of them, 2026-12-29), with one of the Central Shroud's for 942 s, none set off from its post but
+/// to fight: the two that were ever walking were on their way back to it as they came into view.
+pub(super) fn stands_at_post(
+    zone: &crate::server::zone::Zone,
+    spawn: &kawari::ipc::zone::SpawnNpc,
+) -> bool {
+    spawn
+        .character_data_flags
+        .contains(CharacterDataFlag::GUARD)
+        || zone.stationary_npcs.contains(&spawn.common.layout_id)
+}
 
 /// Whether an NPC is walking rather than running: idle enemies wandering to a spot near home, and patrols.
 fn is_walking(state: &NpcState, returning_home: bool, target: &NpcTarget) -> bool {
@@ -4235,6 +4260,48 @@ pub fn retail_omen_delay(action: u32) -> u8 {
     delays.get(&action).copied().unwrap_or(0)
 }
 
+/// How long until an NPC's last action is over: its effect out, where that's still to come, and the action's animation
+/// lock after it. Retail's NPCs begin no cast before: none of some 53,000 in Bob's and Connor's Chronofoil captures
+/// that came within 6 s of the caster's action before it (locks of 0.1 to 5.6 s), nor does another action of the caster's go off in a cast.
+///
+/// To the client an action's effect ends whatever its user is casting, the cast bar and the area on the ground with it.
+/// Master Musosai's Beroald began his 9503 and 9507 in the half second his 9502 was on its way, and Bob saw neither
+/// (2026-12-29: "I got KO'd by the main man without any visual reason instantly".)
+pub(crate) fn own_action_over(instance: &Instance, id: ObjectId, now: Instant) -> Duration {
+    let lock_of = |action: u32| match instance.find_actor(id) {
+        Some(NetworkedActor::Npc { timeline, .. }) => {
+            timeline.animation_locks.get(&action).copied()
+        }
+        _ => None,
+    };
+    let on_its_way = instance
+        .queued_tasks
+        .iter()
+        .filter(|task| task.from_actor_id == id)
+        .filter_map(|task| match &task.data {
+            QueuedTaskData::CastAction {
+                request,
+                interruptible: false,
+            } => Some(
+                task.point.max(now)
+                    + Duration::from_secs_f32(
+                        lock_of(request.action_id)
+                            .unwrap_or(LEAST_LOCK)
+                            .max(LEAST_LOCK),
+                    ),
+            ),
+            _ => None,
+        })
+        .max();
+    let locked = instance.npc_locks.get(&id).copied();
+    on_its_way
+        .max(locked)
+        .map_or(Duration::ZERO, |until| until.saturating_duration_since(now))
+}
+
+/// An auto-attack's animation lock, the least there is: that of an NPC's action whose own isn't known.
+pub(crate) const LEAST_LOCK: f32 = 0.1;
+
 pub fn npc_use_action(
     network: &Arc<Mutex<NetworkState>>,
     game_data: &Arc<Mutex<GameData>>,
@@ -4261,6 +4328,21 @@ pub fn npc_use_action(
             .unwrap_or(0) as f32
             / 1000.0
     };
+    if cast_time > 0.0 {
+        let wait = own_action_over(instance, actor_id, Instant::now());
+        if !wait.is_zero() {
+            instance.insert_task(
+                ClientId::default(),
+                actor_id,
+                wait,
+                QueuedTaskData::NpcActs {
+                    action: action_id,
+                    target: target_id,
+                },
+            );
+            return;
+        }
+    }
     let request = ActionRequest {
         action_id,
         action_type: ActionType::Action,

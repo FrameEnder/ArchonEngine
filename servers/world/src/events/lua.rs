@@ -64,6 +64,10 @@ impl LuaEventHandler {
         if let Some(args2) = args2 {
             lua.0.globals().set("ARGS2", args2).unwrap();
         }
+        // Whom the quest ends with and the level it asks, for one who comes back below it.
+        let end = (id.handler_type() == HandlerType::Quest)
+            .then(|| game_data.lock().quest_end(id.0))
+            .flatten();
         lua.0.globals().set("GAME_DATA", game_data).unwrap();
         lua.0.globals().set("DATABASE", database).unwrap();
 
@@ -91,6 +95,16 @@ impl LuaEventHandler {
                 "QUEST_TRAVEL",
                 entries,
                 "events/quest/Travel.lua",
+                &file_name,
+            );
+        }
+
+        if let Some((ends_with, level)) = end {
+            Self::load_layer(
+                &lua.0,
+                "QUEST_END",
+                &serde_json::json!({ "actor": ends_with, "level": level }),
+                "events/quest/EndLevel.lua",
                 &file_name,
             );
         }
@@ -397,6 +411,23 @@ impl EventHandler for LuaEventHandler {
             // Don't leave the player stuck in the event.
             player.finish_event(Vec::default());
         }
+    }
+
+    fn takes_action(&self, action: u32, player: &mut LuaPlayer) -> bool {
+        let Ok(func) = self.lua.0.globals().get::<Function>("isActionTarget") else {
+            return true;
+        };
+        let asked = self.lua.0.scope(|scope| {
+            let player = scope.create_userdata_ref_mut(player)?;
+            func.call::<bool>((action, player))
+        });
+        asked.unwrap_or_else(|err| {
+            tracing::warn!(
+                "Error while calling isActionTarget in {}: {err:?}",
+                self.file_name
+            );
+            false
+        })
     }
 
     async fn on_action_result(

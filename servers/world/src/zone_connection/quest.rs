@@ -236,13 +236,27 @@ impl ZoneConnection {
             let level = self.current_level(&self.game_data.lock());
             let completed = &self.player_data.quest.completed;
             let active = &self.player_data.quest.active.0;
+            let (festivals, phases) =
+                crate::server::game_events::festivals(self.config.active_festivals);
+            let festivals: Vec<(u16, u16)> = festivals.into_iter().zip(phases).collect();
+            let highest_level = self
+                .player_data
+                .classjob
+                .levels
+                .0
+                .iter()
+                .copied()
+                .max()
+                .unwrap_or(level);
             self.game_data.lock().quest_map_markers(
                 territory,
                 |id| completed.contains(id),
                 |id| active.iter().any(|quest| quest.id as u32 == id),
                 self.player_data.classjob.current_class as u8,
                 level,
+                highest_level,
                 self.player_data.grand_company.active_company as u8,
+                &festivals,
             )
         };
         tracing::debug!("Map markers ({flags}) in {territory}: {markers:?}");
@@ -841,6 +855,34 @@ impl ZoneConnection {
         }
 
         self.send_quest_tracker().await;
+    }
+
+    /// Tells the client a quest's effect on the player begins or is over: QuestEffectStart or QuestEffectEnd with
+    /// QuestEffectDefine's effect for the quest (`player:start_quest_effect`.) Retail's, both times (Bob's Chronofoil
+    /// captures 0b3334f2 and 1e72789c of 2026-12-29, Sleigh Bells Ring's 334): right after the Mount packet, and between
+    /// the last step's notice and the quest's update. The client's script asks `IsQuestEffect` for what its NPCs say.
+    pub async fn tell_quest_effect(&mut self, quest: u32, on: bool) {
+        let Some(effect) = self.game_data.lock().quest_effect(quest) else {
+            tracing::warn!("Quest {quest} has no effect in QuestEffectDefine");
+            return;
+        };
+        let data = if on {
+            ServerZoneIpcData::QuestEffectStart { effect, unk: 0 }
+        } else {
+            ServerZoneIpcData::QuestEffectEnd { effect, unk: 0 }
+        };
+        self.send_ipc_self(ServerZoneIpcSegment::new(data)).await;
+    }
+
+    /// The player got off a quest's ride, left the zone or gave the quest up: its effect is over (whoever gave it gives it
+    /// again, by the client's script.) True if there was one. Not seen on retail, where both rode to the end: a guess from
+    /// the client's script, whose sleigh keeper has nothing for a player on foot who still has the effect.
+    pub async fn quest_ride_over(&mut self, player: &mut LuaPlayer) -> bool {
+        let Some(effect) = player.quest_effect.take_if(|effect| effect.mount.is_some()) else {
+            return false;
+        };
+        self.tell_quest_effect(effect.quest, false).await;
+        true
     }
 
     /// The player abandons a quest from the journal (client trigger 800.) Retail's answer was the quest's slot emptied

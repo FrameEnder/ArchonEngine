@@ -62,6 +62,9 @@ pub struct RotationState {
     /// used nothing for `FIGHT_OVER_AFTER` (it gave up, was sent home, or the party fell.)
     began: Option<Instant>,
     latest: Option<Instant>,
+    /// When it took someone on, while it's fighting (`in_battle`): what `first_uses` count from, and `not_before` till its
+    /// first action.
+    pulled: Option<Instant>,
     /// An ability was used since the last GCD action.
     weaved: bool,
     /// How many abilities since the last GCD action (party bots' rotation scripts weave up to two.)
@@ -264,9 +267,15 @@ impl RotationState {
                     continue;
                 }
             }
-            if self.wait_for(rotation, entry).is_some_and(|seconds| {
-                self.fight_age(now) < Duration::from_secs_f32(seconds.max(0.0))
-            }) {
+            let age = if entry.first_uses.is_empty() {
+                self.fight_age(now)
+            } else {
+                self.pull_age(now)
+            };
+            if self
+                .wait_for(rotation, entry)
+                .is_some_and(|seconds| age < Duration::from_secs_f32(seconds.max(0.0)))
+            {
                 continue;
             }
             if entry
@@ -379,14 +388,42 @@ impl RotationState {
         )
     }
 
-    /// How old its fight is: the time since the first action of it, nothing before that.
+    /// Whether it's fighting someone, told every turn: the fight begins as it takes them on and is over as it gives up,
+    /// and the next draws each `first_uses` again.
+    pub fn in_battle(&mut self, fighting: bool, now: Instant) {
+        if !fighting {
+            self.pulled = None;
+        } else if self.pulled.is_none() {
+            self.pulled = Some(now);
+            self.drawn.borrow_mut().clear();
+        }
+    }
+
+    /// How old its fight is: the time since the first action of it, or since it took someone on till then. (An NPC whose
+    /// every action waited for a time in its fight never used one, the fight only beginning with an action: 39 kinds, from
+    /// Sastasha to Master Musosai's axes; Bob's run of 2026-12-29.)
     pub fn fight_age(&self, now: Instant) -> Duration {
         match (self.began, self.latest) {
             (Some(began), Some(latest)) if now.duration_since(latest) < FIGHT_OVER_AFTER => {
                 now.duration_since(began)
             }
-            _ => Duration::ZERO,
+            _ => self.since_pull(now),
         }
+    }
+
+    /// The time since it took someone on (retail's first uses were measured from there), or since its first action where
+    /// nobody says when that was.
+    fn pull_age(&self, now: Instant) -> Duration {
+        if self.pulled.is_some() {
+            self.since_pull(now)
+        } else {
+            self.fight_age(now)
+        }
+    }
+
+    fn since_pull(&self, now: Instant) -> Duration {
+        self.pulled
+            .map_or(Duration::ZERO, |pulled| now.duration_since(pulled))
     }
 
     /// When it last used `action`.
@@ -435,8 +472,10 @@ impl RotationState {
             .is_none_or(|latest| now.duration_since(latest) >= FIGHT_OVER_AFTER)
         {
             self.began = Some(now);
-            // A new fight: each `first_uses` is drawn again.
-            self.drawn.borrow_mut().clear();
+            // A new fight: each `first_uses` is drawn again (as it took them on, when that's known.)
+            if self.pulled.is_none() {
+                self.drawn.borrow_mut().clear();
+            }
         }
         // (Not for an ability between two of its weaponskills or spells: the wait is from one of those to the next.)
         let between = self.last_gcd.is_some() && mechanics.is_some_and(|m| !m.gcd);
@@ -1046,6 +1085,59 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(state.wait_for(&both, &plain), Some(43.0));
+    }
+
+    /// Master Musosai's axes have two actions, 720 and 474, one turn between them, first used 4.8 to 8.7 s after the pull.
+    /// In Bob's run of 2026-12-29 neither axe used either in 14 s: the fight began with an action, and the only ones waited
+    /// for the fight.
+    #[test]
+    fn what_all_waits_for_the_fight_begins_from_the_pull() {
+        let entry = |action| RotationAction {
+            action,
+            every: Some(10.6),
+            slot: Some("axe".to_string()),
+            first_uses: vec![4.8, 7.0, 8.7],
+            ..Default::default()
+        };
+        let rotation = Rotation {
+            pace: 2.5,
+            ring: Vec::new(),
+            gaps: Vec::new(),
+            actions: vec![entry(LEG_SWEEP), entry(LIFE_SURGE)],
+        };
+        let start = Instant::now();
+        let mut state = RotationState::default();
+        let mut used = Vec::new();
+        for tick in 0..120u64 {
+            let now = start + Duration::from_millis(tick * 500);
+            // It stands about for 5 s first, which counts for nothing.
+            state.in_battle(tick >= 10, now);
+            if tick < 10 {
+                continue;
+            }
+            let situation = Situation {
+                now,
+                target: ObjectId(1),
+                target_hp: 100.0,
+                self_hp: 100.0,
+                allies: HashMap::new(),
+                side: Vec::new(),
+                random_foe: None,
+                players: Vec::new(),
+                itself: ObjectId(0),
+                statuses: Vec::new(),
+            };
+            if let Some(action) = state.choose(&rotation, &situation, &mut mechanics) {
+                state.record(&rotation, action, ObjectId(1), now, mechanics(action));
+                used.push(tick as f32 / 2.0 - 5.0);
+            }
+        }
+        assert!((4.8..=9.5).contains(&used[0]), "{used:?}");
+        assert!(used.len() >= 4, "{used:?}");
+        assert!(
+            used.windows(2).all(|pair| pair[1] - pair[0] >= 10.6),
+            "{used:?}"
+        );
     }
 
     #[test]

@@ -1,0 +1,140 @@
+{
+  "quest": 5464,
+  "script": "FesXmx201_05464",
+  "source": "scenes and effects from Bob's Chronofoil captures 1e72789c and 0b3334f2 (2026-12-29, game 2026.11.25), two characters: the first also came to the end at level 4, below the quest's level, which events/quest/EndLevel.lua answers for every quest",
+  "params": {
+    "ACTOR0": 1058430,
+    "ACTOR1": 1058431,
+    "ACTOR2": 1058467,
+    "ACTOR3": 1000153,
+    "ACTOR4": 1000691,
+    "POPRANGE0": 12416082,
+    "ACTOR5": 1058433,
+    "ACTOR6": 1058432,
+    "LOC_ACTOR_LAUR": 1043696,
+    "LOC_ACTOR_AMHG": 1045733,
+    "LOC_ACTOR_GODB": 1059609,
+    "LOC_ACTOR_BEAT": 1058605,
+    "LOC_ACTOR_GEVA": 1058606,
+    "LOC_ACTOR_AITK": 1058387,
+    "LOC_ACTOR_BOY": 1058388,
+    "LOC_ACTOR_GIRL": 1058389,
+    "BIND_ACTOR_AITK_01": 12415518,
+    "LOC_MARKER_01": 12415539,
+    "LOC_MARKER_02": 12415541,
+    "QST_SET_AMHG": 3,
+    "QST_FESXMS802": 70195,
+    "QST_CLSWDK001": 65741,
+    "QST_CLSWDK007": 66072,
+    "QST_CLSTAN001": 65745,
+    "LOC_BGM_01": 20107,
+    "BIND_ACTOR_LAUR_01": 12447078,
+    "BIND_ACTOR_AMHG_01": 12415501
+  },
+  "steps": [
+    {
+      "talk": 1058430,
+      "layout": 12415501,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000691,
+      "layout": 1170781,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "110000000040", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1000153,
+      "layout": 1141132,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1058431,
+      "layout": 12415502,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 10, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 1384}
+      ],
+      "pop_ranges": [12416082],
+      "arrivals": [[35.12, -0.39, 24.68, -2.187]],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1058433,
+      "layout": 12415522,
+      "what": "ACTOR5",
+      "scenes": [
+        {"scene": 14, "flags": "0x2001", "results": [0, 0]},
+        {"scene": 15, "flags": "0xf8406efb", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    },
+    {
+      "talk": 1058430,
+      "layout": 12415501,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1000691,
+      "layout": 1170781,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "110000000040", "notices": [[1, []]]}
+    },
+    {
+      "talk": 1000153,
+      "layout": 1141132,
+      "what": "ACTOR3",
+      "scenes": [
+        {"scene": 4, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1058431,
+      "layout": 12415502,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 10, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 1384}
+      ],
+      "pop_ranges": [12416082],
+      "arrivals": [[34.95, -0.35, 25.57, -2.187]],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1058433,
+      "layout": 12415522,
+      "what": "ACTOR5",
+      "scenes": [
+        {"scene": 14, "flags": "0x2001", "results": [0, 0]},
+        {"scene": 15, "flags": "0xf8406efb", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

@@ -17,6 +17,7 @@
                         "max_links": 4,
                         "name_id": 1275,
                         "nonpop": false,
+                        "stationary": true,
                         "type": "battle_npc",
                         "behavior": 30055,
                         "character_data_flags": 4
@@ -1546,8 +1547,7 @@
                         "max_links": 4,
                         "name_id": 269,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4144020,
                     "position": {
@@ -1702,8 +1702,7 @@
                         "max_links": 4,
                         "name_id": 113,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4144094,
                     "position": {

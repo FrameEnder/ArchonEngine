@@ -64,7 +64,13 @@ impl<const N: usize, T: BitmaskTransformation + std::fmt::Debug> deserialize::Fr
 impl<const N: usize, T: BitmaskTransformation + std::fmt::Debug> From<Vec<u8>>
     for GenericBitmask<N, T>
 {
-    fn from(value: Vec<u8>) -> Self {
+    /// A mask that's shorter than its size is one saved before it had one: a column added later starts as `[]` for the
+    /// characters there are, and nothing could be set in it (the Cu Sith's gourd was used up and taught nothing, Bob's
+    /// mark of 2026-12-29), nor anything asked of it without a panic.
+    fn from(mut value: Vec<u8>) -> Self {
+        if value.len() < N {
+            value.resize(N, 0);
+        }
         Self {
             data: value,
             _phantom: PhantomData,
@@ -98,23 +104,30 @@ impl<const N: usize, T: BitmaskTransformation + std::fmt::Debug> GenericBitmask<
     /// Clears this specific `value`.
     pub fn clear(&mut self, value: u32) {
         let (value, index) = T::transform_value(value);
-        self.data[index as usize] &= !value;
+        if let Some(byte) = self.data.get_mut(index as usize) {
+            *byte &= !value;
+        }
     }
 
     /// Toggles the `value`, and if wasn't previously set then this returns true. Otherwise false.
     pub fn toggle(&mut self, value: u32) -> bool {
         let previously_unset = !self.contains(value);
 
-        let (value, index) = T::transform_value(value);
-        self.data[index as usize] ^= value;
+        if previously_unset {
+            self.set(value);
+        } else {
+            self.clear(value);
+        }
 
         previously_unset
     }
 
-    /// Checks if this `value` is set.
+    /// Checks if this `value` is set. One past its end isn't.
     pub fn contains(&self, value: u32) -> bool {
         let (value, index) = T::transform_value(value);
-        (self.data[index as usize] & value) == value
+        self.data
+            .get(index as usize)
+            .is_some_and(|byte| (byte & value) == value)
     }
 
     /// Sets all bits of this mask to 0xFF (255)
@@ -147,6 +160,22 @@ mod tests {
 
         bitmask.set(1);
         assert_eq!(bitmask.data, vec![3, 0, 0, 0]);
+    }
+
+    /// A column added after a character was made is saved as `[]`.
+    #[test]
+    fn a_mask_saved_before_it_had_a_size_has_it() {
+        let mut bitmask: Bitmask<4> = Bitmask::from(vec![]);
+        assert!(!bitmask.contains(0));
+        bitmask.set(0);
+        assert_eq!(bitmask.data, vec![1, 0, 0, 0]);
+        // What's there stays, and one past the end is nothing's.
+        let mut bitmask: Bitmask<2> = Bitmask::from(vec![1, 2, 3]);
+        assert_eq!(bitmask.data, vec![1, 2, 3]);
+        assert!(!bitmask.contains(1000));
+        bitmask.clear(1000);
+        assert!(bitmask.toggle(1000));
+        assert_eq!(bitmask.data, vec![1, 2, 3]);
     }
 
     #[test]

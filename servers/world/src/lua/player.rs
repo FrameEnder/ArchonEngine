@@ -39,6 +39,8 @@ pub struct LuaPlayer {
     /// The quest escort this player has out (`spawn_quest_escort`): its layout ID, and the ambushes it has walked
     /// into since it came (`escort_ambush`). Kept by the connection between events; `None` once it falls or is gone.
     pub quest_escort: Option<(u32, Vec<u32>)>,
+    /// The effect one of this player's quests has on them (`start_quest_effect`.) Kept by the connection between events.
+    pub quest_effect: Option<QuestEffect>,
     /// The enemies this player's quests brought out as they walked into a range and that still stand: each one's
     /// layout ID and the range's. Kept by the connection between events. Retail plays nothing when a range is walked
     /// into again while what it brought out is still there (`events/lua.rs`, `on_enter_trigger`.) Those a kill
@@ -70,6 +72,14 @@ pub struct LuaPlayer {
     pub target_statuses: Vec<u16>,
     pub target_health: f32,
     pub target_casting: bool,
+}
+
+/// What a quest has done to the player till it says otherwise (the client's `IsQuestEffect`), such as Sleigh Bells Ring's
+/// sleigh: the quest's event ID, and the mount it's on, if it's a ride, which ends with it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuestEffect {
+    pub quest: u32,
+    pub mount: Option<u16>,
 }
 
 impl QueueSegments for LuaPlayer {
@@ -1551,6 +1561,34 @@ impl UserData for LuaPlayer {
             this.queued_tasks.push(LuaTask::MountByEvent { mount });
             Ok(())
         });
+        // A quest's effect on the player begins (QuestEffectDefine's for the quest), with the mount that's part of it, if
+        // one is: getting off that, or leaving the zone, ends it (`ZoneConnection::quest_ride_over`.)
+        methods.add_method_mut(
+            "start_quest_effect",
+            |_, this, (quest, mount): (u32, Option<u16>)| {
+                this.quest_effect = Some(QuestEffect { quest, mount });
+                this.queued_tasks
+                    .push(LuaTask::QuestEffect { quest, on: true });
+                Ok(())
+            },
+        );
+        // It's over (nothing, if it isn't on.)
+        methods.add_method_mut("end_quest_effect", |_, this, quest: u32| {
+            if this
+                .quest_effect
+                .take_if(|effect| effect.quest == quest)
+                .is_some()
+            {
+                this.queued_tasks
+                    .push(LuaTask::QuestEffect { quest, on: false });
+            }
+            Ok(())
+        });
+        methods.add_method("has_quest_effect", |_, this, quest: u32| {
+            Ok(this
+                .quest_effect
+                .is_some_and(|effect| effect.quest == quest))
+        });
         methods.add_method_mut("accept_quest", |_, this, quest_id: u32| {
             this.accept_quest(quest_id);
             Ok(())
@@ -1587,8 +1625,16 @@ impl UserData for LuaPlayer {
                 .any(|quest| quest.id == quest_id)
                 || this.player_data.quest.completed.contains(quest_id as u32))
         });
-        methods.add_method_mut("has_seen_cutscene", |_, this, cutscene_id: u32| {
-            Ok(this.player_data.unlock.cutscene_seen.contains(cutscene_id))
+        // Whether a cutscene (its Cutscene row) was seen; never one the game doesn't keep (`cutscene_work_index`.)
+        methods.add_method_mut("has_seen_cutscene", |lua, this, cutscene_id: u32| {
+            let index = match lua.globals().get::<mlua::Value>("GAME_DATA")? {
+                mlua::Value::UserData(ud) => ud
+                    .borrow::<Arc<Mutex<GameData>>>()?
+                    .lock()
+                    .cutscene_work_index(cutscene_id),
+                _ => unreachable!(),
+            };
+            Ok(index.is_some_and(|index| this.player_data.unlock.cutscene_seen.contains(index)))
         });
         methods.add_method_mut(
             "get_switch_talk_target",

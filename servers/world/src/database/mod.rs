@@ -218,11 +218,97 @@ mod migration_tests {
         )
         .execute(&mut connection)
         .unwrap();
+        // (Its version was the companion's until 2026-12-29, and a new database never got it.)
+        diesel::sql_query("SELECT content_id, data, imported_at FROM `auracite_extended`")
+            .execute(&mut connection)
+            .unwrap();
         let unlock: models::Unlock = schema::unlock::table.first(&mut connection).unwrap();
-        assert!(unlock.map_discovery.data.is_empty());
-        assert!(unlock.beasts.data.is_empty());
-        assert!(unlock.secret_recipe_books.data.is_empty() && unlock.framers_kits.data.is_empty());
-        assert!(unlock.battlehorns.data.is_empty());
+        // Nothing in any of them, and room for all there is.
+        for mask in [
+            &unlock.map_discovery.data,
+            &unlock.beasts.data,
+            &unlock.secret_recipe_books.data,
+            &unlock.framers_kits.data,
+            &unlock.battlehorns.data,
+        ] {
+            assert!(!mask.is_empty() && mask.iter().all(|byte| *byte == 0));
+        }
+        let mut beasts = unlock.beasts;
+        beasts.set(0);
+        assert!(beasts.contains(0));
+    }
+
+    /// Diesel knows a migration by its folder's name up to the first `_`: a second one of a day needs a number
+    /// (`update-2026-12-29-2_gourds`), or one of the two is never run: an Auracite backup's `auracite_extended` table and the chocobo's columns, both
+    /// of 2026-10-24, had one version until 2026-12-29.
+    #[test]
+    fn no_two_migrations_share_a_version() {
+        let mut versions = std::collections::HashSet::new();
+        for folder in std::fs::read_dir("migrations").unwrap() {
+            let name = folder.unwrap().file_name().into_string().unwrap();
+            // Upstream's schema is `current_world`, its version `current`.
+            let version = name.split('_').next().unwrap().to_string();
+            assert!(versions.insert(version), "{name} has another's version");
+        }
+        assert!(versions.contains("update-2026-12-29"));
+    }
+
+    /// The Cu Sith a gourd taught nobody (2026-12-29-2_gourds) is given to who used one up: Strangers in the Wood (5490) done,
+    /// the list of beasts never written, and no gourd in the bags. Nobody else gets it.
+    #[test]
+    fn the_gourds_that_taught_nothing() {
+        const LAST: &str = include_str!("../../migrations/update-2026-12-29-2_gourds/up.sql");
+        let mut connection = SqliteConnection::establish(":memory:").unwrap();
+        connection.run_pending_migrations(MIGRATIONS).unwrap();
+        diesel::sql_query("PRAGMA foreign_keys = OFF")
+            .execute(&mut connection)
+            .unwrap();
+        let mut done = vec![0u8; 751];
+        done[5490 / 8] = 0x80 >> (5490 % 8);
+        let done = serde_json::to_string(&done).unwrap();
+        for (id, completed, beasts, contents) in [
+            (1, done.as_str(), "[]", "{\"item_id\":5}"),
+            (2, done.as_str(), "[]", "{\"item_id\":49805}"),
+            (3, "[0,0]", "[]", "{}"),
+            (4, done.as_str(), "[2,0]", "{}"),
+        ] {
+            for (table, column, value) in [
+                ("unlock", "beasts", beasts),
+                ("quest", "completed", completed),
+                ("inventory", "contents", contents),
+            ] {
+                let columns: Vec<String> =
+                    diesel::sql_query(format!("SELECT name FROM pragma_table_info('{table}')"))
+                        .load::<ColumnName>(&mut connection)
+                        .unwrap()
+                        .into_iter()
+                        .map(|column| column.name)
+                        .collect();
+                let values: Vec<String> = columns
+                    .iter()
+                    .map(|name| match name.as_str() {
+                        "content_id" => id.to_string(),
+                        name if name == column => format!("'{value}'"),
+                        _ => "'[]'".to_string(),
+                    })
+                    .collect();
+                diesel::sql_query(format!(
+                    "INSERT INTO `{table}` (`{}`) VALUES ({})",
+                    columns.join("`, `"),
+                    values.join(", ")
+                ))
+                .execute(&mut connection)
+                .unwrap();
+            }
+        }
+        diesel::sql_query(LAST).execute(&mut connection).unwrap();
+        let beasts: Vec<String> = diesel::sql_query("SELECT beasts AS name FROM `unlock`")
+            .load::<ColumnName>(&mut connection)
+            .unwrap()
+            .into_iter()
+            .map(|row| row.name)
+            .collect();
+        assert_eq!(beasts, ["[1]", "[]", "[]", "[2,0]"]);
     }
 
     /// Upstream's merge of 2026-12-01 changed `current_world` in place: `volatile.query` and the five house tables. A

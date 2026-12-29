@@ -475,10 +475,13 @@ reads, chat left out), so `compare` and the rest can use it.
   moved more than a yalm while idle (ActorMove's packed position at byte 6) and whether it fought (its own
   ActorControlTarget, ActorCast or actions): a spot is `stationary` when it was seen idle a minute or more without
   moving and never seen idle and moving, and so are the briefly seen spots of a kind that never moved in two or more
-  such sightings. Level 50+ NPCs are listed after the summary, to find hunt marks (`--exclude-base` the S ranks,
+  such sightings. One already walking as it came into view, that didn't set off again, says nothing (it may be coming back from
+  a fight), and guards always stand (2026-12-29). Level 50+ NPCs are listed after the summary, to find hunt marks (`--exclude-base` the S ranks,
   `--one-spot` the A and B ranks). The LGB is the TerritoryType's `Bg` folder plus `planmap.lgb` (Central Thanalan:
   `bg/ffxiv/wil_w1/fld/w1f2/level/planmap.lgb`). Flying around a zone with Chronofoil running is enough; Central
   Thanalan's drop-in came out of two such sessions (see [Combat](combat.md#open-world-spawns)).
+* **`--stationary`** (2026-12-29) counts anew, from the captures given (give it all of them), which spots of every open-world
+  drop-in stand still, and changes nothing else in them (`restate`); a spot the captures don't settle stays as it is.
 * **`--hits OUT.jsonl.gz`** (`chronofoil_hits.py`, since 2026-11-10) writes every hit and heal the capturing player
   dealt, one JSON line each, numbers only: the class and levels (UpdateClassInfo), PlayerStats, the main hand's item ID
   (UpdateItem, container 1000 slot 0), the statuses on the player then, the territory, the action, the amount and its
@@ -851,6 +854,7 @@ recording when scenes are pinned.
 
 `questkit landings <captures and folders> [--save]` (2026-12-29; `questkit/landings.py`): how long after its ActionEffect
 each action's results come, on its user and on others, from every capture given (each once, whatever it's named);
+An action only ever used on event NPCs has its quest event's time (EventStart of type 18), the same thing.
 `--save` writes `resources/data/action_landings.json` anew, so give it all of them.
 
 `questkit potencies --tooltips <csv> --actions <csv> --traits <csv> [--job N]` (2026-12-29; `questkit/potencies.py`): every

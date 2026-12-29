@@ -795,7 +795,11 @@ impl ZoneConnection {
                     }
                 }
                 LuaTask::ToggleCutsceneSeen { id, value } => {
-                    self.toggle_cutscene_seen(*id, *value).await;
+                    let index = self.game_data.lock().cutscene_work_index(*id);
+                    match index {
+                        Some(index) => self.toggle_cutscene_seen(index, *value).await,
+                        None => tracing::warn!("Whether cutscene {id} was seen isn't kept"),
+                    }
                 }
                 LuaTask::ToggleCutsceneSeenAll => {
                     let max_cutscene_seen_id = CUTSCENE_SEEN_BITMASK_SIZE as u32 * 8;
@@ -864,6 +868,9 @@ impl ZoneConnection {
                 }
                 LuaTask::MountByEvent { mount } => {
                     self.mount_by_event(*mount).await;
+                }
+                LuaTask::QuestEffect { quest, on } => {
+                    self.tell_quest_effect(*quest, *on).await;
                 }
                 LuaTask::MarkQuestCompleted { id } => {
                     self.mark_quest_completed(*id).await;

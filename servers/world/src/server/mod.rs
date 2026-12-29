@@ -15,7 +15,8 @@ use crate::{
     server::{
         action::{
             event_item_on_ground_landed, execute_action, handle_action_messages,
-            targets_event_object, use_action_on_event_object, use_event_item,
+            targets_event_object, use_action_among_event_npcs, use_action_on_event_object,
+            use_event_item,
         },
         actor::{
             NetworkedActor, NpcState, kill_actor, set_character_mode, set_player_minion,
@@ -200,6 +201,8 @@ struct WorldServer {
     world_bots: world_bots::WorldBots,
     // TODO: Eventually remove these once we can reliably and ergonomically run misc. tasks on slower intervals!
     rested_exp_counter: i32,
+    /// The festivals came or went since the last turn: the zones' weather is worked out again (Starlight's snow.)
+    festivals_changed: bool,
     party_positions_counter: i32,
 }
 
@@ -888,6 +891,7 @@ fn server_logic_tick(
     {
         let mut data = data.lock();
         let rested_exp_counter = data.rested_exp_counter;
+        let festivals_changed = std::mem::take(&mut data.festivals_changed);
         let party_positions_counter = data.party_positions_counter;
 
         data.cleanup_dead_instances();
@@ -1593,8 +1597,9 @@ fn server_logic_tick(
             instance.update_timed_gathering_points(&mut network.lock(), timestamp_secs() as u64);
 
             // Out in the world the weather moves on at each 1400 s boundary, sent with retail's 20 s fade.
+            // (And as a festival with a weather of its own comes or goes: Starlight's snow.)
             let weather_window = timestamp_secs() / WEATHER_WINDOW_SECONDS;
-            if weather_window != instance.weather_window
+            if (weather_window != instance.weather_window || festivals_changed)
                 && instance.content_id == 0
                 && instance.content_finder_condition_id == 0
             {
@@ -1899,6 +1904,7 @@ fn server_logic_tick(
         if let Some((ids, phases)) = game_events::changed(get_config().world.active_festivals) {
             tracing::info!("The festivals are now {ids:?} (phases {phases:?})");
             send_festivals(&mut network.lock(), ids, phases);
+            data.festivals_changed = true;
         }
         // Ensure the rested EXP counter only happens every 10 seconds.
         data.rested_exp_counter += 1;
@@ -2091,11 +2097,21 @@ pub async fn server_main_loop(
                                 use_action_on_event_object(
                                     network.clone(),
                                     data.clone(),
+                                    game_data.clone(),
                                     task.from_id,
                                     task.from_actor_id,
                                     request,
                                 );
                             }
+                            QueuedTaskData::CastAction { request, .. }
+                                if use_action_among_event_npcs(
+                                    network.clone(),
+                                    data.clone(),
+                                    game_data.clone(),
+                                    task.from_id,
+                                    task.from_actor_id,
+                                    request,
+                                ) => {}
                             QueuedTaskData::CastAction { request, .. } => {
                                 execute_action(
                                     network.clone(),
@@ -2106,6 +2122,30 @@ pub async fn server_main_loop(
                                     task.from_actor_id,
                                     request.clone(),
                                 );
+                            }
+                            QueuedTaskData::ActionOnEventObjects { action, targets } => {
+                                network.lock().send_to(
+                                    task.from_id,
+                                    FromServer::ActionOnEventObject(*action, targets.clone()),
+                                    DestinationNetwork::ZoneClients,
+                                );
+                            }
+                            QueuedTaskData::NpcActs { action, target } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index)
+                                    && instance.find_actor(task.from_actor_id).is_some_and(
+                                        |actor| actor.get_common_spawn().health_points > 0,
+                                    )
+                                {
+                                    npc_behavior::npc_use_action(
+                                        &network,
+                                        &game_data,
+                                        instance,
+                                        task.from_actor_id,
+                                        *action,
+                                        *target,
+                                    );
+                                }
                             }
                             QueuedTaskData::LoseStatusEffect {
                                 effect_id,

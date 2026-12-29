@@ -1411,6 +1411,18 @@ pub enum ServerZoneIpcData {
     Beasts {
         learned: [u8; BEASTS_BITMASK_SIZE],
     },
+    /// (FrameEnder fork.) A quest's effect on the player begins: the QuestEffect sheet's row (QuestEffectDefine's for the
+    /// quest), then 0. Sleigh Bells Ring's (334) came right after the Mount packet that puts the player on its sleigh, for
+    /// both characters of Bob's Chronofoil captures 0b3334f2 and 1e72789c (2026-12-29.)
+    QuestEffectStart {
+        effect: u32,
+        unk: u32,
+    },
+    /// (FrameEnder fork.) And is over: the same row, then 0, between the last step's notice and the quest's update.
+    QuestEffectEnd {
+        effect: u32,
+        unk: u32,
+    },
     /// What retail sends as a quest takes what was handed over in a key-item trade (NpcTrade with
     /// NPC_TRADE_INVENTORY_MODE_EVENT): 0, 18 and 48 zero bytes every time, before the step's notice or the reward's
     /// inventory packets (captures 7a4214b7, three trades, and 0cafbf61, eight.) What the client does with it isn't
@@ -2257,6 +2269,27 @@ mod tests {
             write(ServerZoneIpcData::NpcTradeTaken { unk1: 0, unk2: 18 }),
             taken
         );
+    }
+
+    /// Sleigh Bells Ring's effect as retail began and ended it, byte for byte (Bob's Chronofoil captures 0b3334f2 and
+    /// 1e72789c.)
+    #[test]
+    fn a_quest_s_effect_as_retail_sent_it() {
+        use binrw::BinWrite;
+        for data in [
+            ServerZoneIpcData::QuestEffectStart {
+                effect: 334,
+                unk: 0,
+            },
+            ServerZoneIpcData::QuestEffectEnd {
+                effect: 334,
+                unk: 0,
+            },
+        ] {
+            let mut cursor = std::io::Cursor::new(Vec::new());
+            data.write_le(&mut cursor).unwrap();
+            assert_eq!(cursor.into_inner(), hex("4e010000 00000000"));
+        }
     }
 
     /// Retail's two lists of beasts, byte for byte: none, then the Cu Sith (Bob's Chronofoil capture 811cb228.)

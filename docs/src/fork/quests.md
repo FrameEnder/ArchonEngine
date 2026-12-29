@@ -341,6 +341,42 @@ rocks and Brutal Strength's boulder: retail's EventStart type 18 with argument 3
 2026-11-17); `questkit fixture --chronofoil` writes those steps and `transcribe` an `onActionResult` for them since
 then.
 
+**An action with no target** (2026-12-29; Sleigh Bells Ring's bell, 48515, the sleigh's own action): a player's action of
+category Event with an area round its user lands on the event NPCs and event objects of the zone's **layout** inside it
+(`action::use_action_among_event_npcs`, `Zone::event_npcs_near`), whatever festival their layer is of: retail's nine named NPCs of 2021's Starlight and an object
+of 2017's. AoeEffect8 with up to eight of them, ActionEffect1 for one; effects 61 and 27 on an NPC, none on an object. The
+event starts on the first of them a quest listens for **and takes**: a script's `isActionTarget(action, player)`, where it has one,
+is asked before the event starts, as the client's `IsActionTarget` is (`EventHandler::takes_action`).
+
+**The event comes as the action lands** (`landings::after`, `action_landings.json`), after any action on an event NPC: 0.49 s
+after 31, 0.62 after 11385, 1.02 after 120, 1.07 after 53, 1.42 after 97 and 48515, the same time as the action's result on
+anyone else (42 in the captures). It came with the effect until 2026-12-29.
+
+### A quest's effect on the player
+
+(2026-12-29.) A quest can have an effect on the player for part of it: QuestEffectDefine gives the quest its QuestEffect row, and
+the client's scripts ask `IsQuestEffect(EFFECT0)`. Retail says when: **QuestEffectStart** and **QuestEffectEnd** (944 and 918 on
+2026.11.25, fork opcodes), each the row and 0. Sleigh Bells Ring's 334 began right after the Mount packet and ended between
+the last step's notice and the quest's update, for both characters. In a script: `player:start_quest_effect(EVENT_ID, mount)`
+(the mount when it's a ride: getting off it, leaving the zone or giving the quest up ends the effect),
+`player:end_quest_effect(EVENT_ID)`, `player:has_quest_effect(EVENT_ID)`. Other quests have effects too
+(disguises, things carried); none of theirs is in a capture and their scripts don't use this yet.
+
+### Cutscenes seen
+
+(2026-12-29.) The client says each cutscene it has seen (client trigger 307, its Cutscene row). Retail answers with ActorControlSelf
+516 `[index, 1]` 0.03 to 0.14 s later when it's new, where **index is the cutscene's CutsceneWorkIndex**, not its row (647's is
+549): 106 times in the captures. One seen before, or one whose index is 0 (the game doesn't keep it), gets none. PlayerSetup's list
+(1,464 bits) goes by the same index. The server kept them by row, and logged "Failed to set bitmask: 187 despite 183" for 1499
+and 3982. `ZoneConnection::cutscene_seen`, `GameData::cutscene_work_index`; `player:has_seen_cutscene(row)`.
+
+### Coming to a quest's end below its level
+
+(2026-12-29.) Retail doesn't end a quest with a class below its level: it plays scene **0x8001** (flags 0x2001), the client's own,
+and finishes the event (5464, level 15, as a level 4 Beastmaster; 16 s later at 53 the quest ended as ever). The server does it for
+every quest (`events/quest/EndLevel.lua`, loaded over the quest's script with the Quest sheet's TargetEnd and ClassJobLevel). The
+steps before aren't held to it.
+
 ### Quest-spawned enemies
 
 `player:spawn_quest_bnpc(layout_id)` (`ToServer::SpawnQuestBattleNpc`, handled in `server/mod.rs`):
@@ -1048,6 +1084,8 @@ Every quest here has a replay fixture in `tools/questkit/fixtures/` and passes `
 | 4798 | The Path Infernal | `047/FesSxt103_04798` | client script (2026-12-06), Chronofoil capture d9454551 (2026-12-06; fixture `4798.json`) | ACTOR0 offers it (0, 1); ACTOR1 (2, 3, 4, then 5, a yield: 1 goes into the solo duty, InstanceContent 5066, built 2026-12-06: `content/questbattle/5066.lua`); back from it at sequence 2 scene 7 plays on arriving; ACTOR2 (8), ACTOR3 (11, unlock 561: it walks with the player), EVENTRANGE0 (16), ACTOR3 again (14, 15), ACTOR6 the reward (21). The capture has five entries of the duty, each from scene 5. |
 | 4797 | Pain to Recall | `047/FesSxt102_04797` | client script (2026-12-06), Chronofoil capture d9454551 (fixture `4797.json`) | ACTOR0 (0, 1) to Ul'dah; ACTOR1 (2) to New Gridania; ACTOR2 (3, unlock 560: he walks with the player, the client's own); four event ranges in turn (scenes 5, 8, 11, 15), each followed by a talk with ACTOR2 (4, 7, 10, then 13 and 14 to Old Gridania); ACTOR3 (17, 18); ACTOR4 the reward (21). |
 | 4796 | A Land on Fire | `047/FesSxt101_04796` | client script (2026-12-06), Chronofoil capture d9454551 (fixture `4796.json`) | Needs quest 4522. ACTOR0 in Ul'dah (0, 1, 2); ACTOR1 in Eastern Thanalan (3); EOBJECT0 (4 to 7) to Limsa Lominsa's POPRANGE0; EOBJECT1 (9, the bar, 10); ACTOR2 the reward (11). The client's scene 8 wasn't played on retail. |
+| 5464 | Dashing through the Starlight | `054/FesXmx201_05464` | client script (the harness, 2026-12-29), Bob's Chronofoil captures 0b3334f2 and 1e72789c (2026-12-29, game 2026.11.25, two characters; `5464.json`); transcribed (`questkit transcribe`), the end by hand; not played | [Starlight 2026](events.md#starlight-celebration-2026). ACTOR0 (0, 1) → 1; ACTOR4 (6; notice 1) and ACTOR3 (4; notice 0) in any order → 2; ACTOR1 (10, a yes or no; notice 2) → 255 and to 1384 at POPRANGE0; ACTOR5 (14, 15) completes it, at level 15 or more. |
+| 5465 | Sleigh Bells Ring | `054/FesXmx202_05465` | client script (the harness, 2026-12-29), the same two captures (`5465.json`); transcribed, the ride by hand; not played | After 5464. ACTOR0 (0, 1) → 1; ACTOR9 (10; notice 0 `[53492]`) → 2 with three of ITEM0 (UI8BH); ACTOR5, 6 and 4 each take one (20/21, 23/24, 26/27; notice 1) → 3; ACTOR9 (36, 37; notice 2) → 4 and to POPRANGE0; ACTOR11 (47; notice 3) → 5 on Mount 447 with the quest's effect; ACTION0 near ACTOR14, 15 and 16 (53, 55, 57; notice 4) → 6; ACTOR11 (62 with a dismount, 63; notice 5) → 255; ACTOR19 (65) completes it. |
 | 5466 | Keyward Bound | `054/SubGsc801_05466` | client script (2026-11-12), Kawari Recorder export (2026-11-04, the whole quest; fixture `5466.json`) | The catlike mammet's offer (0, 1); W'zazanh (2, a YesNo): sequence 2 and, on yes, Keybound Square (territory 1360) at POPRANGE0; entering it: the cutscene (3), sequence 255; the magitype master's reward (5). W'zazanh's YesNo (4, 6) takes you there again. |
 | 1056 | Honor Lost | `010/JobPld350_01056` | client script (2026-11-12), Bob's Chronofoil capture da424662 (2026-11-12, the whole quest; fixture `1056.json`); transcribed (`questkit transcribe`); the kill's LOGMESSAGE0 re-verified against the capture (2026-11-13) | Jenlyns's offer (0, 1); the iron brazier (2, its bar, 3) brings out the lemurs (layer `QB_JobPld350_001` of sea_s1f6), five down in any order (UI8AL; the fifth: notice 0, 255); Jenlyns rewards it (4, 5). The lemurs come in Bob's run's waves (`WAVES_1`): ENEMY2 as the second falls, ENEMY3 and 4 as the third does; before 2026-12-09 nothing brought them out and the quest stopped at two of five. |
 | 1057 | Power Struggles | `010/JobPld400_01057` | client script (2026-11-12), Bob's Chronofoil capture da424662 (2026-11-12, the whole quest; fixture `1057.json`); transcribed; the kill's LOGMESSAGE0 re-verified against the capture (2026-11-13) | As Honor Lost: the iron brazier brings out five yarzon bleeders (`QB_JobPld400_001` of wil_w1f3); Jenlyns rewards it. Its waves as Honor Lost's (`WAVES_1`: ENEMY2 at two down, ENEMY4 and 3 at three; Bob's capture da424662), which nothing brought out before 2026-12-09. |
@@ -1484,7 +1522,7 @@ FinishZoning, in `finish_quest` and `finish_changing_class`, and on InventoryCha
 `GameData::quest_map_markers` works out: every quest whose IssuerLocation (a Level row) is in the zone, not done or
 underway, following on from those done (PreviousQuest, PreviousQuestJoin), not locked (QuestLock, QuestLockJoin), of
 the player's Grand Company if any, for their class (ClassJobCategory0) at their level (ClassJobLevel0), and not a
-festival's, a beast tribe's, a repeatable or a house's; the issuer is the Level row's Object, the icon the
+beast tribe's, a repeatable or a house's (a festival's while it's on, since 2026-12-29: [Events](events.md)); the issuer is the Level row's Object, the icon the
 EventIconType's MapIconAvailable plus the offset retail's icons sit at (checked at startup against three of retail's:
 152 71151, 165 71021, 1057 71141; logged). The packet's layout is retail's byte for byte (test `writes_as_retail` in
 `core/src/ipc/zone/server/map_markers.rs`). Whether this is what refreshes the guide's class quest is still to be seen

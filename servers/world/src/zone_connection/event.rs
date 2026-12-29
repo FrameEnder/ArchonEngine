@@ -351,6 +351,28 @@ impl ZoneConnection {
         true
     }
 
+    /// Whether a quest's script takes an action on this NPC or object now (`EventHandler::takes_action`), before its event
+    /// starts: retail's bell in Sleigh Bells Ring started nothing where there was no one left to hear it.
+    pub fn quest_takes_action(
+        &self,
+        quest: HandlerId,
+        base_id: u32,
+        target: ObjectTypeId,
+        action: u32,
+        lua_player: &mut LuaPlayer,
+    ) -> bool {
+        dispatch_event(
+            quest,
+            Some(base_id),
+            self.game_data.clone(),
+            self,
+            target.object_id,
+            None,
+            self.database.clone(),
+        )
+        .is_some_and(|handler| handler.takes_action(action, lua_player))
+    }
+
     /// Resumes the current event.
     pub async fn resume_event(
         &mut self,

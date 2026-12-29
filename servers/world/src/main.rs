@@ -1308,6 +1308,7 @@ async fn process_packet(
                                 }
                                 ClientTriggerCommand::Dismount { sequence } => {
                                     connection.dismount(sequence).await;
+                                    connection.quest_ride_over(lua_player).await;
                                 }
                                 // Getting about (`zone_connection/movement.rs`.)
                                 ClientTriggerCommand::StartFlying => {
@@ -1315,6 +1316,7 @@ async fn process_packet(
                                 }
                                 ClientTriggerCommand::BeginSwimming => {
                                     connection.begin_swimming().await;
+                                    connection.quest_ride_over(lua_player).await;
                                 }
                                 ClientTriggerCommand::EndSwimming => {
                                     connection.end_swimming().await;
@@ -1339,6 +1341,12 @@ async fn process_packet(
                                 }
                                 ClientTriggerCommand::AbandonQuest { quest } => {
                                     connection.abandon_quest(quest).await;
+                                    let its_ride = lua_player.quest_effect.is_some_and(|effect| {
+                                        effect.quest & 0xFFFF == quest & 0xFFFF
+                                    });
+                                    if its_ride && connection.quest_ride_over(lua_player).await {
+                                        connection.dismount_by_event().await;
+                                    }
                                 }
                                 // The chocobo companion's menu and window, and its saddlebag (zone_connection/companion.rs.)
                                 ClientTriggerCommand::WithdrawCompanion { unk1 } => {
@@ -1359,7 +1367,7 @@ async fn process_packet(
                                     connection.active_help_shown(id).await;
                                 }
                                 ClientTriggerCommand::SeenCutscene { id } => {
-                                    connection.player_data.unlock.cutscene_seen.set(id);
+                                    connection.cutscene_seen(id).await;
                                 }
                                 // The Mini Cactpot's scratches go to its event (`events/gold_saucer.rs`.)
                                 ClientTriggerCommand::DirectorTrigger {
@@ -5375,6 +5383,10 @@ async fn process_server_msg(
                 }
             }
             FromServer::ChangeZone(position, rotation, lua_zone, handler_id) => {
+                // A quest's ride stays behind.
+                if connection.quest_ride_over(lua_player).await {
+                    connection.dismount_by_event().await;
+                }
                 connection
                     .handle_zone_change(position, rotation, &lua_zone, handler_id)
                     .await;
@@ -5761,24 +5773,11 @@ async fn process_server_msg(
                         .await;
                 }
             }
-            FromServer::ActionOnEventObject(action, target) => {
+            FromServer::ActionOnEventObject(action, targets) => {
                 // An action on an NPC or object a quest listens to for actions in its current sequence (the Quest
                 // sheet's listeners of type ActionResult) starts that quest's event, its argument the action, as
-                // retail did for Trial by Water's Cure on the wounded Wood Wailer (Bob's capture b23b91ef.)
-                let base_id = lua_player
-                    .zone_data
-                    .cached_npc_base_ids
-                    .get(&target.object_id)
-                    .copied()
-                    .or(connection
-                        .cached_eobj_base_ids
-                        .get(&target.object_id.0)
-                        .copied())
-                    .or(lua_player
-                        .zone_data
-                        .cached_eobj_base_ids
-                        .get(&target.object_id.0)
-                        .copied());
+                // retail did for Trial by Water's Cure on the wounded Wood Wailer (Bob's capture b23b91ef): the first of
+                // those it landed on that the quest takes.
                 let quests: Vec<(u32, u8)> = lua_player
                     .player_data
                     .quest
@@ -5788,16 +5787,48 @@ async fn process_server_msg(
                     .filter(|quest| quest.id != 0)
                     .map(|quest| (quest.id as u32 + 0x10000, quest.sequence))
                     .collect();
-                let quest = base_id.and_then(|base_id| {
-                    let mut game_data = connection.game_data.lock();
-                    quests.into_iter().find_map(|(quest, sequence)| {
-                        game_data
-                            .quest_listens_for_action(quest, base_id, sequence)
-                            .then_some(quest)
-                    })
-                });
+                let mut heard = None;
+                for target in targets {
+                    let base_id = lua_player
+                        .zone_data
+                        .cached_npc_base_ids
+                        .get(&target.object_id)
+                        .copied()
+                        .or(connection
+                            .cached_eobj_base_ids
+                            .get(&target.object_id.0)
+                            .copied())
+                        .or(lua_player
+                            .zone_data
+                            .cached_eobj_base_ids
+                            .get(&target.object_id.0)
+                            .copied());
+                    let Some(base_id) = base_id else {
+                        continue;
+                    };
+                    let quest = {
+                        let mut game_data = connection.game_data.lock();
+                        quests.iter().copied().find_map(|(quest, sequence)| {
+                            game_data
+                                .quest_listens_for_action(quest, base_id, sequence)
+                                .then_some(quest)
+                        })
+                    };
+                    if let Some(quest) = quest
+                        && connection.quest_takes_action(
+                            HandlerId(quest),
+                            base_id,
+                            target,
+                            action,
+                            lua_player,
+                        )
+                    {
+                        heard = Some((target, quest));
+                        break;
+                    }
+                }
                 if events.is_empty()
-                    && let Some(quest) = quest
+                    && let Some((target, quest)) = heard
                     && connection
                         .start_event(
                             target,

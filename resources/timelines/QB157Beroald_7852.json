@@ -49,6 +49,7 @@
     "comment": "Master Musosai's quest battle (157, quest 2560): Beroald (BNpcName 6683, layout 6984416): level 50, 27779 HP. 9501 (5 yalms round himself) 6.1 s in (8.6 once); 9502 (a knock) 9.3 s after it (3 times) or 11.3 (9), the next 9501 10.0 s after that (3) or 12.05 (3), 4.6 s more with a 9507 between; the 9503 or 9507 that follows each is the director's, from what health he has. What 9503 does wasn't seen (he missed with all eight): 9501's amount, a guess. 9507's one hit, 2332, was parried. From Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75 of 2026-12-27, four pulls (three Samurai: the first lost to 9507, the others won), `questkit chronofoil --battle` and `npc-audit`.",
     "animation_locks": {
         "9501": 2.1,
+        "9502": 0.6,
         "9503": 2.1,
         "9507": 5.1
     }

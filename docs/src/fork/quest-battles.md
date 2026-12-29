@@ -2369,7 +2369,7 @@ The main scenario's (88), patch 2.4, level 50, territory 410 (ContentFinderCondi
 The Samurai's second quest's (2560), patch 4.0, level 50, territory 666 (ContentFinderCondition 462); its NPCs are layer
 `QB_JobSam501_001` of `territory_666.json`. From Bob's Chronofoil captures of 2026-12-27: 5f05f877, two pulls as a Samurai,
 the first lost at its very end, the second won with the Echo; and df31880a and 60bb0f75, two other characters' wins. **Four
-pulls, three wins.** Not played.
+pulls, three wins.** Bob lost it on 2026-12-29 (below).
 
 * **Who.** Musosai tests you himself (BNpcBase 7851, 69462 HP, nothing but a swing every 8.02 s for 290), then stands by the
   wall (8002, untargetable). Beroald (7852, 27779 HP), four archers (7854) and two axes (7853). An event NPC, the
@@ -2391,6 +2391,13 @@ pulls, three wins.** Not played.
 * **The axes** begin with 720 or, both of them in two of the pulls, 474: status 53, half as much damage again for 15 s.
 * **The end.** At a tenth of his health he goes for Musosai, whose Rebuke (9505) fells him and throws him 10 yalms
   ([Combat](combat.md#knockbacks-on-npcs-serveractionrs)).
+* **Bob's run of 2026-12-29** (on `94809f1`, the server's capture zone-1798566215): "his first 1 on 1 segment seems correct,
+  but then comes the next with the other challengers and I got KO'd by the main man without any visual reason instantly". He
+  walked out of both 9501s, whose circles he saw, and stood in the 9503, the 9504 and the 9507 that killed him: each began in the
+  half second his 9502 was on its way, whose effect then took its cast bar and its area off his screen
+  ([Combat](combat.md#enemy-damage-to-players)). They begin 0.6 s after it now, as retail's (0.57 to 0.63, eleven times.) The axes
+  used neither 720 nor 474 in 14 s (their fight never began), and the archers shot all four at once every 3 s: both retail's
+  now ([Class rotations](combat.md#class-rotations-serverrotationrs)).
 * **Checked** with `questkit battle-sim 157` against the four pulls (`157.json`: 52 events; `157-lost.json`: 41;
   `157-df31880a.json`: 53; `157-60bb0f75.json`), each within 2 s; and `npc-audit 666` clean. Tests `ClassBattlesOfTheCrystals`.
 * **Guessed** ([known issues](known-issues.md#the-samurai-and-red-mage-quests-and-battles-157-and-161-2026-12-27-unplayed)).

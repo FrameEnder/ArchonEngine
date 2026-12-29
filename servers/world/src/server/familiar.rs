@@ -471,6 +471,7 @@ fn spawn_with(
         timeline.auto_attack = Some(kawari::common::AutoAttackClock {
             every: SWINGS_EVERY,
             first: Some(0.0),
+            second: None,
             after: Default::default(),
         });
         // It hits as hard as its master: its actions' potencies are worked out with their stats.

@@ -66,5 +66,9 @@
  "1213": {"why": "Sequence 2's rows: the ward's cutscene as the player comes in (scene 3, which the capture has), then the skipper's own line, 4 (LookAt, a talk, a system line). 3 isn't theirs.",
   "lines": {"1005531": {"2": 4}}},
  "1214": {"why": "Sequence 2's rows: the ward's cutscene as the player comes in (scene 3, which the capture has), then the skipper's own line, 4 (LookAt, a talk, a system line). 3 isn't theirs.",
-  "lines": {"1005529": {"2": 4}}}
+  "lines": {"1005529": {"2": 4}}},
+ "5464": {"why": "Sequence 0's rows in order: Amh Garanjy's offer (0, 1), the guide to the stalls 2 (his text, XMXMARKETWARP's), Laurenssen 3 (hers).",
+  "lines": {"1058431": {"0": 2}, "1058467": {"0": 3}}},
+ "5465": {"why": "Sequence 5: each child has two scenes, talked to (52, 54, 56: a line and the system's word on the bell or on the sleigh) and the bell's (53, 55, 57: recorded, with 0x2001); then the unruffled girl's 58 and the friend's 59, by whose text each says.",
+  "lines": {"1058451": {"5": {"scene": 52, "flags": 8193}}, "1058453": {"5": {"scene": 54, "flags": 8193}}, "1058449": {"5": {"scene": 56, "flags": 8193}}, "1058450": {"5": 59}}}
 }

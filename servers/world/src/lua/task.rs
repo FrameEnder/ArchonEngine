@@ -304,6 +304,11 @@ pub enum LuaTask {
     MountByEvent {
         mount: u16,
     },
+    /// A quest's effect on the player begins or is over (`ZoneConnection::tell_quest_effect`.)
+    QuestEffect {
+        quest: u32,
+        on: bool,
+    },
     FinishQuest {
         id: u32,
         /// The optional reward the player picked, as an item id. 0 if there's none.

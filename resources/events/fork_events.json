@@ -29,6 +29,20 @@
    "retail_end": null,
    "source": "Bob's Chronofoil capture d9454551 of 2026-12-06 (the three quests and the duty): ZoneInit's festivals [257, 147, 256, 120], phases [0, 0, 2, 0]; the quests' NPCs and objects are on layers of festival 147. When retail began this run of it isn't known",
    "docs": "docs/src/fork/events.md#the-path-infernal"
+  },
+  {
+   "key": "starlight_2026",
+   "label": "Starlight Celebration (2026)",
+   "festival": 258,
+   "phase": 0,
+   "quests": [5464, 5465],
+   "duties": [],
+   "content_entries": {},
+   "territories": [1384],
+   "retail_start": 1797494400,
+   "retail_end": 1798729140,
+   "source": "Bob's Chronofoil captures 0b3334f2 and 1e72789c of 2026-12-29 (the whole event on two characters): ZoneInit's festivals [258, 256, 120, 261], phases [0, 3, 0, 0]; the Lodestone: 2026-12-17 08:00 to 2026-12-31 14:59 UTC",
+   "docs": "docs/src/fork/events.md#starlight-celebration-2026"
   }
  ]
 }

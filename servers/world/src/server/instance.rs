@@ -283,6 +283,9 @@ pub struct Instance {
     /// someone on, after each swing and by its actions (`npc_behavior::auto_attack_after_action`), or by its director
     /// (`director:auto_attack_in`); gone when it leaves the fight.
     pub auto_attack_due: HashMap<ObjectId, std::time::Instant>,
+    /// NPCs whose auto-attack clock has a time of its own from the first swing to the second (`AutoAttackClock::second`),
+    /// till they've swung.
+    pub first_swings: HashSet<ObjectId>,
     /// NPCs that lie where they fall (`director:lie_fallen`): not faded out or taken away after their death, so the
     /// director can get them up again (`director:raise_bnpc`). Thornmarch (Hard)'s seven, which lay until their king
     /// came (Bob's Chronofoil capture a6893e03.)
@@ -357,6 +360,9 @@ pub struct Instance {
     /// NPCs a director keeps where they stand until when (`director:root_bnpc`): they don't move, but act as ever (their
     /// timeline, their attacks.)
     pub rooted_npcs: HashMap<ObjectId, std::time::Instant>,
+    /// When the animation lock of each NPC's last action is over: it begins no cast before (`npc_behavior::
+    /// own_action_over`.)
+    pub npc_locks: HashMap<ObjectId, std::time::Instant>,
     /// BNpcs that hold a guard up in front of them (`director:guard_front`), with how far to each side of their
     /// facing it reaches (radians): a hit from inside it is blocked for nothing (`action::guards_against`.)
     pub front_guards: HashMap<ObjectId, f32>,

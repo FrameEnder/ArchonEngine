@@ -355,7 +355,7 @@ diesel::table! {
     }
 }
 
-// An imported Auracite backup's `kawari_extended` object, kept whole (migration update-2026-10-24_auracite_extended.)
+// An imported Auracite backup's `kawari_extended` object, kept whole (migration update-2026-10-24-2_auracite_extended.)
 diesel::table! {
     auracite_extended (content_id) {
         content_id -> BigInt,

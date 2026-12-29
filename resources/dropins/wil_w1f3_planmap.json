@@ -1170,8 +1170,7 @@
                         "max_links": 4,
                         "name_id": 274,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013479,
                     "position": {
@@ -1216,8 +1215,7 @@
                         "max_links": 4,
                         "name_id": 273,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013481,
                     "position": {
@@ -1327,8 +1325,7 @@
                         "max_links": 4,
                         "name_id": 274,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013486,
                     "position": {
@@ -1438,6 +1435,7 @@
                         "max_links": 4,
                         "name_id": 274,
                         "nonpop": false,
+                        "stationary": true,
                         "type": "battle_npc"
                     },
                     "layout_id": 4013501,
@@ -1860,8 +1858,7 @@
                         "max_links": 4,
                         "name_id": 306,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013552,
                     "position": {
@@ -1883,8 +1880,7 @@
                         "max_links": 4,
                         "name_id": 306,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013553,
                     "position": {
@@ -2966,8 +2962,7 @@
                         "max_links": 4,
                         "name_id": 113,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013782,
                     "position": {
@@ -3033,8 +3028,7 @@
                         "max_links": 4,
                         "name_id": 113,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013786,
                     "position": {
@@ -3299,8 +3293,7 @@
                         "max_links": 4,
                         "name_id": 113,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013815,
                     "position": {
@@ -3366,8 +3359,7 @@
                         "max_links": 4,
                         "name_id": 113,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013819,
                     "position": {
@@ -3456,8 +3448,7 @@
                         "max_links": 4,
                         "name_id": 1199,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013823,
                     "position": {
@@ -3479,8 +3470,7 @@
                         "max_links": 4,
                         "name_id": 1199,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4013824,
                     "position": {
@@ -6526,8 +6516,7 @@
                         "max_links": 4,
                         "name_id": 274,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4018220,
                     "position": {
@@ -6549,8 +6538,7 @@
                         "max_links": 4,
                         "name_id": 306,
                         "nonpop": false,
-                        "type": "battle_npc",
-                        "stationary": true
+                        "type": "battle_npc"
                     },
                     "layout_id": 4018223,
                     "position": {
@@ -8154,6 +8142,7 @@
                         "max_links": 4,
                         "name_id": 1275,
                         "nonpop": false,
+                        "stationary": true,
                         "type": "battle_npc",
                         "behavior": 30055,
                         "character_data_flags": 4

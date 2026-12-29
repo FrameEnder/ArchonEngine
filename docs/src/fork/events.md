@@ -489,3 +489,38 @@ finish, the duty entered five times, the fifth the clear) and the quests' client
 
 Not played.
 
+## Starlight Celebration (2026)
+
+"A Sleigh Ride to Remember" (festival **258**; retail 2026-12-17 08:00 to 12-31 14:59 UTC, the Lodestone): two quests in a
+row, a market, a sleigh. From **Bob's Chronofoil captures 0b3334f2 and 1e72789c** (2026-12-29, game 2026.11.25: the whole
+event on two characters), the quests' client scripts and the layouts, read through the harness. ZoneInit carried the game
+festivals `[258, 256, 120, 261]`, phases `[0, 3, 0, 0]`. **Not played.**
+
+| What | ID |
+|---|---|
+| Festival | 258, WeatherRate 35 (snow, always) |
+| The quests | 5464 (`events/quest/054/FesXmx201_05464.lua`), 5465 (`FesXmx202_05465.lua`), level 15 ([Quests](quests.md)) |
+| The Starlight Stalls | territory 1384 (layer set 304768), arrivals at pop ranges 12416082 (the quest), 12458927 (the guide) |
+| The sleigh | Mount 447, its MountAction 89: action **48515**; QuestEffect 334 |
+| Rewards | 267 gil; 344 gil and item 52640, which teaches Mount 419 |
+| The guide in Old Gridania | ENpc 1058468, Warp 131629, once 5464 is done; the way out, EObj 2014535, Warp 131587 |
+| The event's shop | GilShop 263294 (ENpcs 1058458 and 1058463), which asks for 5465 |
+| The criers | ENpcs 1058464 to 1058466, CustomTalk 973 |
+
+* **NPCs and decorations** are the client's, on layers of festival 258 in Old Gridania, the Central Shroud, Ul'dah, Limsa
+  Lominsa's upper decks and the five housing areas (music there), so `starlight_2026` in `fork_events.json` is all they
+  need. Territory 1384 has no festival on its layers: 2024's, 2025's and 2026's markets are three layer sets of one map, of
+  territories 1253, 1309 and 1384.
+* **It snows.** A festival's WeatherRate (the Festival sheet) takes the place of the zone's own in the six maps of the three
+  first cities and the five housing areas: TerritoryType's column 13 is set for those eleven and no other looked at. Every
+  ZoneInit into the six in Bob's captures from 12-19 on, some 300, had weather 15; the Central Shroud's and the other fields'
+  went on as ever (`GameData::get_weather_at`, `weather_rate_of`). It changes as the event is turned on or off, with the
+  usual 20 s fade. Every Starlight's festival since 4 has it.
+* **Its quests are on the map** while it's on (UpdateMapMarkers: `festival_offers`), for anyone with a class at their level:
+  5464 was shown to a level 4 Beastmaster with a White Mage at 53.
+* **The bell.** On the sleigh, 48515 (no target, 8 yalms round the player, 6 s recast, lock 2.6) lands on the event NPCs and
+  event objects around, by the zone's layout ([Quests](quests.md#actions-on-an-npc-actionresult-events)), and 1.42 s later
+  the quest's event starts on a child who hasn't heard it. Rung with none near, or one who has, nothing starts.
+* **A quest's effect** ([Quests](quests.md#a-quests-effect-on-the-player)): on with the sleigh, off as the ride is over.
+
+What isn't known is in [Known Issues](known-issues.md#the-starlight-celebration-of-2026-2026-12-29-unplayed).

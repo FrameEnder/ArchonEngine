@@ -239,6 +239,17 @@ class FakePlayer:
     def spawn_quest_bnpc(self, layout):
         self._h.tasks.append(Task("spawn", layout))
 
+    # A quest's effect on the player (the server's `LuaPlayer::quest_effect`, kept between events.)
+    def start_quest_effect(self, quest, mount=None):
+        self._h.quest_effect = int(quest)
+
+    def end_quest_effect(self, quest):
+        if self._h.quest_effect == int(quest):
+            self._h.quest_effect = None
+
+    def has_quest_effect(self, quest):
+        return self._h.quest_effect == int(quest)
+
     # A quest's escort (the server's `LuaPlayer::quest_escort`, kept between events): out from `spawn_quest_escort`
     # until it falls (a kill of its layout) or is sent away; each ambush once for each escort.
     def spawn_quest_escort(self, layout, lines=None):
@@ -321,6 +332,8 @@ class Harness:
         self.lua = None
         self.copy = World()
         self.tasks: list[Task] = []
+        # The quest whose effect the player is under (`start_quest_effect`.)
+        self.quest_effect: int | None = None
         self.escort: tuple[int, set] | None = None
         # The enemies ranges brought out that still stand: layout ID to range (the server's `LuaPlayer::quest_bnpcs_out`.)
         self.bnpcs_out: dict[int, int] = {}
@@ -613,6 +626,10 @@ class Harness:
         if self.lua.globals().onActionResult is None:
             raise HarnessError("the script has no onActionResult for the action")
         target = self.lua.table_from({"object_id": layout}) if layout is not None else None
+        # (The server asks first, before the event starts: `EventHandler::takes_action`.)
+        asks = self.lua.globals().isActionTarget
+        if asks is not None and not asks(action, self.player):
+            raise HarnessError(f"isActionTarget says {base_id} isn't for action {action} now")
         first = self._call("onActionResult", action, target, self.player)
         return self._drive(first, results or {}, trace)
 

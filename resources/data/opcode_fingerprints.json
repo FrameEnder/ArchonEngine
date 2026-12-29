@@ -2705,6 +2705,26 @@
       "handler_at": 11866240,
       "end": "de23b8818cc4529510e705ae",
       "end_group": 1
+    },
+    {
+      "kind": "ServerZoneIpcType",
+      "name": "QuestEffectStart",
+      "opcode": 944,
+      "case": "de23b88146931bcf10e705ae",
+      "case_group": 1,
+      "handler_at": 11865280,
+      "end": "de23b88146931bcf10e705ae",
+      "end_group": 1
+    },
+    {
+      "kind": "ServerZoneIpcType",
+      "name": "QuestEffectEnd",
+      "opcode": 918,
+      "case": "de23b881ad64fecb10e705ae",
+      "case_group": 1,
+      "handler_at": 11865344,
+      "end": "de23b881ad64fecb10e705ae",
+      "end_group": 1
     }
   ],
   "client": [

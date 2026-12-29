@@ -861,9 +861,11 @@ pub enum ActorControlCategory {
         stored: u32,
     },
 
+    /// A cutscene seen, by its place in PlayerSetup's list of them (the CutsceneWorkIndex sheet's WorkIndex of the
+    /// cutscene, not its row: retail's captures, `ZoneConnection::cutscene_seen`.)
     #[brw(magic = 516u32)]
     ToggleCutsceneSeen {
-        id: u32, // Index to Cutscene sheet
+        index: u32,
         #[br(map = read_bool_from::<u32>)]
         #[bw(map = write_bool_as::<u32>)]
         unlocked: bool,

@@ -126,6 +126,11 @@ pub struct AutoAttackClock {
     /// Seconds from taking someone on to the first (`every` when not given.)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first: Option<f32>,
+    /// Seconds from the first to the second, anywhere between these two (`every` when not given): retail's archers shoot the
+    /// moment they take someone on, all together, and then each on a clock of its own. Master Musosai's four (quest battle
+    /// 157) in four pulls: 0.18 to 3.0 s after the first, then every 3.03 s, sixteen of sixteen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second: Option<[f32; 2]>,
     /// Seconds from this NPC's use of an action (by ID, its effect) to its next auto-attack. Its other actions leave
     /// the clock as it was; a director that keeps a boss's specials on its own clock sets the next one itself
     /// (`director:auto_attack_in`.)

@@ -14,6 +14,13 @@ pub enum QueuedTaskData {
         /// Currently means if it has a cast bar.
         interruptible: bool,
     },
+    /// A player's action lands on these event NPCs and objects of the layout (`FromServer::ActionOnEventObject`.)
+    ActionOnEventObjects {
+        action: u32,
+        targets: Vec<kawari::common::ObjectTypeId>,
+    },
+    /// An NPC begins an action its director wanted while its last one was still going (`npc_behavior::own_action_over`.)
+    NpcActs { action: u32, target: ObjectId },
     LoseStatusEffect {
         effect_id: u16,
         effect_param: u16,

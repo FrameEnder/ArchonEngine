@@ -12,7 +12,11 @@ data flags 0x4) keep that flag and their Behavior row (`character_data_flags`, `
 sighting also records whether the NPC moved while it was idle (an ActorMove more than `MOVED` yalms from where it
 appeared, while it wasn't fighting: no target, cast or action of its own), and for how long it was seen: a spot is
 `stationary` when it was seen idle for `IDLE_SECONDS` or more without moving and never seen idle and moving, and so
-are the unseen (or briefly seen) spots of a kind that never moved in two or more such sightings.
+are the unseen (or briefly seen) spots of a kind that never moved in two or more such sightings. One that was already
+walking as it came into view and didn't set off again (within `UNDERWAY` seconds) says nothing: it may be on its way back
+from a fight, as the two guards of the Shroud were that were ever seen walking. Guards always stand: 871 sightings, none
+of which set off from its post but to fight. `restate` writes `stationary` anew in the drop-ins there are
+(`questkit chronofoil <captures> --stationary`.)
 
 `gathering_points`/`build_gathering` do the same for gathering points (SpawnObject of kind 6, which the client's
 layouts don't have): every position of every point, with retail's spawn arguments (`spawn_args`: integrity, the
@@ -25,6 +29,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import struct
 from pathlib import Path
 
@@ -36,6 +41,7 @@ NO_OWNER = (0, 0xE0000000)
 GUARD = 0x4  # character data flags of a friendly battle NPC with a talk (city guards)
 MOVED = 1.0  # yalms from where it appeared
 IDLE_SECONDS = 60
+UNDERWAY = 3.0  # seconds: a move this soon after it appeared, or after its last, goes on with a walk begun before
 # Packets that mean the NPC (their sender) was busy fighting, not wandering.
 BUSY = ("ActorControlTarget", "ActorCast", "ActionEffect1", "AoeEffect8", "AoeEffect16", "AoeEffect24", "AoeEffect32")
 
@@ -88,8 +94,13 @@ def _spawn(data: bytes) -> dict:
 
 def sightings(captures, tables: dict, territory: int) -> dict[int, list[dict]]:
     """Every battle NPC SpawnNpc in the territory, by layout ID, each with how long it was seen (`seconds`), whether it
-    moved while idle (`moved`) and whether it fought (`busy`)."""
-    seen: dict[int, list[dict]] = {}
+    moved while idle (`moved`), whether it set off while it was watched (`set_out`) and whether it fought (`busy`)."""
+    return sightings_by_zone(captures, tables, {territory}).get(territory, {})
+
+
+def sightings_by_zone(captures, tables: dict, territories: set[int]) -> dict[int, dict[int, list[dict]]]:
+    """`sightings` of several territories, in one reading of the captures."""
+    by_zone: dict[int, dict[int, list[dict]]] = {}
     for capture in captures:
         names = Names(tables, capture.game_version)
         zone = None
@@ -110,11 +121,11 @@ def sightings(captures, tables: dict, territory: int) -> dict[int, list[dict]]:
             if name in ("InitZone", "ZoneInit"):
                 end_all(segment.t)
                 zone = struct.unpack_from("<H", data, 2)[0]
-            elif name == "SpawnNpc" and zone == territory and len(data) > COMMON + 508:
+            elif name == "SpawnNpc" and zone in territories and len(data) > COMMON + 508:
                 spawn = _spawn(data)
                 if spawn["kind"] == BATTLE_NPC:
-                    spawn.update(since=segment.t, seconds=0.0, moved=False, busy=False)
-                    seen.setdefault(spawn["layout"], []).append(spawn)
+                    spawn.update(since=segment.t, seconds=0.0, moved=False, busy=False, last=segment.t, set_out=False)
+                    by_zone.setdefault(zone, {}).setdefault(spawn["layout"], []).append(spawn)
                     if segment.src in live:
                         live[segment.src]["seconds"] = segment.t - live[segment.src]["since"]
                     live[segment.src] = spawn
@@ -129,17 +140,24 @@ def sightings(captures, tables: dict, territory: int) -> dict[int, list[dict]]:
                 if name == "ActorMove" and len(data) >= 12:
                     x, _, z = (_packed(v) for v in struct.unpack_from("<HHH", data, 6))
                     start = sighting["position"]
-                    if not sighting["busy"] and math.hypot(x - start[0], z - start[2]) > MOVED:
-                        sighting["moved"] = True
+                    if not sighting["busy"]:
+                        sighting["set_out"] = sighting["set_out"] or segment.t - sighting["last"] > UNDERWAY
+                        sighting["last"] = segment.t
+                        if math.hypot(x - start[0], z - start[2]) > MOVED:
+                            sighting["moved"] = True
                 elif name in BUSY:
                     sighting["busy"] = True
         end_all(last_t)
-    return seen
+    return by_zone
 
 
 def _idle(sighting: dict) -> bool:
     """Seen idle long enough to tell whether it wanders."""
-    return not sighting["busy"] and (sighting["moved"] or sighting["seconds"] >= IDLE_SECONDS)
+    if sighting["busy"]:
+        return False
+    if sighting["moved"]:
+        return sighting.get("set_out", True)
+    return sighting["seconds"] >= IDLE_SECONDS
 
 
 def stationary_spots(seen: dict[int, list[dict]]) -> set[int]:
@@ -154,6 +172,9 @@ def stationary_spots(seen: dict[int, list[dict]]) -> set[int]:
             still.add(layout)
         for s in idle:
             kinds.setdefault(s["base"], []).append(s["moved"])
+        if any(s["flags"] & GUARD for s in sightings):
+            still.add(layout)
+            wanders.discard(layout)
     never_moving = {base for base, moved in kinds.items() if len(moved) >= 2 and not any(moved)}
     for layout, sightings in seen.items():
         if layout not in wanders and layout not in still and sightings[-1]["base"] in never_moving:
@@ -229,6 +250,49 @@ def build(seen: dict[int, list[dict]], appends: str, layer: str = "BNPCS_RETAIL"
                 "rotation": round(best["rotation"], 4),
             })
     return {"appends": appends, "layers": [_layer(layer, territory, objects)]}, skipped
+
+
+def restate(text: str, seen: dict[int, list[dict]]) -> tuple[str, int, int]:
+    """A drop-in's text with `stationary` as these sightings have it, and how many spots gained and lost it. Those not in
+    the sightings, or seen too briefly to tell, keep what they have. Everything else in the text stays as it is."""
+    seen = {layout: own for layout, sightings in seen.items()
+            if layout and (own := [s for s in sightings
+                                   if s["owner"] in NO_OWNER and not s["fate"] and not s["event_npc"]])}
+    still = stationary_spots(seen)
+    known = {layout for layout, sightings in seen.items() if any(map(_idle, sightings))} | still
+    gained = lost = 0
+    objects = list(re.finditer(r'"data": \{\n(?:(?!"data": \{).)*?"layout_id": (\d+)', text, re.S))
+    for found in reversed(objects):
+        layout, part = int(found.group(1)), found.group(0)
+        if layout not in known or '"type": "battle_npc"' not in part:
+            continue
+        has = re.search(r'\n *"stationary": (true|false),?', part)
+        stands = has is not None and has.group(1) == "true"
+        if (layout in still) == stands:
+            continue
+        if stands:
+            new = part.replace(has.group(0), "", 1)
+            new = re.sub(r",(\n *\})", r"\1", new)
+            lost += 1
+        else:
+            if has:
+                part = part.replace(has.group(0), "", 1)
+            indent = re.search(r'\n( *)"type": "battle_npc"', part).group(1)
+            new = part.replace(f'{indent}"type": "battle_npc"', f'{indent}"stationary": true,\n{indent}"type": "battle_npc"', 1)
+            gained += 1
+        text = text[:found.start()] + new + text[found.end():]
+    return text, gained, lost
+
+
+def field_dropins(folder: str | Path) -> dict[Path, set[int]]:
+    """The open world's drop-ins of battle NPCs and their territories (a duty's, `_re_`, never wander.)"""
+    found = {}
+    for path in sorted(Path(folder).glob("*_planmap.json")):
+        layers = json.loads(path.read_text())["layers"]
+        territories = {territory for layer in layers for territory in layer.get("territories") or ()}
+        if territories and "_re_" not in path.name:
+            found[path] = territories
+    return found
 
 
 def write(dropin: dict, out: str | Path) -> None:

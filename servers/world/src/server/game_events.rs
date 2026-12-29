@@ -263,6 +263,14 @@ mod tests {
         assert_eq!(event.quests, vec![4796, 4797, 4798]);
         assert_eq!(event.duties, vec![959]);
         assert!(event.content_entries.is_empty());
+        // Starlight 2026: two quests, no duty.
+        let event = events
+            .iter()
+            .find(|event| event.key == "starlight_2026")
+            .expect("Starlight 2026 is listed");
+        assert_eq!((event.festival, event.phase), (258, 0));
+        assert_eq!(event.quests, vec![5464, 5465]);
+        assert!(event.duties.is_empty());
     }
 
     #[test]

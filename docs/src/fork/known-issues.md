@@ -3,6 +3,35 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## The Starlight Celebration of 2026 (2026-12-29, unplayed)
+
+From Bob's Chronofoil captures 0b3334f2 and 1e72789c ([Events](events.md#starlight-celebration-2026)). **Guesses:**
+
+* **Getting off the sleigh** in the middle of the ride, leaving the zone or giving the quest up ends its effect, and Laurenssen
+  (scene 60) or the sleigh beside him (61, an empty scene) puts you back on. Both characters rode to the end. By the client's
+  script he has a line for a player without the effect; what the server does after it isn't seen.
+* **The criers'** CustomTalk 973 plays scene 0 and nothing else: nobody spoke to them, and their script isn't dumped.
+* **A quest's end below its level** (`events/quest/EndLevel.lua`) is retail's scene 0x8001 in every quest, from one time: a
+  level 4 Beastmaster at the end of 5464. That it's the level and not the limited job, and that it's every quest, is a
+  guess; none of 457 other quests' ends in the captures was below its level.
+* **The shop** (GilShop 263294) wasn't opened by either. What its items' StateRequired (90 and 100) asks isn't known.
+* The bell didn't name two NPCs within its reach once (layouts 1146392 and 2217679). It names them here, which starts nothing.
+* An event that's turned off while someone is in 1384 leaves them there; the way out still works.
+
+## Every enemy's first use of an action (2026-12-29, unplayed)
+
+39 kinds of enemy whose every action waits for a time in the fight (`first_uses` or `not_before` on all of a rotation's
+entries) never used any of them until now ([Combat](combat.md#class-rotations-serverrotationrs)): ten kinds in Sastasha, and some in Copperbell,
+the Tam-Tara, Brayflox's Longstop, the Stone Vigil, Haukke Manor, Castrum Meridianum, the Praetorium, FATE 555, a few quest
+battles and quests' enemies. **They hit harder than they have been**: their actions are retail's, at retail's times, but Bob
+has only ever fought them without.
+
+## Cutscenes seen before 2026-12-29
+
+They were kept by their Cutscene row, where the game's list goes by CutsceneWorkIndex ([Quests](quests.md#cutscenes-seen)). The two
+are the same up to 527; a later one seen until then stands for another in the list, or none, and is only put right by seeing it
+again. Nothing tells such a list from one imported from retail, so they're left.
+
 ## Client triggers answered (2026-12-28, unplayed)
 
 * InFlight, Swimming, the group pose's status, an accessory put away, a quest abandoned from the journal and the Timers
@@ -60,7 +89,7 @@ quests 218, 219, 2559, 2560, 2576, 2577 and 3193, quest battle 157 four times (o
 
 **Guesses**, each marked where it stands in the battles' scripts, timelines or actions:
 
-* **157.** Talk 111 is Tenka Goken's (no run used it.) 9507 comes at 60 % of his health (at 58 % and less, not at 63.)
+* **157.** (Its fight was seen by Bob on 2026-12-29: Beroald's areas on the ground are shown since.) Talk 111 is Tenka Goken's (no run used it.) 9507 comes at 60 % of his health (at 58 % and less, not at 63.)
   Beroald's health stays at 1 till Musosai fells him (4 % was the least.) His shouts and the 2 s more of his waits are drawn
   at random, as often as they came. What 9503 and 9504 do to you: neither ever hit, 9501's amount stands in. That status 53
   (the axes') leaves magic alone.
@@ -2581,10 +2610,8 @@ game.
   rule (15 yalms in front, 11 all round), measured from one retail engagement; none of their kinds has a timeline, so
   they auto-attack only (retail's Lalafell also used 717 and 718). Talking to one that's fighting plays its line
   (retail ended the event at once).
-* `stationary` in the Thanalan and Mor Dhona drop-ins came from a one-off scan; `questkit chronofoil --dropin` writes it
-  now (La Noscea's). Regenerating Western Thanalan with it agrees on 382 of 397 spots: the 15 others (bases 12, 42,
-  131, 187, 313, 431, 769, 1445) are marked stationary but were seen wandering while idle, several times each, in the
-  captures since; not changed yet.
+* Which open-world monsters stand still (`stationary`) is what the captures show; a spot never seen idle for a minute, of a kind
+  that was seen to move somewhere, wanders.
 * La Noscea's monsters have no timelines (default auto-attack, hitbox and damage), and its zones' `Bg` folders weren't
   checked against the game (see Combat).
 * To Guard a Guardian: which six Ixali come first is a guess from where they stand. Where the navmesh has holes,

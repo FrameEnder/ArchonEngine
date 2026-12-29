@@ -37,7 +37,9 @@ the companion under a new *Chocobo companion* section (also allowed for Characte
 
 **Everything is kept.** The whole `kawari_extended` object is stored with the character in world.db's
 `auracite_extended` table (`content_id`, `data` as JSON text, `imported_at`; migration
-`update-2026-10-24_auracite_extended`), by both importers, replacing the one from an earlier import. ArchonEngine
+`update-2026-10-24-2_auracite_extended`; until 2026-12-29 it shared its version with the chocobo companion's, and Diesel
+ran only one of the two: a new database had no such table, and an import's `kawari_extended` wasn't kept), by both
+importers, replacing the one from an earlier import. ArchonEngine
 ControlPanel's export writes it back as `kawari_extended`, with Kawari's current data for the members above (they may
 have changed in game since), so gear sets, hotbars, macros, achievements, retainers, logs and the raw blocks survive a
 Kawari → Auracite → Kawari round trip. The server deletes the row with the character.

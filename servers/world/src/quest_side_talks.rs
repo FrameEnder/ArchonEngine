@@ -200,4 +200,54 @@ mod tests {
         assert!(!player.event_unanswered());
         assert_eq!(player.queued_tasks.len(), 2);
     }
+
+    /// EndLevel.lua over a quest's script, as the server loads it: Dashing through the Starlight's (71000) end at level 4 is
+    /// the client's own scene 0x8001 and nothing else, as retail's was (Bob's Chronofoil capture 1e72789c); at 53, and at
+    /// any other step whatever the level, the quest's script has the talk.
+    #[test]
+    fn a_quest_ends_with_no_one_below_its_level() {
+        let lua = mlua::Lua::new();
+        lua.load(
+            r#"
+            QUEST_END = { actor = 1058433, level = 15 }
+            EVENT_ID = 71000
+            NO_DEFAULT_CAMERA = 1
+            HIDE_HOTBAR = 0x2000
+            LOG = {}
+            function onTalk(target, player) table.insert(LOG, "script") end
+            function onReturn(scene, results, player) table.insert(LOG, "returned") end
+            player = { level = 4, sequence = 255 }
+            function player:get_quest_sequence(quest) return self.sequence end
+            function player:play_scene(scene, flags) table.insert(LOG, scene .. " " .. flags) end
+            function player:finish_event() table.insert(LOG, "finish") end
+            "#,
+        )
+        .exec()
+        .unwrap();
+        lua.load(include_str!(
+            "../../../resources/scripts/events/quest/EndLevel.lua"
+        ))
+        .exec()
+        .unwrap();
+        lua.load(
+            r#"
+            BASE_ID = 1058433
+            onTalk(nil, player)
+            onReturn(0x8001, {}, player)
+            BASE_ID = 1058430
+            onTalk(nil, player)
+            BASE_ID = 1058433
+            player.level = 53
+            onTalk(nil, player)
+            onReturn(14, {}, player)
+            "#,
+        )
+        .exec()
+        .unwrap();
+        let log: Vec<String> = lua.globals().get("LOG").unwrap();
+        assert_eq!(
+            log,
+            ["32769 8193", "finish", "script", "script", "returned"]
+        );
+    }
 }

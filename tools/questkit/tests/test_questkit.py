@@ -4161,13 +4161,38 @@ class DropinTest(unittest.TestCase):
             22: [s(22, seconds=120, busy=True)],                  # only seen fighting: can't tell
             # A kind that never moved in two long sightings: its briefly seen spot stands still too.
             30: [s(30, base=200, seconds=70)], 31: [s(31, base=200, seconds=80)], 32: [s(32, base=200, seconds=3)],
-            40: [s(40, base=791, flags=4, behavior=30053)],      # a guard
+            # Already walking as it came into view, then stood: on its way back from a fight.
+            33: [s(33, seconds=300), s(33, seconds=90, moved=True, set_out=False)],
+            40: [s(40, base=791, flags=4, behavior=30053)],      # a guard: stands, however briefly seen
         }
         dropin, _ = D.build(seen, "bg/x/planmap.lgb")
         data = {o["layout_id"]: o["data"] for o in dropin["layers"][0]["objects"]}
-        self.assertEqual(sorted(k for k, d in data.items() if d.get("stationary")), [20, 30, 31, 32])
+        self.assertEqual(sorted(k for k, d in data.items() if d.get("stationary")), [20, 30, 31, 32, 33, 40])
         self.assertEqual((data[40]["character_data_flags"], data[40]["behavior"]), (4, 30053))
         self.assertNotIn("character_data_flags", data[20])
+
+    def test_restate_stationary(self):
+        """`--stationary`: a drop-in's text with only which spots stand still changed."""
+        from questkit import chronofoil_dropin as D
+        s = self.sighting
+        spots = {n: [s(n)] for n in (20, 21, 22, 23)}
+        dropin, _ = D.build(spots, "bg/x/planmap.lgb")
+        objects = dropin["layers"][0]["objects"]
+        objects[1]["data"]["stationary"] = True     # last in its data, as the first drop-ins had it
+        objects[2]["data"]["stationary"] = True
+        before = json.dumps(dropin, indent=4)
+        text, gained, lost = D.restate(before, {
+            20: [s(20, seconds=90)], 21: [s(21, seconds=90), s(21, moved=True, set_out=True)],
+            22: [s(22, seconds=5)],                  # too short to tell: as it was
+            23: [s(23, seconds=90, fate=375)],       # a FATE's
+        })
+        self.assertEqual((gained, lost), (1, 1))
+        after = json.loads(text)["layers"][0]["objects"]
+        self.assertEqual([o["layout_id"] for o in after if o["data"].get("stationary")], [20, 22])
+        for o in after + objects:
+            o["data"].pop("stationary", None)
+        self.assertEqual(after, objects)
+        self.assertEqual(D.restate(text, {20: [s(20, seconds=90)]}), (text, 0, 0))
 
     def test_build(self):
         from questkit import chronofoil_dropin as D

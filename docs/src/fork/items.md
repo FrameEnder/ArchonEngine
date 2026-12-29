@@ -115,6 +115,13 @@ bytes: bit N is row N + 1). From Bob's Chronofoil capture 811cb228 (2026-12-26):
   to everyone around), the gourd's slot emptied, and the InventoryTransaction. 0.03 s later the client sent
   **client trigger 2421** with nothing in it, and got `Beasts` with the first bit set.
 
+**A character made before `beasts` was added learned nothing** (Bob's mark of 2026-12-29: "entry NO 1 should have been filled with
+the Cu Sith"): the column began as `[]`, a mask with no room in it, so the gourd was used up, the client told, and the list that
+followed empty; asking whether they had a beast, as a capture does, would have panicked. Every mask read from the database now has
+its size (`bitmask.rs`; the recipe books, framer's kits, Battlehorns and achievements were the same). The migration
+`update-2026-12-29-2_gourds` gives the Cu Sith to who used a gourd up: 5490 done, no beasts, no gourd in the bags. Tests
+`a_mask_saved_before_it_had_a_size_has_it`, `the_gourds_that_taught_nothing`.
+
 `learn_from_item`'s kind "beast" does this (`learn_beast`, `send_beasts` in `zone_connection/unlock.rs`). Tests:
 `the_beast_list`, `the_script_s_lessons`, `the_beasts_as_retail_sent_them`, `read_request_beasts`.
 

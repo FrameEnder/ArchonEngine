@@ -6550,3 +6550,135 @@ fn meditate_is_held() {
         QueuedTaskData::StatusesLand { landing } if !landing.statuses.is_empty()
     )));
 }
+
+/// Bob, 2026-12-29, of Master Musosai's quest battle (157): "I got KO'd by the main man without any visual reason instantly".
+/// Beroald's 9503 and 9507 began in the half second his 9502 was on its way: the client had the cast bar, then the 9502's
+/// effect, which ends whatever its user is casting, so neither the bar nor the area on the ground was seen (the server's
+/// capture zone-1798566215: ActorCast 9507 and ActionEffect 9502 in the same instant, 393.21 s in, and 2071 on him 7 s
+/// later.) Retail's began 0.57 to 0.63 s after the 9502's effect, its lock's 0.6.
+#[test]
+fn an_npc_begins_no_cast_before_its_last_action_is_over() {
+    use crate::server::{npc_behavior::own_action_over, task::QueuedTaskData};
+    use kawari::ipc::zone::ActionRequest;
+    use std::time::{Duration, Instant};
+
+    let mut world = TestWorld::new();
+    let beroald = world.enemy(ENEMY, [2.0, 0.0, 2.0], 27779);
+    let timeline: kawari::common::Timeline = serde_json::from_str(include_str!(
+        "../../../../resources/timelines/QB157Beroald_7852.json"
+    ))
+    .unwrap();
+    if let Some(NetworkedActor::Npc { timeline: his, .. }) = world.instance.find_actor_mut(beroald)
+    {
+        *his = timeline;
+    }
+    let now = Instant::now();
+    assert_eq!(
+        own_action_over(&world.instance, beroald, now),
+        Duration::ZERO
+    );
+
+    // His Shield Bash is on its way: till it's out and its lock over.
+    let instant = |action_id| QueuedTaskData::CastAction {
+        request: ActionRequest {
+            action_id,
+            ..Default::default()
+        },
+        interruptible: false,
+    };
+    world.instance.insert_task(
+        Default::default(),
+        beroald,
+        Duration::from_millis(400),
+        instant(9502),
+    );
+    let wait = own_action_over(&world.instance, beroald, now).as_secs_f32();
+    assert!((0.99..1.1).contains(&wait), "{wait}");
+
+    // It went out: its lock alone (`execute_action` notes it.)
+    world.instance.queued_tasks.clear();
+    let lock_over = now + Duration::from_millis(600);
+    world.instance.npc_locks.insert(beroald, lock_over);
+    assert_eq!(
+        own_action_over(&world.instance, beroald, now),
+        Duration::from_millis(600)
+    );
+    assert_eq!(
+        own_action_over(&world.instance, beroald, lock_over),
+        Duration::ZERO
+    );
+
+    // Someone else's action holds nobody.
+    let other = world.enemy(ENEMY + 1, [5.0, 0.0, 2.0], 1605);
+    assert_eq!(own_action_over(&world.instance, other, now), Duration::ZERO);
+}
+
+/// Master Musosai's archers all shoot as they join in, then each on a clock of its own: the second shot 0.18 to 3.0 s
+/// after the first, sixteen of sixteen on retail. In Bob's run of 2026-12-29 all four shot together every 3 s.
+#[test]
+fn the_archers_second_shots_are_their_own() {
+    let archer: kawari::common::Timeline = serde_json::from_str(include_str!(
+        "../../../../resources/timelines/QB157Archer_7854.json"
+    ))
+    .unwrap();
+    let clock = archer.auto_attack.unwrap();
+    assert_eq!(clock.first, Some(0.0));
+    assert_eq!(clock.second, Some([0.18, 3.0]));
+    assert_eq!(clock.every, 3.03);
+}
+
+/// Sleigh Bells Ring's bell (48515) as retail showed it on those it reached: `3D`, then `1B` with the action, on an NPC, and
+/// nothing on an event object (Bob's Chronofoil captures 0b3334f2 and 1e72789c, nine rings.)
+#[test]
+fn the_bell_s_effects_as_retail_sent_them() {
+    use binrw::BinWrite;
+    let bytes = |is_object| {
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        for effect in crate::server::action::event_npc_effects(48515, is_object) {
+            effect.write_le(&mut cursor).unwrap();
+        }
+        cursor.into_inner()
+    };
+    let mut npc = vec![0u8; 64];
+    npc[0] = 0x3D;
+    npc[8] = 0x1B;
+    npc[13] = 0x80;
+    npc[14..16].copy_from_slice(&48515u16.to_le_bytes());
+    assert_eq!(bytes(false), npc);
+    assert_eq!(bytes(true), vec![0u8; 64]);
+}
+
+/// Bob's marks of 2026-12-29 in the Central Shroud: "random wood wailer sentry wondering rather then standing guard?" and
+/// "he was standing guard but seems he is set to wonder aimlessly". Layout 3869509, whose drop-in didn't say it stands: a
+/// guard always does (871 sightings on retail, his among them for 942 s), and so does a spot that says so.
+#[test]
+fn a_guard_stands_at_its_post() {
+    use crate::server::npc_behavior::stands_at_post;
+    use kawari::ipc::zone::CharacterDataFlag;
+    let mut world = TestWorld::new();
+    let sentry = world.enemy(ENEMY, [-307.5, 63.4, -285.7], 6100);
+    let monster = world.enemy(ENEMY + 1, [-280.0, 63.4, -285.7], 126);
+    let still = world.enemy(ENEMY + 2, [-250.0, 63.4, -285.7], 126);
+    for (id, layout_id, flags) in [
+        (sentry, 3869509, CharacterDataFlag::GUARD),
+        (monster, 1, CharacterDataFlag::HOSTILE),
+        (still, 2, CharacterDataFlag::HOSTILE),
+    ] {
+        let Some(NetworkedActor::Npc { spawn, .. }) = world.instance.find_actor_mut(id) else {
+            panic!("it's there");
+        };
+        spawn.common.layout_id = layout_id;
+        spawn.character_data_flags = flags;
+    }
+    world.instance.zone.stationary_npcs.insert(2);
+    let stands = |id| {
+        let Some(NetworkedActor::Npc { spawn, .. }) = world.instance.find_actor(id) else {
+            panic!("it's there");
+        };
+        stands_at_post(&world.instance.zone, spawn)
+    };
+    assert_eq!(
+        (stands(sentry), stands(monster), stands(still)),
+        (true, false, true)
+    );
+}

@@ -1847,6 +1847,18 @@ impl GameData {
         u32::try_from(pet).ok().filter(|pet| *pet != 0)
     }
 
+    /// Where a cutscene (a Cutscene row) is in the list of those seen (its CutsceneWorkIndex), or None for one the game
+    /// doesn't keep. The two are the same up to 527 and not after: 3970's is 1425, and the list has 1,464.
+    pub fn cutscene_work_index(&mut self, cutscene: u32) -> Option<u32> {
+        let sheet = icarus::CutsceneWorkIndex::CutsceneWorkIndexSheet::read_from(
+            &mut self.resource,
+            Language::None,
+        )
+        .ok()?;
+        let index = sheet.row(cutscene)?.WorkIndex;
+        (index != 0).then_some(index as u32)
+    }
+
     /// Which of the Beastmaster's beasts (an XBMPet row) an enemy is, if a pact can be forged with it: BNpcBase's Unknown10
     /// is 5 for those (396 of them; Gauge answered as it says in Bob's Chronofoil capture 65d51be7, 5 for the cactuar and
     /// the giant tortoise and 0 for the little ladybug), and it's the beast whose familiar (BNpcBase 18915 and its row) has
@@ -1931,15 +1943,41 @@ impl GameData {
     /// Calculate target window for weather calculations
     /// Gets the current weather for the given zone id
     pub fn get_weather(&mut self, zone_id: u32) -> Option<i32> {
-        self.get_weather_at(zone_id, timestamp_secs())
+        let (festivals, _) = crate::server::game_events::festivals(
+            kawari::config::get_config().world.active_festivals,
+        );
+        self.get_weather_at(zone_id, &festivals, timestamp_secs())
     }
 
-    /// The weather in a zone at this Unix time.
-    pub fn get_weather_at(&mut self, zone_id: u32, unix_seconds: u32) -> Option<i32> {
+    /// The weather in a zone at this Unix time, with these festivals on: a festival's own, where it has one and the zone
+    /// takes it (`weather_rate_of`.)
+    pub fn get_weather_at(
+        &mut self,
+        zone_id: u32,
+        festivals: &[u16],
+        unix_seconds: u32,
+    ) -> Option<i32> {
         let row = self.territory_type_sheet.row(zone_id)?;
+        let festival_rates: Vec<u32> = if row.Unknown7 {
+            festivals
+                .iter()
+                .filter(|festival| **festival != 0)
+                .map(|festival| self.festival_weather_rate(*festival))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let weather_rate_id =
+            weather_rate_of(row.WeatherRate as u32, row.Unknown7, &festival_rates);
+        self.get_weather_rate_at(weather_rate_id, unix_seconds)
+    }
 
-        let weather_rate_id = row.WeatherRate;
-        self.get_weather_rate_at(weather_rate_id as u32, unix_seconds)
+    /// The WeatherRate a festival brings (the Festival sheet's), 0 for one that leaves the weather be.
+    fn festival_weather_rate(&mut self, festival: u16) -> u32 {
+        icarus::Festival::FestivalSheet::read_from(&mut self.resource, Language::None)
+            .ok()
+            .and_then(|sheet| sheet.row(festival as u32))
+            .map_or(0, |row| row.WeatherRate as u32)
     }
 
     /// Which Hunting Log a class or job keeps (ClassJob's MonsterNote: 0 the Gladiator's ... 11 the Rogue's), if any.
@@ -3286,8 +3324,10 @@ impl GameData {
     /// UpdateMapMarkers (Bob's Chronofoil captures da424662 and d3379099, 2026-11): for each quest not done and not
     /// underway whose issuer stands here (its IssuerLocation's Level row), that follows on from those done (its
     /// PreviousQuest, all or any by PreviousQuestJoin 2), isn't locked (QuestLock), suits the Grand Company and the
-    /// class at its level (ClassJobCategory0 and ClassJobLevel0), and isn't a festival's, a beast tribe's or a
-    /// repeatable one: its map icon, the issuer's layout ID and the quest's event ID, in quest order. Retail's
+    /// class at its level (ClassJobCategory0 and ClassJobLevel0), and isn't a beast tribe's or a repeatable one: its map
+    /// icon, the issuer's layout ID and the quest's event ID, in quest order. A festival's while the festival is on, for
+    /// anyone with a class at its level: Dashing through the Starlight (71000) and then Sleigh Bells Ring (71001), the first
+    /// to a level 4 Beastmaster too (Bob's Chronofoil captures 0b3334f2 and 1e72789c, 2026-12-29.) Retail's
     /// lists also hold other events (handler types other than quests, e.g. 0xB0147) which Kawari leaves out.
     pub fn quest_map_markers(
         &mut self,
@@ -3296,7 +3336,9 @@ impl GameData {
         is_active: impl Fn(u32) -> bool,
         classjob: u8,
         level: u16,
+        highest_level: u16,
         grand_company: u8,
+        festivals: &[(u16, u16)],
     ) -> Vec<(u32, u32, u32)> {
         if self.quest_issuers.is_none() {
             self.quest_issuers = Some(self.read_quest_issuers());
@@ -3343,9 +3385,20 @@ impl GameData {
             if row.GrandCompany != 0 && row.GrandCompany != grand_company {
                 continue;
             }
-            if row.Festival != 0 || row.BeastTribe != 0 || row.IsRepeatable || row.IsHouseRequired {
+            if row.BeastTribe != 0 || row.IsRepeatable || row.IsHouseRequired {
                 continue;
             }
+            if !festival_offers(
+                (row.Festival, row.FestivalBegin, row.FestivalEnd),
+                festivals,
+            ) {
+                continue;
+            }
+            let level = if row.Festival != 0 {
+                highest_level
+            } else {
+                level
+            };
             let category = row.ClassJobCategory0;
             if category > 1
                 && !self
@@ -3583,6 +3636,27 @@ impl GameData {
                 && listener.QuestUInt8A == EMOTE
                 && listener.ActorSpawnSeq == sequence
         })
+    }
+
+    /// Who a quest ends with (the Quest sheet's TargetEnd) and the level its first class category asks
+    /// (ClassJobLevel), for `events/quest/EndLevel.lua`; none for a quest whose level isn't the sheet's alone.
+    pub fn quest_end(&mut self, quest: u32) -> Option<(u32, u16)> {
+        let row = self.quest_sheet.row(quest)?;
+        let level = row.ClassJobLevel[0];
+        (row.TargetEnd != 0 && level > 1 && row.QuestLevelOffset == 0)
+            .then_some((row.TargetEnd, level))
+    }
+
+    /// The effect a quest has on the player while it's on (QuestEffectDefine's QuestEffect row), if it has one: Sleigh Bells
+    /// Ring's (71001) 334.
+    pub fn quest_effect(&mut self, quest: u32) -> Option<u32> {
+        let sheet = icarus::QuestEffectDefine::QuestEffectDefineSheet::read_from(
+            &mut self.resource,
+            Language::None,
+        )
+        .ok()?;
+        let effect = sheet.row(quest)?.Effect;
+        (effect != 0).then_some(effect as u32)
     }
 
     /// Whether the quest listens for an action used on this NPC or object in this sequence (a listener of event type
@@ -5517,6 +5591,30 @@ mod area_tests {
     }
 }
 
+/// Whether a quest is offered with these festivals on (each with its phase): any quest that isn't a festival's, and one that
+/// is from the phase its FestivalBegin says till its FestivalEnd (Starlight's two of 2026, 258 at phase 0: 0 and 1.)
+fn festival_offers(quest: (u16, u8, u8), festivals: &[(u16, u16)]) -> bool {
+    let (festival, begin, end) = quest;
+    festival == 0
+        || festivals.iter().any(|(on, phase)| {
+            *on == festival && *phase >= begin as u16 && (end == 0 || *phase < end as u16)
+        })
+}
+
+/// The WeatherRate a zone goes by: the first festival's that has one, in a zone that takes them, else its own.
+///
+/// The Starlight Celebration's festival (258, as every Starlight's before it) has WeatherRate 35, snow always. Retail's
+/// ZoneInit said so in the six maps of the three first cities every time it was on (some 300 times in Bob's Chronofoil
+/// captures of 2026-12-19 to 29; not once in some 1,000 without it) and in the Empyreum, and never in a field zone, an apartment
+/// or a workshop. TerritoryType's column 13 is set for just those six and the five housing areas.
+fn weather_rate_of(own: u32, takes_festivals: bool, festival_rates: &[u32]) -> u32 {
+    festival_rates
+        .iter()
+        .copied()
+        .find(|rate| takes_festivals && *rate != 0)
+        .unwrap_or(own)
+}
+
 /// The forecast's roll (0-99) for the weather window this Unix time is in: windows are 8 Eorzean hours (1400 s.) In
 /// integers with wrapping shifts, as the client computes it: the float version Kawari had was only exact to 128 s at
 /// today's times, and chose `<=` where retail uses `<`, so it disagreed with retail 8.6 % of the time (Bob's Chronofoil
@@ -5537,7 +5635,28 @@ pub fn weather_target(unix_seconds: u32) -> i32 {
 
 #[cfg(test)]
 mod weather_tests {
-    use super::weather_target;
+    use super::{festival_offers, weather_rate_of, weather_target};
+
+    /// Starlight's snow (WeatherRate 35) in the first cities and the wards, which take a festival's weather, and nowhere
+    /// else: the Central Shroud kept its own through the event (Bob's Chronofoil captures 0b3334f2 and 1e72789c.)
+    #[test]
+    fn a_festival_brings_its_weather_where_it_s_taken() {
+        assert_eq!(weather_rate_of(2, true, &[35, 0, 0]), 35); // Old Gridania
+        assert_eq!(weather_rate_of(2, true, &[0, 0, 35]), 35); // (whichever of the festivals has one)
+        assert_eq!(weather_rate_of(3, false, &[35]), 3); // the Central Shroud
+        assert_eq!(weather_rate_of(2, true, &[0, 0]), 2); // Keybound Brawler has none
+        assert_eq!(weather_rate_of(2, true, &[]), 2);
+    }
+
+    /// A festival's quests are on the map while it's on, in the phases they're for.
+    #[test]
+    fn a_festival_s_quest_is_offered_while_it_s_on() {
+        let starlight = (258, 0, 1);
+        assert!(festival_offers(starlight, &[(257, 0), (258, 0), (0, 0)]));
+        assert!(!festival_offers(starlight, &[(257, 0), (0, 0)]));
+        assert!(!festival_offers(starlight, &[(258, 1)]));
+        assert!(festival_offers((0, 0, 0), &[(0, 0)]));
+    }
 
     #[test]
     fn the_target_changes_only_at_window_boundaries() {

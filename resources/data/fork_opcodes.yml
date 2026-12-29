@@ -885,3 +885,19 @@ ServerZoneIpcType:
   size: 16
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, use a gourd that teaches a Beastmaster a beast - the 16-byte packet right after client trigger 2421.
+- name: QuestEffectStart
+  comment: A quest's effect on the player begins - its QuestEffect row (QuestEffectDefine's for the quest), then 0.
+  # 944 on 2026.11.25 (Bob's Chronofoil captures 0b3334f2 and 1e72789c, 2026-12-29, two characters: 334 right after the
+  # Mount packet as Sleigh Bells Ring, 5465, puts the player on its sleigh.) No finder yet.
+  opcode: 944
+  size: 8
+  found_on: 2026.11.25.0000.0000
+  how_to_find: On retail with Chronofoil, take on a quest's effect (QuestEffectDefine has the quests; a disguise, a mount or something carried) - the 8-byte packet starting with its QuestEffect row as the quest gives it.
+- name: QuestEffectEnd
+  comment: A quest's effect on the player is over - its QuestEffect row, then 0.
+  # 918 on 2026.11.25 (the same captures: 334 between the notice and the quest's update as the ride's last step is done.)
+  # No finder yet.
+  opcode: 918
+  size: 8
+  found_on: 2026.11.25.0000.0000
+  how_to_find: On retail with Chronofoil, finish the step of a quest that ends its effect (QuestEffectStart) - the 8-byte packet starting with the same QuestEffect row.

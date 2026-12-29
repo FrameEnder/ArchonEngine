@@ -160,6 +160,9 @@ pub struct Zone {
     /// that's another one: used until its own is made.
     pub shared_navimesh_path: String,
     cached_npc_base_ids: HashMap<ObjectId, u32>,
+    /// Where every event NPC and event object of the layout stands, whatever festival its layer is of: its layout ID, and
+    /// whether it's an object (`event_npcs_near`.)
+    event_npc_spots: Vec<(u32, Vec3A, bool)>,
     /// The base IDs of the map's own event objects by layout ID: aetherytes and shards, which the server doesn't
     /// spawn, and every event object of its layers (the client shows a quest's itself). Upstream keeps the spawned ones' on each connection (`ZoneConnection::cached_eobj_base_ids`.)
     cached_eobj_base_ids: HashMap<u32, u32>,
@@ -359,6 +362,17 @@ impl Zone {
                         let (scale, rotation, translation) =
                             Affine3A::from(object.transform).to_scale_rotation_translation();
 
+                        if matches!(
+                            object.data,
+                            LayerEntryData::EventNPC(_) | LayerEntryData::EventObject(_)
+                        ) && layer.header.has_layer_set(zone.layer_set as u32)
+                        {
+                            zone.event_npc_spots.push((
+                                object.instance_id,
+                                translation.into(),
+                                matches!(object.data, LayerEntryData::EventObject(_)),
+                            ));
+                        }
                         match &object.data {
                             LayerEntryData::EventNPC(npc) => {
                                 zone.cached_npc_base_ids.insert(
@@ -1039,6 +1053,12 @@ impl Zone {
             .filter(|(_, distance)| *distance <= radius)
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(object, _)| *object)
+    }
+
+    /// The event NPCs and event objects of the layout within `radius` yalms of `position` on the ground, the nearest first,
+    /// with whether each is an object: what a quest's area action reaches (`action::use_action_among_event_npcs`.)
+    pub fn event_npcs_near(&self, position: Vec3A, radius: f32) -> Vec<(u32, bool)> {
+        spots_near(&self.event_npc_spots, position, radius)
     }
 
     /// Returns an SpawnNpc for the given instance ID.
@@ -2419,6 +2439,22 @@ pub fn handle_zone_messages(
     }
 }
 
+/// Those of `spots` within `radius` yalms of `position` on the ground, the nearest first (`Zone::event_npcs_near`.)
+fn spots_near(spots: &[(u32, Vec3A, bool)], position: Vec3A, radius: f32) -> Vec<(u32, bool)> {
+    let mut near: Vec<(u32, bool, f32)> = spots
+        .iter()
+        .map(|(id, at, is_object)| {
+            let offset = *at - position;
+            (*id, *is_object, offset.x.hypot(offset.z))
+        })
+        .filter(|(_, _, distance)| *distance <= radius)
+        .collect();
+    near.sort_by(|a, b| a.2.total_cmp(&b.2));
+    near.into_iter()
+        .map(|(id, is_object, _)| (id, is_object))
+        .collect()
+}
+
 /// Whether an event range's layer is one a territory's FATEs come from: any layer when the territory's layer set
 /// isn't known (0), else one of that set (`has_layer_set`).
 pub fn fate_layer(layer_set: i32, has_layer_set: impl Fn(u32) -> bool) -> bool {
@@ -2603,6 +2639,22 @@ mod appearance_tests {
 #[cfg(test)]
 mod event_object_near_tests {
     use super::*;
+
+    /// Whom Sleigh Bells Ring's bell reached beside the first child on retail (Bob's Chronofoil capture 0b3334f2, by the
+    /// layout's spots): the boy, the girl and the object behind them, the nearest first, and no one farther than its 8 yalms.
+    #[test]
+    fn the_bell_reaches_those_around() {
+        let spots = [
+            (12415601, Vec3A::new(-47.78, 0.0, -18.10), true),
+            (4880288, Vec3A::new(-47.29, 0.0, -4.00), true),
+            (12415573, Vec3A::new(-48.42, 0.0, -15.18), false),
+            (12415576, Vec3A::new(-47.07, 0.0, -14.39), false),
+        ];
+        assert_eq!(
+            spots_near(&spots, Vec3A::new(-48.9, 0.0, -13.9), 8.5),
+            [(12415573, false), (12415576, false), (12415601, true)]
+        );
+    }
 
     /// Rock of Rancor's throws: the destination where retail's landed, a gathering point closer still (never a target),
     /// and a throw too far off.

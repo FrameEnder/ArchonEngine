@@ -182,15 +182,29 @@ impl ZoneConnection {
         .await;
     }
 
-    pub async fn toggle_cutscene_seen(&mut self, cutscene_id: u32, value: bool) {
+    /// The client has seen a cutscene (client trigger 307): kept by its work index, and the client told of it when it's
+    /// new. Retail's answer, 0.03 to 0.14 s later, was ActorControlSelf 516 with the index (never the cutscene's row: 1 for
+    /// 647 was 549) 106 times in Bob's and Connor's Chronofoil captures; for one seen before (7), or one the game doesn't
+    /// keep (217), there was none.
+    pub async fn cutscene_seen(&mut self, cutscene_id: u32) {
+        let Some(index) = self.game_data.lock().cutscene_work_index(cutscene_id) else {
+            return;
+        };
+        if !self.player_data.unlock.cutscene_seen.contains(index) {
+            self.toggle_cutscene_seen(index, true).await;
+        }
+    }
+
+    /// Marks a cutscene (by its work index, `GameData::cutscene_work_index`) as seen or not.
+    pub async fn toggle_cutscene_seen(&mut self, index: u32, value: bool) {
         if value {
-            self.player_data.unlock.cutscene_seen.set(cutscene_id);
+            self.player_data.unlock.cutscene_seen.set(index);
         } else {
-            self.player_data.unlock.cutscene_seen.clear(cutscene_id);
+            self.player_data.unlock.cutscene_seen.clear(index);
         }
 
         self.actor_control_self(ActorControlCategory::ToggleCutsceneSeen {
-            id: cutscene_id,
+            index,
             unlocked: value,
         })
         .await;
