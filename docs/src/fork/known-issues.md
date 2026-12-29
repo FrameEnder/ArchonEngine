@@ -8,7 +8,8 @@ add one when something is found.
 From Bob's Chronofoil captures 0b3334f2 and 1e72789c ([Events](events.md#starlight-celebration-2026)). **Guesses:**
 
 * **Getting off the sleigh** in the middle of the ride, leaving the zone or giving the quest up ends its effect, and Laurenssen
-  (scene 60) or the sleigh beside him (61, an empty scene) puts you back on. Both characters rode to the end. By the client's
+  (scene 60) or the sleigh beside him (61, an empty scene) puts you back on. Both characters rode to the end on retail; Bob got
+  off here on 2026-12-29, and Laurenssen put him back on. By the client's
   script he has a line for a player without the effect; what the server does after it isn't seen.
 * **The criers'** CustomTalk 973 plays scene 0 and nothing else: nobody spoke to them, and their script isn't dumped.
 * **A quest's end below its level** (`events/quest/EndLevel.lua`) is retail's scene 0x8001 in every quest, from one time: a

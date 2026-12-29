@@ -358,21 +358,12 @@ impl Zone {
         for layer_group in &zone.layer_groups {
             for chunk in &layer_group.chunks {
                 for layer in &chunk.layers {
+                    zone.event_npc_spots
+                        .extend(event_npc_spots_of(layer, zone.layer_set));
                     for object in &layer.objects {
                         let (scale, rotation, translation) =
                             Affine3A::from(object.transform).to_scale_rotation_translation();
 
-                        if matches!(
-                            object.data,
-                            LayerEntryData::EventNPC(_) | LayerEntryData::EventObject(_)
-                        ) && layer.header.has_layer_set(zone.layer_set as u32)
-                        {
-                            zone.event_npc_spots.push((
-                                object.instance_id,
-                                translation.into(),
-                                matches!(object.data, LayerEntryData::EventObject(_)),
-                            ));
-                        }
                         match &object.data {
                             LayerEntryData::EventNPC(npc) => {
                                 zone.cached_npc_base_ids.insert(
@@ -601,7 +592,7 @@ impl Zone {
     ) -> Option<(&InstanceObject, &ExitRangeInstanceObject)> {
         for layer_group in &self.layer_groups {
             for layer in &layer_group.chunks[0].layers {
-                if !layer.header.has_layer_set(self.layer_set as u32) {
+                if !of_zone(&layer.header, self.layer_set) {
                     continue;
                 }
 
@@ -632,7 +623,7 @@ impl Zone {
         self.layer_groups
             .iter()
             .flat_map(|layer_group| layer_group.chunks[0].layers.iter())
-            .filter(|layer| layer.header.has_layer_set(self.layer_set as u32))
+            .filter(|layer| of_zone(&layer.header, self.layer_set))
             .flat_map(|layer| layer.objects.iter())
             .find(|object| object.instance_id == instance_id)
     }
@@ -656,9 +647,7 @@ impl Zone {
     ) -> Option<(&InstanceObject, &PopRangeInstanceObject)> {
         for layer_group in &self.layer_groups {
             for layer in &layer_group.chunks[0].layers {
-                if !layer.header.has_layer_set(self.layer_set as u32)
-                    && !of_no_layer_set(&layer.header)
-                {
+                if !of_zone(&layer.header, self.layer_set) {
                     continue;
                 }
 
@@ -680,7 +669,7 @@ impl Zone {
         let mut exits = HashMap::new();
         for layer_group in &self.layer_groups {
             for layer in &layer_group.chunks[0].layers {
-                if !layer.header.has_layer_set(self.layer_set as u32) {
+                if !of_zone(&layer.header, self.layer_set) {
                     continue;
                 }
                 for object in &layer.objects {
@@ -789,7 +778,7 @@ impl Zone {
     pub fn bell_position(&self, bell_id: u32) -> Option<Position> {
         for layer_group in &self.layer_groups {
             for layer in &layer_group.chunks[0].layers {
-                if !layer.header.has_layer_set(self.layer_set as u32) {
+                if !of_zone(&layer.header, self.layer_set) {
                     continue;
                 }
                 for object in &layer.objects {
@@ -1412,6 +1401,39 @@ fn of_no_layer_set(header: &physis::layer::LayerHeader) -> bool {
         sets.referenced_type,
         physis::layer::LayerSetReferencedType::Include
     ) && sets.layer_set_ids.is_empty()
+}
+
+/// Whether something of a layer's, asked for by its ID or by where it stands, is this zone's to find: the layer's of the zone's
+/// layer set, or of none in particular (`of_no_layer_set`). What the server spawns, or picks at random, goes by `has_layer_set`
+/// alone: a festival's event objects are the client's (retail spawned none), and are there only while it's on.
+///
+/// The one place this is asked. The way out of the Starlight Stalls and the children the sleigh's bell is rung for were each
+/// missed for the same reason an hour apart (Bob's marks of 2026-12-29.)
+fn of_zone(header: &physis::layer::LayerHeader, layer_set: i32) -> bool {
+    header.has_layer_set(layer_set as u32) || of_no_layer_set(header)
+}
+
+/// Where a layer's event NPCs and event objects stand (`Zone::event_npc_spots`), none if the layer isn't the zone's.
+fn event_npc_spots_of(layer: &physis::layer::Layer, layer_set: i32) -> Vec<(u32, Vec3A, bool)> {
+    if !of_zone(&layer.header, layer_set) {
+        return Vec::new();
+    }
+    layer
+        .objects
+        .iter()
+        .filter_map(|object| {
+            let is_object = match object.data {
+                LayerEntryData::EventNPC(_) => false,
+                LayerEntryData::EventObject(_) => true,
+                _ => return None,
+            };
+            Some((
+                object.instance_id,
+                Vec3A::from_array(object.transform.translation),
+                is_object,
+            ))
+        })
+        .collect()
 }
 
 /// Finds a random position from the pop range. Most have several positions available to stop people from spawning in the same place.
@@ -2691,6 +2713,47 @@ mod event_object_near_tests {
         assert_eq!(
             spots_near(&spots, Vec3A::new(-48.9, 0.0, -13.9), 8.5),
             [(12415573, false), (12415576, false), (12415601, true)]
+        );
+    }
+
+    /// Bob's bell of 2026-12-29 (21:08:51), 1.6 yalms from the second child: it went to an NPC of the zone's own 8 yalms off, as
+    /// the children, on a festival's layer, weren't among those to look for ("doesn't seem to work".) From the layout's layers
+    /// on, by where he stood.
+    #[test]
+    fn the_bell_reaches_a_festival_s_children() {
+        use physis::layer::{Layer, LayerHeader, LayerSetReferencedType};
+        const CENTRAL_SHROUD: i32 = 1;
+        let layer = |sets: &[u32], id, at: [f32; 3]| {
+            let mut header = LayerHeader::default();
+            header.layer_set_referenced_list.referenced_type = LayerSetReferencedType::Include;
+            header.layer_set_referenced_list.layer_set_ids = sets.to_vec();
+            let mut object = InstanceObject {
+                instance_id: id,
+                data: LayerEntryData::EventNPC(Default::default()),
+                ..Default::default()
+            };
+            object.transform.translation = at;
+            Layer {
+                header,
+                objects: vec![object],
+            }
+        };
+        let layers = [
+            layer(&[1], 9925203, [69.0, -6.0, 67.5]),
+            layer(&[], 12415577, [70.914, -6.0, 57.19]),
+            // One of another territory of the level's.
+            layer(&[2], 5, [70.9, -6.0, 58.0]),
+        ];
+        let zone = Zone {
+            event_npc_spots: layers
+                .iter()
+                .flat_map(|layer| event_npc_spots_of(layer, CENTRAL_SHROUD))
+                .collect(),
+            ..Default::default()
+        };
+        assert_eq!(
+            zone.event_npcs_near(Vec3A::new(70.924, -6.0, 58.79), 9.0),
+            [(12415577, false), (9925203, false)]
         );
     }
 

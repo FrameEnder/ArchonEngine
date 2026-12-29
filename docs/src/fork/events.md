@@ -527,6 +527,10 @@ festivals `[258, 256, 120, 261]`, phases `[0, 3, 0, 0]`. Bob played into it on 2
 * **The bell.** On the sleigh, 48515 (no target, 8 yalms round the player, 6 s recast, lock 2.6) lands on the event NPCs and
   event objects around, by the zone's layout ([Quests](quests.md#actions-on-an-npc-actionresult-events)), and 1.42 s later
   the quest's event starts on a child who hasn't heard it. Rung with none near, or one who has, nothing starts.
+  Until 2026-12-29 (`Zone::event_npc_spots`) the children weren't among those looked for: they're on this festival's layer, which
+  names no layer set, as the way out's pop range (above). Bob's two rings by the second child went to an NPC of the zone's own 8.5
+  yalms off (his mark: "ringing the starlight bell from the mount next to one of the 3 children doesn't seem to work"). Whatever is
+  looked for by its ID or by where it stands goes by one check now (`zone::of_zone`).
 * **A quest's effect** ([Quests](quests.md#a-quests-effect-on-the-player)): on with the sleigh, off as the ride is over.
 
 What isn't known is in [Known Issues](known-issues.md#the-starlight-celebration-of-2026-2026-12-29-unplayed).
