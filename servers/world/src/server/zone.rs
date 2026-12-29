@@ -648,13 +648,17 @@ impl Zone {
             .map(|(id, _)| id)
     }
 
+    /// A pop range by its layout ID: on a layer of this zone's, or on one that's no layer set's in particular
+    /// (`of_no_layer_set`), whichever festival is on.
     pub fn find_pop_range(
         &self,
         instance_id: u32,
     ) -> Option<(&InstanceObject, &PopRangeInstanceObject)> {
         for layer_group in &self.layer_groups {
             for layer in &layer_group.chunks[0].layers {
-                if !layer.header.has_layer_set(self.layer_set as u32) {
+                if !layer.header.has_layer_set(self.layer_set as u32)
+                    && !of_no_layer_set(&layer.header)
+                {
                     continue;
                 }
 
@@ -1394,6 +1398,20 @@ pub fn begin_change_zone<'a>(
     }
 
     (instance, needs_init_zone)
+}
+
+/// Whether a layer includes "these layer sets" and names none: a festival's (all 111 of Old Gridania's event NPC layers), which
+/// is on with its festival in whichever territory of the level, and a few of event areas' own. `has_layer_set` says no to those.
+///
+/// A Warp can send players to a pop range on one, and not only of the festival that's on: 20 of the 569 there are do. The
+/// way out of 2026's Starlight Stalls (131587, festival 258) is a pop range of 2024's (153), 2.5 yalms in front of the NPC who
+/// takes you in, and Bob came out at 0, 0, 0 (his mark of 2026-12-29: "Failed to find pop range 11111121 in zone 133".)
+fn of_no_layer_set(header: &physis::layer::LayerHeader) -> bool {
+    let sets = &header.layer_set_referenced_list;
+    matches!(
+        sets.referenced_type,
+        physis::layer::LayerSetReferencedType::Include
+    ) && sets.layer_set_ids.is_empty()
 }
 
 /// Finds a random position from the pop range. Most have several positions available to stop people from spawning in the same place.
@@ -2639,6 +2657,26 @@ mod appearance_tests {
 #[cfg(test)]
 mod event_object_near_tests {
     use super::*;
+
+    /// The way out of the Starlight Stalls is on a layer that names no layer set (Bob's mark of 2026-12-29); one that names
+    /// another territory's is still that one's.
+    #[test]
+    fn a_festival_s_layer_is_of_no_layer_set() {
+        use physis::layer::{LayerHeader, LayerSetReferencedType};
+        const OLD_GRIDANIA: u32 = 67906;
+        let layer = |referenced_type, layer_set_ids: &[u32]| {
+            let mut header = LayerHeader::default();
+            header.layer_set_referenced_list.referenced_type = referenced_type;
+            header.layer_set_referenced_list.layer_set_ids = layer_set_ids.to_vec();
+            header
+        };
+        let festival = layer(LayerSetReferencedType::Include, &[]);
+        assert!(!festival.has_layer_set(OLD_GRIDANIA) && of_no_layer_set(&festival));
+        let elsewhere = layer(LayerSetReferencedType::Include, &[83071]);
+        assert!(!elsewhere.has_layer_set(OLD_GRIDANIA) && !of_no_layer_set(&elsewhere));
+        let own = layer(LayerSetReferencedType::Include, &[OLD_GRIDANIA]);
+        assert!(own.has_layer_set(OLD_GRIDANIA) && !of_no_layer_set(&own));
+    }
 
     /// Whom Sleigh Bells Ring's bell reached beside the first child on retail (Bob's Chronofoil capture 0b3334f2, by the
     /// layout's spots): the boy, the girl and the object behind them, the nearest first, and no one farther than its 8 yalms.

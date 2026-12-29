@@ -14,6 +14,9 @@ From Bob's Chronofoil captures 0b3334f2 and 1e72789c ([Events](events.md#starlig
 * **A quest's end below its level** (`events/quest/EndLevel.lua`) is retail's scene 0x8001 in every quest, from one time: a
   level 4 Beastmaster at the end of 5464. That it's the level and not the limited job, and that it's every quest, is a
   guess; none of 457 other quests' ends in the captures was below its level.
+* **The way out** (2026-12-29) isn't in a capture: both characters left by the quest. Where it lands is the Warp's own pop range.
+* Six other Warps have no pop range to be found in their territory's layout (131176, 131382, 131447, 131497,
+  and those to 927 and 1074, which have no layout): old events', which nothing leads to now. They'd still land at 0, 0, 0.
 * **The shop** (GilShop 263294) wasn't opened by either. What its items' StateRequired (90 and 100) asks isn't known.
 * The bell didn't name two NPCs within its reach once (layouts 1146392 and 2217679). It names them here, which starts nothing.
 * An event that's turned off while someone is in 1384 leaves them there; the way out still works.

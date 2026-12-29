@@ -494,7 +494,7 @@ Not played.
 "A Sleigh Ride to Remember" (festival **258**; retail 2026-12-17 08:00 to 12-31 14:59 UTC, the Lodestone): two quests in a
 row, a market, a sleigh. From **Bob's Chronofoil captures 0b3334f2 and 1e72789c** (2026-12-29, game 2026.11.25: the whole
 event on two characters), the quests' client scripts and the layouts, read through the harness. ZoneInit carried the game
-festivals `[258, 256, 120, 261]`, phases `[0, 3, 0, 0]`. **Not played.**
+festivals `[258, 256, 120, 261]`, phases `[0, 3, 0, 0]`. Bob played into it on 2026-12-29 (his mark on the way out, below).
 
 | What | ID |
 |---|---|
@@ -511,6 +511,12 @@ festivals `[258, 256, 120, 261]`, phases `[0, 3, 0, 0]`. **Not played.**
   Lominsa's upper decks and the five housing areas (music there), so `starlight_2026` in `fork_events.json` is all they
   need. Territory 1384 has no festival on its layers: 2024's, 2025's and 2026's markets are three layer sets of one map, of
   territories 1253, 1309 and 1384.
+* **The way out** (EObj 2014535, Warp 131587) lands on pop range 11111121 in Old Gridania, (-51.9, 6.0, -102.4), 2.5 yalms in
+  front of the guide. It's on **2024's** layer (festival 153), and a festival's layer names no layer set ("include these: none"),
+  which the server read as nobody's: Bob came out at 0, 0, 0 (his mark of 2026-12-29). `Zone::find_pop_range` takes such layers
+  now, whichever festival is on. It wasn't this one alone: of the 569 Warps with a pop range, 20 lead to one on such a layer
+  (Starlight 2016, Princess Day 2020 and 2021, Easter 2021, Halloween 2021, 2022 and 2026, the Moonfire Faires of 2022 to 2024 among them.)
+  The event objects on such layers are the client's: retail sent no SpawnObject for the Central Shroud's three.
 * **It snows.** A festival's WeatherRate (the Festival sheet) takes the place of the zone's own in the six maps of the three
   first cities and the five housing areas: TerritoryType's column 13 is set for those eleven and no other looked at. Every
   ZoneInit into the six in Bob's captures from 12-19 on, some 300, had weather 15; the Central Shroud's and the other fields'
