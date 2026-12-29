@@ -19,18 +19,18 @@ use crate::{
     server::{
         WorldServer,
         actor::{
-            NetworkedActor, NpcCast, bnpc_base_hp, create_npc_common_spawn, update_actor_hp_mp,
-            update_actor_hp_mp_after_hit,
+            NetworkedActor, NpcCast, bnpc_base_hp, update_actor_hp_mp, update_actor_hp_mp_after_hit,
         },
         channel, companion,
         effect::{self, gain_effect_instance, gain_effect_of_strength, process_effects_list},
-        first_attack,
+        familiar, first_attack,
         instance::{EventActionInterruption, Instance},
         landings::{self, Arriving, Landing},
         modifiers,
         network::{DestinationNetwork, NetworkState},
         party::get_party_id_from_actor_id,
         periodic::add_periodic_effect,
+        pet,
         resistance::Taken,
         task::QueuedTaskData,
     },
@@ -45,7 +45,7 @@ use kawari::{
     ipc::zone::{
         ActionEffect, ActionRequest, ActionType, ActorControlCategory, ActorControlSelf, AoeEffect,
         BattleNpcSubKind, CharacterDataFlag, CommonSpawn, Condition, DamageKind, DamageType,
-        EffectEntry, EffectResult, ObjectKind, ServerZoneIpcData, ServerZoneIpcSegment, SpawnNpc,
+        EffectEntry, EffectResult, ObjectKind, ServerZoneIpcData, ServerZoneIpcSegment,
         TargetEffect, TargetEffectKind,
     },
 };
@@ -1102,18 +1102,14 @@ pub fn execute_action(
 
     // Party members are needed to figure out who area-of-effect heals and buffs hit.
     let party_members: Vec<ObjectId> = if action_info.is_some_and(|info| info.is_area_of_effect()) {
+        // (A familiar's are its master and their party.)
+        let master = data
+            .lock()
+            .find_actor_instance(from_actor_id)
+            .and_then(|instance| familiar::master_of(instance, from_actor_id));
         let network = network.lock();
-        get_party_id_from_actor_id(&network, from_actor_id)
-            .and_then(|party_id| network.parties.get(&party_id))
-            .map(|party| {
-                party
-                    .members
-                    .iter()
-                    .filter(|member| member.is_valid())
-                    .map(|member| member.actor_id)
-                    .collect()
-            })
-            .unwrap_or_default()
+        let party: Vec<ObjectId> = party_of(&network, master.unwrap_or(from_actor_id));
+        master.into_iter().chain(party).collect()
     } else {
         Vec::new()
     };
@@ -1182,6 +1178,8 @@ pub fn execute_action(
     // Who evaded it with a status (`EffectsBuilder::evaded_with`), and whether the director hears of its landing
     // whoever cast it (`EffectsBuilder::heard`.)
     let mut evaded_by: Vec<ObjectId> = Vec::new();
+    // Who blocked it (`modifiers::blocks`.)
+    let mut blocked: Vec<ObjectId> = Vec::new();
     let mut heard = false;
     {
         let data = data.lock();
@@ -1220,6 +1218,13 @@ pub fn execute_action(
         // Its job gauge (a player's, or a party bot's own), for scripts (`player:gauge`.)
         lua_player.gauge = match actor {
             NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
+            // A familiar's: its master's.
+            _ if familiar::is_familiar(instance, from_actor_id) => {
+                match instance.find_actor(common_owner(actor)) {
+                    Some(NetworkedActor::Player { job_gauge, .. }) => job_gauge.named(),
+                    _ => Vec::new(),
+                }
+            }
             _ => instance
                 .party_bots
                 .get(&from_actor_id)
@@ -1227,7 +1232,11 @@ pub fn execute_action(
                 .unwrap_or_default(),
         };
         // Let scripts check the caster's buffs (e.g. Freecure, Sacred Sight.)
-        if let Some(status_effects) = actor.status_effects() {
+        // (A familiar's script sees its master's: Aetheric Burst under Lingering Vantage.)
+        let looked_at = familiar::master_of(instance, from_actor_id)
+            .and_then(|master| instance.find_actor(master))
+            .unwrap_or(actor);
+        if let Some(status_effects) = looked_at.status_effects() {
             lua_player.status_effects = status_effects.clone();
         }
 
@@ -1295,6 +1304,22 @@ pub fn execute_action(
         lua_player.target_level = instance
             .find_actor(request.target.object_id)
             .map_or(0, |target| target.get_common_spawn().level);
+        if let Some(target) = instance.find_actor(request.target.object_id) {
+            let common = target.get_common_spawn();
+            lua_player.target_statuses = status_ids(target);
+            lua_player.target_health =
+                common.health_points as f32 / common.max_health_points.max(1) as f32;
+            lua_player.target_casting = instance.queued_tasks.iter().any(|task| {
+                task.from_actor_id == request.target.object_id
+                    && matches!(
+                        task.data,
+                        QueuedTaskData::CastAction {
+                            interruptible: true,
+                            ..
+                        }
+                    )
+            });
+        }
 
         effects_builder = match &request.action_type {
             ActionType::None => None,
@@ -1368,7 +1393,8 @@ pub fn execute_action(
             matches!(instance.find_actor(id), Some(NetworkedActor::Player { .. }))
                 || (enemy_attacking
                     && (instance.party_bots.contains_key(&id)
-                        || companion::is_companion(instance, id)))
+                        || companion::is_companion(instance, id)
+                        || familiar::is_familiar(instance, id)))
         };
         let npc_hitting_player = matches!(actor, NetworkedActor::Npc { .. })
             && hit_like_a_player(request.target.object_id);
@@ -1692,7 +1718,12 @@ pub fn execute_action(
                 .unwrap_or(common_spawn.level),
             common_spawn.level,
         );
-        let miss_percent = npc_miss_percent(target_level, caster_level);
+        let miss_percent = npc_miss_percent(target_level, caster_level)
+            + instance
+                .find_actor(request.target.object_id)
+                .map_or(0, |target| {
+                    modifiers::more_misses(&status_ids(actor), &status_ids(target))
+                });
         // An attack split among those it hits (`RecordedAmount::shared_by`): each takes its share.
         let share = match actor {
             NetworkedActor::Npc { timeline, .. } => {
@@ -1774,7 +1805,8 @@ pub fn execute_action(
                     bystander.get_common_spawn().level,
                     common_spawn.level,
                 );
-                let miss_percent = npc_miss_percent(bystander_level, caster_level);
+                let miss_percent = npc_miss_percent(bystander_level, caster_level)
+                    + modifiers::more_misses(&status_ids(actor), &status_ids(bystander));
                 roll_npc_hit(effects, scale, miss_percent);
             }
             // One that can't be hurt shows it (effect 7) and takes nothing, as a target does.
@@ -1891,6 +1923,13 @@ pub fn execute_action(
                             ],
                         },
                     );
+                    let element = game_data
+                        .lock()
+                        .get_action_damage_element(request.action_id);
+                    let taken = modifiers::element_taken_multiplier(&target_statuses, element, 1.0);
+                    if taken != 1.0 {
+                        scale_damage(&mut effects_builder.effects, taken);
+                    }
                     // Damage and healing over time grow with Spell Speed (spells) or Skill Speed (the rest).
                     let speed = if action_category == Some(ActionCategory::Spell) {
                         parameters.spell_speed
@@ -1928,7 +1967,10 @@ pub fn execute_action(
                 NetworkedActor::Npc { .. } => {
                     // A player's defences; a party bot's as a player's, a party NPC's as retail's member took hits
                     // (`PartyBot::damage_taken`.)
-                    let defend = |effects: &mut Vec<TargetEffect>, id: ObjectId| {
+                    let element = game_data
+                        .lock()
+                        .get_action_damage_element(request.action_id);
+                    let mut defend = |effects: &mut Vec<TargetEffect>, id: ObjectId| {
                         let Some(defender) = instance.find_actor(id) else {
                             return;
                         };
@@ -1954,9 +1996,23 @@ pub fn execute_action(
                                 let kind = damage_type_of(effects);
                                 let counted = defender.status_effects().map_or(1.0, |statuses| {
                                     modifiers::counted_taken_multiplier(statuses, kind)
-                                }) * caster_counted;
+                                }) * caster_counted
+                                    * modifiers::element_taken_multiplier(
+                                        &status_ids(defender),
+                                        element,
+                                        fastrand::f32(),
+                                    );
                                 if counted != 1.0 {
                                     scale_damage(effects, counted);
+                                }
+                                // Shields up (Bulwark, the Beastmaster's Vileskin.)
+                                if modifiers::blocks(&status_ids(defender))
+                                    && effects.iter().any(|effect| {
+                                        matches!(effect.0, TargetEffectKind::Damage { .. })
+                                    })
+                                {
+                                    scale_damage(effects, modifiers::BLOCKED);
+                                    blocked.push(id);
                                 }
                             }
                             (NetworkedActor::Npc { .. }, None) => {
@@ -2108,6 +2164,8 @@ pub fn execute_action(
                     && !same_side
                     && !invulnerable
                     && (damage > 0 || !heals_target)
+                    // (Gauge only looks at it.)
+                    && !effects_builder.beasts.contains(&familiar::BeastOrder::Gauge)
                 {
                     actor.add_enmity(from_actor_id, damage.saturating_mul(multiplier));
                 }
@@ -2139,6 +2197,26 @@ pub fn execute_action(
                             effect_source_actor_id: status.source_actor_id,
                         },
                     );
+                    // What taking one off gives (the Beastmaster's Scouring Ash.)
+                    if let Some((field, amount, percent)) = effects_builder.on_cleanse {
+                        effects_builder
+                            .gauge_ops
+                            .push(crate::lua::GaugeOp::Add(field, amount));
+                        let healed =
+                            instance
+                                .find_actor(request.target.object_id)
+                                .map_or(0, |actor| {
+                                    actor.get_common_spawn().max_health_points * percent as u32
+                                        / 100
+                                });
+                        familiar::restore(
+                            &network,
+                            instance,
+                            request.target.object_id,
+                            from_actor_id,
+                            healed,
+                        );
+                    }
                 }
             }
 
@@ -2339,6 +2417,7 @@ pub fn execute_action(
                     *effect = status_as_taken(instance, request.target.object_id, *effect);
                 }
                 let heal_to_full = effects_builder.heal_to_full;
+                let spares_life = effects_builder.spares_life;
                 for effect in &mut effects_builder.effects {
                     match &mut effect.0 {
                         TargetEffectKind::Heal { unk1, amount } => {
@@ -2374,6 +2453,7 @@ pub fn execute_action(
                         TargetEffectKind::Damage {
                             amount,
                             damage_element,
+                            damage_type,
                             ..
                         } => {
                             // Barriers take it first (`server/barrier.rs`); one used up loses its status.
@@ -2382,6 +2462,7 @@ pub fn execute_action(
                                 instance,
                                 request.target.object_id,
                                 *amount as u32,
+                                *damage_type,
                             );
                             // A director's floor under an NPC's health (`Instance::health_floors`.)
                             let held_at = instance
@@ -2394,8 +2475,10 @@ pub fn execute_action(
                                 continue;
                             };
                             let hit_player = matches!(actor, NetworkedActor::Player { .. });
-                            let floor =
-                                u32::from(modifiers::has_hp_floor(&status_ids(actor))).max(held_at);
+                            let floor = u32::from(
+                                modifiers::has_hp_floor(&status_ids(actor)) || spares_life,
+                            )
+                            .max(held_at);
                             let common_spawn = actor.get_common_spawn_mut();
                             if common_spawn.name_id != STRIKING_DUMMY_NAME_ID {
                                 common_spawn.health_points = common_spawn
@@ -2458,84 +2541,13 @@ pub fn execute_action(
                         }
                         // (With a first byte it's a toss, `toss_target`, not a pet.)
                         TargetEffectKind::SummonPet { unk } if unk[0] == 0 => {
-                            let Some(actor) = instance.find_actor(from_actor_id) else {
-                                continue;
-                            };
-
-                            let pet_id = 23; // TODO: hardcoded
-
-                            let mut network = network.lock();
-                            network.send_to_by_actor_id(
+                            // (Whichever was out goes: it used to stay beside the new one.)
+                            pet::dismiss(&mut network.lock(), instance, from_actor_id);
+                            pet::summon_carbuncle(
+                                &mut network.lock(),
+                                &mut game_data.lock(),
+                                instance,
                                 from_actor_id,
-                                FromServer::ActorControlSelf(
-                                    ActorControlCategory::SetPetParameters {
-                                        pet_id,
-                                        unk2: 2,
-                                        unk3: 5,
-                                        unk4: 7,
-                                    },
-                                ),
-                                DestinationNetwork::ZoneClients,
-                            );
-
-                            let pet_actor_id = Instance::generate_actor_id();
-
-                            let config = get_config();
-                            let mut game_data = game_data.lock();
-                            let base_npc = create_npc_common_spawn(
-                                &mut game_data,
-                                13498,
-                                10261,
-                                None,
-                                actor.get_common_spawn().level as u32,
-                            ); // TODO: hardcoded pet base id/name
-                            instance.insert_npc(
-                                pet_actor_id,
-                                SpawnNpc {
-                                    common: CommonSpawn {
-                                        pet_id,
-                                        owner_id: from_actor_id,
-                                        object_kind: ObjectKind::BattleNpc(BattleNpcSubKind::Pet),
-                                        // Unseen until it's brought into view (below), as retail's.
-                                        display_flags: kawari::ipc::zone::DisplayFlag::INVISIBLE
-                                            | kawari::ipc::zone::DisplayFlag::UNK2
-                                            | kawari::ipc::zone::DisplayFlag::UNK1,
-                                        level: actor.get_common_spawn().level,
-                                        position: actor.position(),
-                                        rotation: actor.rotation(),
-                                        ..base_npc.common
-                                    },
-                                    ..base_npc
-                                },
-                                &config,
-                                &mut game_data,
-                            );
-                            instance.untargetable_npcs.insert(pet_actor_id);
-                            instance.pending_appearances.push(
-                                crate::server::director::PendingAppearance {
-                                    at: std::time::Instant::now()
-                                        + Duration::from_secs_f32(
-                                            crate::server::director::PET_APPEARS_AFTER,
-                                        ),
-                                    layout_id: 0,
-                                    action_timeline: crate::server::director::PET_APPEAR_TIMELINE,
-                                    actor: Some(pet_actor_id),
-                                    fade_in: true,
-                                    targetable: true,
-                                    after_shown: None,
-                                },
-                            );
-
-                            network.send_to_by_actor_id(
-                                from_actor_id,
-                                FromServer::ActorControlSelf(ActorControlCategory::SetupPet {
-                                    owner_id: from_actor_id,
-                                    pet_id,
-                                    pet_actor_id,
-                                    unk2: 1,
-                                    unk3: 1,
-                                }),
-                                DestinationNetwork::ZoneClients,
                             );
                         }
                         TargetEffectKind::SummonCompanion { .. } => {
@@ -2685,7 +2697,7 @@ pub fn execute_action(
                     request.target.object_id == from_actor_id,
                     effects_builder.effects.is_empty(),
                 );
-                let shown: Vec<(ObjectTypeId, Vec<TargetEffect>)> = match &aoe_result {
+                let mut shown: Vec<(ObjectTypeId, Vec<TargetEffect>)> = match &aoe_result {
                     Some(aoe) => aoe
                         .shown
                         .iter()
@@ -2709,6 +2721,11 @@ pub fn execute_action(
                         shown
                     }
                 };
+                for (target, effects) in &mut shown {
+                    if blocked.contains(&target.object_id) {
+                        shown_blocked(effects);
+                    }
+                }
                 // AoeEffect8 for an area action unless it was aimed at someone and landed on exactly one (retail, Bob's
                 // Copperbell Mines captures of 2026-10-25: area attacks that caught no one, several, or were aimed at
                 // the ground went as AoeEffect8, 172 of them; one aimed at someone that caught one, as ActionEffect1.)
@@ -2983,6 +3000,14 @@ pub fn execute_action(
 
         if summon_companion {
             companion::summon(&data, &network, &game_data, from_actor_id);
+        }
+        // Those who blocked it, for what a block gives (`modifiers::TP_A_BLOCK`.)
+        if !blocked.is_empty()
+            && let Some(instance) = data.lock().find_actor_instance_mut(from_actor_id)
+        {
+            for id in blocked.iter().copied() {
+                familiar::after_a_block(&network, instance, id);
+            }
         }
 
         // What it gives, landing on each a moment after its effect: statuses, damage over time and barriers, with the
@@ -3273,6 +3298,21 @@ pub fn execute_action(
                     }
                 }
             }
+        }
+
+        // The Beastmaster's beasts: what the action asks of them, and what theirs does besides (`familiar.rs`.)
+        if request.action_type == ActionType::Action {
+            familiar::after_action(
+                &data,
+                &network,
+                &game_data,
+                from_id,
+                from_actor_id,
+                &request,
+                action_info.as_ref().map_or(0, |info| info.effect_range),
+                &landed_on,
+                &effects_builder,
+            );
         }
 
         // A thaumaturge NPC's Thunderhead (`thunderhead.rs`.)
@@ -3698,6 +3738,7 @@ fn apply_area_of_effect(
                     instance,
                     *target_id,
                     total,
+                    damage_type_of(&effects_builder.effects),
                 );
                 let Some(actor) = instance.find_actor_mut(*target_id) else {
                     continue;
@@ -3774,7 +3815,16 @@ fn apply_area_of_effect(
     }
 
     // Status effects go to whoever the action is aimed at, as it lands (`landings.rs`.)
-    let status_receivers = if has_damage { &hostiles } else { &friendlies };
+    let for_enemies = has_damage || effects_builder.on_enemies;
+    if effects_builder.on_enemies && !has_damage {
+        for target_id in &hostiles {
+            first_attack::tag(&mut network.lock(), instance, *target_id, from_actor_id);
+            if let Some(actor) = instance.find_actor_mut(*target_id) {
+                actor.add_enmity(from_actor_id, 1);
+            }
+        }
+    }
+    let status_receivers = if for_enemies { &hostiles } else { &friendlies };
     let mut status_targets: Vec<(ObjectId, Vec<landings::Arriving>)> = Vec::new();
     let mut statuses_taken: std::collections::HashMap<ObjectId, Vec<TargetEffect>> =
         std::collections::HashMap::new();
@@ -3789,7 +3839,7 @@ fn apply_area_of_effect(
         for effect in &effects_builder.effects {
             // An enemy takes it for less each time, or not at all (`status_as_taken`): what it took is what the
             // packet shows for it.
-            let effect = if has_damage && matches!(effect.0, TargetEffectKind::GainEffect { .. }) {
+            let effect = if for_enemies && matches!(effect.0, TargetEffectKind::GainEffect { .. }) {
                 let taken = status_as_taken(instance, *target_id, *effect);
                 statuses_taken.entry(*target_id).or_default().push(taken);
                 taken
@@ -3856,7 +3906,12 @@ fn apply_area_of_effect(
             shown.push((*target_id, effects));
         }
     }
-    if has_heal || !has_damage {
+    if effects_builder.on_enemies && !has_damage {
+        for target_id in &hostiles {
+            let taken = statuses_taken.remove(target_id).unwrap_or_default();
+            shown.push((*target_id, taken));
+        }
+    } else if has_heal || !has_damage {
         for target_id in &friendlies {
             if shown.iter().any(|(id, _)| id == target_id) {
                 continue;
@@ -4761,7 +4816,7 @@ fn in_auto_attack_reach(class_job: u8, from: Vec3A, to: Vec3A, target_hitbox: f3
 /// blunt, Bob's Chronofoil captures; the other classes by their weapons.) Kawari's script sent "Physical" (7).
 fn auto_attack_damage_type(class_job: u8) -> Option<DamageType> {
     match class_job {
-        1 | 3 | 19 | 21 | 29 | 30 | 32 | 34 | 37 | 39 | 41 => Some(DamageType::Slashing),
+        1 | 3 | 19 | 21 | 29 | 30 | 32 | 34 | 37 | 39 | 41 | 43 => Some(DamageType::Slashing),
         4 | 5 | 22 | 23 | 31 | 35 => Some(DamageType::Piercing),
         2 | 6 | 7 | 20 | 24 | 25 | 26 | 27 | 28 | 33 | 36 | 40 | 42 => Some(DamageType::Blunt),
         _ => None,
@@ -4800,6 +4855,25 @@ pub(crate) fn guards_against(instance: &Instance, target: ObjectId, from: Object
     let off = (bearing - facing + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
         - std::f32::consts::PI;
     off.abs() <= *reach
+}
+
+/// A hit that was blocked, as retail shows it: `06`, its damage's kind and what got through (`TargetEffectKind::Block`; what
+/// retail's third byte was isn't known, and is left out.)
+fn shown_blocked(effects: &mut [TargetEffect]) {
+    for effect in effects {
+        if let TargetEffectKind::Damage {
+            amount,
+            damage_type,
+            damage_element,
+            ..
+        } = effect.0
+        {
+            *effect = TargetEffect(TargetEffectKind::Block {
+                unk: [0, (damage_element as u8) << 4 | damage_type as u8, 0, 0, 0],
+                amount,
+            });
+        }
+    }
 }
 
 /// What an action shows on a target whose guard took it (`guards_against`): its damage blocked for nothing, none of
@@ -4915,7 +4989,15 @@ fn animation_lock(action_type: ActionType, action_id: u32, has_cast_time: bool) 
 }
 
 /// Actions whose animation lock isn't the usual 0.6 s on retail, and theirs.
-const SPECIAL_ANIMATION_LOCKS: [(u32, f32); 22] = [
+const SPECIAL_ANIMATION_LOCKS: [(u32, f32); 29] = [
+    // The Beastmaster's combos, which come by themselves (`instinct.rs`; none is in a capture.)
+    (44910, 0.0),
+    (44911, 0.0),
+    (44912, 0.0),
+    (44913, 0.0),
+    (44914, 0.0),
+    (44915, 0.0),
+    (44916, 0.0),
     // The Praetorium's armour's Magitek Cannon and Photon Stream: 2.1 every use (52 and 26, Bob's capture 35e30205.)
     (1128, 2.1),
     (1129, 2.1),
@@ -5385,6 +5467,28 @@ pub fn plays_as_player(instance: &Instance, actor: ObjectId) -> bool {
         .party_bots
         .get(&actor)
         .is_some_and(|bot| bot.party_npc.is_none())
+        // A Beastmaster's familiar, whose hits are worked out with its master's stats.
+        || familiar::is_familiar(instance, actor)
+}
+
+/// Everyone in this player's party, if they have one.
+pub(crate) fn party_of(network: &NetworkState, player: ObjectId) -> Vec<ObjectId> {
+    get_party_id_from_actor_id(network, player)
+        .and_then(|party_id| network.parties.get(&party_id))
+        .map(|party| {
+            party
+                .members
+                .iter()
+                .filter(|member| member.is_valid())
+                .map(|member| member.actor_id)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Whose an actor is.
+fn common_owner(actor: &NetworkedActor) -> ObjectId {
+    actor.get_common_spawn().owner_id
 }
 
 /// Whether someone at `position` facing `rotation` looks toward `caster`, within 90 degrees either way: a gaze lands
@@ -6373,6 +6477,22 @@ pub fn knock_back_npc(
     } else {
         knocked_back_to(source, here, rotation, knockback.distance)
     };
+    throw_npc(instance, game_data, target_id, to, knockback.speed);
+}
+
+/// An NPC is thrown towards `to` at `speed` yalms a second (`knock_back_npc`; a familiar's Tail Chase, Sticky Tongue...)
+pub(crate) fn throw_npc(
+    instance: &mut Instance,
+    game_data: &mut GameData,
+    target_id: ObjectId,
+    to: Vec3A,
+    speed: f32,
+) {
+    let Some(NetworkedActor::Npc { spawn, .. }) = instance.actors.get(&target_id) else {
+        return;
+    };
+    let here = spawn.common.position.0;
+    let rotation = spawn.common.rotation;
     let landed = match instance.collision.as_deref() {
         Some(collision) => {
             collision
@@ -6387,7 +6507,7 @@ pub fn knock_back_npc(
     };
     let moved = Vec3A::new(landed.x - here.x, 0.0, landed.z - here.z).length();
     let starts = Instant::now() + KNOCKBACK_DELAY;
-    let seconds = moved / knockback.speed.max(1.0);
+    let seconds = moved / speed.max(1.0);
     let enemies = game_data.get_battalion_enemies(PLAYER_BATTALION);
     let enemy = instance
         .find_actor(target_id)

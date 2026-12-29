@@ -2823,17 +2823,19 @@ pub fn npc_behavior(
             // On retail's clock (`Timeline::auto_attack`) it swings when due, to the task tick: one due before the
             // next tick goes off then (`swing_in`), and the one after is counted from when it was due.
             let now = Instant::now();
+            // Slow and the hastes, as a player's (`modifiers::haste`): a familiar's Hundred Fists, an enemy slowed by one.
+            let haste = crate::server::modifiers::haste(status_effects);
             let clock_swing = timeline.auto_attack.as_ref().map(|clock| {
                 swing_in(
                     instance.auto_attack_due.get(id).copied(),
                     now,
                     Duration::from_millis(crate::server::SERVER_TICK_MILLISECONDS as u64),
                 )
-                .map(|delay| (clock.every, delay))
+                .map(|delay| (clock.every * haste as f32 / 100.0, delay))
             });
             let due = match clock_swing {
                 Some(swing) => swing.is_some(),
-                None => *autoattack_timing >= NPC_AUTO_ATTACK_TICKS,
+                None => *autoattack_timing * 100 >= NPC_AUTO_ATTACK_TICKS * haste as i64,
             };
             if can_take_action
                 && !used_rotation

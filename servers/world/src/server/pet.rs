@@ -1,20 +1,22 @@
 //! Pets (Carbuncle): dismissing them, and keeping them with their owner.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use glam::Vec3A;
 use kawari::{
     common::{CharacterMode, ObjectId, Position, WarpType},
+    config::get_config,
     ipc::zone::{
-        ActorControlCategory, ActorSetPos, BattleNpcSubKind, ObjectKind, ServerZoneIpcData,
-        ServerZoneIpcSegment,
+        ActorControlCategory, ActorSetPos, BattleNpcSubKind, CommonSpawn, DisplayFlag, ObjectKind,
+        ServerZoneIpcData, ServerZoneIpcSegment, SpawnNpc,
     },
 };
 
 use crate::{
-    ClientId, FromServer,
+    ClientId, FromServer, GameData,
     server::{
-        actor::{NetworkedActor, NpcState, set_character_mode},
+        actor::{NetworkedActor, NpcState, create_npc_common_spawn, set_character_mode},
+        director::{PET_APPEAR_TIMELINE, PET_APPEARS_AFTER, PendingAppearance},
         instance::Instance,
         network::{DestinationNetwork, NetworkState},
         task::QueuedTaskData,
@@ -62,6 +64,19 @@ pub fn owned_by(instance: &Instance, owner: ObjectId) -> Vec<ObjectId> {
 /// falls, fades out and is deleted.
 pub fn dismiss(network: &mut NetworkState, instance: &mut Instance, owner: ObjectId) {
     for pet in owned_by(instance, owner) {
+        dismiss_one(network, instance, owner, pet, 0);
+    }
+}
+
+/// One pet leaves (see `dismiss`); `animation` is its Kill's (a familiar's 65535.)
+pub fn dismiss_one(
+    network: &mut NetworkState,
+    instance: &mut Instance,
+    owner: ObjectId,
+    pet: ObjectId,
+    animation: u32,
+) {
+    {
         let name_id = instance
             .find_actor(pet)
             .map(|actor| actor.get_common_spawn().name_id)
@@ -109,7 +124,9 @@ pub fn dismiss(network: &mut NetworkState, instance: &mut Instance, owner: Objec
         network.send_ac_in_range_instance(
             instance,
             pet,
-            ActorControlCategory::Kill { animation_id: 0 },
+            ActorControlCategory::Kill {
+                animation_id: animation,
+            },
         );
         set_character_mode(instance, network, pet, CharacterMode::Dead, 0, true);
 
@@ -123,6 +140,81 @@ pub fn dismiss(network: &mut NetworkState, instance: &mut Instance, owner: Objec
             },
         );
     }
+}
+
+/// A Carbuncle comes out beside its owner, unseen until it's brought into view (`director::PET_APPEARS_AFTER`), as
+/// retail's.
+pub fn summon_carbuncle(
+    network: &mut NetworkState,
+    game_data: &mut GameData,
+    instance: &mut Instance,
+    owner: ObjectId,
+) {
+    let Some(master) = instance
+        .find_actor(owner)
+        .map(|actor| actor.get_common_spawn().clone())
+    else {
+        return;
+    };
+    let pet_id = 23; // TODO: hardcoded
+    let send = |network: &mut NetworkState, category| {
+        network.send_to_by_actor_id(
+            owner,
+            FromServer::ActorControlSelf(category),
+            DestinationNetwork::ZoneClients,
+        );
+    };
+    send(
+        network,
+        ActorControlCategory::SetPetParameters {
+            pet_id,
+            unk2: 2,
+            unk3: 5,
+            unk4: 7,
+        },
+    );
+
+    let pet_actor_id = Instance::generate_actor_id();
+    // TODO: hardcoded pet base id/name
+    let base = create_npc_common_spawn(game_data, 13498, 10261, None, master.level as u32);
+    instance.insert_npc(
+        pet_actor_id,
+        SpawnNpc {
+            common: CommonSpawn {
+                pet_id,
+                owner_id: owner,
+                object_kind: ObjectKind::BattleNpc(BattleNpcSubKind::Pet),
+                display_flags: DisplayFlag::INVISIBLE | DisplayFlag::UNK2 | DisplayFlag::UNK1,
+                level: master.level,
+                position: master.position,
+                rotation: master.rotation,
+                ..base.common
+            },
+            ..base
+        },
+        &get_config(),
+        game_data,
+    );
+    instance.untargetable_npcs.insert(pet_actor_id);
+    instance.pending_appearances.push(PendingAppearance {
+        at: Instant::now() + Duration::from_secs_f32(PET_APPEARS_AFTER),
+        layout_id: 0,
+        action_timeline: PET_APPEAR_TIMELINE,
+        actor: Some(pet_actor_id),
+        fade_in: true,
+        targetable: true,
+        after_shown: None,
+    });
+    send(
+        network,
+        ActorControlCategory::SetupPet {
+            owner_id: owner,
+            pet_id,
+            pet_actor_id,
+            unk2: 1,
+            unk3: 1,
+        },
+    );
 }
 
 /// Puts pets that have fallen too far behind their owner back beside them (see `PET_CATCH_UP_DISTANCE`.)

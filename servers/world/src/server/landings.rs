@@ -88,6 +88,9 @@ pub struct Landing {
     pub barriers: Vec<BarrierSpec>,
     /// It works on the dead (a raise's offer); anything else is lost on one who fell before it landed.
     pub for_the_fallen: bool,
+    /// Its ActionEffect didn't show them, so each is told of as it lands (ActorControl 20, before the EffectResult):
+    /// Capture's (Bob's Chronofoil capture 65d51be7.)
+    pub announced: bool,
 }
 
 impl Landing {
@@ -101,6 +104,7 @@ impl Landing {
             periodic: Vec::new(),
             barriers: Vec::new(),
             for_the_fallen: false,
+            announced: false,
         }
     }
 
@@ -216,7 +220,7 @@ pub fn land(
             given.param,
             given.duration,
             landing.source,
-            false, // The EffectResult shows it.
+            landing.announced, // (The EffectResult shows it otherwise.)
         );
         if let Some(entry) = entries.get_mut(count) {
             *entry = EffectEntry {

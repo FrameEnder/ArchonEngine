@@ -457,7 +457,8 @@ impl ZoneConnection {
             }
             "achievement" => self.complete_achievement(id, true).await,
             "beast" => {
-                self.learn_beast(id).await;
+                self.learn_beast(id, kawari::common::ObjectId::default())
+                    .await;
             }
             "recipe_book" => {
                 self.player_data.unlock.secret_recipe_books.set(id);

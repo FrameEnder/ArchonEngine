@@ -7,7 +7,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use kawari::common::ObjectId;
+use kawari::{common::ObjectId, ipc::zone::DamageType};
 use parking_lot::Mutex;
 
 use crate::server::{
@@ -48,6 +48,9 @@ pub fn grant_spec(instance: &mut Instance, target: ObjectId, spec: &crate::lua::
     grant(instance, target, spec.status, amount);
 }
 
+/// Barriers only magic damage meets (the Beastmaster's Scaleskin.)
+const MAGIC_ONLY: &[u16] = &[4623];
+
 /// Drops `target`'s barriers whose status is gone (expired, removed, or they died.)
 fn prune(instance: &mut Instance, target: ObjectId) {
     let statuses: Vec<u16> = instance
@@ -65,7 +68,12 @@ fn prune(instance: &mut Instance, target: ObjectId) {
 
 /// `damage` meets `target`'s barriers, oldest first: what gets through to their HP, and the statuses whose barrier was
 /// used up (to be taken off them.)
-pub fn absorb(instance: &mut Instance, target: ObjectId, damage: u32) -> (u32, Vec<u16>) {
+pub fn absorb(
+    instance: &mut Instance,
+    target: ObjectId,
+    damage: u32,
+    damage_type: DamageType,
+) -> (u32, Vec<u16>) {
     prune(instance, target);
     let Some(barriers) = instance.barriers.get_mut(&target) else {
         return (damage, Vec::new());
@@ -75,6 +83,9 @@ pub fn absorb(instance: &mut Instance, target: ObjectId, damage: u32) -> (u32, V
     for barrier in barriers.iter_mut() {
         if left == 0 {
             break;
+        }
+        if MAGIC_ONLY.contains(&barrier.status) && damage_type != DamageType::Magic {
+            continue;
         }
         let taken = barrier.remaining.min(left);
         barrier.remaining -= taken;
@@ -94,10 +105,12 @@ pub fn absorb_and_break(
     instance: &mut Instance,
     target: ObjectId,
     damage: u32,
+    damage_type: DamageType,
 ) -> u32 {
-    let (through, used_up) = absorb(instance, target, damage);
+    let (through, used_up) = absorb(instance, target, damage, damage_type);
     for status in used_up {
         lose_effect_instance(network.clone(), instance, target, status);
+        crate::server::familiar::after_a_barrier(&network, instance, target, status);
     }
     through
 }

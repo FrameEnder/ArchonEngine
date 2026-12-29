@@ -254,8 +254,12 @@ pub fn periodic_tick(network: Arc<Mutex<NetworkState>>, instance: &mut Instance)
         }
         // A barrier takes a damage tick first (`server/barrier.rs`); one used up loses its status, below.
         let through = if effect.kind == PeriodicKind::Damage {
-            let (through, used_up) =
-                crate::server::barrier::absorb(instance, effect.target, amount);
+            let (through, used_up) = crate::server::barrier::absorb(
+                instance,
+                effect.target,
+                amount,
+                kawari::ipc::zone::DamageType::Magic,
+            );
             broken.extend(used_up.into_iter().map(|status| (effect.target, status)));
             through
         } else {

@@ -1173,7 +1173,7 @@ async fn process_packet(
                                 ))
                                 .await;
 
-                            connection.send_beasts_at_login().await;
+                            connection.send_battlehorns_at_login().await;
                             connection.send_mailbox_status().await;
                             connection.init_linkshells().await;
                             connection.send_crossworld_linkshells(false).await;
@@ -1485,6 +1485,9 @@ async fn process_packet(
                                     ..
                                 } => {
                                     connection.send_challenge_log_category(category).await;
+                                }
+                                ClientTriggerCommand::AssignBattlehorns { horns } => {
+                                    connection.assign_battlehorns(horns).await;
                                 }
                                 ClientTriggerCommand::RequestBeasts => {
                                     connection.send_beasts().await;
@@ -5655,6 +5658,7 @@ async fn process_server_msg(
                 layout_id,
                 level,
                 gil,
+                beast,
             } => {
                 connection
                     .on_battle_npc_killed(
@@ -5664,6 +5668,9 @@ async fn process_server_msg(
                 // Retail's gil came after the kill's EXP.
                 if gil > 0 {
                     connection.obtain_dropped_gil(gil).await;
+                }
+                if let Some(beast) = beast {
+                    connection.capture_beast(beast as u32, actor_id).await;
                 }
             }
             FromServer::PlayerHit => {

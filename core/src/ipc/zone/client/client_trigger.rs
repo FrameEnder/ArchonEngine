@@ -904,6 +904,12 @@ pub enum ClientTriggerCommand {
     #[brw(magic = 2358u32)]
     ApplyGlamourPlate { plate: u32 },
 
+    /// The beasts assigned to the Beastmaster's three Battlehorns (XBMPet rows, 0 for none), from the Master's Bestiary:
+    /// `[22, 0, 0]`, `[1, 0, 0]` and `[0, 0, 0]` in Bob's Chronofoil capture 65d51be7 (2026-12-29.) That the other two follow
+    /// the first is a guess: he had only that one.
+    #[brw(magic = 2420u32)]
+    AssignBattlehorns { horns: [u32; 3] },
+
     /// Asks which beasts the Beastmaster has: sent 0.03 s after `ActorControlCategory::BeastLearned`, with nothing in it
     /// (Bob's Chronofoil capture 811cb228 of 2026-12-26.) Answered with `ServerZoneIpcData::Beasts`.
     #[brw(magic = 2421u32)]
@@ -1181,6 +1187,19 @@ mod tests {
         bytes[..2].copy_from_slice(&[0x75, 0x09]);
         let trigger = ClientTrigger::read_le(&mut Cursor::new(&bytes)).unwrap();
         assert_eq!(trigger.trigger, ClientTriggerCommand::RequestBeasts);
+    }
+
+    /// Retail's as Bob put the sabotender on his First Battlehorn (Chronofoil capture 65d51be7.)
+    #[test]
+    fn read_assign_battlehorns() {
+        let mut bytes = vec![0u8; 32];
+        bytes[..2].copy_from_slice(&[0x74, 0x09]);
+        bytes[4] = 22;
+        let trigger = ClientTrigger::read_le(&mut Cursor::new(&bytes)).unwrap();
+        assert_eq!(
+            trigger.trigger,
+            ClientTriggerCommand::AssignBattlehorns { horns: [22, 0, 0] }
+        );
     }
 
     /// Retail's as Bob opened the Conjurer's Hunting Log (Chronofoil capture b23b91ef: the log 5, the rank 0), and

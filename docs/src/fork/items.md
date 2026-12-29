@@ -102,6 +102,8 @@ after. The server showed it at once without the condition, and never put it away
 
 ## Beasts
 
+(Playing with them: [Beastmaster](beastmaster.md).)
+
 A Beastmaster's beasts are the XBMPet sheet's rows from 1 (its first column is the Pet row: the Cu Sith is row 1, Pet
 47). The server keeps them in `unlock.beasts` and tells the client with the packet `Beasts` (704 on 2026.11.25, 16
 bytes: bit N is row N + 1). From Bob's Chronofoil capture 811cb228 (2026-12-26):

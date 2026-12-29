@@ -328,6 +328,8 @@ pub struct Unlock {
     pub secret_recipe_books: Bitmask<UNLOCKED_SECRET_RECIPE_BOOKS_BITMASK_SIZE>,
     /// The framer's kits learned, by their items' AdditionalData.
     pub framers_kits: Bitmask<FRAMERS_KIT_BITMASK_SIZE>,
+    /// The beasts on a Beastmaster's three Battlehorns, a byte each (the XBMPet sheet's rows, 0 for none.)
+    pub battlehorns: Bitmask<3>,
 }
 
 #[derive(

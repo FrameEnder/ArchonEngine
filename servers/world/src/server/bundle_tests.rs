@@ -1110,13 +1110,25 @@ fn a_barrier_takes_the_damage_first() {
     grant(&mut world.instance, player, 297, 250);
     assert_eq!(share(&mut world.instance, player), 25);
     assert_eq!(
-        absorb_and_break(world.network.clone(), &mut world.instance, player, 100),
+        absorb_and_break(
+            world.network.clone(),
+            &mut world.instance,
+            player,
+            100,
+            kawari::ipc::zone::DamageType::Magic
+        ),
         0
     );
     assert_eq!(share(&mut world.instance, player), 15);
     // The rest of it, and 50 through; Galvanize is gone.
     assert_eq!(
-        absorb_and_break(world.network.clone(), &mut world.instance, player, 200),
+        absorb_and_break(
+            world.network.clone(),
+            &mut world.instance,
+            player,
+            200,
+            kawari::ipc::zone::DamageType::Magic
+        ),
         50
     );
     assert_eq!(share(&mut world.instance, player), 0);
@@ -1129,7 +1141,13 @@ fn a_barrier_takes_the_damage_first() {
     // A barrier whose status has gone holds nothing.
     grant(&mut world.instance, player, 297, 500);
     assert_eq!(
-        absorb_and_break(world.network.clone(), &mut world.instance, player, 100),
+        absorb_and_break(
+            world.network.clone(),
+            &mut world.instance,
+            player,
+            100,
+            kawari::ipc::zone::DamageType::Magic
+        ),
         100
     );
 }

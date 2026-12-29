@@ -65,6 +65,11 @@ pub struct LuaPlayer {
     pub classjob: u8,
     /// Its job gauge's counters by name (`JobGauge::named`), for action scripts (`player:gauge("beast")`.)
     pub gauge: Vec<(&'static str, i32)>,
+    /// Its target's statuses, how much of its health it has left (1 for all of it), and whether it's casting something that
+    /// can be cut short, for action scripts (`player:target_has(181)`, `player.target_health`, `player.target_casting`.)
+    pub target_statuses: Vec<u16>,
+    pub target_health: f32,
+    pub target_casting: bool,
 }
 
 impl QueueSegments for LuaPlayer {
@@ -1500,6 +1505,9 @@ impl UserData for LuaPlayer {
             Ok(())
         });
         // A job gauge counter by name (`GaugeField`, "lilies", "aetherflow"); 0 for one it hasn't got.
+        methods.add_method("target_has", |_, this, status: u16| {
+            Ok(this.target_statuses.contains(&status))
+        });
         methods.add_method("gauge", |_, this, name: String| {
             Ok(this
                 .gauge
@@ -1853,6 +1861,8 @@ impl UserData for LuaPlayer {
         fields.add_field_method_get("mp", |_, this| Ok(this.mp));
         fields.add_field_method_get("max_mp", |_, this| Ok(this.max_mp));
         fields.add_field_method_get("target_level", |_, this| Ok(this.target_level));
+        fields.add_field_method_get("target_health", |_, this| Ok(this.target_health));
+        fields.add_field_method_get("target_casting", |_, this| Ok(this.target_casting));
         fields.add_field_method_get("homepoint", |_, this| {
             Ok(this.player_data.aetheryte.homepoint)
         });

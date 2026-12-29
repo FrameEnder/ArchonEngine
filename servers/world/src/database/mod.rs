@@ -222,6 +222,7 @@ mod migration_tests {
         assert!(unlock.map_discovery.data.is_empty());
         assert!(unlock.beasts.data.is_empty());
         assert!(unlock.secret_recipe_books.data.is_empty() && unlock.framers_kits.data.is_empty());
+        assert!(unlock.battlehorns.data.is_empty());
     }
 
     /// Upstream's merge of 2026-12-01 changed `current_world` in place: `volatile.query` and the five house tables. A

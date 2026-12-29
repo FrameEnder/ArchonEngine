@@ -19,6 +19,20 @@ pub enum QueuedTaskData {
         effect_param: u16,
         effect_source_actor_id: ObjectId,
     },
+    /// A familiar just spawned comes into view (`familiar::appears`), or `came_along` to another zone.
+    FamiliarAppears { came_along: bool },
+    /// The Beastmaster's familiar leaves after its Aetheric Burst or Final Sting, if it's still this one.
+    FamiliarLeaves { familiar: ObjectId },
+    /// A Beastmaster's combo hits (`instinct.rs`): its action, on whom, and what it leaves.
+    InstinctCombo {
+        target: ObjectId,
+        action: u32,
+        leaves: u8,
+    },
+    /// A Beastmaster's affinity (or their combos in a row) may have run out: the gauge again.
+    InstinctFades,
+    /// Doom a familiar gave: whoever has it still falls.
+    DoomFalls { by: ObjectId },
     /// An NPC that used its dying action dies now (`Timeline::dying_action`.)
     FinishDying,
     /// Tell everyone nearby an actor was defeated, and by whom (ActorControl Defeated, 2 s after it died, as retail.)

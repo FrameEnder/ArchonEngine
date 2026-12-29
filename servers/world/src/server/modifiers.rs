@@ -6,7 +6,7 @@
 //! for about 1.35–1.5×; heals have their own critical flag (0x20 in the heal's second byte); direct hits (0x40) are
 //! almost never seen early on. The status percentages are the game's tooltips (Status sheet descriptions.)
 
-use kawari::ipc::zone::{DamageKind, DamageType, TargetEffect, TargetEffectKind};
+use kawari::ipc::zone::{DamageElement, DamageKind, DamageType, TargetEffect, TargetEffectKind};
 
 use crate::{StatusEffects, lua::EFFECT_ON_SOURCE};
 
@@ -62,6 +62,12 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
     // 6320ae56 and 50e72631: the highest of each 2.41 to 2.57 times the highest before (2.49 or 2.50 for 9 of 14
     // actions), the medians 2.3 to 2.8. What the boss did to them didn't change (auto-attacks 151 before, 152 after.)
     (3123, 2.5, 2.5),
+    // The Beastmaster's familiars' Tempered Releases, by their texts (`docs/src/fork/beastmaster.md`): King's Will, Frozen
+    // Heart, Hypodermic Hustle's Keen Edge; and on an enemy, Seedsower's Seeds Sown.
+    (5019, 1.10, 1.0),
+    (5020, 1.0, 1.25),
+    (4848, 1.20, 1.20),
+    (4622, 0.90, 0.90),
     // 53, which marauders' and axes' 474 gives them (its effect's first byte 50): Master Musosai's two axes (quest battle
     // 157) hit for 165, 154 and 152 with it and 102 to 107 without (Bob's Chronofoil capture df31880a.) All of it was
     // seen on swings: that it leaves magic alone is a guess.
@@ -93,6 +99,8 @@ const HASTE: &[(u16, i8)] = &[
     (1299, -13), // Fuka
     (1932, 0),   // Army's Muse
     (3669, -15), // Swiftscaled
+    (4962, -15), // Haste (the squirrel's Scamper)
+    (1594, -75), // Hundred Fists (the crab's; the Status sheet says 80, its text 75)
 ];
 
 /// The haste someone with these statuses has, as PlayerStats puts it: 100 is none, less is quicker.
@@ -201,6 +209,86 @@ const DAMAGE_TAKEN: &[(u16, f32)] = &[
     (1175, 0.85), // Passage of Arms
     (1362, 0.90), // Divine Veil (its barrier as a reduction)
 ];
+
+/// Statuses on whoever takes the damage that change only one kind of it: (status, physical multiplier, magic multiplier.)
+/// The Beastmaster's Beastskin, and its familiars' Tempered Releases (their texts.)
+const DAMAGE_TAKEN_BY_KIND: &[(u16, f32, f32)] = &[
+    (4621, 0.75, 1.0), // Beastskin
+    (4963, 0.80, 1.0), // Physical Vulnerability Down
+    (4964, 1.0, 0.80), // Magic Vulnerability Down
+    (5180, 1.10, 1.0), // Physical Vulnerability Up
+    (5181, 1.0, 1.10), // Magic Vulnerability Up
+];
+
+fn damage_taken_by_kind(statuses: &[u16], damage_type: DamageType) -> f32 {
+    if matches!(damage_type, DamageType::Unique | DamageType::LimitBreak) {
+        return 1.0;
+    }
+    let physical = is_physical(damage_type);
+    DAMAGE_TAKEN_BY_KIND
+        .iter()
+        .filter(|(id, ..)| statuses.contains(id))
+        .map(|(_, on_physical, on_magic)| if physical { *on_physical } else { *on_magic })
+        .product()
+}
+
+/// Statuses that change what damage of one element does to their bearer (the familiars' Tempered Releases, by their
+/// texts): a fifth more for an enemy's resistance down; 15 % less for the party's up, and sometimes none.
+const ELEMENT_TAKEN: &[(u16, DamageElement, f32)] = &[
+    (5021, DamageElement::Water, 1.20),
+    (5022, DamageElement::Air, 1.20),
+    (5023, DamageElement::Fire, 1.20),
+    (5024, DamageElement::Lightning, 1.20),
+    (5025, DamageElement::Earth, 1.20),
+    (5026, DamageElement::Ice, 1.20),
+    (4997, DamageElement::Fire, 0.85),
+    (4998, DamageElement::Water, 0.85),
+    (4999, DamageElement::Air, 0.85),
+    (5000, DamageElement::Lightning, 0.85),
+    (5001, DamageElement::Earth, 0.85),
+    (5002, DamageElement::Ice, 0.85),
+];
+/// "Occasionally nullifying it entirely": one time in ten, a guess.
+const ELEMENT_NULLIFIED: f32 = 0.10;
+
+/// What an element's damage does to someone with these statuses; `roll` in [0, 1) decides whether it's nullified.
+pub fn element_taken_multiplier(statuses: &[u16], element: DamageElement, roll: f32) -> f32 {
+    ELEMENT_TAKEN
+        .iter()
+        .filter(|(id, of, _)| *of == element && statuses.contains(id))
+        .map(|(.., multiplier)| {
+            if *multiplier < 1.0 && roll < ELEMENT_NULLIFIED {
+                0.0
+            } else {
+                *multiplier
+            }
+        })
+        .product()
+}
+
+/// Statuses under which every attack is blocked: Bulwark, and the Beastmaster's Vileskin (their texts.)
+const BLOCKS: &[u16] = &[77, VILESKIN];
+pub const VILESKIN: u16 = 4620;
+/// What a block lets through: a shield's block strength takes about a fifth (a guess: shields' own aren't counted.)
+pub const BLOCKED: f32 = 0.80;
+
+pub fn blocks(statuses: &[u16]) -> bool {
+    statuses.iter().any(|id| BLOCKS.contains(id))
+}
+
+/// How much more often, in percent, an enemy with `from` misses someone with `on`: Blind and Accuracy Down (the Status
+/// sheet's 10), Evasion Up as the Beastmaster's Cloud Skim gives it (5, its text.)
+pub fn more_misses(from: &[u16], on: &[u16]) -> u8 {
+    [(15, 10), (28, 10)]
+        .iter()
+        .filter(|(id, _)| from.contains(id))
+        .chain([(2402, 5)].iter().filter(|(id, _)| on.contains(id)))
+        .map(|(_, percent)| *percent)
+        .sum()
+}
+
+/// Beastskin's +5 % critical hit rate.
+const MORE_CRITICALS: &[(u16, f32)] = &[(4621, 0.05)];
 
 /// Statuses that stop damage altogether.
 const INVULNERABLE: &[u16] = &[
@@ -540,8 +628,11 @@ const INCAPACITATED: &[u16] = &[
     DEEP_FREEZE,
     SHIVA_DEEP_FREEZE,
     SEIZED,
+    NIGHTMARE,
     crate::server::second_wind::CAUGHT,
 ];
+/// Nightmare (the treant's Acorn Bomb: the Status sheet locks its bearer's movement and actions, as Sleep's.)
+pub const NIGHTMARE: u16 = 423;
 /// Statuses that hold only as long as whoever gave them stands: LoseEffect for each as they fall. Seized 0.00 to 0.05 s
 /// after the death animation, six of six; Rehabilitation (279, no timer, 1000 a tick on the battle's colossus from its
 /// healer's 3197) as the healer fell, two of two (the same captures.)
@@ -566,6 +657,8 @@ pub const GRANITE_GAOL: u16 = 292;
 pub const SLEEP: u16 = 3;
 /// Bind: an enemy with it doesn't move (but still attacks.)
 const BIND: u16 = 13;
+/// Bind+, which nothing takes off.
+const BIND_PLUS: u16 = 457;
 
 pub fn is_incapacitated(statuses: &StatusEffects) -> bool {
     statuses.ids().any(|id| INCAPACITATED.contains(&id))
@@ -615,7 +708,7 @@ pub fn holds_actions(statuses: &StatusEffects) -> bool {
 pub fn is_rooted(statuses: &StatusEffects) -> bool {
     statuses
         .ids()
-        .any(|id| id == BIND || INCAPACITATED.contains(&id))
+        .any(|id| id == BIND || id == BIND_PLUS || INCAPACITATED.contains(&id))
 }
 
 pub fn is_invulnerable(statuses: &[u16]) -> bool {
@@ -683,7 +776,13 @@ pub fn level_gap_multiplier(gap: i32) -> f32 {
 /// their action's script returned.) Heals that go back to the caster (drains) only get the variance.
 pub fn apply_player_hit(effects: &mut [TargetEffect], hit: &PlayerHit) {
     let variance = 1.0 + (hit.rolls[0] * 2.0 - 1.0) * PLAYER_VARIANCE;
-    let critical = hit.rolls[1] < hit.chances.critical_rate;
+    let critical_rate = hit.chances.critical_rate
+        + MORE_CRITICALS
+            .iter()
+            .filter(|(id, _)| hit.caster_statuses.contains(id))
+            .map(|(_, rate)| rate)
+            .sum::<f32>();
+    let critical = hit.rolls[1] < critical_rate;
     let direct = hit.rolls[2] < hit.chances.direct_hit_rate;
     for effect in effects.iter_mut() {
         match &mut effect.0 {
@@ -697,6 +796,9 @@ pub fn apply_player_hit(effects: &mut [TargetEffect], hit: &PlayerHit) {
                     continue;
                 }
                 let mut damage = *amount as f32 * variance * level_gap_multiplier(hit.level_gap);
+                // (Unique damage is neither critical nor direct: the Beastmaster's combos.)
+                let critical = critical && *damage_type != DamageType::Unique;
+                let direct = direct && *damage_type != DamageType::Unique;
                 if critical {
                     damage *= hit.chances.critical_multiplier;
                     *damage_kind |= DamageKind::CRITICAL;
@@ -711,7 +813,7 @@ pub fn apply_player_hit(effects: &mut [TargetEffect], hit: &PlayerHit) {
                     hit.target_statuses,
                     hit.target_classjob,
                     hit.target_is_player,
-                );
+                ) * damage_taken_by_kind(hit.target_statuses, *damage_type);
                 *amount = damage.round().clamp(1.0, u16::MAX as f32) as u16;
             }
             TargetEffectKind::Heal { unk1, amount } => {
@@ -764,6 +866,7 @@ pub fn apply_hit_on_player(
             let damage = *amount as f32
                 * damage_dealt_multiplier(enemy_statuses, *damage_type)
                 * damage_taken_multiplier(player_statuses, player_classjob, true)
+                * damage_taken_by_kind(player_statuses, *damage_type)
                 * defence_multiplier(defences, *damage_type);
             *amount = damage.round().clamp(1.0, u16::MAX as f32) as u16;
         }
@@ -772,8 +875,6 @@ pub fn apply_hit_on_player(
 
 #[cfg(test)]
 mod tests {
-    use kawari::ipc::zone::DamageElement;
-
     use super::*;
 
     fn damage(amount: u16, damage_type: DamageType) -> TargetEffect {

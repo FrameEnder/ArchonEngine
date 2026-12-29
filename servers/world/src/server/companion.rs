@@ -1187,7 +1187,7 @@ fn seconds_between(range: (f32, f32)) -> Duration {
 
 /// The companion uses one of its actions on `target`, through the action pipeline as other NPCs' do; with a cast, its
 /// ActorCast first.
-fn cast(
+pub(super) fn cast(
     instance: &mut Instance,
     network: &mut NetworkState,
     actor_id: ObjectId,
@@ -1376,7 +1376,7 @@ fn look_after(
 
 /// A companion in a fighting stance goes after what its owner fights: their target, if it's an enemy that has them
 /// on its list, else any enemy that has them on its list.
-fn assist(instance: &mut Instance, owner: ObjectId, actor_id: ObjectId) {
+pub(super) fn assist(instance: &mut Instance, owner: ObjectId, actor_id: ObjectId) {
     let owner_target = instance
         .find_actor(owner)
         .map(|actor| actor.get_common_spawn().target_id.object_id);

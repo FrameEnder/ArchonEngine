@@ -456,6 +456,8 @@ pub struct Instance {
     pub periodic_effects: Vec<PeriodicEffect>,
     /// Barriers on actors, by the status holding each (`server/barrier.rs`.)
     pub barriers: crate::server::barrier::Barriers,
+    /// Enemies a Beastmaster's Capture marked, by the enemy and the player (`server/familiar.rs`.)
+    pub interests: HashMap<(ObjectId, ObjectId), crate::server::familiar::Interest>,
     /// Who is paralysed: their rolls, and NPCs that just seized up (`server/paralysis.rs`.)
     pub paralysis: Paralysis,
     /// Battle NPCs a quest brought out, which don't respawn once defeated.
@@ -1619,6 +1621,8 @@ pub fn remove_actor_from_instance(
 ) {
     // Their chocobo companion leaves with them (server/companion.rs.)
     crate::server::companion::owner_left(data, network, actor_id);
+    // And their familiar (server/familiar.rs.)
+    crate::server::familiar::owner_left(data, network, actor_id);
     // The bots of their party go with them (`party_bot::pack_for_travel`.)
     crate::server::party_bot::pack_for_travel(data, network, actor_id);
     // From every instance they're in: a player left behind in one (see `begin_change_zone`) was found there by the

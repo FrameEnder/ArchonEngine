@@ -1635,3 +1635,43 @@ function sgeEukrasian(effects, player)
         effects:consume_effect(SGE_EFFECT_EUKRASIA)
     end
 end
+
+-- The Beastmaster (`server/familiar.rs`, `docs/src/fork/beastmaster.md`): the affinities, and its statuses.
+BST_VOLANT = 1
+BST_RAMPANT = 2
+BST_DURANT = 3
+BST_ELDRITCH = 4
+BST_SUNSTRIDER = 5
+BST_MOONSTALKER = 6
+BST_EFFECT_ONE_WITH_NATURE = 4601
+BST_EFFECT_LINGERING_VANTAGE = 4614
+-- What a familiar's auto-attack does, with its master's stats: Bob's sabotender and Cu Sith at levels 3 and 4 (his
+-- Chronofoil capture 65d51be7.)
+BST_FAMILIAR_AUTO_ATTACK = 160
+-- Guesses, where a text gives no number: how much of a drain's damage comes back, and how often Doom (or a single digit of
+-- HP left) takes, in percent.
+BST_ABSORBED = 50
+BST_DOOM_CHANCE = 10
+
+-- An instinctual axe: 400 at 100 TP to 1,000 at 250, all of it spent.
+function bstAxe(player, effects, affinity)
+    local over = math.max(0, math.min(150, player:gauge("tp") - 100))
+    local potency = 400 + 4 * over
+    effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
+    effects:gauge_set("tp", 0)
+    effects:instinct(affinity, potency)
+end
+
+-- A Trick's potency, from the Familiar TP spent on it: `low` at 100 to `high` at 250.
+function bstTrick(player, low, high)
+    local over = math.max(0, math.min(150, player:gauge("familiar_tp_used") - 100))
+    return low + math.floor((high - low) * over / 150)
+end
+
+-- Aetheric Burst's (a familiar's script sees its master's statuses.)
+function bstBurst(player)
+    if player:get_effect(BST_EFFECT_LINGERING_VANTAGE) ~= nil then
+        return 1500
+    end
+    return 1000
+end

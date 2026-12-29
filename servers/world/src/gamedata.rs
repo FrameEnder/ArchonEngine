@@ -1847,6 +1847,40 @@ impl GameData {
         u32::try_from(pet).ok().filter(|pet| *pet != 0)
     }
 
+    /// Which of the Beastmaster's beasts (an XBMPet row) an enemy is, if a pact can be forged with it: BNpcBase's Unknown10
+    /// is 5 for those (396 of them; Gauge answered as it says in Bob's Chronofoil capture 65d51be7, 5 for the cactuar and
+    /// the giant tortoise and 0 for the little ladybug), and it's the beast whose familiar (BNpcBase 18915 and its row) has
+    /// its model (ModelChara's Type and Model.) Every one of the 396 has just one such family; the goobbue and the rotting
+    /// goobbue are two looks of one model, told apart by its Base.
+    pub fn beast_of(&mut self, base_id: u32) -> Option<u8> {
+        const CAN_BE_CAPTURED: u8 = 5;
+        let base = self.bnpc_base_sheet.row(base_id)?;
+        if base.Unknown10 != CAN_BE_CAPTURED {
+            return None;
+        }
+        let enemy = base.ModelChara as u32;
+        if self.model_chara_sheet.is_none() {
+            self.model_chara_sheet =
+                ModelCharaSheet::read_from(&mut self.resource, Language::None).ok();
+        }
+        let sheet = self.model_chara_sheet.as_ref()?;
+        let model = |chara: u32| sheet.row(chara).map(|row| (row.Type, row.Model, row.Base));
+        let familiars: Vec<(u8, (u8, u16, u8))> = (1..=crate::server::BEASTS)
+            .filter_map(|beast| {
+                let familiar = self
+                    .bnpc_base_sheet
+                    .row(crate::server::FAMILIAR_BASE + beast as u32)?;
+                Some((beast, model(familiar.ModelChara as u32)?))
+            })
+            .collect();
+        crate::server::same_beast(model(enemy)?, &familiars)
+    }
+
+    /// An enemy's rank (BNpcBase's Rank: 2 for duties' bosses.)
+    pub fn get_bnpc_rank(&self, base_id: u32) -> u8 {
+        self.bnpc_base_sheet.row(base_id).map_or(0, |row| row.Rank)
+    }
+
     pub fn get_casttime(&mut self, action_id: u32) -> Option<(ActionCategory, u32)> {
         let row = self.action_sheet.row(action_id)?;
 
@@ -4813,11 +4847,15 @@ impl GameData {
 
     /// Returns the list of battalions that should be considered an enemy to this battalion.
     pub fn get_battalion_enemies(&mut self, battalion_id: u32) -> Vec<bool> {
-        self.battalion_sheet
-            .row(battalion_id)
-            .unwrap()
-            .IsEnemyTo
-            .to_vec()
+        let row = self.battalion_sheet.row(battalion_id);
+        // (Tests have no game files: players, 0, and monsters, 4, are at war.)
+        #[cfg(test)]
+        if row.is_none() {
+            return (0..8)
+                .map(|other| matches!((battalion_id, other), (0, 4) | (4, 0)))
+                .collect();
+        }
+        row.unwrap().IsEnemyTo.to_vec()
     }
 
     /// A roulette's duties: each ContentFinderCondition in it, its InstanceContent if it links to one, and its

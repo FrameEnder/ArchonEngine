@@ -166,6 +166,7 @@ diesel::table! {
         beasts -> Text,
         secret_recipe_books -> Text,
         framers_kits -> Text,
+        battlehorns -> Text,
     }
 }
 

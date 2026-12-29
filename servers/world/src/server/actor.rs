@@ -1130,17 +1130,20 @@ const DEFEATED_DELAY: Duration = Duration::from_millis(2000);
 /// Credit goes to every player it hated (that is, who fought it), along with their party members in the same instance.
 fn credit_battle_npc_kill(
     network: &mut NetworkState,
-    instance: &Instance,
+    instance: &mut Instance,
     actor_id: ObjectId,
 ) -> Vec<ObjectId> {
     let Some(NetworkedActor::Npc { spawn, enmity, .. }) = instance.find_actor(actor_id) else {
         return Vec::new();
     };
+    let spawn = spawn.clone();
     let is_player_here =
         |id: ObjectId| matches!(instance.find_actor(id), Some(NetworkedActor::Player { .. }));
 
     let mut credited = Vec::new();
     for &fighter in enmity.keys() {
+        // (A familiar's kill is its master's.)
+        let fighter = crate::server::familiar::master_of(instance, fighter).unwrap_or(fighter);
         if !is_player_here(fighter) {
             continue;
         }
@@ -1172,6 +1175,15 @@ fn credit_battle_npc_kill(
     }
 
     let drops_gil = drops_gil(instance, actor_id);
+    // The Beastmasters whose Capture took.
+    let captured: Vec<(ObjectId, u8)> = credited
+        .iter()
+        .filter_map(|player| {
+            let beast =
+                crate::server::familiar::captured(instance, actor_id, *player, fastrand::f32())?;
+            Some((*player, beast))
+        })
+        .collect();
     for player_id in credited.iter().copied() {
         let gil = if drops_gil {
             // At the owner's rate (`drop_rates.rs`.)
@@ -1188,6 +1200,10 @@ fn credit_battle_npc_kill(
                 layout_id: spawn.common.layout_id,
                 level: spawn.common.level,
                 gil,
+                beast: captured
+                    .iter()
+                    .find(|(by, _)| *by == player_id)
+                    .map(|(_, beast)| *beast),
             },
             DestinationNetwork::ZoneClients,
         );

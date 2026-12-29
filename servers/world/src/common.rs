@@ -266,6 +266,8 @@ pub enum FromServer {
         layout_id: u32,
         level: u8,
         gil: u32,
+        /// The beast the player captured with it (an XBMPet row; `familiar::captured`.)
+        beast: Option<u8>,
     },
     /// The quest battle was won: its director, and the quest and sequence it advances.
     /// Whether the players stay afterwards (until `LeaveQuestBattle`), and the scene played before they leave, with its
@@ -542,6 +544,8 @@ pub enum ToServer {
     SetCraftingState(ClientId, ObjectId, u16, Vec<(u16, u16)>),
     /// The player's chocobo companion as it is now (at zone-in and whenever it changes: its stance, barding, skills.)
     SetCompanion(ObjectId, crate::server::CompanionProfile),
+    /// A Beastmaster's beasts and Battlehorns as they are now (at login and whenever they change; `familiar.rs`.)
+    SetBestiary(ObjectId, crate::server::Bestiary),
     /// The player withdrew their companion (client trigger 1700 with Withdraw.)
     WithdrawCompanion(ObjectId),
     /// Something the player fought was defeated, worth this much of their EXP (0 for none): their companion, if it's

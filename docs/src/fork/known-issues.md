@@ -1219,6 +1219,29 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   Marauder), untested in game. On retail the enemies stayed on the tank (the Lancer and Thaumaturge took 330 damage
   each in 30 minutes); whether Kawari's enemies stray onto them more isn't checked.
 
+## Beastmaster (2026-12-29)
+
+Built from one capture that ends at level 4 (65d51be7) and the game's texts; [Beastmaster](beastmaster.md). None of it is tested in
+game.
+
+* **Guesses**, each named where it's used:
+  * a capture's odds, and where Gauge's five answers change;
+  * a first capture's EXP at levels other than 3;
+  * the second and third horns' places in client trigger 2420 and ActorControlSelf 1545;
+  * a horn's 90 s recast beginning as its familiar leaves in battle, and the packet that starts it;
+  * which of the two sets of kinship statuses is for while the familiar is out; which Evasion Up Cloud Skim gives;
+  * when a combo's hit lands (at Wavering Heart's end) and that it doesn't lock its user;
+  * how often Doom, Tail Screw's single digit (10 %) and a nullified element (10 %) take, and that bosses (rank 2 and up) are spared;
+  * how much a drain gives back (half), what Keen Edge costs (1 % of maximum HP a tick), what a block lets through (80 %);
+  * a familiar's health coming back out of battle, and which statuses its Tempered Releases give (by name and text.)
+* **Not done**: Slow slows an enemy's auto-attacks but not its casts, Disease doesn't cut an enemy's
+  healing, the party's resistance to Sleep, Paralysis, Petrification, Blind and Poison only shows, Flying Frenzy's familiar doesn't rush.
+  Statuses for the party come as they land, not among the action's own effects.
+* **Threaten** (46752) is among a familiar's actions with no text; when it's used isn't known.
+* The Crucible, feeding and ranks (XBMContent, XBMItem, XBMPetParamGrow) aren't built: no capture has them.
+* Beasts of duties that aren't built (37, 38, 43, 45, 46, 48, 49, 50) can't be met.
+* Bulwark blocks since then too, for a fifth of a hit; a shield's own block strength and rate still aren't counted.
+
 ## Joining the other classes, Beastmaster and Blue Mage (2026-12-26)
 
 * The ten classes' pairs (183/344, 181/131, 180/132, 179/310, 1134/1107, 191/271, 193/3, 192/597, 187/608, 189/534), 5490
@@ -1228,11 +1251,8 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 * **Not captured, so not scripted**: joining the Carpenters, Blacksmiths, Armorers, Leatherworkers, Alchemists,
   Pugilists and Conjurers from another class, and each class's first quest after joining (My First ...) unless its own
   row is in [Quests](quests.md).
-* **Beastmaster and Blue Mage can be unlocked and worn, not played.** Nothing was fought with either in the capture:
-  calling a beast, learning one in the wild, the Crucible, Blue Mage's spells learned from enemies and the sets of
-  active spells aren't built. Only the Cu Sith Gourd teaches a beast.
-* **A guess**: a Beastmaster's list of beasts is sent at login too (`send_beasts_at_login`). No Beastmaster's login is in
-  a capture; other characters' have no such packet.
+* **Blue Mage can be unlocked and worn, not played.** Nothing was fought with it in the capture: its spells learned from
+  enemies and the sets of active spells aren't built. (Beastmaster is, since 2026-12-29: [Beastmaster](beastmaster.md).)
 * **Moves to a pop range** (2026-12-26): twelve older quests put the player on one of the pop range's points now, and five
   leave the layer filter's warp to the server ([questkit](questkit.md#transcribe)). Replayed, not played again. The
   Ultimate Weapon's (4522) move into 1053 keeps its spot: the same in all three runs.
@@ -2649,8 +2669,7 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   from the list) is the first thing to check. Their HP in the list isn't updated by the server, no PartyMemberPositions
   are sent for them, and they don't know Sastasha's route (the tank bot follows you).
 * **Carbuncle** (2026-10-22, untested in game): it isn't summoned again after zoning (retail resummons it as you load
-  in), summoning again doesn't dismiss the one out, it doesn't fight, and pet actions other than Away (Heel, Place…)
-  do nothing. The 50-yalm catch-up distance is a guess.
+  in), it doesn't fight, and pet actions other than Away (Heel, Place…) do nothing. The 50-yalm catch-up distance is a guess.
 * **Enemies and the navmesh's edge**: an enemy walks straight on from the edge to a player within 15 yalms of it; a
   player standing off the navmesh further than that can't be reached, and after 7 s the enemy gives up if the player
   is beyond its leash (since 2026-10-22; before, it gave up at once).

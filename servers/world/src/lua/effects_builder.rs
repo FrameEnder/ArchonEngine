@@ -2,6 +2,8 @@ use mlua::{FromLua, Lua, UserData, UserDataMethods, Value};
 
 use kawari::ipc::zone::{DamageElement, DamageKind, DamageType, TargetEffect, TargetEffectKind};
 
+use crate::server::BeastOrder;
+
 /// What a periodic (over-time) effect does every tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PeriodicKind {
@@ -180,10 +182,32 @@ pub enum GaugeField {
     PetHits,
     /// Each one's potency.
     PetPotency,
+    /// Beastmaster's TP.
+    Tp,
+    /// Beastmaster's Familiar TP: one for all three beasts.
+    FamiliarTp,
+    /// What the last Trick spent of it.
+    FamiliarTpUsed,
+    /// Beastmaster: the Battlehorn of the familiar that's out, from 1.
+    Battlehorn,
+    /// Beastmaster's Inner Compass (`server/instinct.rs`): the affinity held, 7 while a combo is made.
+    Instinct,
+    /// Beastmaster's affinity held (1 Volant to 4 Eldritch, 5 Sunstrider, 6 Moonstalker).
+    Affinity,
+    /// Beastmaster's combos in a row.
+    InstinctChain,
+    /// Beastmaster's kinship borrowed: its kin in the high four bits, its horn in the low.
+    Kinship,
+    /// Beastmaster's Natural Instinct.
+    NaturalInstinct,
+    /// Beastmaster's Mastered Instinct.
+    MasteredInstinct,
+    /// Beastmaster: the potency of the combo on its way (not shown.)
+    ComboPotency,
 }
 
 impl GaugeField {
-    pub const ALL: [GaugeField; 64] = [
+    pub const ALL: [GaugeField; 75] = [
         GaugeField::Beast,
         GaugeField::Chakra,
         GaugeField::Element,
@@ -248,6 +272,17 @@ impl GaugeField {
         GaugeField::ShadowHits,
         GaugeField::PetHits,
         GaugeField::PetPotency,
+        GaugeField::Tp,
+        GaugeField::FamiliarTp,
+        GaugeField::FamiliarTpUsed,
+        GaugeField::Battlehorn,
+        GaugeField::Instinct,
+        GaugeField::Affinity,
+        GaugeField::InstinctChain,
+        GaugeField::Kinship,
+        GaugeField::NaturalInstinct,
+        GaugeField::MasteredInstinct,
+        GaugeField::ComboPotency,
     ];
 
     pub fn name(self) -> &'static str {
@@ -316,6 +351,17 @@ impl GaugeField {
             GaugeField::ShadowHits => "shadow_hits",
             GaugeField::PetHits => "pet_hits",
             GaugeField::PetPotency => "pet_potency",
+            GaugeField::Tp => "tp",
+            GaugeField::FamiliarTp => "familiar_tp",
+            GaugeField::FamiliarTpUsed => "familiar_tp_used",
+            GaugeField::Battlehorn => "battlehorn",
+            GaugeField::Instinct => "instinct",
+            GaugeField::Affinity => "affinity",
+            GaugeField::InstinctChain => "instinct_chain",
+            GaugeField::Kinship => "kinship",
+            GaugeField::NaturalInstinct => "natural_instinct",
+            GaugeField::MasteredInstinct => "mastered_instinct",
+            GaugeField::ComboPotency => "combo_potency",
         }
     }
 
@@ -395,6 +441,17 @@ impl GaugeField {
             GaugeField::ShadowHits => (0, 6),
             GaugeField::PetHits => (0, 10),
             GaugeField::PetPotency => (0, 2000),
+            GaugeField::Tp => (0, 250),
+            GaugeField::FamiliarTp => (0, 250),
+            GaugeField::FamiliarTpUsed => (0, 250),
+            GaugeField::Battlehorn => (0, 3),
+            GaugeField::Instinct => (0, 7),
+            GaugeField::Affinity => (0, 6),
+            GaugeField::InstinctChain => (0, 99),
+            GaugeField::Kinship => (0, 255),
+            GaugeField::NaturalInstinct => (0, 3),
+            GaugeField::MasteredInstinct => (0, 3),
+            GaugeField::ComboPotency => (0, 30000),
         }
     }
 }
@@ -464,6 +521,33 @@ pub struct EffectsBuilder {
     /// offer is otherwise dropped (`action::keep_for_the_dead`). The Ultimate Weapon's last battle's ally's 29344
     /// gives the fallen player status 3123, 13.5 s before they get up.
     pub for_the_fallen: bool,
+    /// What a Beastmaster's action asks of their beasts (`server/familiar.rs`), once its results are out.
+    pub beasts: Vec<BeastOrder>,
+    /// What a familiar's action does for its master and their party, besides what it does to whom it lands on: statuses
+    /// (the status, its strength in percent, how long) on each within the action's reach (`party_effect`), and one
+    /// detrimental status off each (`party_cleanse`.)
+    pub party_statuses: Vec<(u16, i8, f32)>,
+    pub party_cleanse: bool,
+    /// How much of its damage heals the familiar's master, in percent (`master_absorbs`.)
+    pub master_absorbs: u8,
+    /// It leaves its target 1 HP (Capture: "target cannot be incapacitated by this attack".)
+    pub spares_life: bool,
+    /// An area that hurts no one but is for the enemies in it all the same (the lamb's Lullaby): `on_enemies`.
+    pub on_enemies: bool,
+    /// The chance, in percent, that each enemy it lands on that isn't above its user's level is left with a single digit of
+    /// HP (`critical_blow`: Karlabos' Tail Screw.)
+    pub hp_to_a_digit: u8,
+    /// Potency-like damage added on whom it hits that has a status: the status, and the damage (`more_on`.)
+    pub more_on: Option<(u16, u32)>,
+    /// Takes one beneficial status off each it hits, and what each gives its user's (or their master's) gauge.
+    pub strips: Option<(GaugeField, i16)>,
+    /// What taking a detrimental status off (`cleanse`) gives: the gauge, and the share of maximum HP it heals, in percent.
+    pub on_cleanse: Option<(GaugeField, i16, u8)>,
+    /// The chance, in percent, that each enemy it lands on that isn't above its user's level is doomed: 4594 for 5 s, and then
+    /// they fall.
+    pub doom: u8,
+    /// How far it throws each enemy it lands on, away from its user, in yalms; less than nothing to draw them to it.
+    pub throws: f32,
 }
 
 /// A barrier an action gives (`EffectsBuilder::barriers`.)
@@ -543,7 +627,8 @@ impl UserData for EffectsBuilder {
             },
         );
         // An effect retail sent that Kawari has no name for, as retail sent it: kind 50 or 73, its sixth byte and
-        // its value (`TargetEffectKind::Unknown50`, `Unknown73`.)
+        // its value (`TargetEffectKind::Unknown50`, `Unknown73`); or 62 (the Beastmaster's: 355 on what Capture marked, 356 on
+        // what Gauge looked at, 357 on whoever sounded a Battlehorn, each with 0x80; Bob's Chronofoil capture 65d51be7.)
         methods.add_method_mut(
             "unknown_effect",
             |_, this, (kind, value, sixth): (u8, u16, Option<u8>)| {
@@ -555,6 +640,15 @@ impl UserData for EffectsBuilder {
                     73 => this
                         .effects
                         .push(TargetEffect(TargetEffectKind::Unknown73 { unk, value })),
+                    62 => this.effects.push(TargetEffect(TargetEffectKind::Unknown {
+                        magic: 62,
+                        param0: 0,
+                        param1: 0,
+                        param2: 0,
+                        param3: 0,
+                        param4: sixth.unwrap_or(0),
+                        value,
+                    })),
                     _ => {
                         return Err(mlua::Error::RuntimeError(format!(
                             "unknown_effect: no effect kind {kind}"
@@ -1051,6 +1145,88 @@ impl UserData for EffectsBuilder {
             Ok(())
         });
 
+        // The Beastmaster (`server/familiar.rs`)
+
+        methods.add_method_mut("gauge_beast", |_, this, _: ()| {
+            this.beasts.push(BeastOrder::Gauge);
+            Ok(())
+        });
+        methods.add_method_mut("capture", |_, this, _: ()| {
+            this.beasts.push(BeastOrder::Capture);
+            this.spares_life = true;
+            Ok(())
+        });
+        methods.add_method_mut("battlehorn", |_, this, horn: u8| {
+            this.beasts.push(BeastOrder::Battlehorn(horn));
+            Ok(())
+        });
+        // "trick", "release" or "parting_blow".
+        methods.add_method_mut("familiar", |_, this, order: String| {
+            this.beasts.push(match order.as_str() {
+                "trick" => BeastOrder::Trick,
+                "release" => BeastOrder::Release,
+                "parting_blow" => BeastOrder::PartingBlow,
+                _ => return Err(mlua::Error::runtime(format!("no order {order}"))),
+            });
+            Ok(())
+        });
+        methods.add_method_mut("borrow", |_, this, _: ()| {
+            this.beasts.push(BeastOrder::Borrow);
+            Ok(())
+        });
+        // An instinctual skill of this affinity, for `potency`.
+        methods.add_method_mut("instinct", |_, this, (affinity, potency): (u8, u16)| {
+            this.beasts.push(BeastOrder::Instinct { affinity, potency });
+            Ok(())
+        });
+        methods.add_method_mut(
+            "party_effect",
+            |_, this, (status, duration, strength): (u16, f32, Option<i8>)| {
+                this.party_statuses
+                    .push((status, strength.unwrap_or(0), duration));
+                Ok(())
+            },
+        );
+        methods.add_method_mut("party_cleanse", |_, this, _: ()| {
+            this.party_cleanse = true;
+            Ok(())
+        });
+        methods.add_method_mut("master_absorbs", |_, this, percent: u8| {
+            this.master_absorbs = percent;
+            Ok(())
+        });
+        methods.add_method_mut("on_enemies", |_, this, _: ()| {
+            this.on_enemies = true;
+            Ok(())
+        });
+        methods.add_method_mut("hp_to_a_digit", |_, this, percent: u8| {
+            this.hp_to_a_digit = percent;
+            Ok(())
+        });
+        methods.add_method_mut("more_on", |_, this, (status, damage): (u16, u32)| {
+            this.more_on = Some((status, damage));
+            Ok(())
+        });
+        methods.add_method_mut("strips", |_, this, (name, amount): (String, i16)| {
+            this.strips = Some((gauge_field(&name)?, amount));
+            Ok(())
+        });
+        methods.add_method_mut(
+            "on_cleanse",
+            |_, this, (name, amount, percent): (String, i16, u8)| {
+                this.on_cleanse = Some((gauge_field(&name)?, amount, percent));
+                Ok(())
+            },
+        );
+        methods.add_method_mut("throws", |_, this, yalms: f32| {
+            this.throws = yalms;
+            Ok(())
+        });
+        methods.add_method_mut("doom", |_, this, percent: u8| {
+            this.doom = percent;
+            Ok(())
+        });
+
         // Area-of-effect
 
         // Every target after the first takes `percent` less damage.
@@ -1059,6 +1235,11 @@ impl UserData for EffectsBuilder {
             Ok(())
         });
     }
+}
+
+fn gauge_field(name: &str) -> mlua::Result<GaugeField> {
+    GaugeField::from_name(name)
+        .ok_or_else(|| mlua::Error::runtime(format!("no job gauge counter {name}")))
 }
 
 impl FromLua for EffectsBuilder {

@@ -78,6 +78,7 @@ pub use companion::{
     COMMAND_FOLLOW, COMMAND_HEALER, COMMAND_WITHDRAW, CompanionProfile, MAX_RANK, eat_onion,
     gain_exp,
 };
+pub use familiar::{BEASTS, BeastOrder, Bestiary, FAMILIAR_BASE, same_beast};
 pub mod daily;
 mod director;
 mod dodge;
@@ -92,6 +93,7 @@ mod gate;
 mod glamour;
 mod instance;
 pub use instance::InstanceQuery;
+mod instinct;
 mod job_gauge;
 mod keybound;
 mod keybound_mechanics;
@@ -113,6 +115,7 @@ mod party;
 mod party_bot;
 pub(crate) use party_bot::{CreatorLook, GearRow};
 mod escort;
+mod familiar;
 mod follow;
 mod party_npc;
 mod periodic;
@@ -188,6 +191,8 @@ struct WorldServer {
     instances: Vec<Instance>,
     /// Each player's chocobo companion (`companion.rs`), by their actor.
     companions: HashMap<ObjectId, companion::Companion>,
+    /// Each Beastmaster's beasts (`familiar.rs`), by their actor.
+    beastmasters: HashMap<ObjectId, familiar::Beastmaster>,
     /// The bots of each player's party on their way with them to another zone (`party_bot::pack_for_travel`), until
     /// the player has loaded in there (`party_bot::arrive`).
     travelling_bots: HashMap<ObjectId, Vec<party_bot::TravellingBot>>,
@@ -890,6 +895,8 @@ fn server_logic_tick(
         world_bots::update(&mut data, &network, &game_data);
         // Chocobo companions: their time, leaving, and following their owner into fights.
         companion::update(&mut data, &network);
+        // Familiars: following their masters into fights, up in level, and away.
+        familiar::update(&mut data, &network);
 
         // Send a periodic update to all parties about where their members are in the world.
         // TODO: On retail this is sent once every 5 seconds, so sending this at a slower interval would be more ideal.
@@ -2407,6 +2414,61 @@ pub async fn server_main_loop(
                                     );
                                 }
                             }
+                            QueuedTaskData::FamiliarAppears { came_along } => {
+                                let data = data.lock();
+                                if let Some(instance) = data.find_actor_instance(task.from_actor_id)
+                                {
+                                    familiar::appears(
+                                        &mut network.lock(),
+                                        instance,
+                                        task.from_actor_id,
+                                        *came_along,
+                                    );
+                                }
+                            }
+                            QueuedTaskData::FamiliarLeaves { familiar } => {
+                                familiar::leaves_if_its_out(
+                                    &mut data.lock(),
+                                    &network,
+                                    task.from_actor_id,
+                                    *familiar,
+                                );
+                            }
+                            QueuedTaskData::InstinctCombo {
+                                target,
+                                action,
+                                leaves,
+                            } => {
+                                familiar::combo_lands(
+                                    &mut data.lock(),
+                                    &network,
+                                    task.from_id,
+                                    task.from_actor_id,
+                                    *target,
+                                    *action,
+                                    *leaves,
+                                );
+                            }
+                            QueuedTaskData::InstinctFades => {
+                                familiar::show_instinct(
+                                    &mut data.lock(),
+                                    &network,
+                                    task.from_actor_id,
+                                );
+                            }
+                            QueuedTaskData::DoomFalls { by } => {
+                                let mut data = data.lock();
+                                if let Some(instance) =
+                                    data.find_actor_instance_mut(task.from_actor_id)
+                                {
+                                    familiar::doom_falls(
+                                        &network,
+                                        instance,
+                                        task.from_actor_id,
+                                        *by,
+                                    );
+                                }
+                            }
                             QueuedTaskData::StatusesLand { landing } => {
                                 let mut data = data.lock();
                                 if let Some(instance) =
@@ -2791,6 +2853,8 @@ pub async fn server_main_loop(
             game_data.clone(),
             &msg,
         );
+        handled |=
+            familiar::handle_messages(data.clone(), network.clone(), game_data.clone(), &msg);
         handled |= party_bot::handle_bot_party_messages(
             data.clone(),
             network.clone(),
@@ -3915,7 +3979,11 @@ pub async fn server_main_loop(
                             if *action_id == pet::PET_ACTION_AWAY =>
                         {
                             let mut data = data.lock();
-                            if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
+                            if familiar::leaves(&mut data, &network, from_actor_id) {
+                                // A familiar's.
+                            } else if let Some(instance) =
+                                data.find_actor_instance_mut(from_actor_id)
+                            {
                                 let mut network = network.lock();
                                 pet::dismiss(&mut network, instance, from_actor_id);
                             }

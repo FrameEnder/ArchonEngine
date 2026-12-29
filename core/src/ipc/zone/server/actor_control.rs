@@ -1460,24 +1460,21 @@ pub enum ActorControlCategory {
         unk4: u32,
     },
 
+    /// The Beastmaster's Battlehorns as they are now (XBMPet rows): retail's answer to client trigger 2420
+    /// (Bob's Chronofoil capture 65d51be7: `[22, 0, 0]` after assigning the sabotender to the first, the only one he had.)
     #[brw(magic = 1545u32)]
-    UnkCooldownsRelated {
-        unk1: u32,
-        unk2: u32,
-        unk3: u32,
-        unk4: u32,
-    },
+    Battlehorns { first: u32, second: u32, third: u32 },
 
     /// A Beastmaster learned a beast: an ActorControl from the player, and seen from another player too (Bob's Chronofoil
     /// captures 811cb228 and ea704111.) The client then asks for the list (client trigger 2421.)
     #[brw(magic = 1547u32)]
     BeastLearned {
-        /// Nobody (0xE0000000) both times.
-        unk1: ObjectId,
-        /// Index into the Pet Excel sheet (XBMPet's Pet: 47 for the Cu Sith.)
+        /// The enemy captured, or nobody (0xE0000000) when a gourd taught it.
+        captured: ObjectId,
+        /// Index into the Pet Excel sheet (XBMPet's Pet: 47 for the Cu Sith, 69 for the sabotender.)
         pet_id: u32,
-        /// 1 both times.
-        unk2: u32,
+        /// The XBMPet row: 1 for the Cu Sith, 22 for the sabotender (Bob's Chronofoil capture 65d51be7.)
+        beast: u32,
     },
 
     /// Initializes the SpectatorManager on the client.

@@ -1,6 +1,6 @@
 //! Utility functions for managing unlock data and bitmasks.
 
-use crate::{ToServer, ZoneConnection};
+use crate::{ToServer, ZoneConnection, server::Bestiary};
 use icarus::{Adventure::AdventureSheet, AetherCurrent::AetherCurrentSheet};
 use kawari::{
     common::{ObjectId, value_to_flag_byte_index_value},
@@ -12,6 +12,9 @@ use kawari::{
 pub const CLASSJOB_BEASTMASTER: u16 = 43;
 
 /// The list of beasts as the packet has it: 16 bytes, whatever's saved (nothing at all for a new character.)
+/// The levels the three Battlehorns come at (the Action sheet's.)
+const BATTLEHORN_LEVELS: [u16; 3] = [1, 10, 20];
+
 fn beast_list(saved: &[u8]) -> [u8; BEASTS_BITMASK_SIZE] {
     let mut list = [0; BEASTS_BITMASK_SIZE];
     for (to, from) in list.iter_mut().zip(saved) {
@@ -324,10 +327,11 @@ impl ZoneConnection {
         }
     }
 
-    /// A Beastmaster's beast (an XBMPet row) is learned: ActorControl 1547 with its Pet row, to the player and everyone
-    /// around. The client asks for the list then (client trigger 2421, `send_beasts`.) Bob's Chronofoil capture 811cb228
-    /// (2026-12-26), the Cu Sith Gourd. Whether there is such a beast.
-    pub async fn learn_beast(&mut self, beast: u32) -> bool {
+    /// A Beastmaster's beast (an XBMPet row) is learned, from the enemy `captured` or a gourd (nobody): ActorControl 1547
+    /// with its Pet row, to the player and everyone around. The client asks for the list then (client trigger 2421,
+    /// `send_beasts`.) Bob's Chronofoil captures 811cb228 (2026-12-26, the Cu Sith Gourd) and 65d51be7 (2026-12-29, a
+    /// cactuar.) Whether there is such a beast.
+    pub async fn learn_beast(&mut self, beast: u32, captured: ObjectId) -> bool {
         let Some(pet_id) = self.game_data.lock().get_beast_pet(beast) else {
             tracing::warn!("There's no beast {beast}");
             return false;
@@ -335,15 +339,32 @@ impl ZoneConnection {
         self.player_data.unlock.beasts.set(beast - 1);
         let actor_id = self.player_data.character.actor_id;
         let category = ActorControlCategory::BeastLearned {
-            unk1: ObjectId::default(),
+            captured,
             pet_id,
-            unk2: 1,
+            beast,
         };
         self.actor_control(actor_id, category.clone()).await;
         self.handle
             .send(ToServer::BroadcastActorControl(actor_id, category))
             .await;
+        self.tell_the_server_of_beasts().await;
         true
+    }
+
+    /// The pact is forged with an enemy felled (`familiar::captured`): the EXP of a first capture, then the beast, as
+    /// retail's came: 220 with nothing on top, where level 3 took 1,100 (Bob's Chronofoil capture 65d51be7, the only one
+    /// there is: that it's a fifth of a level's at every level is a guess.)
+    pub async fn capture_beast(&mut self, beast: u32, captured: ObjectId) {
+        if self.player_data.unlock.beasts.contains(beast - 1) {
+            return;
+        }
+        let exp = {
+            let mut game_data = self.game_data.lock();
+            let level = self.current_level(&game_data);
+            game_data.get_max_exp(level as u32) / 5
+        };
+        self.add_exp(exp).await;
+        self.learn_beast(beast, captured).await;
     }
 
     /// The beasts the Beastmaster has: as the class is unlocked, and when the client asks (client trigger 2421.)
@@ -351,17 +372,64 @@ impl ZoneConnection {
         let learned = beast_list(&self.player_data.unlock.beasts.data);
         let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::Beasts { learned });
         self.send_ipc_self(ipc).await;
+        self.tell_the_server_of_beasts().await;
     }
 
-    /// The same at login, for a character who has the class. (No Beastmaster's login is in a capture: retail's other
-    /// characters got no such packet, and nothing else at login is known to hold the list, so this is a guess.)
-    pub async fn send_beasts_at_login(&mut self) {
-        if self
-            .level_for(CLASSJOB_BEASTMASTER)
-            .is_some_and(|level| level > 0)
-        {
-            self.send_beasts().await;
+    /// The beasts on the three Battlehorns, from the Master's Bestiary (client trigger 2420): only ones they have, each on
+    /// one horn, and a horn for each of the levels 1, 10 and 20.
+    pub async fn assign_battlehorns(&mut self, horns: [u32; 3]) {
+        let level = self.level_for(CLASSJOB_BEASTMASTER).unwrap_or_default();
+        let has = |beast: u32| {
+            (1..=u8::MAX as u32).contains(&beast)
+                && self.player_data.unlock.beasts.contains(beast - 1)
+        };
+        let mut assigned = [0u8; 3];
+        for (horn, beast) in horns.into_iter().enumerate() {
+            if has(beast) && level >= BATTLEHORN_LEVELS[horn] && !assigned.contains(&(beast as u8))
+            {
+                assigned[horn] = beast as u8;
+            }
         }
+        self.player_data.unlock.battlehorns.data = assigned.to_vec();
+        self.tell_the_server_of_beasts().await;
+        self.send_battlehorns().await;
+    }
+
+    fn battlehorns(&self) -> [u8; 3] {
+        let saved = &self.player_data.unlock.battlehorns.data;
+        std::array::from_fn(|horn| saved.get(horn).copied().unwrap_or(0))
+    }
+
+    /// ActorControlSelf 1545 with the horns.
+    async fn send_battlehorns(&mut self) {
+        let [first, second, third] = self.battlehorns().map(u32::from);
+        self.actor_control_self(ActorControlCategory::Battlehorns {
+            first,
+            second,
+            third,
+        })
+        .await;
+    }
+
+    async fn tell_the_server_of_beasts(&mut self) {
+        let bestiary = Bestiary {
+            learned: self.player_data.unlock.beasts.data.clone(),
+            horns: self.battlehorns(),
+        };
+        self.handle
+            .send(ToServer::SetBestiary(
+                self.player_data.character.actor_id,
+                bestiary,
+            ))
+            .await;
+    }
+
+    /// At login: the horns, as retail sent every character (`[0, 0, 0]` for those with none, a Beastmaster with only the Cu
+    /// Sith among them: Bob's Chronofoil captures 65d51be7, 44b21690, 7cf9b2be, ae9f13ce and 2e60b331.) The list of beasts
+    /// isn't sent then: the client asks for it as the Master's Bestiary opens.
+    pub async fn send_battlehorns_at_login(&mut self) {
+        self.tell_the_server_of_beasts().await;
+        self.send_battlehorns().await;
     }
 }
 

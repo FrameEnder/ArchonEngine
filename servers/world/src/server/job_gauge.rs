@@ -39,6 +39,7 @@ pub const CLASSJOB_REAPER: u8 = 39;
 pub const CLASSJOB_SAGE: u8 = 40;
 pub const CLASSJOB_VIPER: u8 = 41;
 pub const CLASSJOB_PICTOMANCER: u8 = 42;
+pub const CLASSJOB_BEASTMASTER: u8 = 43;
 
 /// Addersgall (the Sage's trait, 45): one every 20 s, in combat or out, up to three (the job guide, 7.x).
 const ADDERSGALL_LEVEL: u8 = 45;
@@ -412,6 +413,25 @@ impl JobGauge {
                 data[at(0x0A) + step] = ((steps >> (step * 3)) & 7) as u8;
             }
             data[at(0x0E)] = self.get(GaugeField::StepIndex) as u8;
+        } else if classjob_id == CLASSJOB_BEASTMASTER {
+            // BeastmasterGauge: TP 0x08, Familiar TP 0x09, what the last Trick spent of it 0x0A, the Battlehorn out 0x0B
+            // (retail's, Bob's Chronofoil capture 65d51be7: 1 at data[4] with the first one's beast out), the combo's
+            // state 0x0C, the affinity 0x0D, combos in a row 0x0E, the kinship 0x0F (kin and horn), and the instincts 0x10
+            // (Natural in bits 0-1, Mastered in 2-3.)
+            for (offset, field) in [
+                (0x08, GaugeField::Tp),
+                (0x09, GaugeField::FamiliarTp),
+                (0x0A, GaugeField::FamiliarTpUsed),
+                (0x0B, GaugeField::Battlehorn),
+                (0x0C, GaugeField::Instinct),
+                (0x0D, GaugeField::Affinity),
+                (0x0E, GaugeField::InstinctChain),
+                (0x0F, GaugeField::Kinship),
+            ] {
+                data[at(offset)] = self.get(field) as u8;
+            }
+            data[at(0x10)] = (self.get(GaugeField::NaturalInstinct) as u8 & 3)
+                | ((self.get(GaugeField::MasteredInstinct) as u8 & 3) << 2);
         } else if classjob_id == CLASSJOB_SAMURAI {
             // SamuraiGauge: Kaeshi 0x0A, Kenki 0x0B, MeditationStacks 0x0C, SenFlags 0x0D.
             data[at(0x0A)] = self.get(GaugeField::Kaeshi) as u8;

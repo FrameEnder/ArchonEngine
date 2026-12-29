@@ -57,6 +57,7 @@
   - [Gathering](fork/gathering.md)
   - [Grand Companies](fork/grand-company.md)
   - [Chocobo Companion](fork/chocobo.md)
+  - [Beastmaster](fork/beastmaster.md)
   - [The Gold Saucer](fork/gold-saucer.md)
   - [Events](fork/events.md)
   - [Fork Opcodes](fork/opcodes.md)
