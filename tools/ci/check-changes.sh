@@ -30,8 +30,11 @@ if [[ -n "$rust_files" ]]; then
 fi
 
 outside_docs="$(echo "$changed" | grep -v -E '^(docs/|$)' || true)"
-if [[ -n "$outside_docs" ]] && ! echo "$changed" | grep -qx 'docs/src/fork/changelog.md'; then
-    if git log --format=%B "$base..$head" | grep -q '\[no-docs\]'; then
+# (Here-strings, not pipes: grep -q leaves at its first match, and with many files the echo before it was still writing: a
+# broken pipe, which pipefail takes for "no match". master's push of 27 commits failed so on 2026-12-29.)
+messages="$(git log --format=%B "$base..$head")"
+if [[ -n "$outside_docs" ]] && ! grep -qx 'docs/src/fork/changelog.md' <<<"$changed"; then
+    if grep -q '\[no-docs\]' <<<"$messages"; then
         echo "No changelog entry, but a commit says [no-docs]."
     else
         echo "::error::Code changed without an entry in docs/src/fork/changelog.md (see CLAUDE.md). Put [no-docs] in a commit message to skip this, e.g. for an upstream merge."
