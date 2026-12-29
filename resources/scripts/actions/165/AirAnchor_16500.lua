@@ -1,9 +1,9 @@
 -- Air Anchor (Lv. 76): 660; 20 Battery.
--- Potencies: the official job guide (7.x), at level 100.
+-- Potencies: the game's own tooltips (7.x), by level; those above are level 100's.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    mchShot(effects, player, 660)
+    mchShot(effects, player, tierPotency(player, { { 94, 660 }, { 1, 620 } }))
     mchHeat(effects, player, 0, 20)
 
     return effects

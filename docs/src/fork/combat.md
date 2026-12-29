@@ -353,6 +353,30 @@ Applied after an action's script returns, by the server, so scripts only give th
   duration every time, so timers jumped back whenever the list was re-sent. Refreshing a status takes its new param and
   source, and the source (the caster) is filled in.
 
+### When an action lands (`server/landings.rs`)
+
+What an action gives (statuses, damage and healing over time, barriers) comes a time after its ActionEffect that is the
+action's own, with the EffectResult that shows it and the StatusEffectList after it; so does the client's word that a hit
+is home (EffectResultBasic). Until 2026-12-29 statuses came at once and every hit half a second on.
+
+* The times are retail's: every use of 2,263 actions in Bob's Chronofoil captures (246 of them), the median for whoever
+  used it and for anyone else, in **`resources/data/action_landings.json`** (`questkit landings <captures> --save`). Four
+  uses in five are within 0.005 s of each other for most. Fight or Flight 0.62 s, Sprint 0.13, Raise 0.58, Regen 1.02,
+  Disembowel 1.65, Holy 2.1 to 2.4. An area's comes sooner on its user (Medica 1.02, 1.29 on the others); how it grows
+  with the distance isn't worked out. An action in no capture takes the median, 0.8 s. Medicine is 0.62 s, food 0.89.
+* A status does nothing before it lands. One who died meanwhile doesn't get it (a raise's offer is for the dead). One that
+  counts up counts on from one still on its way (`landings::count_on_its_way`).
+* Damage, healing, enmity and the gauge are worked out as the action goes off, as before. A director's `onActionLanded`
+  still comes 0.5 s after the effect: the duties' scripts were timed by it.
+
+Tests `a_status_lands_with_its_action_s_result`, `retails_times`.
+
+### Statuses that have to be held (`server/channel.rs`)
+
+Meditate, Flamethrower, Passage of Arms, Collective Unconscious, Improvisation, Ten Chi Jin, Anatman and the rest of the 28
+whose Flags are 27 in the Status sheet end as whoever has them moves, turns or uses another action, landed or still on
+their way (Ten Chi Jin's mudras don't end it.) Only time ended them until 2026-12-29. Test `meditate_is_held`.
+
 ### Statuses with a strength, and haste (`StatusEffects::strengths`, `modifiers::haste`)
 
 The effect that gives a status (14 on the target, 15 on oneself) says how strong it is in its **first byte**, in percent
@@ -992,6 +1016,13 @@ being revived". Before, a death left the statuses on and called off their ends, 
 with it for good, listed at 0.0 s and never ticking (his mark of 2026-11-26). Whether Weakness itself stays in the
 list while dead isn't in a capture; it's kept for the raise. Test `a_death_strips_its_statuses`.
 
+**The first tick** of a target's only effect comes anywhere in the 2.4 s after it lands: everyone's ticks go by a clock
+that runs all the time, so a 30 s effect ticks ten times. It was counted 3 s from the landing, and the last fell due the
+moment the status ran out: nine (until 2026-12-29.)
+
+**A job gauge that grows while a status lasts**, in battle only: `effects:gauge_over_time(status, "kenki", 10)`
+(`PeriodicKind::Gauge`; Meditate.)
+
 ## Barriers
 
 A barrier absorbs damage before its holder's HP, and retail's EffectResult carries what's left of all of a target's
@@ -1304,6 +1335,20 @@ Hard Slash, Syphon Strike, Souleater and Bloodspiller about 6 a minute each (ret
 Gunbreaker's Keen Edge - Brutal Shell - Solid Barrel 4.7 / 4.3 / 4.3 with Gnashing Fang 2 (279 / 268 / 253 / 123),
 the Samurai's Hakaze 6, Shinten 6.7, Gekko 3, Yukikaze 3, Kasha 2.7, Midare 2.3 (85, 67, 44, 39, 42, 34).
 
+### Potencies by level
+
+A trait changes many potencies on the way to 100, and the game's own tooltips carry the level of each change (the
+ActionTransient sheet's text, whole in the Chinese and Korean clients' exports). **`questkit potencies`** runs every action
+script at every level, in and out of its combo, from its side, and under each status and gauge it asks about, and sets what
+it hits, heals and ticks for against the tooltip there. On 2026-12-29 185 of the players' scripts differed somewhere (Bob:
+"Many later jobs still have wrong potencies at low levels"), 129 of them in a number, and each now has its tiers
+(`tierPotency`). At level 100 those tooltips say what the English ones do, all 565 of them. Among the changes below 84:
+Royal Authority 360 for 460, Souleater 320 for 480, Heated Clean Shot 360 for 420, Fell Cleave 520 for 580. Above it the
+classes' first actions had stayed at their low-level numbers (Fast Blade 150 for 220).
+
+What it still lists is no hit of the action's own: a cure when a status ends, a pet's, what a status adds elsewhere
+([Known Issues](known-issues.md#combat)).
+
 ### The Samurai
 
 Checked against retail on 2026-12-28 (Bob: "something doesn't feel right about these samurai actions … you should have
@@ -1330,6 +1375,8 @@ the level each number changes at; at 50 they and the captures agree.
 * **Kenki** comes in at 52: Yukikaze 10 (15 from 62), Gekko, Kasha, Mangetsu, Oka and Enpi 5 (10); Hakaze, Jinpu, Shifu,
   Fuga and Gyofu give their 5 only from 62. Third Eye gives 10 when it cuts a hit, and is gone with it
   (`modifiers::SPENT_ON_A_HIT`); Tengentsu the same, and leaves its Foresight 9 s.
+* **Meditate**: 10 Kenki every 3 s of its 15 in battle, and from 80 a stack of Meditation with each. No capture has one: the
+  rate is a guess from its tooltip.
 * **Meditation** comes in at 80 (Iaijutsu), 90 (Ogi Namikiri): the gauge had one after a Higanbana at 50.
 * **Meikyo Shisui** goes with every weaponskill but the Iaijutsu and Ogi Namikiri, Hakaze too.
 * **Tsubame-gaeshi** has a status for each Iaijutsu it repeats: 3852 Goken, 4216 Setsugekka, 4217 and 4218 the Tendo ones

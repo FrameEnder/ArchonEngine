@@ -1,9 +1,11 @@
 -- Sidewinder (Lv. 60): 400.
--- Potencies: the official job guide (7.x), at level 100.
+-- Potencies: the game's own tooltips (7.x), by level; those above are level 100's.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    effects:damage(DAMAGE_TYPE_PIERCING, physicalDamage(player, classPotency(player, 400, TRAITS_ARC_ACTION_DAMAGE)))
+    local potency = tierPotency(player, { { 94, 400 }, { 1, 320 } })
+    local amount = physicalDamage(player, classPotency(player, potency, TRAITS_ARC_ACTION_DAMAGE))
+    effects:damage(DAMAGE_TYPE_PIERCING, amount)
 
     return effects
 end

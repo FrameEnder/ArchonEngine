@@ -11,6 +11,8 @@ pub enum PeriodicKind {
     Heal,
     /// MP restored over time, applied to whoever has the status effect.
     RestoreMp,
+    /// A job gauge counter that grows while the status lasts, in combat only (Meditate's Kenki.)
+    Gauge(GaugeField),
 }
 
 /// A periodic effect requested by an action script. The amount is calculated by the script when the action is used.
@@ -950,6 +952,23 @@ impl UserData for EffectsBuilder {
                     effect_id,
                     kind: PeriodicKind::RestoreMp,
                     amount: tick_amount,
+                    on_self: true,
+                });
+                Ok(())
+            },
+        );
+
+        // While the caster has this status (given elsewhere in the script), a job gauge counter grows by `amount` every
+        // 3 seconds in combat: `gauge_over_time(1231, "kenki", 10)`.
+        methods.add_method_mut(
+            "gauge_over_time",
+            |_, this, (effect_id, name, amount): (u16, String, u32)| {
+                let field = GaugeField::from_name(&name)
+                    .ok_or_else(|| mlua::Error::runtime(format!("no job gauge counter {name}")))?;
+                this.periodic.push(PeriodicSpec {
+                    effect_id,
+                    kind: PeriodicKind::Gauge(field),
+                    amount,
                     on_self: true,
                 });
                 Ok(())

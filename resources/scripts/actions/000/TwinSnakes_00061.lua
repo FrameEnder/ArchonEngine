@@ -1,8 +1,7 @@
 -- Twin Snakes (Lv. 18): changes to coeurl form.
 -- Gives Raptor's Fury (the gauge's "raptor_fury").
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
-local POTENCY = 340
+-- Potencies: the game's own tooltips (7.x), by level.
+local POTENCY = { { 94, 420 }, { 84, 380 }, { 1, 340 } }
 local FORM_DURATION = 30.0
 
 function doAction(player, in_combo)
@@ -14,7 +13,7 @@ function doAction(player, in_combo)
     if isPlayerCaster(player) then
         effects:gauge_set("raptor_fury", 1)
     end
-    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, POTENCY))
+    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, tierPotency(player, POTENCY)))
     mnkShift(effects, player, STATUS_COEURL_FORM)
 
     return effects

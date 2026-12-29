@@ -1,14 +1,13 @@
 -- Gust Slash (Lv. 4), after Spinning Edge.
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
-local POTENCY = 240
-local COMBO_POTENCY = 260
+-- Potencies: the game's own tooltips (7.x), by level.
+local POTENCY = { { 94, 240 }, { 84, 160 }, { 74, 120 }, { 1, 100 } }
+local COMBO_POTENCY = { { 94, 400 }, { 84, 320 }, { 74, 280 }, { 1, 260 } }
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     if in_combo then
-        potency = COMBO_POTENCY
+        potency = tierPotency(player, COMBO_POTENCY)
     end
     effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
     if in_combo then

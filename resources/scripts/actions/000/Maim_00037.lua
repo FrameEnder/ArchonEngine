@@ -1,18 +1,17 @@
 -- Maim (Lv. 4), after Heavy Swing.
 -- Combo bonus: Beast Gauge +10 (Global.lua's warGainBeast).
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
-local POTENCY = 190
-local COMBO_POTENCY = 250
+-- Potencies: the game's own tooltips (7.x), by level.
+local POTENCY = { { 94, 190 }, { 84, 150 }, { 1, 100 } }
+local COMBO_POTENCY = { { 94, 340 }, { 84, 300 }, { 1, 250 } }
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
     if isPlayerCaster(player) then
         warBerserk(effects, player)
     end
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     if in_combo then
-        potency = COMBO_POTENCY
+        potency = tierPotency(player, COMBO_POTENCY)
     end
     effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
     if in_combo then

@@ -1,15 +1,14 @@
 -- Riot Blade (Lv. 4), after Fast Blade. Combo bonus: restores MP.
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
-local POTENCY = 170
-local COMBO_POTENCY = 260
+-- Potencies: the game's own tooltips (7.x), by level.
+local POTENCY = { { 94, 170 }, { 84, 140 }, { 1, 100 } }
+local COMBO_POTENCY = { { 94, 330 }, { 84, 300 }, { 1, 260 } }
 local COMBO_MP = 1000
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     if in_combo then
-        potency = COMBO_POTENCY
+        potency = tierPotency(player, COMBO_POTENCY)
     end
     effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
     if in_combo then

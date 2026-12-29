@@ -1,11 +1,11 @@
 -- Bhavacakra (Lv. 68): 400, 550 under Meisui; 50 Ninki.
--- Potencies: the official job guide (7.x), at level 100.
+-- Potencies: the game's own tooltips (7.x), by level; those above are level 100's.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    local potency = 400
+    local potency = tierPotency(player, { { 94, 400 }, { 1, 350 } })
     if player:get_effect(NIN_EFFECT_MEISUI) ~= nil then
-        potency = 550
+        potency = tierPotency(player, { { 94, 550 }, { 1, 500 } })
         effects:consume_effect(NIN_EFFECT_MEISUI)
     end
     effects:damage(DAMAGE_TYPE_MAGIC, magicalDamage(player, potency))

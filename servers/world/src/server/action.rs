@@ -22,12 +22,11 @@ use crate::{
             NetworkedActor, NpcCast, bnpc_base_hp, create_npc_common_spawn, update_actor_hp_mp,
             update_actor_hp_mp_after_hit,
         },
-        companion,
-        effect::{
-            self, gain_effect, gain_effect_instance, gain_effect_of_strength, process_effects_list,
-        },
+        channel, companion,
+        effect::{self, gain_effect_instance, gain_effect_of_strength, process_effects_list},
         first_attack,
         instance::{EventActionInterruption, Instance},
+        landings::{self, Arriving, Landing},
         modifiers,
         network::{DestinationNetwork, NetworkState},
         party::get_party_id_from_actor_id,
@@ -2026,6 +2025,19 @@ pub fn execute_action(
             };
 
             ends_protection(&network, instance, from_actor_id);
+            // And what it held ends (Meditate and its kind, `channel.rs`), but for its own swings.
+            if request.action_type != ActionType::Action
+                || !AUTO_ATTACK_ACTIONS.contains(&request.action_id)
+            {
+                let mut game_data = game_data.lock();
+                channel::break_off(
+                    &network,
+                    instance,
+                    from_actor_id,
+                    channel::BrokenBy::Acting,
+                    |status| game_data.is_held_status(status),
+                );
+            }
             toll_as_an_action_lands(&network, instance, from_actor_id, request.action_id);
 
             // aggro any NPCs, more so the more damage this does
@@ -2973,147 +2985,133 @@ pub fn execute_action(
             companion::summon(&data, &network, &game_data, from_actor_id);
         }
 
-        // Barriers come with the action's statuses, before the EffectResult that shows them (`server/barrier.rs`.)
-        if !effects_builder.barriers.is_empty() {
-            let targets = aoe_result
+        // What it gives, landing on each a moment after its effect: statuses, damage over time and barriers, with the
+        // EffectResult that shows them (`landings.rs`.)
+        let mut landings: Vec<(ObjectId, Landing)> = Vec::new();
+        {
+            let landing_on = |landings: &mut Vec<(ObjectId, Landing)>, id: ObjectId| -> usize {
+                landings
+                    .iter()
+                    .position(|(on, _)| *on == id)
+                    .unwrap_or_else(|| {
+                        landings.push((
+                            id,
+                            Landing {
+                                for_the_fallen: effects_builder.for_the_fallen,
+                                ..Landing::new(
+                                    from_actor_id,
+                                    effect_sequence,
+                                    if id == from_actor_id {
+                                        request.target.object_id
+                                    } else {
+                                        id
+                                    },
+                                )
+                            },
+                        ));
+                        landings.len() - 1
+                    })
+            };
+            // An area's to each it gave some; anyone else's to its target, and an enemy's to those it caught too.
+            let given: Vec<(ObjectId, Vec<Arriving>)> = match &aoe_result {
+                Some(aoe) => aoe.status_targets.clone(),
+                None => std::iter::once((
+                    request.target.object_id,
+                    landings::given(&effects_builder.effects),
+                ))
+                .chain(
+                    area_bystanders
+                        .iter()
+                        .filter(|(_, effects)| {
+                            !effects
+                                .iter()
+                                .any(|effect| matches!(effect.0, TargetEffectKind::Miss))
+                        })
+                        .map(|(id, effects)| (*id, landings::given(effects))),
+                )
+                .collect(),
+            };
+            for (id, statuses) in given {
+                if !statuses.is_empty() {
+                    let index = landing_on(&mut landings, id);
+                    landings[index].1.statuses.extend(statuses);
+                }
+            }
+            for effect in &effects_builder.effects {
+                match effect.0 {
+                    TargetEffectKind::GainEffectSelf {
+                        effect_id,
+                        duration,
+                        param,
+                        unk1,
+                        ..
+                    } => {
+                        let index = landing_on(&mut landings, from_actor_id);
+                        landings[index].1.statuses.push(Arriving {
+                            status: effect_id,
+                            strength: unk1 as i8,
+                            param,
+                            duration,
+                        });
+                    }
+                    TargetEffectKind::LoseEffect { .. } => {
+                        let index = landing_on(&mut landings, from_actor_id);
+                        landings[index].1.taken += 1;
+                    }
+                    _ => {}
+                }
+            }
+            // Whoever its over-time effects and barriers go to: those it gave a status, else its target.
+            let gave: Vec<ObjectId> = aoe_result
                 .as_ref()
-                .map(|aoe| aoe.status_targets.clone())
+                .map(|aoe| aoe.status_targets.iter().map(|(id, _)| *id).collect())
                 .unwrap_or_else(|| vec![request.target.object_id]);
+            let ticks_on = npc_gave.clone().filter(|_| aoe_result.is_none());
+            for spec in &effects_builder.periodic {
+                let on = if spec.on_self {
+                    vec![from_actor_id]
+                } else {
+                    ticks_on.clone().unwrap_or_else(|| gave.clone())
+                };
+                for id in on {
+                    let index = landing_on(&mut landings, id);
+                    landings[index].1.periodic.push(*spec);
+                }
+            }
+            for spec in &effects_builder.barriers {
+                let on = if spec.on_self {
+                    vec![from_actor_id]
+                } else {
+                    gave.clone()
+                };
+                for id in on {
+                    let index = landing_on(&mut landings, id);
+                    landings[index].1.barriers.push(*spec);
+                }
+            }
+        }
+        // (Those whose own EffectResult says it landed.)
+        let told: Vec<ObjectId> = landings
+            .iter()
+            .filter(|(_, landing)| !landing.statuses.is_empty())
+            .map(|(id, _)| *id)
+            .collect();
+        {
             let mut data = data.lock();
             if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
-                for spec in &effects_builder.barriers {
-                    let given_to = if spec.on_self {
-                        vec![from_actor_id]
-                    } else {
-                        targets.clone()
-                    };
-                    for target in given_to {
-                        crate::server::barrier::grant_spec(instance, target, spec);
-                    }
+                for (id, landing) in landings {
+                    landings::send(
+                        instance,
+                        id,
+                        request.action_type,
+                        request.action_id,
+                        landing,
+                    );
                 }
             }
         }
 
-        // EffectResult
-        // TODO: is this always sent? needs investigation
         {
-            let mut num_self_entries = 0u8;
-            let mut self_entries = [EffectEntry::default(); 4];
-
-            let mut num_target_entries = 0u8;
-            let mut target_entries = [EffectEntry::default(); 4];
-
-            for effect in &effects_builder.effects {
-                // Area-of-effect actions already handed out their status effects.
-                if let TargetEffectKind::GainEffect {
-                    effect_id,
-                    duration,
-                    param,
-                    unk1,
-                    ..
-                } = effect.0
-                    && aoe_result.is_none()
-                    && (num_target_entries as usize) < target_entries.len()
-                {
-                    let index = gain_effect(
-                        network.clone(),
-                        data.clone(),
-                        ClientId::default(),
-                        request.target.object_id,
-                        (effect_id, unk1 as i8),
-                        param,
-                        duration,
-                        from_actor_id, // It's always given by this player.
-                        false,         // EffectsResult will show it for us
-                    );
-
-                    target_entries[num_target_entries as usize] = EffectEntry {
-                        index,
-                        id: effect_id,
-                        param,
-                        duration,
-                        source_actor_id: from_actor_id,
-                        ..Default::default()
-                    };
-                    num_target_entries += 1;
-                }
-
-                if let TargetEffectKind::GainEffectSelf {
-                    effect_id,
-                    duration,
-                    param,
-                    unk1,
-                    ..
-                } = effect.0
-                    && (num_self_entries as usize) < self_entries.len()
-                {
-                    let index = gain_effect(
-                        network.clone(),
-                        data.clone(),
-                        from_id,
-                        from_actor_id,
-                        (effect_id, unk1 as i8),
-                        param,
-                        duration,
-                        from_actor_id,
-                        false, // EffectsResult will show it for us
-                    );
-
-                    self_entries[num_self_entries as usize] = EffectEntry {
-                        index,
-                        id: effect_id,
-                        param,
-                        duration,
-                        source_actor_id: from_actor_id,
-                        ..Default::default()
-                    };
-                    num_self_entries += 1;
-                }
-
-                // To lose effects, we just omit them from the list but increase the entry count!
-                if let TargetEffectKind::LoseEffect { .. } = effect.0
-                    && (num_self_entries as usize) < self_entries.len()
-                {
-                    self_entries[num_self_entries as usize] = EffectEntry::default();
-                    num_self_entries += 1;
-
-                    // TODO: need to re-review and restore this...
-                    // self.status_effects.remove(effect_id);
-                }
-            }
-
-            if num_self_entries > 0 {
-                let mut network = network.lock();
-                let mut data = data.lock();
-                let Some(instance) = data.find_actor_instance_mut(request.target.object_id) else {
-                    return;
-                };
-                // What's left of the user's barriers (`server/barrier.rs`.)
-                let shield = crate::server::barrier::share(instance, from_actor_id);
-                let ipc =
-                    ServerZoneIpcSegment::new(ServerZoneIpcData::EffectResult(EffectResult {
-                        count: 1,
-                        // The ActionEffect's own (retail: 6,603 of 6,838 results in Bob's 2026-10-21 capture;
-                        // Kawari sent the next one, which no effect had.)
-                        global_sequence: effect_sequence,
-                        target_id: request.target.object_id,
-                        health_points: common_spawn.health_points,
-                        max_health_points: common_spawn.max_health_points,
-                        resource_points: common_spawn.resource_points,
-                        classjob_id: common_spawn.classjob_id,
-                        shield,
-                        entry_count: num_self_entries,
-                        statuses: self_entries,
-                        ..Default::default()
-                    }));
-                network.send_in_range_inclusive_instance(
-                    from_actor_id,
-                    instance,
-                    FromServer::PacketSegment(ipc, from_actor_id),
-                    DestinationNetwork::ZoneClients,
-                );
-            }
-
             // Players it lands on walk towards the one who used it, as the hit lands, for a while (`walk_to_caster`:
             // Lady Amandine's Beguiling Mist; retail's ForcedMoveTowards came with each one's result, 0.7 s after the
             // area's effect, and ForcedMoveEnd 3.0 s after it.)
@@ -3239,16 +3237,20 @@ pub fn execute_action(
             // Each target the effect showed on gets its result as the hit lands: its health, under the effect's
             // global sequence (EffectResultBasic; EffectResult when it gained statuses, above and below.) The client
             // holds an action's damage until then, so without it each hit only showed when the next action's effect
-            // came (Bob's 2026-10-21 bundle). Retail sends it 0.5 s after the ActionEffect (3,677 of 6,180).
+            // came (Bob's 2026-10-21 bundle). Retail sends it a time after the ActionEffect that is the action's own
+            // (`landings.rs`.)
             {
-                let with_statuses = (num_target_entries > 0).then_some(request.target.object_id);
                 let mut data = data.lock();
                 if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
-                    let lands_in = EFFECT_RESULT_AFTER;
                     for target_id in shown_on.iter().copied() {
-                        if Some(target_id) == with_statuses {
+                        if told.contains(&target_id) {
                             continue;
                         }
+                        let lands_in = landings::after(
+                            request.action_type,
+                            request.action_id,
+                            target_id == from_actor_id,
+                        );
                         let Some(target) = instance.find_actor(target_id) else {
                             continue;
                         };
@@ -3271,68 +3273,6 @@ pub fn execute_action(
                     }
                 }
             }
-
-            if num_target_entries > 0 {
-                let mut data = data.lock();
-                let Some(instance) = data.find_actor_instance_mut(request.target.object_id) else {
-                    return;
-                };
-                // What's left of the target's barriers, a share of their maximum HP (retail's EffectResult.)
-                let shield = crate::server::barrier::share(instance, request.target.object_id);
-
-                let Some(actor) = instance.find_actor(request.target.object_id) else {
-                    return;
-                };
-
-                let common_spawn = actor.get_common_spawn();
-
-                let mut network = network.lock();
-                let ipc =
-                    ServerZoneIpcSegment::new(ServerZoneIpcData::EffectResult(EffectResult {
-                        count: 1,
-                        // The ActionEffect's own (retail: 6,603 of 6,838 results in Bob's 2026-10-21 capture;
-                        // Kawari sent the next one, which no effect had.)
-                        global_sequence: effect_sequence,
-                        // The target's own EffectResult names the target (retail, Bob's Chronofoil captures.)
-                        target_id: request.target.object_id,
-                        health_points: common_spawn.health_points,
-                        max_health_points: common_spawn.max_health_points,
-                        resource_points: common_spawn.resource_points,
-                        classjob_id: common_spawn.classjob_id,
-                        shield,
-                        entry_count: num_target_entries,
-                        statuses: target_entries,
-                        ..Default::default()
-                    }));
-                let Some(instance) = data.find_actor_instance_mut(request.target.object_id) else {
-                    return;
-                };
-                network.send_in_range_inclusive_instance(
-                    request.target.object_id,
-                    instance,
-                    FromServer::PacketSegment(ipc, request.target.object_id),
-                    DestinationNetwork::ZoneClients,
-                );
-            }
-        }
-
-        // An NPC that gained statuses (its target, or itself) has its StatusEffectList go out too, as retail sends for
-        // party NPCs and enemies on every change, gain and loss (Bob's Copperbell Mines capture with Duty Support,
-        // 2026-10-25: 618 lists from NPCs to 15 here). Without it their status icons (a damage over time on an enemy,
-        // a party NPC's buff) didn't show on its nameplate or the party list.
-        {
-            let mut data = data.lock();
-            if let Some(instance) = data.find_actor_instance_mut(from_actor_id) {
-                let mut changed = vec![request.target.object_id];
-                if from_actor_id != request.target.object_id {
-                    changed.push(from_actor_id);
-                }
-                for id in changed {
-                    if matches!(instance.find_actor(id), Some(NetworkedActor::Npc { .. })) {
-                        process_effects_list(network.clone(), instance, id);
-                    }
-                }
-            }
         }
 
         // A thaumaturge NPC's Thunderhead (`thunderhead.rs`.)
@@ -3348,16 +3288,14 @@ pub fn execute_action(
             }
         }
 
-        // Over-time effects, MP, consumed buffs and job gauges.
+        // MP, consumed buffs and job gauges.
         apply_caster_results(
             network.clone(),
             data.clone(),
             from_id,
             from_actor_id,
-            &request,
             action_info,
             has_cast_time,
-            aoe_result.map(|aoe| aoe.status_targets).or(npc_gave),
             &effects_builder,
         );
     }
@@ -3403,8 +3341,8 @@ pub fn execute_action(
 
 /// The outcome of an area-of-effect action.
 struct AreaOfEffectResult {
-    /// Everyone who received the action's status effects (used for over-time effects.)
-    status_targets: Vec<ObjectId>,
+    /// Everyone the action gives status effects (and its over-time effects), with what they get.
+    status_targets: Vec<(ObjectId, Vec<landings::Arriving>)>,
     /// Everyone it landed on with what it did to each, in the order the packet shows them.
     shown: Vec<(ObjectId, Vec<TargetEffect>)>,
 }
@@ -3467,7 +3405,8 @@ pub(crate) fn count_up(instance: &Instance, target: ObjectId, effect: &mut Targe
         let had = instance
             .find_actor(target)
             .and_then(|actor| actor.status_effects())
-            .map_or(0, |statuses| counted.on(statuses));
+            .map_or(0, |statuses| counted.on(statuses))
+            .max(landings::count_on_its_way(instance, target, *effect_id));
         *param = (had + (*param).max(1)).min(counted.most);
     }
 }
@@ -3834,9 +3773,9 @@ fn apply_area_of_effect(
         }
     }
 
-    // Status effects go to whoever the action is aimed at.
+    // Status effects go to whoever the action is aimed at, as it lands (`landings.rs`.)
     let status_receivers = if has_damage { &hostiles } else { &friendlies };
-    let mut status_targets = Vec::new();
+    let mut status_targets: Vec<(ObjectId, Vec<landings::Arriving>)> = Vec::new();
     let mut statuses_taken: std::collections::HashMap<ObjectId, Vec<TargetEffect>> =
         std::collections::HashMap::new();
     for target_id in status_receivers {
@@ -3857,28 +3796,13 @@ fn apply_area_of_effect(
             } else {
                 *effect
             };
-            if let TargetEffectKind::GainEffect {
-                effect_id,
-                duration,
-                param,
-                unk1,
-                ..
-            } = effect.0
-            {
-                gain_effect_of_strength(
-                    network.clone(),
-                    ClientId::default(),
-                    instance,
-                    *target_id,
-                    (effect_id, unk1 as i8),
-                    param,
-                    duration,
-                    from_actor_id,
-                    true,
-                );
-                if !status_targets.contains(target_id) {
-                    status_targets.push(*target_id);
-                }
+            let arriving = landings::given(&[effect]);
+            if arriving.is_empty() {
+                continue;
+            }
+            match status_targets.iter_mut().find(|(id, _)| id == target_id) {
+                Some((_, statuses)) => statuses.extend(arriving),
+                None => status_targets.push((*target_id, arriving)),
             }
         }
         toss_target(
@@ -3961,35 +3885,21 @@ fn apply_area_of_effect(
     }
 }
 
-/// Handles everything that happens to the caster after an action resolves: over-time effects, MP, consumed buffs and job gauges.
+/// Handles everything that happens to the caster after an action resolves: MP, consumed buffs and job gauges.
 #[allow(clippy::too_many_arguments)]
 fn apply_caster_results(
     network: Arc<Mutex<NetworkState>>,
     data: Arc<Mutex<WorldServer>>,
     from_id: ClientId,
     from_actor_id: ObjectId,
-    request: &ActionRequest,
     action_info: Option<ActionInfo>,
     has_cast_time: bool,
-    aoe_status_targets: Option<Vec<ObjectId>>,
     effects_builder: &EffectsBuilder,
 ) {
     let mut data = data.lock();
     let Some(instance) = data.find_actor_instance_mut(from_actor_id) else {
         return;
     };
-
-    // Start over-time effects on whoever received the status effects.
-    let status_targets = aoe_status_targets.unwrap_or_else(|| vec![request.target.object_id]);
-    for spec in &effects_builder.periodic {
-        if spec.on_self {
-            add_periodic_effect(instance, from_actor_id, from_actor_id, spec);
-        } else {
-            for target_id in &status_targets {
-                add_periodic_effect(instance, *target_id, from_actor_id, spec);
-            }
-        }
-    }
 
     // Figure out the MP cost, and which buffs were used up.
     let mut consumed_effects = effects_builder.consumed_effects.clone();
@@ -4095,7 +4005,7 @@ fn apply_caster_results(
 }
 
 /// Changes a player's job gauge and shows it to them, or a party bot's own (its rotation reads it, `bot_rotation`.)
-fn apply_gauge_ops(
+pub(crate) fn apply_gauge_ops(
     network: &Arc<Mutex<NetworkState>>,
     instance: &mut Instance,
     actor_id: ObjectId,
@@ -4679,8 +4589,8 @@ pub fn add_healing_enmity(instance: &mut Instance, healer: ObjectId, effective: 
     }
 }
 
-/// When an action's result (EffectResultBasic) follows its ActionEffect on retail: 0.5 s (Bob's Chronofoil capture of
-/// 2026-10-21: 3,677 of 6,180 results; a player's cast's comes about 0.57 s after its bar ends.)
+/// When a director hears of an action that landed, and those it makes walk begin to: 0.5 s after its effect, the time
+/// the duties' scripts were set by. (Its results have a time of their own, `landings.rs`.)
 const EFFECT_RESULT_AFTER: Duration = Duration::from_millis(500);
 
 /// LogMessage 579, "Cannot execute at this time."
@@ -6810,28 +6720,8 @@ fn hit_area_bystander(
         }
     }
 
+    // (Its statuses land with its result, `execute_action`.)
     if !missed {
-        for effect in effects {
-            if let TargetEffectKind::GainEffect {
-                effect_id,
-                duration,
-                param,
-                ..
-            } = effect.0
-            {
-                gain_effect_instance(
-                    network.clone(),
-                    ClientId::default(),
-                    instance,
-                    target_id,
-                    effect_id,
-                    param,
-                    duration,
-                    from_actor_id,
-                    true,
-                );
-            }
-        }
         toss_target(&mut network.lock(), instance, target_id, effects);
     }
 

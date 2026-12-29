@@ -9,16 +9,25 @@ use parking_lot::Mutex;
 
 use kawari::{
     common::{ObjectId, STRIKING_DUMMY_NAME_ID},
-    ipc::zone::ActorControlCategory,
+    ipc::zone::{ActorControlCategory, Condition},
 };
 
 use crate::{
-    lua::{PeriodicKind, PeriodicSpec},
-    server::{actor::update_actor_hp_mp, instance::Instance, network::NetworkState},
+    lua::{GaugeOp, PeriodicKind, PeriodicSpec},
+    server::{
+        actor::{NetworkedActor, update_actor_hp_mp},
+        instance::Instance,
+        network::NetworkState,
+    },
 };
 
 /// Over-time effects tick every 3 seconds, like retail.
 pub const PERIODIC_TICK_INTERVAL: Duration = Duration::from_secs(3);
+
+/// Everyone's ticks go by a clock of their own that runs all the time, so the first of an effect comes anywhere within
+/// the 3 s after it lands, and a 30 s one ticks ten times. Counted from its landing, the tenth fell due the moment the
+/// status ran out and never came (until 2026-12-29: nine.) A little under 3 s, as ticks are looked at every half second.
+const FIRST_TICK_WITHIN: Duration = Duration::from_millis(2400);
 
 /// A running over-time effect on an actor.
 #[derive(Debug, Clone)]
@@ -45,7 +54,10 @@ pub fn add_periodic_effect(
 ) {
     // Re-applying the same effect from the same source refreshes it instead of stacking.
     instance.periodic_effects.retain(|effect| {
-        !(effect.target == target && effect.source == source && effect.effect_id == spec.effect_id)
+        !(effect.target == target
+            && effect.source == source
+            && effect.effect_id == spec.effect_id
+            && effect.kind == spec.kind)
     });
 
     // A target's over-time effects all tick together, as retail's did (one tick for all its HoTs, one for all its
@@ -54,9 +66,10 @@ pub fn add_periodic_effect(
         .periodic_effects
         .iter()
         .find(|effect| effect.target == target)
-        .map_or(Instant::now() + PERIODIC_TICK_INTERVAL, |effect| {
-            effect.next_tick
-        });
+        .map_or_else(
+            || Instant::now() + FIRST_TICK_WITHIN.mul_f32(fastrand::f32()),
+            |effect| effect.next_tick,
+        );
 
     instance.periodic_effects.push(PeriodicEffect {
         target,
@@ -140,6 +153,13 @@ pub(crate) fn tick_control(total: &TickTotal) -> ActorControlCategory {
             amount: total.amount,
             object_id: total.target,
         },
+        // (Never among the totals: the gauge's own packet shows it.)
+        PeriodicKind::Gauge(_) => ActorControlCategory::FloatingNumberVFX {
+            unk1: 0,
+            kind: 0,
+            amount: 0,
+            object_id: total.target,
+        },
     }
 }
 
@@ -199,6 +219,25 @@ pub fn periodic_tick(network: Arc<Mutex<NetworkState>>, instance: &mut Instance)
         }
         effect.next_tick += PERIODIC_TICK_INTERVAL;
 
+        // A job gauge that grows while the status lasts, in combat only.
+        if let PeriodicKind::Gauge(field) = effect.kind {
+            let fighting = match actor {
+                NetworkedActor::Player { conditions, .. } => {
+                    conditions.has_condition(Condition::InCombat)
+                }
+                _ => true,
+            };
+            if fighting {
+                crate::server::action::apply_gauge_ops(
+                    &network,
+                    instance,
+                    effect.target,
+                    &[GaugeOp::Add(field, effect.amount as i16)],
+                );
+            }
+            return true;
+        }
+
         // Nothing takes the health of one that can't be hurt just now (`director:set_invulnerable`), a damage over
         // time neither: quest battle 89's first stood down for 25 s with a White Mage's Aero on him, which ran its
         // 30 s out without a tick (Bob's Chronofoil capture 77411363: his health after it what it was before, less
@@ -252,6 +291,7 @@ pub fn periodic_tick(network: Arc<Mutex<NetworkState>>, instance: &mut Instance)
                     .saturating_add(amount)
                     .min(common.max_resource_points);
             }
+            PeriodicKind::Gauge(_) => {}
         }
 
         let restored = common.health_points.saturating_sub(before);

@@ -70,6 +70,7 @@ mod action;
 mod actor;
 pub mod bot_friends;
 mod bot_rotation;
+mod channel;
 mod chat;
 mod companion;
 pub use action::TargetSide;
@@ -84,6 +85,7 @@ pub mod drop_rates;
 pub mod duty_finder;
 mod effect;
 mod fall;
+pub(crate) use channel::HELD_FLAGS as HELD_STATUS_FLAGS;
 pub(crate) use fall::is_flying;
 pub mod game_events;
 mod gate;
@@ -93,6 +95,7 @@ pub use instance::InstanceQuery;
 mod job_gauge;
 mod keybound;
 mod keybound_mechanics;
+mod landings;
 mod launcher;
 pub(crate) use keybound::DUTY as KEYBOUND_DUTY;
 pub(crate) use keybound::{
@@ -2404,6 +2407,14 @@ pub async fn server_main_loop(
                                     );
                                 }
                             }
+                            QueuedTaskData::StatusesLand { landing } => {
+                                let mut data = data.lock();
+                                if let Some(instance) =
+                                    data.find_actor_instance_mut(task.from_actor_id)
+                                {
+                                    landings::land(&network, instance, task.from_actor_id, landing);
+                                }
+                            }
                             QueuedTaskData::EffectResultLands { segment } => {
                                 let mut network = network.lock();
                                 let data = data.lock();
@@ -2912,6 +2923,7 @@ pub async fn server_main_loop(
 
                     if let Some(instance) = data.find_actor_instance_mut(actor_id) {
                         let mut moved = false;
+                        let mut turned = false;
                         let mut is_player = false;
                         if let Some((_, spawn)) = instance
                             .actors
@@ -2921,6 +2933,7 @@ pub async fn server_main_loop(
                             is_player = matches!(spawn, NetworkedActor::Player { .. });
                             let common = spawn.get_common_spawn_mut();
                             moved = common.position != position;
+                            turned = common.rotation != rotation;
                             common.position = position;
                             common.rotation = rotation;
                         }
@@ -2930,6 +2943,17 @@ pub async fn server_main_loop(
                                 jump_state,
                             );
                             status_floor::player_moved(&network, instance, actor_id, position);
+                        }
+                        // Meditate and its kind end (`channel.rs`.)
+                        if is_player && (moved || turned) {
+                            let mut game_data = game_data.lock();
+                            channel::break_off(
+                                &network,
+                                instance,
+                                actor_id,
+                                channel::BrokenBy::Moving,
+                                |status| game_data.is_held_status(status),
+                            );
                         }
 
                         // Send actor move!

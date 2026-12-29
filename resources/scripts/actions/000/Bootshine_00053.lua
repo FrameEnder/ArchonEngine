@@ -1,10 +1,9 @@
 -- Bootshine (Lv. 1): changes to raptor form.
 -- Opo-opo's Fury (the gauge's "opo_fury") adds 200; in Opo-opo form it's surely critical.
 -- NPCs use this ID too (quest battles): they keep NPC_POTENCY and nothing else, see isPlayerCaster.
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
+-- Potencies: the game's own tooltips (7.x), by level.
 local NPC_POTENCY = 180
-local POTENCY = 190
+local POTENCY = { { 84, 220 }, { 1, 180 } }
 local FORM_DURATION = 30.0
 
 function doAction(player, in_combo)
@@ -19,7 +18,7 @@ function doAction(player, in_combo)
         return effects
     end
 
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     -- Opo-opo's Fury: 200 more (Dragon Kick gives it); in Opo-opo form a sure critical.
     if mnkSpendFury(effects, player, "opo_fury") then
         potency = potency + 200

@@ -94,6 +94,10 @@ pub enum QueuedTaskData {
     MountArrives { segment: ServerZoneIpcSegment },
     /// An action's result as its hit lands (EffectResultBasic), sent to everyone near `from_actor_id`, the target.
     EffectResultLands { segment: ServerZoneIpcSegment },
+    /// What an action gave `from_actor_id` (statuses, ticks, barriers) lands (`landings::land`.)
+    StatusesLand {
+        landing: Box<crate::server::landings::Landing>,
+    },
     /// Used by directors since its tough to fit this into the director logic.
     WarpToPopRange { zone_id: u16, id: u32 },
     /// Reset a player's action combo status.

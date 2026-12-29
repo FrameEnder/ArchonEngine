@@ -954,14 +954,15 @@ function drkWeaponskill(effects, player)
 end
 
 -- Living Shadow's simulacrum (80) attacks six times in its 22 s (Abyssal Drain, Plunge, Shadowbringer from 90, Edge of
--- Shadow, Bloodspiller, Carve and Spit, Disesteem from 100: 420 each, the job guide's numbers for its stronger ones
--- aside); with no pets on the server they land with the Dark Knight's next six weaponskills ("shadow_hits").
+-- Shadow, Bloodspiller, Carve and Spit, Disesteem from 100: 340 each, 420 from 88, the job guide's numbers for its
+-- stronger ones aside); with no pets on the server they land with the Dark Knight's next six weaponskills
+-- ("shadow_hits").
 function drkShadowHit(effects, player)
     local left = player:gauge("shadow_hits")
     if left <= 0 then
         return
     end
-    local potency = 420
+    local potency = tierPotency(player, { { 88, 420 }, { 1, 340 } })
     if left == 4 and player.level >= 90 then
         potency = 570
     elseif left == 1 and player.level >= 100 then
@@ -1044,8 +1045,8 @@ MCH_EFFECT_TACTICIAN = 1951
 MCH_EFFECT_BIOBLASTER = 1866
 
 -- A Machinist weaponskill: its damage (Increased Action Damage by level, Overheated's 20 for single-target ones),
--- Reassemble's sure critical direct hit, Wildfire's 240 for each (up to six; here as they land, since nothing marks
--- its end), and the turret's or queen's attacks while one is out (`petHit`.)
+-- Reassemble's sure critical direct hit, Wildfire's 100 for each, 240 from 78 (up to six; here as they land, since
+-- nothing marks its end), and the turret's or queen's attacks while one is out (`petHit`.)
 function mchShot(effects, player, potency, area)
     if not area and player:get_effect(MCH_EFFECT_OVERHEATED) ~= nil then
         potency = potency + 20
@@ -1058,7 +1059,8 @@ function mchShot(effects, player, potency, area)
     effects:damage(DAMAGE_TYPE_PIERCING, physicalDamage(player, levelPotency(player, potency, LEVEL_MCH_ACTION_DAMAGE)))
     local wildfire = player:get_effect(MCH_EFFECT_WILDFIRE)
     if wildfire ~= nil and wildfire.param > 0 then
-        effects:damage(DAMAGE_TYPE_MAGIC, physicalDamage(player, 240))
+        local each = tierPotency(player, { { 78, 240 }, { 1, 100 } })
+        effects:damage(DAMAGE_TYPE_MAGIC, physicalDamage(player, each))
         effects:consume_effect_stack(MCH_EFFECT_WILDFIRE)
     end
     petHit(effects, player)
@@ -1087,6 +1089,7 @@ end
 -- Samurai. The numbers by level are the game's own tooltips' (7.x), and what the captures of 2026-12-27 have of a
 -- Samurai at 50 agrees with them (docs/src/fork/combat.md, "The Samurai").
 SAM_EFFECT_FUGETSU = 1298
+SAM_EFFECT_MEDITATE = 1231
 SAM_EFFECT_FUKA = 1299
 SAM_EFFECT_HIGANBANA = 1228
 SAM_EFFECT_MEIKYO_SHISUI = 1233
@@ -1531,6 +1534,7 @@ AST_EFFECT_COMBUST_II = 843
 AST_EFFECT_COMBUST_III = 1881
 AST_EFFECT_ASPECTED_BENEFIC = 835
 AST_EFFECT_ASPECTED_HELIOS = 836
+AST_EFFECT_OPPOSITION = 1879
 AST_EFFECT_HELIOS_CONJUNCTION = 3894
 AST_EFFECT_LIGHTSPEED = 841
 AST_EFFECT_DIVINATION = 1878

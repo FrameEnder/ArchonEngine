@@ -9,7 +9,8 @@ use glam::Vec3A;
 use kawari::{
     common::{CharacterMode, HandlerType, ObjectId, WarpType},
     ipc::zone::{
-        ActorControlCategory, Condition, ServerZoneIpcData, TargetEffect, TargetEffectKind,
+        ActionType, ActorControlCategory, Condition, ServerZoneIpcData, TargetEffect,
+        TargetEffectKind,
     },
 };
 
@@ -6357,4 +6358,177 @@ fn a_samurai_s_guard_is_spent_on_a_hit() {
         };
         assert_eq!(job_gauge.get(GaugeField::Kenki), kenki);
     }
+}
+
+/// Bob, 2026-12-29, of what still wasn't retail's: "Buffs land the moment you act; on retail they land up to 0.8 s
+/// later." A status comes with its action's result, the action's own time after its effect (`landings.rs`), and does
+/// nothing before; a counted one counts on from one still on its way; the dead get none.
+#[test]
+fn a_status_lands_with_its_action_s_result() {
+    use crate::server::{
+        landings::{self, Arriving, Landing},
+        task::QueuedTaskData,
+    };
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let mut landing = Landing::new(player, 77, player);
+    landing.statuses.push(Arriving {
+        status: 76,
+        strength: 0,
+        param: 0,
+        duration: 20.0,
+    });
+    // Fight or Flight.
+    landings::send(&mut world.instance, player, ActionType::Action, 20, landing);
+    let has = |world: &TestWorld| {
+        world
+            .instance
+            .find_actor(player)
+            .and_then(|actor| actor.status_effects())
+            .is_some_and(|effects| effects.get(76).is_some())
+    };
+    assert!(!has(&world), "nothing before it lands");
+    let task = world
+        .instance
+        .queued_tasks
+        .iter()
+        .find(|task| matches!(task.data, QueuedTaskData::StatusesLand { .. }))
+        .cloned()
+        .expect("on its way");
+    let left = task
+        .point
+        .saturating_duration_since(std::time::Instant::now())
+        .as_secs_f32();
+    assert!((0.55..=0.62).contains(&left), "retail's 0.62 s: {left}");
+    let QueuedTaskData::StatusesLand { landing } = &task.data else {
+        unreachable!()
+    };
+    landings::land(&world.network, &mut world.instance, player, landing);
+    assert!(has(&world));
+    let results: Vec<_> = world
+        .sent(player)
+        .into_iter()
+        .filter_map(|message| match message {
+            FromServer::PacketSegment(segment, _) => match segment.data {
+                ServerZoneIpcData::EffectResult(result) => Some(result),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].global_sequence, 77);
+    assert_eq!(results[0].statuses[0].id, 76);
+
+    // A Vulnerability Up (202) of 2 on its way: the next one's a third.
+    let mut second = Landing::new(player, 78, player);
+    second.statuses.push(Arriving {
+        status: 202,
+        strength: 0,
+        param: 2,
+        duration: 10.0,
+    });
+    landings::send(&mut world.instance, player, ActionType::Action, 1, second);
+    assert_eq!(landings::count_on_its_way(&world.instance, player, 202), 2);
+
+    // Nothing for one who fell meanwhile.
+    if let Some(actor) = world.instance.find_actor_mut(player) {
+        actor.get_common_spawn_mut().health_points = 0;
+        actor.status_effects_mut().unwrap().remove(76);
+    }
+    landings::land(&world.network, &mut world.instance, player, landing);
+    assert!(!has(&world));
+}
+
+/// Bob, 2026-12-29: "Meditate gives everything at once instead of over 15 s". 10 Kenki each tick in battle, none out of
+/// it, and it ends as he moves or acts, on its way or landed (`channel.rs`.)
+#[test]
+fn meditate_is_held() {
+    use crate::lua::{GaugeField, PeriodicKind, PeriodicSpec};
+    use crate::server::{
+        channel::{BrokenBy, break_off},
+        landings::{self, Arriving, Landing},
+        periodic::{add_periodic_effect, periodic_tick},
+        task::QueuedTaskData,
+    };
+    const MEDITATE: u16 = 1231;
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let give = |world: &mut TestWorld| {
+        world
+            .instance
+            .find_actor_mut(player)
+            .and_then(|actor| actor.status_effects_mut())
+            .unwrap()
+            .add(MEDITATE, 0, 15.0, player);
+    };
+    let kenki = |world: &TestWorld| match world.instance.find_actor(player) {
+        Some(NetworkedActor::Player { job_gauge, .. }) => job_gauge.get(GaugeField::Kenki),
+        _ => 0,
+    };
+    let tick = |world: &mut TestWorld| {
+        for effect in &mut world.instance.periodic_effects {
+            effect.next_tick = std::time::Instant::now();
+        }
+        periodic_tick(world.network.clone(), &mut world.instance);
+    };
+    give(&mut world);
+    add_periodic_effect(
+        &mut world.instance,
+        player,
+        player,
+        &PeriodicSpec {
+            effect_id: MEDITATE,
+            kind: PeriodicKind::Gauge(GaugeField::Kenki),
+            amount: 10,
+            on_self: true,
+        },
+    );
+    tick(&mut world);
+    assert_eq!(kenki(&world), 0, "out of battle");
+    if let Some(NetworkedActor::Player { conditions, .. }) = world.instance.find_actor_mut(player) {
+        conditions.set_condition(Condition::InCombat);
+    }
+    tick(&mut world);
+    tick(&mut world);
+    assert_eq!(kenki(&world), 20);
+
+    let held = |status: u16| status == MEDITATE;
+    let network = world.network.clone();
+    break_off(
+        &network,
+        &mut world.instance,
+        player,
+        BrokenBy::Moving,
+        held,
+    );
+    tick(&mut world);
+    assert_eq!(kenki(&world), 20, "he moved");
+
+    // And one he moved before it landed never comes.
+    let mut landing = Landing::new(player, 5, player);
+    landing.statuses.push(Arriving {
+        status: MEDITATE,
+        strength: 0,
+        param: 0,
+        duration: 15.0,
+    });
+    landings::send(
+        &mut world.instance,
+        player,
+        ActionType::Action,
+        7497,
+        landing,
+    );
+    break_off(
+        &network,
+        &mut world.instance,
+        player,
+        BrokenBy::Acting,
+        held,
+    );
+    assert!(world.instance.queued_tasks.iter().all(|task| !matches!(
+        &task.data,
+        QueuedTaskData::StatusesLand { landing } if !landing.statuses.is_empty()
+    )));
 }

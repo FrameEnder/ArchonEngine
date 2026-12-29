@@ -1,9 +1,9 @@
 -- Verthunder (Lv. 4): 360; 6 Black Mana; Verfire Ready half the time from 26 (always with Acceleration, which it spends).
--- Potencies: the official job guide (7.x), at level 100; its traits' lower ones below (`tierPotency`).
+-- Potencies: the game's own tooltips (7.x), by level; those above are level 100's.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    rdmMagic(effects, player, tierPotency(player, { { 62, 360 }, { 1, 310 } }))
+    rdmMagic(effects, player, tierPotency(player, { { 62, 360 }, { 1, 300 } }))
     rdmMana(effects, 0, 6)
     local accelerated = player:get_effect(RDM_EFFECT_ACCELERATION) ~= nil
     if accelerated then

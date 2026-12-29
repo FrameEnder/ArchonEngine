@@ -7317,3 +7317,68 @@ class NpcAuditTest(unittest.TestCase):
         self.assertIn('{ "time": 0, "data": { "type": "action", "action_id": 75 } }', changed)
         self.assertEqual(json.loads(changed)["animation_locks"], {"75": 2.1})
         self.assertTrue(json.loads(changed)["fixed"])
+
+
+class PotenciesTest(unittest.TestCase):
+    """Bob, 2026-12-29: "Many later jobs still have wrong potencies at low levels."""
+
+    TIP = "威力：<If(GreaterThanOrEqualTo(PlayerParameter(72),84))>200<Else/>150</If>"
+
+    def test_a_tooltip_by_level(self):
+        from questkit import potencies
+
+        self.assertEqual(potencies.of_tooltip(potencies.text_at(self.TIP, 83, 21)), {150})
+        self.assertEqual(potencies.of_tooltip(potencies.text_at(self.TIP, 84, 21)), {200})
+
+    def test_a_script_against_its_tooltip(self):
+        from questkit import potencies
+
+        if potencies.lua54 is None:
+            self.skipTest("lupa isn't installed")
+
+        with tempfile.TemporaryDirectory() as folder:
+            tips, actions, traits = (Path(folder) / name for name in ("tips.csv", "actions.csv", "traits.csv"))
+            columns = "#,Name,ClassJob,ClassJobLevel,IsPvP\n"
+            actions.write_text(columns + "31,x,3,1,False\n", encoding="utf-8")
+            traits.write_text("#,Level\n", encoding="utf-8")
+            # Heavy Swing: 150, 200 from 84, 240 from 94, as its script has it.
+            tip = ("威力：<If(GreaterThanOrEqualTo(PlayerParameter(72),94))>240<Else/>"
+                   "<If(GreaterThanOrEqualTo(PlayerParameter(72),84))>200<Else/>150</If></If>")
+            tips.write_text(f'31,"{tip}"\n', encoding="utf-8")
+            self.assertEqual(potencies.compare(tips, actions, traits), [])
+            tips.write_text(f'31,"{self.TIP}"\n', encoding="utf-8")
+            self.assertIn("    from 94: tooltip [200], script lacks [200], has [240]",
+                          potencies.compare(tips, actions, traits))
+
+
+class LandingsTest(unittest.TestCase):
+    """Bob, 2026-12-29: "Buffs land the moment you act; on retail they land up to 0.8 s later."""
+
+    def test_delays_and_medians(self):
+        from questkit import landings
+
+        me, foe = 0x10000001, 0x40000001
+
+        class Segment:
+            def __init__(self, name, t, src, data):
+                self.name, self.t, self.src, self.data, self.dir = name, t, src, data, "out"
+
+        class Capture:
+            def segments(self, protocols):
+                for n, delay in enumerate((0.62, 0.6, 0.7)):
+                    effect = bytearray(120)
+                    struct.pack_into("<II", effect, 8, 20, n + 1)
+                    effect[31] = 1
+                    yield Segment("ActionEffect1", n * 10.0, me, bytes(effect))
+                    result = struct.pack("<III", 1, n + 1, me) + bytes(20)
+                    yield Segment("EffectResult", n * 10.0 + delay, me, result)
+                    yield Segment("EffectResultBasic", n * 10.0 + delay + 0.2, foe, result)
+                    # Another zone's with the same number.
+                    yield Segment("EffectResult", n * 10.0 + 400, foe, result)
+
+        class Names:
+            def name(self, segment):
+                return segment.name
+
+        found = landings.table(landings.observe(Capture(), Names()))
+        self.assertEqual(found, {20: [0.62, 0.82]})

@@ -1,10 +1,9 @@
 -- Vorpal Thrust (Lv. 4), after True Thrust.
 -- Also used by Miraudont in a quest battle (recorded_amounts there); NPCs never have a combo, so they keep NPC_POTENCY.
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
+-- Potencies: the game's own tooltips (7.x), by level.
 local NPC_POTENCY = 140
-local POTENCY = 130
-local COMBO_POTENCY = 240
+local POTENCY = { { 76, 130 }, { 1, 100 } }
+local COMBO_POTENCY = { { 76, 280 }, { 1, 250 } }
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
@@ -14,9 +13,9 @@ function doAction(player, in_combo)
     end
     drgWeaponskill(effects, player)
 
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     if in_combo then
-        potency = COMBO_POTENCY
+        potency = tierPotency(player, COMBO_POTENCY)
     end
     effects:damage(DAMAGE_TYPE_PIERCING, drgDamage(player, potency))
 

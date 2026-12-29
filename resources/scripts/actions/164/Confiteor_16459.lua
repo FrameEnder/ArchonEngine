@@ -1,11 +1,11 @@
 -- Confiteor (Lv. 80): 500 on the target, 60 % less round it, 1,000 under Requiescat; only with Confiteor Ready; heals 400.
--- Potencies: the official job guide (7.x), at level 100.
+-- Potencies: the game's own tooltips (7.x), by level; those above are level 100's.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    local potency = 500
+    local potency = tierPotency(player, { { 94, 500 }, { 1, 420 } })
     if player:get_effect(PLD_EFFECT_REQUIESCAT) ~= nil then
-        potency = 1000
+        potency = tierPotency(player, { { 94, 1000 }, { 1, 920 } })
         effects:consume_effect_stack(PLD_EFFECT_REQUIESCAT)
     end
     effects:aoe_falloff(60)

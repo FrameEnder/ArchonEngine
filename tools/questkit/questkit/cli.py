@@ -873,6 +873,24 @@ def _rates(args) -> int:
     return 0 if not any(rate.problems for rate in rates) else 1
 
 
+def _landings(args) -> int:
+    from . import landings
+
+    found = landings.read([Path(path) for path in args.captures])
+    print(f"{len(found)} actions; usually {landings.usual(found)} s (on oneself, on others)")
+    if args.save:
+        print(landings.write(found))
+    return 0
+
+
+def _potencies(args) -> int:
+    from . import potencies
+
+    lines = potencies.compare(Path(args.tooltips), Path(args.actions), Path(args.traits), set(args.job))
+    print("\n".join(lines) or "Every script has its tooltip's potencies at every level")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="questkit", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -961,6 +979,23 @@ def main(argv=None) -> int:
                                                      "`chance` in its timeline")
     p.add_argument("--when", default="", help="the date to note in the comments --fix writes")
     p.set_defaults(run=_rates)
+
+    p = commands.add_parser("potencies", help="the action scripts' potencies against the game's tooltips, at every "
+                                              "level")
+    p.add_argument("--tooltips", required=True, help="the ActionTransient sheet as CSV, its text with the level "
+                                                     "conditions (the Chinese or Korean client's); game text, kept out "
+                                                     "of the repository")
+    p.add_argument("--actions", required=True, help="the Action sheet as CSV")
+    p.add_argument("--traits", required=True, help="the Trait sheet as CSV")
+    p.add_argument("--job", type=int, action="append", default=[], help="only this ClassJob (again for more)")
+    p.set_defaults(run=_potencies)
+
+    p = commands.add_parser("landings", help="how long after its effect each action's results land, in Chronofoil "
+                                             "captures")
+    p.add_argument("captures", nargs="+", help="captures (.cfcap) or folders of them: every one there is, as --save "
+                                               "writes the table anew")
+    p.add_argument("--save", action="store_true", help="write resources/data/action_landings.json")
+    p.set_defaults(run=_landings)
 
     p = commands.add_parser("chronofoil", help="what's in Chronofoil captures (retail sessions): zones, duties, fights")
     p.add_argument("captures", nargs="*",

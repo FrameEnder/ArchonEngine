@@ -849,6 +849,15 @@ recording when scenes are pinned.
 
 ## lint
 
+`questkit landings <captures and folders> [--save]` (2026-12-29; `questkit/landings.py`): how long after its ActionEffect
+each action's results come, on its user and on others, from every capture given (each once, whatever it's named);
+`--save` writes `resources/data/action_landings.json` anew, so give it all of them.
+
+`questkit potencies --tooltips <csv> --actions <csv> --traits <csv> [--job N]` (2026-12-29; `questkit/potencies.py`): every
+action script's potencies against its tooltip's at every level ([Combat](combat.md#potencies-by-level)). The sheets are the
+game's and stay out of the repository; the tooltips' has to keep the level conditions in its text, as the Chinese and
+Korean clients' exports do.
+
 `questkit lint` finds what fails silently in game:
 
 * an action an NPC uses with no action script (the server only logs "isn't scripted yet" and the NPC does nothing):

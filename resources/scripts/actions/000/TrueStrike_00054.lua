@@ -1,10 +1,9 @@
 -- True Strike (Lv. 4): changes to coeurl form.
 -- Raptor's Fury (the gauge's "raptor_fury") adds 200.
 -- NPCs use this ID too (quest battles): they keep NPC_POTENCY and nothing else, see isPlayerCaster.
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
+-- Potencies: the game's own tooltips (7.x), by level.
 local NPC_POTENCY = 260
-local POTENCY = 270
+local POTENCY = { { 84, 300 }, { 1, 260 } }
 local FORM_DURATION = 30.0
 
 function doAction(player, in_combo)
@@ -19,7 +18,7 @@ function doAction(player, in_combo)
         return effects
     end
 
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     -- Raptor's Fury: 200 more (Twin Snakes gives it.)
     if mnkSpendFury(effects, player, "raptor_fury") then
         potency = potency + 200

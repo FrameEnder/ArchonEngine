@@ -195,6 +195,8 @@ pub struct GameData {
     pub base_param_sheet: BaseParamSheet,
     /// Statuses Esuna can remove (Status.CanDispel), read the first time it's needed.
     dispellable_statuses: Option<std::collections::HashSet<u16>>,
+    /// Statuses that end as their bearer moves or acts (`server/channel.rs`), read the first time they're needed.
+    held_statuses: Option<std::collections::HashSet<u16>>,
     /// Read the first time they're needed: the omens (areas' markers), and the models' sizes (hitboxes.)
     omen_sheet: Option<OmenSheet>,
     model_chara_sheet: Option<ModelCharaSheet>,
@@ -4149,6 +4151,31 @@ impl GameData {
         }
         let _ = PERMANENT_STATUSES.set(permanent);
         let _ = HARMFUL_STATUSES.set(harmful);
+    }
+
+    /// Whether a status lasts only while its bearer stands still and does nothing (`server/channel.rs`.)
+    pub fn is_held_status(&mut self, status_id: u16) -> bool {
+        if self.held_statuses.is_none() {
+            let sheet = icarus::Status::StatusSheet::read_from(
+                &mut self.resource,
+                get_config().world.language(),
+            );
+            self.held_statuses = Some(
+                sheet
+                    .map(|sheet| {
+                        sheet
+                            .into_iter()
+                            .flatten_subrows()
+                            .filter(|(_, row)| row.Flags == crate::server::HELD_STATUS_FLAGS)
+                            .map(|(id, _)| id as u16)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            );
+        }
+        self.held_statuses
+            .as_ref()
+            .is_some_and(|statuses| statuses.contains(&status_id))
     }
 
     /// Whether a status can be removed by Esuna and the like (Status.CanDispel.)

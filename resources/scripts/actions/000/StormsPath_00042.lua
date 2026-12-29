@@ -1,9 +1,8 @@
 -- Storm's Path (Lv. 26), after Maim. Combo bonus: restores own HP.
 -- Combo bonus: Beast Gauge +20 (Global.lua's warGainBeast).
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
-local POTENCY = 220
-local COMBO_POTENCY = 380
+-- Potencies: the game's own tooltips (7.x), by level.
+local POTENCY = { { 94, 220 }, { 84, 160 }, { 1, 100 } }
+local COMBO_POTENCY = { { 94, 500 }, { 84, 440 }, { 1, 380 } }
 local HEAL_POTENCY = 250
 
 function doAction(player, in_combo)
@@ -11,9 +10,9 @@ function doAction(player, in_combo)
     if isPlayerCaster(player) then
         warBerserk(effects, player)
     end
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     if in_combo then
-        potency = COMBO_POTENCY
+        potency = tierPotency(player, COMBO_POTENCY)
     end
     effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
     if in_combo then
