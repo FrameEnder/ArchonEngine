@@ -735,7 +735,7 @@ impl BaseParameters {
     }
 
     /// Calculates amount of healing to apply based on potency.
-    fn calc_heal_amount(&self, potency: u32) -> u16 {
+    pub fn calc_heal_amount(&self, potency: u32) -> u16 {
         if self.retail_formula {
             let f_wd = self.weapon_factor(self.primary_stat_modifier, self.weapon_magic_damage);
             let coefficient = anchored(&HEALING_POTENCY_ANCHORS, self.level.max(1));
@@ -822,7 +822,29 @@ impl BaseParameters {
     }
 }
 
+/// The haste a class's traits give it always: Greased Lightning, 5 % quicker for a Pugilist or Monk, 10 % from 20, 15 %
+/// from 40 and 20 % from 76 (the traits' levels and percentages are the game's own; retail's PlayerStats had 95 for
+/// Bob's Pugilist at 4 all 73 times, and a Monk's auto-attacks came every 2.05 s for a 2.56 s weapon.)
+pub fn trait_haste(classjob: u8, level: u8) -> u32 {
+    if !matches!(classjob, 2 | 20) {
+        return 100;
+    }
+    match level {
+        76.. => 80,
+        40.. => 85,
+        20.. => 90,
+        _ => 95,
+    }
+}
+
 impl BaseParameters {
+    /// Their statuses' haste, and the time between auto-attacks PlayerStats has with it (retail, Bob's Chronofoil
+    /// captures: 2640 became 2376 at 90, 3440 2752 at 80 and 3302 at 96, 2000 3200 at 160.)
+    pub fn apply_haste(&mut self, haste: u32) {
+        self.haste = haste;
+        self.delay = self.delay * haste / 100;
+    }
+
     /// A recast after speed and haste, in milliseconds: like a cast time (Skill Speed for weaponskills, Spell Speed for
     /// spells), but never under 1.5 s (the client's recast adjustment, called by
     /// `Client::Game::ActionManager::GetAdjustedRecastTime` for actions with at most one charge; read on the
@@ -1169,6 +1191,8 @@ impl ZoneConnection {
         if self.echo_multiplier > 1.0 {
             parameters.hp = (parameters.hp as f32 * self.echo_multiplier).round() as u32;
         }
+        let innate = trait_haste(self.player_data.classjob.current_class as u8, level as u8);
+        parameters.apply_haste(innate * self.haste / 100);
         parameters
     }
 

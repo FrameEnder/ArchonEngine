@@ -1,23 +1,25 @@
 -- Aeolian Edge (Lv. 26), after Gust Slash.
--- NOTE: the rear bonuses (280, 460) aren't implemented.
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
-local POTENCY = 220
-local COMBO_POTENCY = 280
+-- 60 more from the target's rear.
+-- Potencies: the game's own tooltips (7.x), by level.
+local POTENCY = { { 94, 220 }, { 74, 140 }, { 1, 100 } }
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    local potency = POTENCY
+    local base = tierPotency(player, POTENCY)
+    local potency = base
     if in_combo then
-        potency = COMBO_POTENCY
-        ninGainNinki(effects, player, 15)
+        potency = base + 180
+        ninGainNinki(effects, player, tierPotency(player, NIN_FINISHER_NINKI))
     end
     -- Each Kazematoi (Armor Crush's) adds 100 and is spent.
     if player:gauge("kazematoi") > 0 then
+        base = base + 100
         potency = potency + 100
         effects:gauge_add("kazematoi", -1)
     end
-    effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
+    local bonus
+    potency, bonus = sidedPotency(player, base, potency, "rear", 60)
+    effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency), bonus)
     ninBunshin(effects, player, false)
 
     return effects

@@ -4,7 +4,7 @@
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
     vprDamage(effects, player, 300)
-    effects:gain_effect_self(VPR_EFFECT_SWIFTSCALED, 0, 40.0)
+    effects:gain_effect_self(VPR_EFFECT_SWIFTSCALED, 0, 40.0, -15)
     effects:gain_effect_self(VPR_EFFECT_FELLSKINS_VENOM, 0, 30.0)
     vprOfferings(effects, player, 5)
 

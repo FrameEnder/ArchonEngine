@@ -758,3 +758,174 @@ fn every_fate_s_script_runs_on_the_server() {
         assert!(errors.is_empty(), "{script}: {errors:?}");
     }
 }
+
+/// Bob, 2026-12-28, on a Samurai at 50 in Master Musosai's quest battle: "something doesn't feel right about these
+/// samurai actions … you should have comparison with retail". What each of its actions does by level: potencies, the
+/// share of them the damage shows as its combo's and its side's, Kenki, Sen, Meditation and the buffs' strength. The
+/// numbers at 50 are his Chronofoil captures' of 2026-12-27 (5f05f877, df31880a and 60bb0f75), the others the game's own
+/// tooltips'.
+#[test]
+fn the_samurai_as_retail_s_by_level() {
+    use crate::StatusEffects;
+    use crate::lua::{GaugeField, GaugeOp};
+    use crate::server::TargetSide;
+    use kawari::ipc::zone::TargetEffectKind;
+
+    const MEIKYO: u16 = 1233;
+    let run = |script: &str, level: u8, combo: bool, side: TargetSide, statuses: &[(u16, u16)]| {
+        let lua = new_lua();
+        lua.0
+            .globals()
+            .set("GAME_DATA", Arc::new(Mutex::new(GameData::default())))
+            .unwrap();
+        // Damage as its potency.
+        lua.0
+            .load("function physicalDamage(player, potency) return potency end")
+            .exec()
+            .unwrap();
+        let mut status_effects = StatusEffects::default();
+        for (status, param) in statuses {
+            status_effects.add(*status, *param, 20.0, ObjectId(1));
+        }
+        let mut player = LuaPlayer {
+            is_player: true,
+            current_level: level,
+            target_side: Some(side),
+            status_effects,
+            ..Default::default()
+        };
+        run_file(&lua.0, &format!("resources/scripts/actions/{script}.lua")).unwrap();
+        let run: mlua::Function = lua.0.globals().get("doAction").unwrap();
+        lua.0
+            .scope(|scope| {
+                let player = scope.create_userdata_ref_mut(&mut player)?;
+                run.call::<EffectsBuilder>((player, combo))
+            })
+            .unwrap()
+    };
+    let damage = |effects: &EffectsBuilder| {
+        effects
+            .effects
+            .iter()
+            .find_map(|effect| match effect.0 {
+                TargetEffectKind::Damage {
+                    amount,
+                    bonus_percent,
+                    ..
+                } => Some((amount, bonus_percent)),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let buff = |effects: &EffectsBuilder| {
+        effects.effects.iter().find_map(|effect| match effect.0 {
+            TargetEffectKind::GainEffectSelf {
+                effect_id,
+                unk1,
+                duration,
+                ..
+            } => Some((effect_id, unk1 as i8, duration)),
+            _ => None,
+        })
+    };
+    let kenki = |effects: &EffectsBuilder| {
+        effects
+            .gauge_ops
+            .iter()
+            .map(|op| match op {
+                GaugeOp::Add(GaugeField::Kenki, amount) => *amount,
+                _ => 0,
+            })
+            .sum::<i16>()
+    };
+    use TargetSide::{Flank, Front, Rear};
+    let none: &[(u16, u16)] = &[];
+
+    // At 50, as retail's: potency and the bonus byte.
+    for (script, combo, side, wanted) in [
+        ("074/Hakaze_07477", false, Front, (180, 0)),
+        ("074/Jinpu_07478", true, Front, (260, 61)),
+        ("074/Shifu_07479", true, Front, (260, 61)),
+        ("074/Yukikaze_07480", true, Front, (280, 64)),
+        ("074/Gekko_07481", true, Front, (310, 67)),
+        ("074/Gekko_07481", true, Rear, (360, 72)),
+        ("074/Gekko_07481", true, Flank, (310, 67)),
+        ("074/Kasha_07482", true, Front, (310, 67)),
+        ("074/Kasha_07482", true, Flank, (360, 72)),
+        ("074/Mangetsu_07484", true, Front, (120, 16)),
+        ("074/Jinpu_07478", false, Front, (100, 0)),
+        ("074/MidareSetsugekka_07487", false, Front, (620, 0)),
+        ("074/Higanbana_07489", false, Front, (200, 0)),
+        // (Other jobs' the captures have at their levels, by the same byte.)
+        ("000/SnapPunch_00056", false, Flank, (290, 20)),
+        ("000/SnapPunch_00056", false, Front, (230, 0)),
+        ("000/Demolish_00066", false, Rear, (340, 17)),
+        ("022/AeolianEdge_02255", true, Rear, (340, 70)),
+        ("022/AeolianEdge_02255", true, Front, (280, 64)),
+        ("000/ChaosThrust_00088", true, Rear, (260, 61)),
+        ("000/ChaosThrust_00088", true, Front, (220, 54)),
+        ("000/ChaosThrust_00088", false, Rear, (140, 28)),
+    ] {
+        let effects = run(script, 50, combo, side, none);
+        assert_eq!(damage(&effects), wanted, "{script} {combo} {side:?}");
+        assert_eq!(kenki(&effects), 0, "{script}: no Kenki below 52");
+        assert!(
+            !effects
+                .gauge_ops
+                .iter()
+                .any(|op| matches!(op, GaugeOp::Add(GaugeField::Meditation, _))),
+            "{script}: no Meditation below 80"
+        );
+    }
+    // True North counts from anywhere.
+    let anywhere = run("074/Kasha_07482", 50, true, Front, &[(1250, 0)]);
+    assert_eq!(damage(&anywhere), (360, 72));
+    // And so does every side of one that has none.
+    let no_sides = run("074/Kasha_07482", 50, true, TargetSide::Any, none);
+    assert_eq!(damage(&no_sides), (360, 72));
+    // The damage over time's 45, 50 from 94.
+    for (level, potency) in [(50, 45), (94, 50)] {
+        let higanbana = run("074/Higanbana_07489", level, false, Front, none);
+        assert_eq!(higanbana.periodic[0].amount, potency);
+    }
+    // Fugetsu 10 % and Fuka -10, 13 from 78.
+    for (level, strength) in [(50, 10), (77, 10), (78, 13)] {
+        let jinpu = run("074/Jinpu_07478", level, true, Front, none);
+        assert_eq!(buff(&jinpu), Some((1298, strength, 40.0)));
+        let shifu = run("074/Shifu_07479", level, true, Front, none);
+        assert_eq!(buff(&shifu), Some((1299, -strength, 40.0)));
+    }
+    assert_eq!(buff(&run("074/Jinpu_07478", 50, false, Front, none)), None);
+    // Meikyo Shisui: the step whole without its combo, Gekko with Fugetsu, one of its three spent; an Iaijutsu spends none.
+    let meikyo = &[(MEIKYO, 3)];
+    let gekko = run("074/Gekko_07481", 50, false, Front, meikyo);
+    assert_eq!(damage(&gekko), (310, 67));
+    assert_eq!(buff(&gekko), Some((1298, 10, 40.0)));
+    assert_eq!(gekko.consumed_stacks, [MEIKYO]);
+    let hakaze = run("074/Hakaze_07477", 50, false, Front, meikyo);
+    assert_eq!(hakaze.consumed_stacks, [MEIKYO]);
+    let midare = run("074/MidareSetsugekka_07487", 50, false, Front, meikyo);
+    assert!(midare.consumed_stacks.is_empty());
+    // Kenki by level.
+    for (script, by_level) in [
+        ("074/Hakaze_07477", [(52, 0), (61, 0), (62, 5)]),
+        ("074/Jinpu_07478", [(52, 0), (61, 0), (62, 5)]),
+        ("074/Gekko_07481", [(51, 0), (52, 5), (62, 10)]),
+        ("074/Yukikaze_07480", [(51, 0), (52, 10), (62, 15)]),
+        ("074/Enpi_07486", [(51, 0), (52, 5), (62, 10)]),
+    ] {
+        for (level, wanted) in by_level {
+            let effects = run(script, level, true, Front, none);
+            assert_eq!(kenki(&effects), wanted, "{script} at {level}");
+        }
+    }
+    // Each Iaijutsu's Tsubame-gaeshi has its own status, the other's gone; a Meditation stack from 80.
+    let goken = run("074/TenkaGoken_07488", 80, false, Front, &[(4216, 0)]);
+    assert_eq!(buff(&goken), Some((3852, 0, 30.0)));
+    assert_eq!(goken.consumed_effects, [4216]);
+    assert!(
+        goken
+            .gauge_ops
+            .contains(&GaugeOp::Add(GaugeField::Meditation, 1))
+    );
+}

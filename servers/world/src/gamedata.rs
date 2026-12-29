@@ -4111,6 +4111,21 @@ impl GameData {
                 .is_some_and(|starters| starters.contains(&(action_id as u16)))
     }
 
+    /// Whether an enemy has no front or back (the BNpcBase sheet's IsOmnidirectional: its ring is whole.)
+    pub fn has_no_sides(&self, base_id: u32) -> bool {
+        self.bnpc_base_sheet
+            .row(base_id)
+            .is_some_and(|row| row.IsOmnidirectional)
+    }
+
+    /// Whether an action leaves its user's combo alone (the Action sheet's PreservesCombo: the Samurai's Iaijutsu,
+    /// Enpi): it shows no ExecuteCombo.
+    pub fn preserves_combo(&self, action_id: u32) -> bool {
+        self.action_sheet
+            .row(action_id)
+            .is_some_and(|row| row.PreservesCombo)
+    }
+
     /// Reads which statuses a death leaves on (`stays_at_a_death`): the Status sheet's IsPermanent ones; and which are
     /// harmful (`is_harmful_status`.)
     fn note_statuses_kept_at_a_death(&mut self) {

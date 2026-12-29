@@ -3,9 +3,9 @@
 //! bots' alike (a bot's is kept on it, `PartyBot::gauge`); the action scripts change and read the counters by name
 //! (`effects:gauge_add`, `player:gauge`.)
 
-use kawari::ipc::zone::{ServerZoneIpcData, ServerZoneIpcSegment};
+use kawari::ipc::zone::{ServerZoneIpcData, ServerZoneIpcSegment, TargetEffect, TargetEffectKind};
 
-use crate::lua::{GaugeField, GaugeOp};
+use crate::lua::{EFFECT_ON_SOURCE, GaugeField, GaugeOp};
 
 /// ClassJob ID for White Mage.
 pub const CLASSJOB_WHITE_MAGE: u8 = 24;
@@ -82,6 +82,31 @@ const BLOOD_LILY_BLOOMED: u8 = 3;
 const DATA_OFFSET_LILY_TIMER: usize = 2;
 const DATA_OFFSET_LILY: usize = 4;
 const DATA_OFFSET_BLOOD_LILY: usize = 5;
+
+/// The effect that shows a job gauge's gain in an action's results, after the damage: `3E`, how much (or which Sen), a
+/// second amount (Black Mana), 0, 0, 80 and the gauge's own number.
+const GAUGE_GAIN_EFFECT: u8 = 62;
+
+/// Those numbers, as players' actions had them in Bob's Chronofoil captures: (counter, the gauge's number, which of the
+/// two amounts it is.) Kenki has none (none on 69 Hissatsu: Shinten nor on a Hakaze that gave 5). The others seen (the
+/// Black Mage's, the Monk's, the Viper's, the Pictomancer's) name something else than a gain and aren't here.
+const GAINS_SHOWN: &[(GaugeField, u16, usize)] = &[
+    (GaugeField::Beast, 52, 0), // Maim, Storm's Path: 10; Storm's Eye 20; Infuriate 50
+    (GaugeField::Ninki, 159, 0), // Spinning Edge, Gust Slash: 5
+    (GaugeField::Heat, 169, 0), // Split Shot: 5
+    (GaugeField::Battery, 245, 0), // Clean Shot: 10; Hot Shot 20
+    (GaugeField::Sen, 184, 0),  // Yukikaze 1, Gekko 2, Kasha 4
+    (GaugeField::WhiteMana, 186, 0), // Veraero 6; Jolt 2 and 2
+    (GaugeField::BlackMana, 186, 1), // Verthunder 6
+    (GaugeField::Fairy, 195, 0), // Energy Drain, Sacred Soil: 10
+    (GaugeField::Blood, 214, 0), // Souleater: 20
+    (GaugeField::Feathers, 235, 0), // Reverse Cascade: 1
+    (GaugeField::Esprit, 236, 0), // Cascade: 5
+    (GaugeField::Cartridges, 237, 0), // Solid Barrel: 1
+    (GaugeField::Meditation, 255, 0), // Midare Setsugekka, Higanbana: 1
+    (GaugeField::Soul, 256, 0), // Slice: 10; Soul Slice 50
+    (GaugeField::Shroud, 257, 0), // Gibbet, Gallows: 10
+];
 
 #[derive(Debug, Clone)]
 pub struct JobGauge {
@@ -222,6 +247,55 @@ impl JobGauge {
         named.push(("blood_lily", self.blood_lily as i32));
         named.push(("aetherflow", self.aetherflow as i32));
         named
+    }
+
+    /// What an action's results show of what the gauge gains from it (effect 62, `GAINS_SHOWN`): how much more of each
+    /// counter there will be, and for the Samurai's Sen which one came. Nothing for what's spent or already full.
+    pub fn shown_gains(&self, ops: &[GaugeOp]) -> Vec<TargetEffect> {
+        let mut shown: Vec<(u16, [u8; 2])> = Vec::new();
+        for op in ops {
+            let (field, value) = match *op {
+                GaugeOp::Add(field, amount) => (field, self.get(field).saturating_add(amount)),
+                GaugeOp::Set(field, value) => (field, value),
+                _ => continue,
+            };
+            let Some((_, gauge, byte)) = GAINS_SHOWN.iter().find(|(shown, ..)| *shown == field)
+            else {
+                continue;
+            };
+            let (low, high) = field.range();
+            let before = self.get(field);
+            let gained = match field {
+                GaugeField::Sen => value & !before,
+                _ => value.clamp(low, high) - before,
+            };
+            if gained <= 0 {
+                continue;
+            }
+            // (White and Black Mana are the two bytes of one.)
+            match shown.iter_mut().find(|(shown, _)| shown == gauge) {
+                Some((_, bytes)) => bytes[*byte] = gained as u8,
+                None => {
+                    let mut bytes = [0; 2];
+                    bytes[*byte] = gained as u8;
+                    shown.push((*gauge, bytes));
+                }
+            }
+        }
+        shown
+            .into_iter()
+            .map(|(gauge, [first, second])| {
+                TargetEffect(TargetEffectKind::Unknown {
+                    magic: GAUGE_GAIN_EFFECT,
+                    param0: first,
+                    param1: second,
+                    param2: 0,
+                    param3: 0,
+                    param4: EFFECT_ON_SOURCE,
+                    value: gauge,
+                })
+            })
+            .collect()
     }
 
     /// Applies a change requested by an action script.

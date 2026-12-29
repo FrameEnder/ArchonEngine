@@ -53,6 +53,10 @@ pub struct LuaPlayer {
     pub max_hp: u32,
     pub mp: u16,
     pub max_mp: u16,
+    /// Which side of its target it's on, for action scripts (`player:positional("rear")`), if it's aimed at another.
+    pub target_side: Option<crate::server::TargetSide>,
+    /// Whether anyone's after it (retail's InCombat), for action scripts (`player.in_combat`.)
+    pub in_combat: bool,
     /// Its target's level, for item scripts (a potion that only works up to one.)
     pub target_level: u8,
     /// The item being used is used up with its effect (`player:use_up_item()`, items/Items.lua.)
@@ -1504,6 +1508,24 @@ impl UserData for LuaPlayer {
                 .map(|(_, value)| *value)
                 .unwrap_or(0))
         });
+        // Whether a weaponskill's bonus from a target's "rear" or "flank" counts: they're there, the target has
+        // no sides, or True North (1250) makes it count anywhere.
+        methods.add_method("positional", |_, this, side: String| {
+            use crate::server::TargetSide;
+            const TRUE_NORTH: u16 = 1250;
+            let wanted = match side.as_str() {
+                "rear" => TargetSide::Rear,
+                "flank" => TargetSide::Flank,
+                _ => {
+                    return Err(mlua::Error::RuntimeError(format!(
+                        "positional: no side \"{side}\""
+                    )));
+                }
+            };
+            Ok(this.target_side == Some(wanted)
+                || this.target_side == Some(TargetSide::Any)
+                || (this.target_side.is_some() && this.status_effects.get(TRUE_NORTH).is_some()))
+        });
         methods.add_method("get_effect", |_, this, effect_id: u16| {
             Ok(this.status_effects.get(effect_id))
         });
@@ -1825,6 +1847,7 @@ impl UserData for LuaPlayer {
         });
         fields.add_field_method_get("classjob", |_, this| Ok(this.classjob));
         fields.add_field_method_get("is_player", |_, this| Ok(this.is_player));
+        fields.add_field_method_get("in_combat", |_, this| Ok(this.in_combat));
         fields.add_field_method_get("hp", |_, this| Ok(this.hp));
         fields.add_field_method_get("max_hp", |_, this| Ok(this.max_hp));
         fields.add_field_method_get("mp", |_, this| Ok(this.mp));

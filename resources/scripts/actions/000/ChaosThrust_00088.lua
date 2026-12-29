@@ -1,5 +1,5 @@
 -- Chaos Thrust (Lv. 50), after Disembowel. Combo bonus: damage over time.
--- NOTE: the rear bonuses (140, 260) aren't implemented.
+-- 40 more from the target's rear.
 -- Potencies: 7.x tooltip (max level); check the in-game tooltip at your level.
 local POTENCY = 100
 local COMBO_POTENCY = 220
@@ -14,7 +14,9 @@ function doAction(player, in_combo)
     if in_combo then
         potency = COMBO_POTENCY
     end
-    effects:damage(DAMAGE_TYPE_PIERCING, drgDamage(player, potency))
+    local bonus
+    potency, bonus = sidedPotency(player, POTENCY, potency, "rear", 40)
+    effects:damage(DAMAGE_TYPE_PIERCING, drgDamage(player, potency), bonus)
     if in_combo then
         effects:damage_over_time(EFFECT_CHAOS_THRUST, DURATION, drgDamage(player, DOT_POTENCY))
     end

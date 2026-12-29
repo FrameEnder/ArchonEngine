@@ -23,7 +23,9 @@ use crate::{
             update_actor_hp_mp_after_hit,
         },
         companion,
-        effect::{self, gain_effect, gain_effect_instance, process_effects_list},
+        effect::{
+            self, gain_effect, gain_effect_instance, gain_effect_of_strength, process_effects_list,
+        },
         first_attack,
         instance::{EventActionInterruption, Instance},
         modifiers,
@@ -71,9 +73,6 @@ pub(crate) fn casts_at_once(statuses: &StatusEffects, action: u32) -> bool {
         statuses.get(*status).is_some() && (actions.is_empty() || actions.contains(&action))
     })
 }
-
-/// Status effect: Presence of Mind. Reduces cast times by 20%.
-const EFFECT_PRESENCE_OF_MIND: u16 = 157;
 
 /// Status effect: Thin Air. The next action costs no MP.
 const EFFECT_THIN_AIR: u16 = 1217;
@@ -295,18 +294,26 @@ pub fn handle_action_messages(
             NetworkedActor::Npc { parameters, .. } => parameters,
             _ => unreachable!(),
         };
-        let mut adjusted_cast_time = parameters.get_adjusted_cast_time(category, cast_time);
+        let common = actor.get_common_spawn();
+        let mut adjusted_cast_time = (request.action_type == ActionType::Action)
+            .then(|| {
+                crate::client_rules::fixed_cast_ms(
+                    request.action_id,
+                    common.classjob_id,
+                    common.level,
+                )
+            })
+            .flatten()
+            .unwrap_or_else(|| parameters.get_adjusted_cast_time(category, cast_time));
 
-        // Swiftcast makes the next spell instant (and the jobs' own, `INSTANT_CASTS`), and Presence of Mind reduces cast
-        // times by 20%.
+        // Swiftcast makes the next spell instant (and the jobs' own, `INSTANT_CASTS`). (Presence of Mind's fifth off is in
+        // their haste, `modifiers::haste`.)
         if adjusted_cast_time > 0
             && let Some(effects) = actor.status_effects()
         {
             let instant = casts_at_once(effects, request.action_id);
             if effects.get(EFFECT_SWIFTCAST).is_some() || instant {
                 adjusted_cast_time = 0;
-            } else if effects.get(EFFECT_PRESENCE_OF_MIND).is_some() {
-                adjusted_cast_time = adjusted_cast_time * 80 / 100;
             }
         }
 
@@ -1113,6 +1120,7 @@ pub fn execute_action(
     };
 
     let in_combo;
+    let preserves_combo;
     let combo_action_id;
     let takes_part_in_combos;
     {
@@ -1125,6 +1133,8 @@ pub fn execute_action(
         };
         takes_part_in_combos = request.action_type == ActionType::Action
             && game_data.takes_part_in_combos(request.action_id);
+        preserves_combo = request.action_type == ActionType::Action
+            && game_data.preserves_combo(request.action_id);
 
         let data = data.lock();
         let Some(instance) = data.find_actor_instance(from_actor_id) else {
@@ -1194,8 +1204,10 @@ pub fn execute_action(
                 parameters,
                 spawn,
                 homepoint,
+                conditions,
                 ..
             } => {
+                lua_player.in_combat = conditions.has_condition(Condition::InCombat);
                 lua_player.player_data.teleport_query = teleport_query.clone();
                 lua_player.base_parameters = parameters.clone();
                 lua_player.player_data.character.content_id = spawn.content_id as i64;
@@ -1264,6 +1276,23 @@ pub fn execute_action(
         lua_player.max_hp = common_spawn.max_health_points;
         lua_player.mp = common_spawn.resource_points;
         lua_player.max_mp = common_spawn.max_resource_points;
+        lua_player.target_side = instance
+            .find_actor(request.target.object_id)
+            .filter(|_| request.target.object_id != from_actor_id)
+            .map(|target| {
+                let base_id = target.get_common_spawn().base_id;
+                if matches!(target, NetworkedActor::Npc { .. })
+                    && game_data.lock().has_no_sides(base_id)
+                {
+                    TargetSide::Any
+                } else {
+                    side_of(
+                        target.position().0,
+                        target.rotation(),
+                        common_spawn.position.0,
+                    )
+                }
+            });
         lua_player.target_level = instance
             .find_actor(request.target.object_id)
             .map_or(0, |target| target.get_common_spawn().level);
@@ -1817,6 +1846,14 @@ pub fn execute_action(
                     if as_player =>
                 {
                     let target_statuses = target.map(status_ids).unwrap_or_default();
+                    let strength_dealt = actor
+                        .status_effects()
+                        .map_or(1.0, modifiers::strength_dealt_multiplier);
+                    let kind = damage_type_of(&effects_builder.effects);
+                    modifiers::scale_periodic_by_buffs(
+                        &mut effects_builder.periodic,
+                        modifiers::damage_dealt_multiplier(&caster_statuses, kind) * strength_dealt,
+                    );
                     modifiers::apply_player_hit(
                         &mut effects_builder.effects,
                         &modifiers::PlayerHit {
@@ -1827,6 +1864,7 @@ pub fn execute_action(
                                 parameters.level_modifier.max(0) as u32,
                             ),
                             caster_statuses: &caster_statuses,
+                            strength_dealt,
                             target_statuses: &target_statuses,
                             target_classjob: target
                                 .map(|target| target.get_common_spawn().classjob_id)
@@ -2202,6 +2240,25 @@ pub fn execute_action(
                     QueuedTaskData::ResetCombo,
                 );
             }
+            // What the user's job gauge gains, after the damage (`JobGauge::shown_gains`.)
+            if let Some(NetworkedActor::Player { job_gauge, .. }) =
+                instance.find_actor(from_actor_id)
+            {
+                let after_damage = effects_builder
+                    .effects
+                    .iter()
+                    .rposition(|effect| {
+                        matches!(
+                            effect.0,
+                            TargetEffectKind::Damage { .. } | TargetEffectKind::Heal { .. }
+                        )
+                    })
+                    .map_or(0, |last| last + 1);
+                let gains = job_gauge.shown_gains(&effects_builder.gauge_ops);
+                effects_builder
+                    .effects
+                    .splice(after_damage..after_damage, gains);
+            }
             let out_of_combo_step = combo_action_id != 0 && !in_combo;
             let caster_is_player = matches!(
                 instance.find_actor(from_actor_id),
@@ -2212,6 +2269,10 @@ pub fn execute_action(
                 && is_combo_action(action_category)
                 && !AUTO_ATTACK_ACTIONS.contains(&request.action_id)
                 && !out_of_combo_step
+                // Nor one that leaves the combo alone (the Action sheet's PreservesCombo): none of retail's 71 such
+                // spells and weaponskills showed one in Bob's Chronofoil captures (Midare Setsugekka 169 times,
+                // Higanbana 77, Enpi 38), and 216 of the other 236 did.
+                && !preserves_combo
             {
                 effects_builder
                     .effects
@@ -2372,6 +2433,7 @@ pub fn execute_action(
                                     request.target.object_id,
                                     request.action_id,
                                 );
+                                spend_on_a_hit(&network, instance, request.target.object_id);
                             }
 
                             // Update from game data
@@ -2947,6 +3009,7 @@ pub fn execute_action(
                     effect_id,
                     duration,
                     param,
+                    unk1,
                     ..
                 } = effect.0
                     && aoe_result.is_none()
@@ -2957,7 +3020,7 @@ pub fn execute_action(
                         data.clone(),
                         ClientId::default(),
                         request.target.object_id,
-                        effect_id,
+                        (effect_id, unk1 as i8),
                         param,
                         duration,
                         from_actor_id, // It's always given by this player.
@@ -2979,6 +3042,7 @@ pub fn execute_action(
                     effect_id,
                     duration,
                     param,
+                    unk1,
                     ..
                 } = effect.0
                     && (num_self_entries as usize) < self_entries.len()
@@ -2988,7 +3052,7 @@ pub fn execute_action(
                         data.clone(),
                         from_id,
                         from_actor_id,
-                        effect_id,
+                        (effect_id, unk1 as i8),
                         param,
                         duration,
                         from_actor_id,
@@ -3797,15 +3861,16 @@ fn apply_area_of_effect(
                 effect_id,
                 duration,
                 param,
+                unk1,
                 ..
             } = effect.0
             {
-                gain_effect_instance(
+                gain_effect_of_strength(
                     network.clone(),
                     ClientId::default(),
                     instance,
                     *target_id,
-                    effect_id,
+                    (effect_id, unk1 as i8),
                     param,
                     duration,
                     from_actor_id,
@@ -4021,35 +4086,45 @@ fn apply_caster_results(
         }
     }
 
-    // A party bot's gauge is its own (its rotation reads it, `bot_rotation`.)
-    if !effects_builder.gauge_ops.is_empty() && instance.party_bots.contains_key(&from_actor_id) {
-        let level = instance
-            .find_actor(from_actor_id)
-            .map(|actor| actor.get_common_spawn().level)
-            .unwrap_or(1);
-        if let Some(bot) = instance.party_bots.get_mut(&from_actor_id) {
-            for op in &effects_builder.gauge_ops {
-                bot.gauge.apply(*op, level);
-            }
+    apply_gauge_ops(
+        &network,
+        instance,
+        from_actor_id,
+        &effects_builder.gauge_ops,
+    );
+}
+
+/// Changes a player's job gauge and shows it to them, or a party bot's own (its rotation reads it, `bot_rotation`.)
+fn apply_gauge_ops(
+    network: &Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+    ops: &[crate::lua::GaugeOp],
+) {
+    if ops.is_empty() {
+        return;
+    }
+    let level = instance
+        .find_actor(actor_id)
+        .map(|actor| actor.get_common_spawn().level)
+        .unwrap_or(1);
+    if let Some(bot) = instance.party_bots.get_mut(&actor_id) {
+        for op in ops {
+            bot.gauge.apply(*op, level);
         }
     }
-
-    // Update the job gauge
-    if !effects_builder.gauge_ops.is_empty()
-        && let Some(NetworkedActor::Player {
-            spawn, job_gauge, ..
-        }) = instance.find_actor_mut(from_actor_id)
+    if let Some(NetworkedActor::Player {
+        spawn, job_gauge, ..
+    }) = instance.find_actor_mut(actor_id)
     {
-        let level = spawn.common.level;
-        for op in &effects_builder.gauge_ops {
+        for op in ops {
             job_gauge.apply(*op, level);
         }
 
         let ipc = job_gauge.to_ipc(spawn.common.classjob_id);
-        let mut network = network.lock();
-        network.send_to_by_actor_id(
-            from_actor_id,
-            FromServer::PacketSegment(ipc, from_actor_id),
+        network.lock().send_to_by_actor_id(
+            actor_id,
+            FromServer::PacketSegment(ipc, actor_id),
             DestinationNetwork::ZoneClients,
         );
     }
@@ -4318,6 +4393,68 @@ pub(crate) fn end_statuses_a_hit_ends(instance: &mut Instance, target: ObjectId,
                 effect_source_actor_id,
             },
         );
+    }
+}
+
+/// The statuses the hit that landed on `target` used up (`modifiers::SPENT_ON_A_HIT`), and what they give for it.
+pub(crate) fn spend_on_a_hit(
+    network: &Arc<Mutex<NetworkState>>,
+    instance: &mut Instance,
+    target: ObjectId,
+) {
+    for spent in modifiers::SPENT_ON_A_HIT {
+        let Some(actor) = instance.find_actor(target) else {
+            return;
+        };
+        if !status_ids(actor).contains(&spent.status) {
+            continue;
+        }
+        let level = actor.get_common_spawn().level;
+        let healing = match actor {
+            NetworkedActor::Player { parameters, .. } | NetworkedActor::Npc { parameters, .. } => {
+                spent
+                    .leaves
+                    .map(|(.., potency)| parameters.calc_heal_amount(potency))
+            }
+            _ => None,
+        };
+        effect::lose_effect_instance(network.clone(), instance, target, spent.status);
+        if let Some((field, amount, from)) = spent.gauge
+            && level >= from
+        {
+            apply_gauge_ops(
+                network,
+                instance,
+                target,
+                &[crate::lua::GaugeOp::Add(field, amount)],
+            );
+        }
+        if let Some((status, strength, duration, _)) = spent.leaves {
+            gain_effect_of_strength(
+                network.clone(),
+                ClientId::default(),
+                instance,
+                target,
+                (status, strength),
+                0,
+                duration,
+                target,
+                true,
+            );
+            if let Some(amount) = healing {
+                add_periodic_effect(
+                    instance,
+                    target,
+                    target,
+                    &PeriodicSpec {
+                        effect_id: status,
+                        kind: PeriodicKind::Heal,
+                        amount: amount as u32,
+                        on_self: true,
+                    },
+                );
+            }
+        }
     }
 }
 
@@ -5376,6 +5513,33 @@ pub fn faces(position: Vec3A, rotation: f32, caster: Vec3A) -> bool {
         return true;
     }
     Vec2::new(rotation.sin(), rotation.cos()).dot(to_caster) >= 0.0
+}
+
+/// A side of a target, for a weaponskill's bonus from its rear or its flank.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TargetSide {
+    Front,
+    Flank,
+    Rear,
+    /// The target has none: every side counts as the one wanted (`GameData::has_no_sides`.)
+    Any,
+}
+
+/// Which side of a target facing `rotation` someone at `attacker` is on: the quarters of the ring the client draws round
+/// a target (90 degrees in front and behind, and one for each flank). Bob's Samurai's Gekko (its bonus from the rear) and
+/// Kasha (from the flank) bear the front quarter out: of the 53 whose target's place and facing his Chronofoil captures
+/// have, 39 of the 40 without the bonus (their damage's bonus byte 67, not 72) were made within 45 degrees of its front,
+/// and 8 of the 13 with it outside that (the other five's targets had last been seen turning 4 to 11 s before.)
+pub fn side_of(target: Vec3A, rotation: f32, attacker: Vec3A) -> TargetSide {
+    let to_attacker = Vec2::new(attacker.x - target.x, attacker.z - target.z).normalize_or_zero();
+    let ahead = Vec2::new(rotation.sin(), rotation.cos()).dot(to_attacker);
+    if ahead >= std::f32::consts::FRAC_1_SQRT_2 || to_attacker == Vec2::ZERO {
+        TargetSide::Front
+    } else if ahead <= -std::f32::consts::FRAC_1_SQRT_2 {
+        TargetSide::Rear
+    } else {
+        TargetSide::Flank
+    }
 }
 
 /// The players' battalion: retail sends 0 for players and the NPCs fighting beside them, 4 for monsters (the Battalion
@@ -6620,6 +6784,7 @@ fn hit_area_bystander(
 
     if damage > 0 {
         end_statuses_a_hit_ends(instance, target_id, action_id);
+        spend_on_a_hit(&network, instance, target_id);
     }
     if damage > 0 {
         let mut network = network.lock();

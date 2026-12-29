@@ -46,7 +46,7 @@ pub fn handle_effect_messages(
                 data.clone(),
                 *from_id,
                 *from_actor_id,
-                *effect_id,
+                (*effect_id, 0),
                 *effect_param,
                 *effect_duration,
                 *effect_source_actor_id,
@@ -165,6 +165,9 @@ pub fn send_effects_list(
             .find(|status| status.effect_id == STATUS_WELL_FED)
             .map(|status| status.param)
     });
+    // And their haste, which goes out in their stats after the list, as retail's did (`modifiers::haste`.)
+    let haste = matches!(actor, NetworkedActor::Player { .. })
+        .then(|| crate::server::modifiers::haste(status_effects));
     instance.last_hp_mp.insert(from_actor_id, numbers);
 
     let mut network = network.lock();
@@ -178,6 +181,13 @@ pub fn send_effects_list(
         network.send_to_by_actor_id(
             from_actor_id,
             FromServer::WellFed(well_fed),
+            DestinationNetwork::ZoneClients,
+        );
+    }
+    if let Some(haste) = haste {
+        network.send_to_by_actor_id(
+            from_actor_id,
+            FromServer::Haste(haste),
             DestinationNetwork::ZoneClients,
         );
     }
@@ -214,6 +224,20 @@ pub fn process_effects_list(
         };
 
         actor.status_effects_mut().unwrap().reset_dirty();
+        // A party bot's own haste (a player's connection works out theirs, `FromServer::Haste`.)
+        if instance.party_bots.contains_key(&from_actor_id)
+            && let Some(NetworkedActor::Npc {
+                spawn,
+                status_effects,
+                parameters,
+                ..
+            }) = instance.find_actor_mut(from_actor_id)
+        {
+            parameters.haste =
+                crate::zone_connection::trait_haste(spawn.common.classjob_id, spawn.common.level)
+                    * crate::server::modifiers::haste(status_effects)
+                    / 100;
+        }
         refresh_max_hp(&network, instance, from_actor_id);
     }
 }
@@ -252,7 +276,7 @@ pub fn gain_effect(
     data: Arc<Mutex<WorldServer>>,
     from_id: ClientId,
     from_actor_id: ObjectId,
-    effect_id: u16,
+    effect: (u16, i8),
     effect_param: u16,
     effect_duration: f32,
     effect_source_actor_id: ObjectId,
@@ -263,12 +287,12 @@ pub fn gain_effect(
         return 0;
     };
 
-    gain_effect_instance(
+    gain_effect_of_strength(
         network,
         from_id,
         instance,
         from_actor_id,
-        effect_id,
+        effect,
         effect_param,
         effect_duration,
         effect_source_actor_id,
@@ -283,6 +307,32 @@ pub fn gain_effect_instance(
     instance: &mut Instance,
     from_actor_id: ObjectId,
     effect_id: u16,
+    effect_param: u16,
+    effect_duration: f32,
+    effect_source_actor_id: ObjectId,
+    inform_players: bool,
+) -> u8 {
+    gain_effect_of_strength(
+        network,
+        from_id,
+        instance,
+        from_actor_id,
+        (effect_id, 0),
+        effect_param,
+        effect_duration,
+        effect_source_actor_id,
+        inform_players,
+    )
+}
+
+/// `gain_effect_instance` for a status given with a strength (`StatusEffects::strengths`): the first byte of the effect
+/// that gives it, in percent and signed.
+pub fn gain_effect_of_strength(
+    network: Arc<Mutex<NetworkState>>,
+    from_id: ClientId,
+    instance: &mut Instance,
+    from_actor_id: ObjectId,
+    (effect_id, strength): (u16, i8),
     effect_param: u16,
     effect_duration: f32,
     effect_source_actor_id: ObjectId,
@@ -304,6 +354,7 @@ pub fn gain_effect_instance(
         effect_duration,
         effect_source_actor_id,
     ) as u8;
+    status_effects.set_strength(effect_id, strength);
 
     if inform_players {
         {

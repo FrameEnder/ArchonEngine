@@ -507,13 +507,15 @@ impl UserData for EffectsBuilder {
             // (An amount past 65535 goes out as retail's: its high byte and a flag, `damage_fields`. As a u16 it was
             // a Lua error: the Porta Decumana's 29024 and the last battle's 29565, 9999999 each, did nothing, or
             // stopped the tick. Bob's mark of 2026-11-28: "the attack ultima never went off".)
-            |_, this, (damage_type, whole): (DamageType, u32)| {
+            // `bonus`: how much of the potency is its combo's and its positional's, in percent (`comboBonus`,
+            // Global.lua), which the client puts beside the number.
+            |_, this, (damage_type, whole, bonus): (DamageType, u32, Option<u8>)| {
                 let (amount, unk3, unk4) = kawari::ipc::zone::damage_fields(whole);
                 this.effects.push(TargetEffect(TargetEffectKind::Damage {
                     damage_kind: DamageKind::default(),
                     damage_type,
                     damage_element: DamageElement::Unaspected, // Will be filled in later
-                    bonus_percent: 0,
+                    bonus_percent: bonus.unwrap_or(0),
                     unk3,
                     unk4,
                     amount,
@@ -576,10 +578,11 @@ impl UserData for EffectsBuilder {
         });
         methods.add_method_mut(
             "gain_effect_self",
-            |_, this, (effect_id, param, duration): (u16, u16, f32)| {
+            // `strength`: how strong the status is, in percent and signed (`StatusEffects::strengths`): Fuka's -10.
+            |_, this, (effect_id, param, duration, strength): (u16, u16, f32, Option<i8>)| {
                 this.effects
                     .push(TargetEffect(TargetEffectKind::GainEffectSelf {
-                        unk1: 0,
+                        unk1: strength.unwrap_or(0) as u8,
                         unk2: 0,
                         // Retail's always has 0x80 here (5,517 of 5,517 in Bob's Chronofoil captures.)
                         unk3: 0x80,

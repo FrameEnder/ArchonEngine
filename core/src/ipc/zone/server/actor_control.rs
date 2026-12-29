@@ -80,6 +80,7 @@ pub enum ActorControlCategory {
         shown: bool,
         /// This seems to always be set to 1. If set to another value, the animation glitches for other clients.
         unk_flag: u32,
+        /// (Fork.) 0 in retail's answer to a player's own ToggleWeapon, 1 when the server put the weapon away itself.
         unk2: u32,
     },
 
@@ -89,6 +90,9 @@ pub enum ActorControlCategory {
         #[br(map = read_bool_from::<u32>)]
         #[bw(map = write_bool_as::<u32>)]
         auto_attack: bool,
+        /// (Fork.) The last number of the ToggleAutoAttack it answers: 1, or 0 when an action turned it on (retail:
+        /// 3,528 times of 3,671 and 143, Bob's Chronofoil captures.)
+        unk1: u32,
     },
 
     /// Sets the character mode, such as for mounts.

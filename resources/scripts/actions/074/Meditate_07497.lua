@@ -1,10 +1,15 @@
--- Meditate (Lv. 60): Kenki over 15 s held (here: 50 at once) and a Meditation stack in combat.
--- Potencies: the official job guide (7.x), at level 100.
+-- Meditate (Lv. 60): in battle, 50 Kenki and from 80 three Meditation stacks over 15 s held. No capture has one: here
+-- they come at once (known-issues.md).
+-- Potencies: the game's own tooltips (7.x), by level.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    samKenki(effects, player, 50)
-    effects:gauge_add("meditation", 1)
+    if player.in_combat then
+        samKenki(effects, player, { { 60, 50 } })
+        if player.level >= 80 then
+            effects:gauge_add("meditation", 3)
+        end
+    end
 
     return effects
 end

@@ -9,7 +9,7 @@ local SLOW_DURATION = 12.0
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
     effects:damage(DAMAGE_TYPE_PIERCING, physicalDamage(player, POTENCY))
-    effects:gain_effect(EFFECT_SLOW, SLOW_PERCENT, SLOW_DURATION)
+    effects:gain_effect(EFFECT_SLOW, SLOW_PERCENT, SLOW_DURATION, SLOW_PERCENT)
 
     return effects
 end

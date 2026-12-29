@@ -331,6 +331,16 @@ Applied after an action's script returns, by the server, so scripts only give th
   (ActionEffect byte 30, `animation_variation`, 0–2 at random), and names its target with object type 0. Its damage
   was always applied (HP, enmity, UpdateHpMpTp, sent just before the ActionEffect); the auto-attack to Fast Blade ratio
   is retail's (level 15 Gladiator: 13 / 36 on retail, 10 / 27 on Kawari).
+* **The client only turns auto-attack on in battle** (`set_player_battle`, `mod.rs`): it wants ActorControl **4**
+  (SetBattle `[1]`) on the player first. Retail sends it with the HaterList that gets its first enemy (1,367 of 1,367 in
+  Bob's Chronofoil captures since 2026-11-03) and `[0]` with the one that loses its last (1,365 of 1,372), after the list,
+  to the player and those near. Up to the 2026.10.16 client a weaponskill turned it on without; since 2026.11.03 one used
+  before the 4 did so none of 198 times (it came on 1–2 s later, in battle) and one used in battle 107 of 121. Kawari
+  never sent it for players, so nobody has swung on their own since that patch: not a Samurai in quest battle 157
+  (2026-12-28) nor a Gladiator with 45 Fast Blades (2026-12-26); in between Bob played White Mage. Each
+  ToggleAutoAttack is answered with ActorControl **1** `[on, its last number]` to the player alone, 0.06 s after, and a
+  player's own ToggleWeapon with ActorControl 0 `[shown, flag, 0]` (the last number is 1 when the server put the weapon
+  away).
 * **Over-time ticks:** a damage tick is ActorControl **1541** (0, amount, source, 0xFFFFFFFF), a heal tick **1540**
   (0, amount, source, 1 if critical), each ±5 %; heal ticks went out as 1540 for both with the status ID. Retail adds
   all of a target's DoTs into one packet (and HoTs into another), ticks 1.5 s after the target's regeneration tick on
@@ -342,6 +352,50 @@ Applied after an action's script returns, by the server, so scripts only give th
 * **Statuses** in StatusEffectList carry the time **left** (retail counts it down); Kawari sent each status's starting
   duration every time, so timers jumped back whenever the list was re-sent. Refreshing a status takes its new param and
   source, and the source (the caster) is filled in.
+
+### Statuses with a strength, and haste (`StatusEffects::strengths`, `modifiers::haste`)
+
+The effect that gives a status (14 on the target, 15 on oneself) says how strong it is in its **first byte**, in percent
+and signed: Fugetsu 10 (13 from 78), Fuka −10 (−13), Presence of Mind −20 (457 of 457), Slow 15 to 60, Haste −30,
+Swiftscaled −15, Fight or Flight 25, Rampart −20 … (every status in Bob's Chronofoil captures). A script gives it as
+`gain_effect_self`'s fourth value or `gain_effect`'s, the bearer keeps it, and what depends on it reads it there:
+`modifiers::DAMAGE_DEALT_BY_STRENGTH` (Fugetsu so far; the other rows still have their percentage in the table) and
+**haste**.
+
+Haste is PlayerStats' (100 is none) and the client never works it out: the packet comes with the status list as the status
+lands or goes, with the time between auto-attacks changed too (2640 → 2376 at 90). They multiply: Slow's 120 with
+Presence of Mind was 96, its 160 128. `modifiers::HASTE` has the statuses (8, 9, 157, 738, 1091, 1299, 1932, 3669); the
+status list tells the player's connection (`FromServer::Haste`), which sends the stats again, and recasts (never under
+1.5 s), casts and auto-attacks follow. Greased Lightning is always there for a Pugilist or Monk (`trait_haste`: 95, 90
+from 20, 85 from 40, 80 from 76; retail's PlayerStats had 95 at 4 all 73 times). A party bot has its own the same way.
+
+**Damage over time** keeps what its caster's damage buffs were as it was given (`scale_periodic_by_buffs`): a Samurai's
+Higanbana under Fugetsu ticked 64–66 where 45 without it would be 54.
+
+### Positionals (`action::side_of`, `player:positional("rear")`)
+
+A target's ring is four quarters: 90° in front, 90° behind, a flank either side. `player:positional("rear")` or
+`("flank")` is whether the one using the action stands there (or has True North, or the target has no sides: the BNpcBase sheet's IsOmnidirectional), and `sidedPotency` (Global.lua) adds
+what it's worth. Bob's captures bear the front quarter out (39 of 40 Gekkos and Kashas without the bonus were made within
+45° of the front). Done for the Samurai's Gekko and Kasha (+50), the Monk's Snap Punch, Pouncing Coeurl and Demolish (+60),
+the Dragoon's Chaos Thrust, Chaotic Spring, Wheeling Thrust and Fang and Claw (+40), the Ninja's Aeolian Edge, Armor Crush
+(+60) and Trick Attack (+100), the Reaper's Gibbet and Gallows and their Executioner's (+60) and the Viper's four
+finishers (+60). Party bots get them by where they stand.
+
+The **damage effect's third byte** is how much of the potency is its combo's and its side's, in percent, floored
+(`bonusPercent`): Jinpu 100 / 260 has 61, Gekko 100 / 310 67 and 72 from the rear; Snap Punch 20 on 290 and 13 on 440 (its
+Fury isn't counted). The client shows it by the number.
+
+### What a job gauge gains, in the results (effect 62)
+
+After the damage: `3E`, how much (the Sen's own bit), a second amount, 0, 0, `80` and the gauge's number: Sen 184,
+Meditation 255, Beast 52, Ninki 159, Heat 169, Battery 245, White and Black Mana 186 (one effect, two amounts), Faerie
+Gauge 195, Blood 214, Feathers 235, Esprit 236, Cartridges 237, Soul 256, Shroud 257 (`JobGauge::shown_gains`). Kenki has
+none. Numbers seen that aren't plain gains (the Black Mage's 45, 53 and 67, the Monk's 325, the Viper's 332, the
+Pictomancer's) aren't sent.
+
+**ExecuteCombo** (27) isn't on an action the Action sheet says PreservesCombo: none of 71 such spells and weaponskills had
+one, 216 of the other 236 did. Kawari put one on the Samurai's Iaijutsu.
 
 ## Attacks turned back (`server/reflect.rs`)
 
@@ -1030,7 +1084,7 @@ From the first fork merge (`dc63634`):
 
 * Heals restore HP (Benediction heals to full). Spells cost MP from the Action sheet; Thin Air, Freecure and Swiftcast
   are consumed; Swiftcast makes the next cast instant and Presence of Mind cuts cast times by 20 %, on top of upstream's
-  adjusted cast times.
+  adjusted cast times (since 2026-12-28 as haste: recasts and auto-attacks too).
 * Area actions hit every enemy or party member in range. DoTs, HoTs and MP-over-time tick every 3 s.
 * The Lily gauge (Lilies, Blood Lily) with `spend_lily` / `spend_blood_lily`.
 * Action scripts can see the caster's statuses (`get_effect`); refreshing a status no longer makes it expire early.
@@ -1072,8 +1126,8 @@ Second Wind, Bloodbath, True North, Addle, Leg Sweep, Sleep, Rescue, Esuna). How
   Swing 150, Maim combo 250, Storm's Path/Eye combo 380, True Thrust 170, Vorpal Thrust combo 240, Disembowel combo
   200, Jump 250, Piercing Talon 150 (enhanced 230), Bootshine 190, True Strike 270, Snap Punch 240, Twin Snakes 340,
   Demolish 280, Dragon Kick 250, Spinning Edge 180, Gust Slash combo 260, Aeolian Edge combo 280, Throwing Dagger
-  120, Scholar's Ruin II 140, Art of War 150, Slice 260. Positionals measured (not done): Snap Punch flank, Demolish
-  and Aeolian Edge rear +60, Trick Attack rear +100; Monk's Raptor's Fury +200, Coeurl's Fury +150; Astral Fire III ×1.8
+  120, Scholar's Ruin II 140, Art of War 150, Slice 260. Positionals measured: Snap Punch flank, Demolish
+  and Aeolian Edge rear +60, Trick Attack rear +100 (done 2026-12-28, with the tooltips' potencies by level); Monk's Raptor's Fury +200, Coeurl's Fury +150; Astral Fire III ×1.8
   fire and ×0.7 ice; direct hit ×1.25, critical about ×1.55 at sync 50. Out-of-combo potencies of combo steps
   weren't measurable (almost no such hits).
 * **Statuses checked against retail** (every status any action applied in the captures, with the scripts run under
@@ -1126,7 +1180,7 @@ Second Wind, Bloodbath, True North, Addle, Leg Sweep, Sleep, Rescue, Esuna). How
     from 58, Freeze three hearts from 58; one stack at most before 20, two before 35. Thunderhead comes with a change of
     element (or one from none), as the client's tooltip says, where it came with every Fire and Blizzard.
 * **Not there:** pets other than Carbuncle (no egis, no Eos, no
-  demi-summons: their attacks come with the Summoner's spells), positionals, movement actions (Thunderclap,
+  demi-summons: their attacks come with the Summoner's spells), movement actions (Thunderclap,
   Rescue...), barriers absorbing damage, Bloodbath's lifesteal, Peloton for the party. See
   [Known Issues](known-issues.md#combat).
 
@@ -1249,6 +1303,37 @@ the Red Mage's casts instant under Dualcast). Against retail's players at 80-89 
 Hard Slash, Syphon Strike, Souleater and Bloodspiller about 6 a minute each (retail 216, 211, 193, 215 uses), the
 Gunbreaker's Keen Edge - Brutal Shell - Solid Barrel 4.7 / 4.3 / 4.3 with Gnashing Fang 2 (279 / 268 / 253 / 123),
 the Samurai's Hakaze 6, Shinten 6.7, Gekko 3, Yukikaze 3, Kasha 2.7, Midare 2.3 (85, 67, 44, 39, 42, 34).
+
+### The Samurai
+
+Checked against retail on 2026-12-28 (Bob: "something doesn't feel right about these samurai actions … you should have
+comparison with retail"), his fight in quest battle 157 on the server beside the 437 Samurai actions of the three captures
+of 2026-12-27 (5f05f877, df31880a, 60bb0f75), all at 50. What other levels do is from the game's own tooltips, which carry
+the level each number changes at; at 50 they and the captures agree.
+
+| | Potency (out of combo / in it) | From |
+|---|---|---|
+| Hakaze | 180, 200 | 1, 66 |
+| Jinpu, Shifu | 100 / 260, 120 / 280, 140 / 300 | 1, 66, 94 |
+| Yukikaze | 100 / 280, 110 / 290, 160 / 340 | 50, 84, 94 |
+| Gekko (rear), Kasha (flank), +50 from there | 100 / 310, 110 / 320, 160 / 370 | 30 / 40, 84, 94 |
+| Mangetsu, Oka | 100 / 120 | 35, 45 |
+| Enpi | 100; enhanced 260, 270 | 15; 56, 94 |
+| Higanbana | 200 and 45 a tick, 50 | 30, 94 |
+| Midare Setsugekka, Kaeshi: Setsugekka | 620, 680 | 50 / 74, 94 |
+| Ogi and Kaeshi: Namikiri | 860, 1,000 | 90, 94 |
+| Shoha | 560, 640 | 80, 94 |
+
+* **Fugetsu** and **Fuka** are 10 %, 13 from 78 (above: strength, haste). Fuka on: GCD 2.22 s for 2.46, Iaijutsu 1.6 s for
+  1.76, an auto-attack every 2.4 s for 2.6.
+* **Iaijutsu** cast in 1.3 s flat from 74, which neither speed nor Fuka changes (51 of 51; `client_rules::fixed_cast_ms`).
+* **Kenki** comes in at 52: Yukikaze 10 (15 from 62), Gekko, Kasha, Mangetsu, Oka and Enpi 5 (10); Hakaze, Jinpu, Shifu,
+  Fuga and Gyofu give their 5 only from 62. Third Eye gives 10 when it cuts a hit, and is gone with it
+  (`modifiers::SPENT_ON_A_HIT`); Tengentsu the same, and leaves its Foresight 9 s.
+* **Meditation** comes in at 80 (Iaijutsu), 90 (Ogi Namikiri): the gauge had one after a Higanbana at 50.
+* **Meikyo Shisui** goes with every weaponskill but the Iaijutsu and Ogi Namikiri, Hakaze too.
+* **Tsubame-gaeshi** has a status for each Iaijutsu it repeats: 3852 Goken, 4216 Setsugekka, 4217 and 4218 the Tendo ones
+  (what the Action sheet has each Kaeshi cost), so the client offers the right one.
 
 ## Adding a monster or skill
 

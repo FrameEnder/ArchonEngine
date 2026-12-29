@@ -16,8 +16,13 @@ local KAESHI_GOKEN, KAESHI_SETSUGEKKA, TENDO_KAESHI_GOKEN, TENDO_KAESHI_SETSUGEK
 local OGI_NAMIKIRI, KAESHI_NAMIKIRI = 25781, 25782
 local MEIKYO, IKISHOTEN, SHINTEN, KYUTEN, SENEI, GUREN, ZANSHIN, SHOHA = 7499, 16482, 7490, 7491, 16481, 7496, 36964, 16487
 
-local S_FUGETSU, S_FUKA, S_MEIKYO, S_HIGANBANA, S_TSUBAME, S_OGI_READY, S_ZANSHIN_READY, S_TENDO =
-    1298, 1299, 1233, 1228, 4216, 2959, 3855, 3856
+local S_FUGETSU, S_FUKA, S_MEIKYO, S_HIGANBANA, S_OGI_READY, S_ZANSHIN_READY, S_TENDO =
+    1298, 1299, 1233, 1228, 2959, 3855, 3856
+-- Tsubame-gaeshi's statuses, each with the Kaeshi it's for.
+local S_TSUBAME = {
+    [3852] = KAESHI_GOKEN, [4216] = KAESHI_SETSUGEKKA,
+    [4217] = TENDO_KAESHI_GOKEN, [4218] = TENDO_KAESHI_SETSUGEKKA,
+}
 local SETSU, GETSU, KA = 1, 2, 4
 
 local function sen_count(sen)
@@ -33,20 +38,17 @@ local function gcd(b)
     local kaeshi = b:gauge_of("kaeshi")
     -- Kaeshi: Namikiri, and Tsubame-gaeshi's repeat of the last Iaijutsu.
     if kaeshi == 4 and b:has(KAESHI_NAMIKIRI) then return KAESHI_NAMIKIRI end
-    if b:has_status(S_TSUBAME) then
-        if kaeshi == 3 then return b.mem.tendo and TENDO_KAESHI_SETSUGEKKA or KAESHI_SETSUGEKKA end
-        if kaeshi == 2 then return b.mem.tendo and TENDO_KAESHI_GOKEN or KAESHI_GOKEN end
+    for status, repeated in pairs(S_TSUBAME) do
+        if b:has_status(status) then return repeated end
     end
     if b:has_status(S_OGI_READY) and b:has(OGI_NAMIKIRI) then return OGI_NAMIKIRI end
     -- Iaijutsu.
     local count = sen_count(sen)
     local tendo = b:has_status(S_TENDO)
     if count == 3 and b:has(MIDARE) then
-        b.mem.tendo = tendo
         return tendo and TENDO_SETSUGEKKA or MIDARE
     end
     if count == 2 and b:aoe(3) and b:has(TENKA_GOKEN) then
-        b.mem.tendo = tendo
         return tendo and TENDO_GOKEN or TENKA_GOKEN
     end
     if count == 1 and b:has(HIGANBANA) and b:dot(S_HIGANBANA) < 5 and b.target_hp > 30 and not b:aoe(3) then

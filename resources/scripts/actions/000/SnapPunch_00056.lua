@@ -1,10 +1,10 @@
 -- Snap Punch (Lv. 6): changes to opo-opo form.
--- Coeurl's Fury (the gauge's "coeurl_fury") adds 150. NOTE: the flank bonus (330) isn't implemented (no positionals).
+-- Coeurl's Fury (the gauge's "coeurl_fury") adds 150, the target's flank 60 (retail's bonus was 20
+-- on 290 and 13 on 440).
 -- NPCs use this ID too (quest battles): they keep NPC_POTENCY and nothing else, see isPlayerCaster.
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
+-- Potencies: the game's own tooltips (7.x), by level.
 local NPC_POTENCY = 230
-local POTENCY = 240
+local POTENCY = { { 84, 270 }, { 1, 230 } }
 local FORM_DURATION = 30.0
 
 function doAction(player, in_combo)
@@ -19,12 +19,14 @@ function doAction(player, in_combo)
         return effects
     end
 
-    local potency = POTENCY
+    local potency = tierPotency(player, POTENCY)
     -- Coeurl's Fury: 150 more (Demolish gives two.)
     if mnkSpendFury(effects, player, "coeurl_fury") then
         potency = potency + 150
     end
-    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, potency))
+    local bonus
+    potency, bonus = sidedPotency(player, potency, potency, "flank", 60)
+    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, potency), bonus)
     mnkShift(effects, player, STATUS_OPO_OPO_FORM)
 
     return effects

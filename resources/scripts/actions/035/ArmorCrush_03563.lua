@@ -1,15 +1,19 @@
--- Armor Crush (Lv. 54): 240, 440 after Gust Slash: two Kazematoi and 15 Ninki (flank bonuses aren't done: no positionals).
--- Potencies: the official job guide (7.x), at level 100.
+-- Armor Crush (Lv. 54): 240, 440 after Gust Slash: two Kazematoi and Ninki (15 from
+-- 84); 60 more from the flank; less below 94 and 74.
+-- Potencies: the game's own tooltips (7.x), by level.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
-    local potency = 240
+    local base = tierPotency(player, { { 94, 240 }, { 74, 140 }, { 1, 100 } })
+    local potency = base
     if in_combo then
-        potency = 440
+        potency = base + 200
         effects:gauge_add("kazematoi", 2)
-        ninGainNinki(effects, player, 15)
+        ninGainNinki(effects, player, tierPotency(player, NIN_FINISHER_NINKI))
     end
-    effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
+    local bonus
+    potency, bonus = sidedPotency(player, base, potency, "flank", 60)
+    effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency), bonus)
 
     return effects
 end

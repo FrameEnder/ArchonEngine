@@ -173,8 +173,8 @@ they unblock. As it stands:
 | The same, synced (a low-level duty, or level sync at a FATE) at 15-50 for the jobs after ARR | Low-level potencies (`tierPotency`'s guesses) | Hits against the same target at one level |
 | A Scholar, Sage or Astrologian shielding a tank through a pull | Barriers | Shield amounts against hits |
 | Summoner, Scholar, Machinist, Dark Knight with their pet out | Pets | Pet spawns and their actions |
-| A melee job hitting a dummy from the front, flank and rear | Positionals | Same action, three sides |
-| Samurai, Viper, Bard (Army's Paeon), Black Mage (Ley Lines) with and without their haste | Haste | GCD spacing |
+| A melee job hitting a dummy from the front, flank and rear | The Viper's bonus byte, and enemies with no sides (positionals are done: [Combat](combat.md)) | Same action, three sides |
+| Bard (Army's Paeon), Black Mage (Ley Lines) with and without their haste | Their haste's numbers (haste is done: [Combat](combat.md)) | PlayerStats |
 
 ### F. When the game is patched
 

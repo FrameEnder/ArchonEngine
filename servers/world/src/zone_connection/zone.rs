@@ -491,6 +491,7 @@ impl ZoneConnection {
         self.synced_item_level = None;
         self.minimum_item_level = None;
         self.echo_multiplier = 1.0;
+        self.haste = 100;
         self.synced_fate = None;
         self.match_class_to_equipment();
         self.update_class_info().await;

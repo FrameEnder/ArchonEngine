@@ -78,6 +78,16 @@ pub const RECAST_TRAITS: &[(u32, u32, &[u8])] = &[
     (44905, 756, &[43]),
 ];
 
+/// A cast time a trait sets outright, in milliseconds, which neither speed nor haste changes: the Samurai's Iaijutsu
+/// (Higanbana, Tenka Goken, Midare Setsugekka) from 74, Enhanced Iaijutsu. The Trait sheet has no value for it; every one
+/// of the players' above 74 in Bob's Chronofoil captures was 1.3 s (51 casts, with Fuka and without), where theirs at 50
+/// went from 1.54 to 1.76 with speed and Fuka. (Ogi Namikiri's and the Tendo ones' are the job guide's 1.3: none was
+/// captured, and the Action sheet has all six at 1.8.)
+pub fn fixed_cast_ms(action_id: u32, class_job: u8, level: u8) -> Option<i32> {
+    (class_job == 34 && level >= 74 && matches!(action_id, 7487..=7489 | 25781 | 36965 | 36966))
+        .then_some(1300)
+}
+
 /// The shortest recast speed and haste can make for a weaponskill or spell (ActionManager's recast adjustment, the
 /// function GetAdjustedRecastTime calls for actions without charges: `cmovl` with 1500 ms.)
 pub const MIN_ADJUSTED_RECAST_MS: i32 = 1500;
@@ -187,6 +197,14 @@ mod tests {
         );
         // Swiftcast: Enhanced Swiftcast on every class.
         assert!(RECAST_TRAITS.contains(&(7561, 644, &[])));
+    }
+
+    #[test]
+    fn iaijutsu_cast_in_1_3_s_from_74() {
+        assert_eq!(fixed_cast_ms(7487, 34, 73), None);
+        assert_eq!(fixed_cast_ms(7487, 34, 74), Some(1300));
+        assert_eq!(fixed_cast_ms(7489, 34, 100), Some(1300));
+        assert_eq!(fixed_cast_ms(7490, 34, 100), None);
     }
 
     #[test]

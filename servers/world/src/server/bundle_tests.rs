@@ -6143,3 +6143,218 @@ fn an_action_that_ends_its_user() {
             .any(|task| matches!(task.data, QueuedTaskData::FinishDying))
     );
 }
+
+/// Bob's Samurai never swung on its own in Master Musosai's quest battle (his server capture of 2026-12-28, zone
+/// 1798472202): the client only starts auto-attacking once it's told it's in battle (ActorControl 4), which retail sends
+/// with the HaterList's first enemy and takes back with its last, to the player and those near.
+#[test]
+fn a_player_goes_into_battle_and_leaves_it() {
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    world.sent(player);
+    for battle in [true, false] {
+        crate::server::set_player_battle(
+            &mut world.network.lock(),
+            &world.instance,
+            player,
+            battle,
+        );
+        let sent = world.sent(player);
+        assert_eq!(sent.len(), 1);
+        assert!(control_from(&sent[0], player, |category| *category
+            == ActorControlCategory::SetBattle { battle }));
+    }
+}
+
+/// Fuka makes a Samurai quicker: 0.8 s after Shifu retail sent PlayerStats with 90 for haste and 2376 for 2640 between
+/// auto-attacks, and the GCD, the Iaijutsu's cast and the auto-attacks followed (2.22 for 2.46 s, 1.6 for 1.76, 2.4 for
+/// 2.6; Bob's Chronofoil captures 5f05f877, df31880a and 60bb0f75). The status list tells the player's connection.
+#[test]
+fn haste_comes_of_the_statuses_and_their_strength() {
+    use crate::server::effect::{gain_effect_of_strength, lose_effect_instance};
+    use crate::server::modifiers::{haste, strength_dealt_multiplier};
+    let given = |statuses: &[(u16, i8)]| {
+        let mut effects = crate::StatusEffects::default();
+        for (status, strength) in statuses {
+            effects.add(*status, 0, 40.0, ObjectId(1));
+            effects.set_strength(*status, *strength);
+        }
+        effects
+    };
+    assert_eq!(haste(&given(&[])), 100);
+    assert_eq!(haste(&given(&[(1299, -10)])), 90);
+    // Presence of Mind, Slow, and the two together (retail's 96 and 128.)
+    assert_eq!(haste(&given(&[(157, -20)])), 80);
+    assert_eq!(haste(&given(&[(9, 15)])), 115);
+    assert_eq!(haste(&given(&[(9, 20), (157, -20)])), 96);
+    assert_eq!(haste(&given(&[(157, -20), (9, 60)])), 128);
+    // Fugetsu isn't haste: it's 10 % more damage, or 13.
+    assert_eq!(haste(&given(&[(1298, 10)])), 100);
+    let dealt = |strength| strength_dealt_multiplier(&given(&[(1298, strength)]));
+    assert!((dealt(10) - 1.10).abs() < 1e-6 && (dealt(13) - 1.13).abs() < 1e-6);
+
+    let mut stats = crate::zone_connection::BaseParameters {
+        delay: 2640,
+        ..Default::default()
+    };
+    stats.apply_haste(90);
+    assert_eq!((stats.haste, stats.delay), (90, 2376));
+    for (delay, haste, wanted) in [(3440, 80, 2752), (3440, 96, 3302), (2000, 160, 3200)] {
+        let mut stats = crate::zone_connection::BaseParameters {
+            delay,
+            ..Default::default()
+        };
+        stats.apply_haste(haste);
+        assert_eq!(stats.delay, wanted);
+    }
+
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    world.sent(player);
+    let told = |world: &mut TestWorld| {
+        world
+            .sent(player)
+            .iter()
+            .filter_map(|message| match message {
+                FromServer::Haste(haste) => Some(*haste),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    gain_effect_of_strength(
+        world.network.clone(),
+        crate::ClientId::default(),
+        &mut world.instance,
+        player,
+        (1299, -10),
+        0,
+        40.0,
+        player,
+        true,
+    );
+    assert_eq!(told(&mut world), [90]);
+    lose_effect_instance(world.network.clone(), &mut world.instance, player, 1299);
+    assert_eq!(told(&mut world), [100]);
+}
+
+/// Which side of its target a player is on (`action::side_of`): a quarter in front, a quarter behind and one either side.
+#[test]
+fn a_target_s_front_flanks_and_rear() {
+    use crate::server::{TargetSide, action::side_of};
+    // Facing +Z (rotation 0) at the origin.
+    let side = |degrees: f32| {
+        let angle = degrees.to_radians();
+        side_of(
+            Vec3A::ZERO,
+            0.0,
+            Vec3A::new(angle.sin() * 3.0, 5.0, angle.cos() * 3.0),
+        )
+    };
+    for (degrees, wanted) in [
+        (0.0, TargetSide::Front),
+        (44.0, TargetSide::Front),
+        (-44.0, TargetSide::Front),
+        (46.0, TargetSide::Flank),
+        (-90.0, TargetSide::Flank),
+        (134.0, TargetSide::Flank),
+        (136.0, TargetSide::Rear),
+        (180.0, TargetSide::Rear),
+        (-136.0, TargetSide::Rear),
+    ] {
+        assert_eq!(side(degrees), wanted, "{degrees}");
+    }
+}
+
+/// A job gauge's gains as an action's results show them (effect 62): Gekko's Getsu was `3E 02 00 00 00 80 B8 00` on
+/// retail, Midare Setsugekka's Meditation above 80 `3E 01 .. FF 00`, Jolt's White and Black Mana one effect of two; a
+/// Sen they have already, Kenki and what's spent show nothing (Bob's Chronofoil captures.)
+#[test]
+fn a_gauge_s_gains_show_in_the_results() {
+    use crate::lua::{GaugeField, GaugeOp};
+    use crate::server::job_gauge::JobGauge;
+    use binrw::BinWrite;
+    let mut gauge = JobGauge::default();
+    let bytes = |gauge: &JobGauge, ops: &[GaugeOp]| {
+        gauge
+            .shown_gains(ops)
+            .iter()
+            .map(|effect| {
+                let mut out = std::io::Cursor::new(Vec::new());
+                effect.write_le(&mut out).unwrap();
+                out.into_inner()
+            })
+            .collect::<Vec<_>>()
+    };
+    gauge.apply(GaugeOp::Set(GaugeField::Sen, 4), 50);
+    let getsu = [
+        GaugeOp::Set(GaugeField::Sen, 6),
+        GaugeOp::Add(GaugeField::Kenki, 5),
+    ];
+    assert_eq!(
+        bytes(&gauge, &getsu),
+        [[0x3e, 2, 0, 0, 0, 0x80, 0xb8, 0].to_vec()]
+    );
+    gauge.apply(getsu[0], 50);
+    assert!(bytes(&gauge, &getsu).is_empty());
+    let midare = [
+        GaugeOp::Set(GaugeField::Sen, 0),
+        GaugeOp::Add(GaugeField::Meditation, 1),
+    ];
+    assert_eq!(
+        bytes(&gauge, &midare),
+        [[0x3e, 1, 0, 0, 0, 0x80, 0xff, 0].to_vec()]
+    );
+    let jolt = [
+        GaugeOp::Add(GaugeField::WhiteMana, 2),
+        GaugeOp::Add(GaugeField::BlackMana, 2),
+    ];
+    assert_eq!(
+        bytes(&gauge, &jolt),
+        [[0x3e, 2, 2, 0, 0, 0x80, 0xba, 0].to_vec()]
+    );
+}
+
+/// Third Eye goes with the hit it cuts and gives 10 Kenki from 52; Tengentsu leaves its Foresight, which heals over time.
+#[test]
+fn a_samurai_s_guard_is_spent_on_a_hit() {
+    use crate::lua::GaugeField;
+    use crate::server::action::spend_on_a_hit;
+    for (level, guard, kenki, foresight) in [
+        (50, 1232, 0, false),
+        (52, 1232, 10, false),
+        (82, 3853, 10, true),
+    ] {
+        let mut world = TestWorld::new();
+        let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+        if let Some(NetworkedActor::Player {
+            spawn,
+            status_effects,
+            ..
+        }) = world.instance.find_actor_mut(player)
+        {
+            spawn.common.level = level;
+            spawn.common.classjob_id = 34;
+            status_effects.add(guard, 10, 4.0, player);
+        }
+        spend_on_a_hit(&world.network, &mut world.instance, player);
+        let Some(NetworkedActor::Player {
+            status_effects,
+            job_gauge,
+            ..
+        }) = world.instance.find_actor(player)
+        else {
+            panic!("no player");
+        };
+        assert!(status_effects.get(guard).is_none());
+        assert_eq!(job_gauge.get(GaugeField::Kenki), kenki, "at {level}");
+        assert_eq!(status_effects.get(3854).is_some(), foresight);
+        assert_eq!(!world.instance.periodic_effects.is_empty(), foresight);
+        // Another hit has nothing to spend.
+        spend_on_a_hit(&world.network, &mut world.instance, player);
+        let Some(NetworkedActor::Player { job_gauge, .. }) = world.instance.find_actor(player)
+        else {
+            panic!("no player");
+        };
+        assert_eq!(job_gauge.get(GaugeField::Kenki), kenki);
+    }
+}

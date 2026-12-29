@@ -2020,9 +2020,20 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
 
 * Over-time ticks aren't summed per target or put on the target's own phase, aren't scaled by Spell Speed and never
   crit; Lucid Dreaming's MP tick sends no packet.
-* Presence of Mind and slows don't change PlayerStats' haste (so the GCD's recast isn't shortened, only casts); item
-  animation locks are 0.6 s. Haste isn't something the client works out: retail's PlayerStats sends 85 under Haste
-  (status 1091) and 160 under Slow (9), numbers Status.ParamModifier (−10, 15) doesn't give.
+* An enemy's **Slow** (9) slows the player by what its effect says (`gain_effect`'s fourth value), and the enemies' scripts
+  that give one don't say yet (retail's: 20 for most, 15 to 60 for others). Item animation locks are 0.6 s.
+* **Statuses land with the action** here; retail's EffectResult, with the status list and the stats, came later, by the
+  action: 0.8 s after Shifu, 0.6 after Jinpu, 0.1 after Meikyo Shisui. What sets each action's isn't worked out (its
+  animation's hit, most likely), and it's every action's, not the Samurai's alone.
+* **A combo's share of the damage** (the damage effect's third byte, [Combat](combat.md#positionals-actionside_of-playerpositionalrear))
+  is on the Samurai's actions and those with a positional; the other combo steps' (about 30: Riot Blade's 34 …) still say 0.
+  The Viper's finishers had 42, 50, 56 or 63: how it's counted there isn't known.
+* **Low-level potencies of the other jobs** from Heavensward on are still the job guide's lowest listed ones. The game's own
+  tooltips have the number for every level (as the [Samurai's](combat.md#the-samurai) now have), so each job can be gone
+  over the same way.
+* **The Samurai** ([Combat](combat.md#the-samurai)): **Meditate** isn't in any capture: in battle it gives its 50 Kenki and
+  (from 80) three Meditation stacks at once, where the game gives them over 15 s held still. From 74 on nothing of
+  the Samurai's gauge was seen (the captures are at 50), and Tengentsu's Foresight's healing is a guess at the usual tick.
 * Kawari doesn't keep recasts itself, so it never refuses an action that comes too early (retail answers 582 "Not
   yet ready.", ActorControlSelf 700, with the elapsed time), and it acts on a request that arrives during a cast
   straight away (a second cast task beside the first), where retail answered one 1.4 s after it arrived, with the
@@ -2659,15 +2670,15 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   71–75, 77–79 and 91–100 are interpolated (or extrapolated), and tanks below 50 and above 80 use a ratio. The party
   bonus (+1–5 % on retail, a few seconds after zoning) and food's HP aren't applied.
 * **Class actions 1–50** ([Combat](combat.md#class-and-role-actions-levels-150)): potencies are 7.x max-level tooltip
-  values, not checked at low level (only Conjurer/White Mage are in Bob's captures). No egis or fairy, no
-  positionals, movement actions do nothing on the server, barriers don't absorb damage, Bloodbath doesn't heal, Cover
+  values, not checked at low level (only Conjurer/White Mage are in Bob's captures). No egis or fairy,
+  movement actions do nothing on the server, barriers don't absorb damage, Bloodbath doesn't heal, Cover
   doesn't redirect, Thrill of Battle doesn't raise max HP, Peloton is the caster's only.
 * **The ARR jobs at 51–100** ([Combat](combat.md#the-arr-jobs-levels-51100), 2026-11-10, untested in game): the
   potencies are the job guide's level-100 values at every level; the ActorGauge offsets of the Warrior, Monk, Dragoon,
   Bard, Ninja, Black Mage and Scholar gauges are FFXIVClientStructs' less 7 as the Paladin's and Summoner's are in Bob's
   captures, not seen for those jobs (a gauge showing nothing or the wrong thing would be that); ground-targeted actions
   (Liturgy of the Bell, Sacred Soil, Ley Lines, Doton, Earthly Star) put their effect on the caster or the target;
-  Ley Lines' and the Army's Paeon's speed-ups, Triplecast, the Mage's Ballad's Bloodletter resets, Ten Chi Jin's
+  the Army's Paeon's speed-up, Triplecast, the Mage's Ballad's Bloodletter resets, Ten Chi Jin's
   three-mudra lock, Deployment Tactics' spread, Excogitation's trigger (it heals at once), Fey Union's drain, Expedient's
   speed and the demi-summons and Seraph as pets aren't done; Lightwyrm Trance uses Dreadwyrm Trance's status (no row of
   its own in Boss Mod's list). The Summoner's arcanum order and attunement counts and the Ninja's mudra IDs 18805-18807
@@ -2677,10 +2688,9 @@ See [Duty Finder Settings](duty-finder.md). Untested in game (2026-10-28).
   levels; under the lowest listed level the lowest listed stands (Dark Knight's, Gunbreaker's and Machinist's below 84,
   for instance: retail's are lower still). Their gauges' offsets are FFXIVClientStructs' less 7 (only the Dark Knight's
   is seen in Bob's captures). No pets (the simulacrum, turret and queen hit with the job's weaponskills; the Pictomancer's
-  muses hit at once), no positionals, barriers don't absorb (so The Blackest Night's Dark Arts comes at once, and the
+  muses hit at once), barriers don't absorb (so The Blackest Night's Dark Arts comes at once, and the
   Sage gets no Addersting: Toxikon is never usable), Kardia's heals, Synastry's echo, Collective Unconscious's regen,
-  Excogitation-like delayed heals (Exaltation, Catharsis of Corundum, Vigilant) land at once or not at all, haste
-  (Fuka, Swiftscaled) isn't counted, ground areas (Salted Earth, Earthly Star, Doton) go on the target or the caster,
+  Excogitation-like delayed heals (Exaltation, Catharsis of Corundum, Vigilant) land at once or not at all, ground areas (Salted Earth, Earthly Star, Doton) go on the target or the caster,
   movement actions (Shadowstride, Trajectory, Slither, En Avant, Smudge, Hell's Ingress, the Red Mage's Corps-a-corps,
   Displacement) don't move anyone, Devilment's and Chain Stratagem's critical rates aren't counted, Heat Blast doesn't
   take time off Gauss Round and Ricochet, the Scarlet Delirium chain's MP (200) is a guess, and the Red Mage's 45960-45962

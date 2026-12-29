@@ -1,8 +1,8 @@
 -- Demolish (Lv. 30): changes to opo-opo form.
--- Gives two Coeurl's Fury (the gauge's "coeurl_fury"). NOTE: the rear bonus (420) isn't implemented (no positionals).
--- Potencies: retail's for levels 1-50, measured from level-synced party members in Bob's Chronofoil captures
--- (docs/src/fork/combat.md); higher levels' traits raise them.
-local POTENCY = 280
+-- Gives two Coeurl's Fury (the gauge's "coeurl_fury"). 60 more from the target's rear (retail's bonus
+-- was 17 on 340).
+-- Potencies: the game's own tooltips (7.x), by level.
+local POTENCY = { { 94, 360 }, { 84, 320 }, { 1, 280 } }
 local FORM_DURATION = 30.0
 
 function doAction(player, in_combo)
@@ -14,7 +14,9 @@ function doAction(player, in_combo)
     if isPlayerCaster(player) then
         effects:gauge_set("coeurl_fury", 2)
     end
-    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, POTENCY))
+    local base = tierPotency(player, POTENCY)
+    local potency, bonus = sidedPotency(player, base, base, "rear", 60)
+    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, potency), bonus)
     mnkShift(effects, player, STATUS_OPO_OPO_FORM)
 
     return effects

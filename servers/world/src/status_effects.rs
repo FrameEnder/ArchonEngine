@@ -8,6 +8,9 @@ pub struct StatusEffects {
     /// When each status (same index) runs out; None for those that never do. StatusEffectList carries the time
     /// remaining (retail counts it down), so it's worked out from this whenever the list is sent.
     expires: Vec<Option<Instant>>,
+    /// How strong each status (same index) is, in percent and signed: the first byte of the effect that gave it
+    /// (retail's Fuka -10, -13 from 78; Fugetsu 10 or 13; Presence of Mind -20; Slow 15 to 60), 0 if it gave none.
+    strengths: Vec<i8>,
     dirty: bool,
 }
 
@@ -27,8 +30,27 @@ impl StatusEffects {
         status_effect.duration = duration;
         status_effect.source_actor_id = source;
         self.expires[index] = expiry(duration);
+        self.strengths[index] = 0;
         self.dirty = true;
         index
+    }
+
+    /// How strong a status is (`strengths`), as its effect's first byte says it.
+    pub fn set_strength(&mut self, effect_id: u16, percent: i8) {
+        if let Some(i) = self.index_of(effect_id) {
+            self.strengths[i] = percent;
+        }
+    }
+
+    /// Each active status with how strong it is (`strengths`.)
+    pub fn strengths(&self) -> impl Iterator<Item = (u16, i8)> + '_ {
+        self.ids().zip(self.strengths.iter().copied())
+    }
+
+    fn index_of(&self, effect_id: u16) -> Option<usize> {
+        self.status_effects
+            .iter()
+            .position(|effect| effect.effect_id == effect_id)
     }
 
     fn find_or_create_status_effect(&mut self, effect_id: u16) -> usize {
@@ -44,6 +66,7 @@ impl StatusEffects {
                 ..Default::default()
             });
             self.expires.push(None);
+            self.strengths.push(0);
             self.status_effects.len() - 1
         }
     }
@@ -112,6 +135,7 @@ impl StatusEffects {
         {
             self.status_effects.remove(i);
             self.expires.remove(i);
+            self.strengths.remove(i);
             self.dirty = true;
         }
     }
@@ -214,5 +238,25 @@ mod tests {
         status_effects.add(4209, 20, 0.0, ObjectId(1));
         assert_eq!(status_effects.data()[1].duration, 0.0);
         assert_eq!(status_effects.ids().collect::<Vec<_>>(), [50, 4209]);
+    }
+
+    /// A status keeps how strong its effect said it is, till it's given again or goes.
+    #[test]
+    fn statuses_keep_their_strength() {
+        let mut status_effects = StatusEffects::default();
+        status_effects.add(1298, 0, 40.0, ObjectId(1));
+        status_effects.add(1299, 0, 40.0, ObjectId(1));
+        status_effects.set_strength(1299, -10);
+        assert_eq!(
+            status_effects.strengths().collect::<Vec<_>>(),
+            [(1298, 0), (1299, -10)]
+        );
+        status_effects.remove(1298);
+        assert_eq!(
+            status_effects.strengths().collect::<Vec<_>>(),
+            [(1299, -10)]
+        );
+        status_effects.add(1299, 0, 40.0, ObjectId(1));
+        assert_eq!(status_effects.strengths().collect::<Vec<_>>(), [(1299, 0)]);
     }
 }

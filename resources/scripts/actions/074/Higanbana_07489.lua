@@ -1,11 +1,12 @@
--- Higanbana (Lv. 30): 200 and 50 over 60 s; one Sen; a Meditation stack.
--- Potencies: the official job guide (7.x), at level 100.
+-- Higanbana (Lv. 30): 200 and 45 over 60 s (50 from 94); one Sen; a Meditation stack from 80.
+-- Potencies: the game's own tooltips (7.x), by level.
 
 function doAction(player, in_combo)
     local effects = EffectsBuilder()
     samDamage(effects, player, 200)
-    effects:damage_over_time(SAM_EFFECT_HIGANBANA, 60.0, physicalDamage(player, 50))
-    samIaijutsu(effects, player, nil)
+    local potency = tierPotency(player, { { 94, 50 }, { 1, 45 } })
+    effects:damage_over_time(SAM_EFFECT_HIGANBANA, 60.0, physicalDamage(player, potency))
+    samIaijutsu(effects, player)
     -- (Master Musosai's quest battle counts the kinds it has seen, `onPlayerAction`.)
     effects:heard()
 

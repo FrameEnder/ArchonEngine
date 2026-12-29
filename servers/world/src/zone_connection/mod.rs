@@ -84,7 +84,7 @@ mod social;
 mod spiritbond;
 pub use spiritbond::{GearUse, MaterializeRequest};
 mod stats;
-pub use stats::{BaseParameters, TENACITY_SCALE};
+pub use stats::{BaseParameters, TENACITY_SCALE, trait_haste};
 mod unlock;
 mod zone;
 
@@ -271,6 +271,8 @@ pub struct ZoneConnection {
     pub minimum_item_level: Option<u16>,
     /// The Echo's (and Epic Echo's) multiplier on maximum HP in the duty they're in (`FromServer::EchoMultiplier`.)
     pub echo_multiplier: f32,
+    /// The haste their statuses give them, 100 for none (`FromServer::Haste`.)
+    pub haste: u32,
     /// The FATE the player synced to, which unsyncs them when it ends.
     pub synced_fate: Option<u32>,
     /// Player Search results.

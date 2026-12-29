@@ -1,4 +1,4 @@
--- Pouncing Coeurl (Lv. 92): 310, 460 with Coeurl's Fury (flank bonuses aren't done: no positionals); Opo-opo form.
+-- Pouncing Coeurl (Lv. 92): 310, 460 with Coeurl's Fury and 60 more from the flank; Opo-opo form.
 -- Potencies: the official job guide (7.x), at level 100.
 
 function doAction(player, in_combo)
@@ -11,7 +11,9 @@ function doAction(player, in_combo)
     if mnkSpendFury(effects, player, "coeurl_fury") then
         potency = 460
     end
-    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, potency))
+    local bonus
+    potency, bonus = sidedPotency(player, potency, potency, "flank", 60)
+    effects:damage(DAMAGE_TYPE_BLUNT, physicalDamage(player, potency), bonus)
     mnkShift(effects, player, STATUS_OPO_OPO_FORM)
 
     return effects

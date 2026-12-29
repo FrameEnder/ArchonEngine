@@ -1,4 +1,4 @@
--- True North (Lv. 50) - role action: positionals always count, 10 s (positionals aren't checked anyway).
+-- True North (Lv. 50) - role action: positionals always count, 10 s (`player:positional`).
 local EFFECT_TRUE_NORTH = 1250
 local DURATION = 10.0
 

@@ -219,6 +219,7 @@ async fn initial_setup(
                     well_fed: None,
                     minimum_item_level: None,
                     echo_multiplier: 1.0,
+                    haste: 100,
                     conditions: Conditions::default(),
                     queued_tasks: Vec::new(),
                     old_location: None,
@@ -6314,6 +6315,12 @@ async fn process_server_msg(
             FromServer::WellFed(param) => {
                 if connection.well_fed != param {
                     connection.well_fed = param;
+                    connection.send_stats().await;
+                }
+            }
+            FromServer::Haste(haste) => {
+                if connection.haste != haste {
+                    connection.haste = haste;
                     connection.send_stats().await;
                 }
             }

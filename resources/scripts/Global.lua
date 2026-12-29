@@ -601,6 +601,9 @@ NIN_EFFECT_TRICK_ATTACK = 3254
 NIN_EFFECT_KUNAIS_BANE = 3906
 NIN_EFFECT_DOTON = 501
 
+-- What Aeolian Edge and Armor Crush give in their combo, by level (the game's own tooltips, 7.x.)
+NIN_FINISHER_NINKI = { { 84, 15 }, { 78, 10 }, { 62, 5 } }
+
 function ninGainNinki(effects, player, amount)
     if player.level >= 62 then
         effects:gauge_add("ninki", amount)
@@ -892,6 +895,21 @@ function tierPotency(player, tiers)
     return tiers[#tiers][2]
 end
 
+-- How much of a weaponskill's `potency` is its combo's and its side's, over `base` (neither): the percentage the damage
+-- effect carries (retail's Jinpu 100 / 260: 61; Gekko 100 / 310: 67, and 72 from the rear, 360.)
+function bonusPercent(base, potency)
+    return math.floor((potency - base) * 100 / potency)
+end
+
+-- A weaponskill stronger from its `side` of the target ("rear", "flank"): `potency` with `more` added from there, and
+-- the percentage its damage shows over `base` (`bonusPercent`: its potency with neither its combo nor its side.)
+function sidedPotency(player, base, potency, side, more)
+    if player:positional(side) then
+        potency = potency + more
+    end
+    return potency, bonusPercent(base, potency)
+end
+
 function levelPotency(player, potency, steps)
     for _, step in ipairs(steps) do
         if player.level >= step[1] then
@@ -1066,7 +1084,8 @@ function petHit(effects, player)
     end
 end
 
--- Samurai. Kenki from 52 (Kenki Mastery; every weaponskill's from 62.)
+-- Samurai. The numbers by level are the game's own tooltips' (7.x), and what the captures of 2026-12-27 have of a
+-- Samurai at 50 agrees with them (docs/src/fork/combat.md, "The Samurai").
 SAM_EFFECT_FUGETSU = 1298
 SAM_EFFECT_FUKA = 1299
 SAM_EFFECT_HIGANBANA = 1228
@@ -1074,51 +1093,94 @@ SAM_EFFECT_MEIKYO_SHISUI = 1233
 SAM_EFFECT_THIRD_EYE = 1232
 SAM_EFFECT_ENHANCED_ENPI = 1236
 SAM_EFFECT_OGI_NAMIKIRI_READY = 2959
-SAM_EFFECT_TSUBAME_READY = 4216
 SAM_EFFECT_TENGENTSU = 3853
 SAM_EFFECT_ZANSHIN_READY = 3855
 SAM_EFFECT_TENDO = 3856
+-- Tsubame-gaeshi's, one for each Iaijutsu it repeats (what the Action sheet has each Kaeshi cost.)
+SAM_EFFECT_TSUBAME_GOKEN = 3852
+SAM_EFFECT_TSUBAME_SETSUGEKKA = 4216
+SAM_EFFECT_TSUBAME_TENDO_GOKEN = 4217
+SAM_EFFECT_TSUBAME_TENDO_SETSUGEKKA = 4218
 
-function samDamage(effects, player, potency)
-    effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
+-- What Gekko's and Kasha's own side of the target adds.
+local SAM_POSITIONAL = 50
+
+function samDamage(effects, player, potency, bonus)
+    effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency), bonus)
 end
 
-function samKenki(effects, player, amount)
-    if player.level >= 52 then
-        effects:gauge_add("kenki", amount)
+-- Kenki, by level: `tiers` as `tierPotency`'s, and none below the lowest.
+function samKenki(effects, player, tiers)
+    for _, tier in ipairs(tiers) do
+        if player.level >= tier[1] then
+            effects:gauge_add("kenki", tier[2])
+            return
+        end
     end
 end
 
--- A combo step that finishes or builds (Jinpu, Shifu, Gekko, Kasha, Yukikaze, Mangetsu, Oka): its combo potency, Sen,
--- Kenki and Fugetsu / Fuka in combo or under Meikyo Shisui (a stack spent; then Gekko gives Fugetsu and Kasha Fuka.)
-function samStep(effects, player, in_combo, base, combo, sen, kenki, buff)
-    local meikyo = player:get_effect(SAM_EFFECT_MEIKYO_SHISUI) ~= nil and sen ~= 0
-    if not (in_combo or meikyo) then
-        samDamage(effects, player, base)
-        return
-    end
-    samDamage(effects, player, combo)
-    if sen ~= 0 then
-        effects:gauge_set("sen", player:gauge("sen") | sen)
-    end
-    samKenki(effects, player, kenki)
-    if buff ~= nil then
-        effects:gain_effect_self(buff, 0, 40.0)
-    end
-    if meikyo then
+-- Fugetsu (more damage) or Fuka (quicker), 40 s: 10 %, 13 % from 78. Their effect says how much
+-- (`StatusEffects::strengths`), and what follows from it is the server's (`modifiers`).
+function samBuff(effects, player, buff)
+    local percent = player.level >= 78 and 13 or 10
+    effects:gain_effect_self(buff, 0, 40.0, buff == SAM_EFFECT_FUKA and -percent or percent)
+end
+
+-- Meikyo Shisui: every weaponskill but the Iaijutsu and Ogi Namikiri spends one of its three.
+function samWeaponskill(effects, player)
+    if player:get_effect(SAM_EFFECT_MEIKYO_SHISUI) ~= nil then
         effects:consume_effect_stack(SAM_EFFECT_MEIKYO_SHISUI)
     end
 end
 
--- An Iaijutsu: the Sen spent, a Meditation stack, and from 74 Tsubame-gaeshi ready to repeat it (`kaeshi`: 2 Goken, 3
--- Setsugekka.)
-function samIaijutsu(effects, player, kaeshi)
+-- A combo step (Jinpu, Shifu, Gekko, Kasha, Yukikaze, Mangetsu, Oka), in its combo or under Meikyo Shisui: `step` is
+-- its potency out of combo and in it (`tierPotency`'s tiers), the side of the target it's stronger from, the Sen, the
+-- Kenki by level and the buff it gives in combo, and the one it only gives under Meikyo Shisui (Gekko, Kasha).
+function samStep(effects, player, in_combo, step)
+    local meikyo = player:get_effect(SAM_EFFECT_MEIKYO_SHISUI) ~= nil
+    local combo = in_combo or meikyo
+    local base = tierPotency(player, step.base)
+    local potency = combo and tierPotency(player, step.combo) or base
+    if step.side ~= nil and player:positional(step.side) then
+        potency = potency + SAM_POSITIONAL
+    end
+    samDamage(effects, player, potency, bonusPercent(base, potency))
+    if combo then
+        if step.sen ~= nil then
+            effects:gauge_set("sen", player:gauge("sen") | step.sen)
+        end
+        samKenki(effects, player, step.kenki)
+        local buff = step.buff or (meikyo and step.meikyo_buff or nil)
+        if buff ~= nil then
+            samBuff(effects, player, buff)
+        end
+    end
+    samWeaponskill(effects, player)
+end
+
+-- An Iaijutsu: the Sen spent, a Meditation stack from 80, and from 74 Tsubame-gaeshi ready to repeat it (`kaeshi`: 2
+-- Goken, 3 Setsugekka, with its own status `ready`; the last one's goes.)
+function samIaijutsu(effects, player, kaeshi, ready)
     effects:gauge_set("sen", 0)
-    effects:gauge_add("meditation", 1)
+    if player.level >= 80 then
+        effects:gauge_add("meditation", 1)
+    end
     if kaeshi ~= nil and player.level >= 74 then
-        effects:gain_effect_self(SAM_EFFECT_TSUBAME_READY, 0, 30.0)
+        samTsubameSpent(effects, player, ready)
+        effects:gain_effect_self(ready, 0, 30.0)
         effects:gauge_set("kaeshi", kaeshi)
     end
+end
+
+-- Tsubame-gaeshi used, or another Iaijutsu ready in its place (`but`.)
+function samTsubameSpent(effects, player, but)
+    for _, status in ipairs({ SAM_EFFECT_TSUBAME_GOKEN, SAM_EFFECT_TSUBAME_SETSUGEKKA,
+        SAM_EFFECT_TSUBAME_TENDO_GOKEN, SAM_EFFECT_TSUBAME_TENDO_SETSUGEKKA }) do
+        if status ~= but and player:get_effect(status) ~= nil then
+            effects:consume_effect(status)
+        end
+    end
+    effects:gauge_set("kaeshi", 0)
 end
 
 -- Dancer. The dance's steps are the gauge's ("dance_steps", three bits each; "step_index" how many are done.)
@@ -1229,8 +1291,8 @@ RPR_EFFECT_EXECUTIONER = 3858
 RPR_EFFECT_PERFECTIO_OCCULTA = 3859
 RPR_EFFECT_PERFECTIO_PARATA = 3860
 
-function rprDamage(effects, player, potency, magic)
-    effects:damage(magic and DAMAGE_TYPE_MAGIC or DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
+function rprDamage(effects, player, potency, magic, bonus)
+    effects:damage(magic and DAMAGE_TYPE_MAGIC or DAMAGE_TYPE_SLASHING, physicalDamage(player, potency), bonus)
 end
 
 -- Soul from 50 (the Soul Gauge trait.)
@@ -1242,13 +1304,18 @@ end
 
 -- Gibbet, Gallows, Guillotine and their Executioner's: Soul Reaver's (or Executioner's) stack, the Enhanced one spent
 -- for 60 more and the other given, 10 Shroud from 80.
-function rprReaver(effects, player, base, enhanced, mine, other)
+function rprReaver(effects, player, base, enhanced, mine, other, side)
     local potency = base
     if mine ~= nil and player:get_effect(mine) ~= nil then
         potency = base + 60
         effects:consume_effect(mine)
     end
-    rprDamage(effects, player, potency)
+    local bonus
+    if side ~= nil then
+        -- (60 more from its side: retail's bonus was 11 on 520 and 13 on 460.)
+        potency, bonus = sidedPotency(player, potency, potency, side, 60)
+    end
+    rprDamage(effects, player, potency, false, bonus)
     if other ~= nil then
         effects:gain_effect_self(other, 0, 60.0)
     end
@@ -1293,6 +1360,15 @@ VPR_VENOMS = { 3645, 3646, 3647, 3648, 3649, 3650 }
 
 function vprDamage(effects, player, potency)
     effects:damage(DAMAGE_TYPE_SLASHING, physicalDamage(player, potency))
+end
+
+-- Flanksting Strike, Flanksbane Fang, Hindsting Strike and Hindsbane Fang: 320 (340 from 84), 60 more from their side
+-- and 100 more with their own venom. (Their damage's bonus byte was 42, 50, 56 or 63 on retail: how it's counted isn't
+-- known.)
+function vprFinisher(effects, player, side, venom)
+    local potency = tierPotency(player, { { 84, 340 }, { 1, 320 } })
+    potency = sidedPotency(player, potency, potency, side, 60)
+    vprDamage(effects, player, potency + vprBonus(effects, player, venom, 100))
 end
 
 -- A status that adds to this action: spent, its bonus added.

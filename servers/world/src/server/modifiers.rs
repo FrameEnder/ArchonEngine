@@ -30,7 +30,6 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
     (1181, 1.15, 1.15), // Riddle of Fire
     (2703, 1.05, 1.05), // Searing Light
     (1831, 1.20, 1.20), // No Mercy
-    (1298, 1.13, 1.13), // Fugetsu
     (3668, 1.10, 1.10), // Hunter's Instinct
     (2599, 1.03, 1.03), // Arcane Circle
     (1821, 1.05, 1.05), // Standard Finish
@@ -74,6 +73,85 @@ const DAMAGE_DEALT: &[(u16, f32, f32)] = &[
     (1193, 0.90, 0.90), // Reprisal
 ];
 
+/// Statuses on whoever deals the damage worth as much as the effect that gave them said (`StatusEffects::strengths`), and
+/// what one given without a word is worth, in percent: Fugetsu's effect says 10, and 13 from 78 (its trait; Bob's
+/// Chronofoil captures, 291 and 46 times.)
+const DAMAGE_DEALT_BY_STRENGTH: &[(u16, i8)] = &[(1298, 13)];
+
+/// Statuses that make their bearer quicker or slower, by as much as the effect that gave them said (percent, signed:
+/// -20 takes a fifth off), and what one given without a word is worth: the haste in PlayerStats changed with each in
+/// Bob's Chronofoil captures (100 to 90 with Fuka at 50, 80 with Presence of Mind 242 times, 85 with 1091, 115 to 160 with
+/// Slow), and they multiply: Slow's 120 with Presence of Mind was 96, its 160 128. The others weren't on his own
+/// characters: Haste (-30) and Swiftscaled (-15) are here by their effects, Circle of Power and Army's Muse by the
+/// Status sheet's text, the same as theirs.
+const HASTE: &[(u16, i8)] = &[
+    (8, 0),      // Haste
+    (9, 0),      // Slow
+    (157, -20),  // Presence of Mind
+    (738, -15),  // Circle of Power
+    (1091, -15), // Haste
+    (1299, -13), // Fuka
+    (1932, 0),   // Army's Muse
+    (3669, -15), // Swiftscaled
+];
+
+/// The haste someone with these statuses has, as PlayerStats puts it: 100 is none, less is quicker.
+pub fn haste(statuses: &StatusEffects) -> u32 {
+    strengths_in(HASTE, statuses).fold(100, |haste, percent| {
+        haste * (100 + percent as i32).max(1) as u32 / 100
+    })
+}
+
+/// How strong each of someone's statuses in `table` is: what its effect said, else what the table says.
+fn strengths_in(table: &[(u16, i8)], statuses: &StatusEffects) -> impl Iterator<Item = i8> {
+    statuses.strengths().filter_map(move |(id, said)| {
+        let (_, unsaid) = table.iter().find(|(status, _)| *status == id)?;
+        Some(if said == 0 { *unsaid } else { said })
+    })
+}
+
+/// How much more someone deals by the statuses whose effect said how much (`DAMAGE_DEALT_BY_STRENGTH`.)
+pub fn strength_dealt_multiplier(statuses: &StatusEffects) -> f32 {
+    strengths_in(DAMAGE_DEALT_BY_STRENGTH, statuses)
+        .map(|percent| 1.0 + percent as f32 / 100.0)
+        .product()
+}
+
+/// Damage over time keeps what its caster's statuses made of it as it was given: a Samurai's Higanbana (45 a tick) under
+/// Fugetsu ticked for 64 and 66 where their Hakaze (180) did 234 and 242 (Bob's Chronofoil captures df31880a and
+/// 5f05f877: 60 to its potency with the 10 %, 54 without, before criticals.)
+pub fn scale_periodic_by_buffs(periodic: &mut [crate::lua::PeriodicSpec], dealt: f32) {
+    for spec in periodic.iter_mut() {
+        if spec.kind == crate::lua::PeriodicKind::Damage {
+            spec.amount = (spec.amount as f32 * dealt).round() as u32;
+        }
+    }
+}
+
+/// A status that the hit it cuts takes off its bearer, and what they get for it.
+pub struct SpentOnAHit {
+    pub status: u16,
+    /// Added to their job gauge from this level.
+    pub gauge: Option<(crate::lua::GaugeField, i16, u8)>,
+    /// A status it leaves them: its ID, its strength, how long, and the potency it heals them for over time.
+    pub leaves: Option<(u16, i8, f32, u32)>,
+}
+
+/// The Samurai's guards, by the game's own text: the next attack does 10 % less and gives 10 Kenki (Third Eye from 52,
+/// where Kenki comes in), and Tengentsu leaves its Foresight 9 s: 10 % less still, and 200 over time.
+pub const SPENT_ON_A_HIT: &[SpentOnAHit] = &[
+    SpentOnAHit {
+        status: 1232, // Third Eye
+        gauge: Some((crate::lua::GaugeField::Kenki, 10, 52)),
+        leaves: None,
+    },
+    SpentOnAHit {
+        status: 3853, // Tengentsu
+        gauge: Some((crate::lua::GaugeField::Kenki, 10, 52)),
+        leaves: Some((3854, -10, 9.0, 200)),
+    },
+];
+
 /// Minimum (438), as the aether's 7872 gives it in The Crimson Duelist (quest battle 161), its effect's first two bytes 166
 /// (-90 as a signed one) and 50: X'rhun's hits did 22, 23 and 45 under it where they did 218, 220 and 440 (a tenth), and
 /// the hound's on him 871 to 913 where they did 607 just after (once and a half; Bob's Chronofoil capture 5f05f877.)
@@ -84,6 +162,11 @@ const MINIMUM_TAKEN: (u16, f32) = (438, 1.5);
 const DAMAGE_TAKEN: &[(u16, f32)] = &[
     MINIMUM_TAKEN,
     (1191, 0.80), // Rampart
+    // The Samurai's (their effects' first byte -10): Third Eye and Tengentsu are gone with the hit they cut
+    // (`modifiers::SPENT_ON_A_HIT`.)
+    (1232, 0.90), // Third Eye
+    (3853, 0.90), // Tengentsu
+    (3854, 0.90), // Tengentsu's Foresight
     // Shiva's Frost Blade (526, her 2451 on herself): its effect's second byte is 246, -10 as a signed one, and the
     // Status sheet's text takes damage off (the same capture as 527, above.)
     (526, 0.90),
@@ -572,6 +655,8 @@ pub struct PlayerHit<'a> {
     pub chances: HitChances,
     /// The caster's statuses.
     pub caster_statuses: &'a [u16],
+    /// What the caster's statuses with a strength of their own make of it (`strength_dealt_multiplier`.)
+    pub strength_dealt: f32,
     /// The target's statuses, class or job, and whether it's a player.
     pub target_statuses: &'a [u16],
     pub target_classjob: u8,
@@ -621,6 +706,7 @@ pub fn apply_player_hit(effects: &mut [TargetEffect], hit: &PlayerHit) {
                     *damage_kind |= DamageKind::DIRECT_HIT;
                 }
                 damage *= damage_dealt_multiplier(hit.caster_statuses, *damage_type);
+                damage *= hit.strength_dealt;
                 damage *= damage_taken_multiplier(
                     hit.target_statuses,
                     hit.target_classjob,
@@ -726,6 +812,7 @@ mod tests {
             &PlayerHit {
                 chances: LOW_LEVEL,
                 caster_statuses: &[76],
+                strength_dealt: 1.0,
                 target_statuses: &[3254],
                 target_classjob: 0,
                 target_is_player: false,
@@ -766,6 +853,7 @@ mod tests {
                 &PlayerHit {
                     chances: LOW_LEVEL,
                     caster_statuses: &[],
+                    strength_dealt: 1.0,
                     target_statuses: &[],
                     target_classjob: 0,
                     target_is_player: false,

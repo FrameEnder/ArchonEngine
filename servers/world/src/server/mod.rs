@@ -72,6 +72,7 @@ pub mod bot_friends;
 mod bot_rotation;
 mod chat;
 mod companion;
+pub use action::TargetSide;
 pub use companion::{
     COMMAND_FOLLOW, COMMAND_HEALER, COMMAND_WITHDRAW, CompanionProfile, MAX_RANK, eat_onion,
     gain_exp,
@@ -843,6 +844,26 @@ fn auto_attack_delay_ms(parameters: &crate::zone_connection::BaseParameters) -> 
     (delay as i64 * parameters.haste.max(1) as i64 / 100).max(500)
 }
 
+/// A player goes into battle or leaves it: ActorControl 4 (SetBattle), sent after the HaterList that got its first
+/// enemy or lost its last one (retail: with it every time, 1,367 of 1,367 going in and 1,365 of 1,372 out, Bob's
+/// Chronofoil captures since 2026-11-03), to the player and to those near. **The client only starts auto-attacking
+/// in battle**: since the 2026.11.03 client a weaponskill used before this turned it on none of 198 times (it came on
+/// a second or two later, once in battle) and in battle 107 of 121 at once, and without it Bob's client never asked for
+/// auto-attack (a Samurai's whole fight on 2026-12-28 without a swing, a Gladiator's on 12-26.)
+fn set_player_battle(
+    network: &mut NetworkState,
+    instance: &Instance,
+    actor_id: ObjectId,
+    battle: bool,
+) {
+    network.send_in_range_inclusive_instance(
+        actor_id,
+        instance,
+        FromServer::ActorControl(actor_id, ActorControlCategory::SetBattle { battle }),
+        DestinationNetwork::ZoneClients,
+    );
+}
+
 fn server_logic_tick(
     data: Arc<Mutex<WorldServer>>,
     network: Arc<Mutex<NetworkState>>,
@@ -1409,6 +1430,13 @@ fn server_logic_tick(
             let now = Instant::now();
             for id in shown_now {
                 instance.shown_at.entry(id).or_insert(now);
+            }
+            // In and out of battle (ActorControl 4), for them and everyone near, with the first and the last of the
+            // HaterList above (`set_player_battle`.)
+            for (ids, battle) in [(&combat_begun, true), (&combat_over, false)] {
+                for id in ids {
+                    set_player_battle(&mut network.lock(), instance, *id, battle);
+                }
             }
             // Their fight is over: nobody claims them any more (FirstAttack cleared, see first_attack.rs.)
             for id in combat_over {
@@ -3199,7 +3227,7 @@ pub async fn server_main_loop(
                                 ActorControlCategory::ToggleWeapon {
                                     shown: *shown,
                                     unk_flag: *unk_flag,
-                                    unk2: 1,
+                                    unk2: 0,
                                 },
                             );
 
@@ -3730,7 +3758,18 @@ pub async fn server_main_loop(
                                 true,
                             );
                         }
-                        ClientTriggerCommand::ToggleAutoAttack { on, target, .. } => {
+                        ClientTriggerCommand::ToggleAutoAttack { on, target, unk3 } => {
+                            // Retail answers each with ActorControl 1, to the player alone (6,901 of 6,908 in Bob's
+                            // Chronofoil captures since 2026-11-03, 0.06 s after.)
+                            network.lock().send_to_by_actor_id(
+                                from_actor_id,
+                                FromServer::ActorControlSelf(ActorControlCategory::SetAutoAttack {
+                                    auto_attack: *on,
+                                    unk1: *unk3,
+                                }),
+                                DestinationNetwork::ZoneClients,
+                            );
+
                             let mut data = data.lock();
                             if let Some(instance) = data.find_actor_instance_mut(from_actor_id)
                                 && let Some(actor) = instance.find_actor_mut(from_actor_id)
