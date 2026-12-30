@@ -12,12 +12,8 @@ STANDING = { 4492735, 4492735, 4492739, 4492739, 4492745 }
 -- How far from the middle of its layout's spawns one came: 9.1 yalms at most for 4492739 (15 of them), 9.3 for
 -- 4492735 (8).
 SCATTER = 9
--- It began again 387 s after it failed (failed at 552.95 s into the capture, its state 1 at 939.84). The ten other
--- FATEs that failed around Bob in those 20 minutes didn't come back in the time the capture had left (254 to 728 s),
--- so this is this FATE's, not every FATE's. How soon it comes back after it's completed isn't in the capture.
-RETURNS_AFTER_FAILING = 387
+-- (It began again 387 s after it failed: it has a group of FATEs to itself, resources/data/fate_groups.json.)
 
 function onSetup(fate)
     fate:defeat_enemies(TOTAL, STANDING, SCATTER)
-    fate:returns_after_failing(RETURNS_AFTER_FAILING)
 end

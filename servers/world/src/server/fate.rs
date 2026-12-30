@@ -4,10 +4,7 @@ use std::{
 };
 
 use kawari::{
-    common::{
-        FATE_TIME_LIMIT, FateRule, FateState, HandlerId, HandlerType, ObjectId, Position,
-        timestamp_secs,
-    },
+    common::{FateRule, FateState, HandlerId, HandlerType, ObjectId, Position, timestamp_secs},
     config::get_config,
     ipc::zone::{
         ActorControlCategory, ActorControlSelf, DisplayFlag, ServerZoneIpcData,
@@ -18,7 +15,7 @@ use mlua::{Function, UserData, UserDataMethods};
 use parking_lot::Mutex;
 
 use crate::{
-    ClientId, FromServer, GameData,
+    ClientId, FromServer, GameData, fate_schedule,
     lua::{KawariLua, KawariLuaState},
     server::{
         actor::NetworkedActor,
@@ -46,12 +43,12 @@ pub struct FateInstance {
     pub boss: Option<u32>,
     /// The boss has been seen on the field (gone after that, it was defeated.)
     pub boss_seen: bool,
+    /// What those fighting the boss were last told the FATE stands at (`boss_news`.)
+    pub boss_told: Option<u8>,
     /// When the boss's progress is next told.
     pub next_boss_progress: Option<Instant>,
     /// A FATE of enemies to defeat (`fate:defeat_enemies`).
     pub horde: Option<FateHorde>,
-    /// How long after it fails the FATE begins again (`fate:returns_after_failing`.)
-    pub returns_after_failing: Option<Duration>,
     /// The players told they are taking part (`FateTakingPart`, with their first kill in it.)
     pub told_taking_part: Vec<ObjectId>,
     /// The highest level it can be fought at (the Fate sheet's ClassJobLevelMax; 0: none.) See `beyond`.
@@ -163,6 +160,8 @@ pub const HORDE_ENDED_AFTER: Duration = Duration::from_millis(1100);
 /// enemies gone 1.5 s after it failed (FATE 555: failed at 552.95 s, 0 at 554.24, its last enemy deleted at 554.46.
 /// The other ten's 0 came 1.1 to 30 s after; nobody was at them.)
 pub const FAILED_GONE_AFTER: Duration = Duration::from_millis(1200);
+/// One whose start NPC nobody talked to in `fate_schedule::WAITS_FOR_ITS_START` has its 0 this long after its 10.
+pub const UNBEGUN_GONE_AFTER: Duration = Duration::from_millis(100);
 pub const FAILED_ENEMIES_LEAVE_AFTER: Duration = Duration::from_millis(1500);
 
 /// A boss FATE's FateUpdate comes every 1.33 s while it runs, changed or not (FATE 586 in Bob's Chronofoil capture
@@ -238,7 +237,7 @@ impl FateInstance {
             unk1: 0,
             start_timestamp: self.start_timestamp,
             unk3: 0,
-            time_limit: FATE_TIME_LIMIT.as_secs() as u32,
+            time_limit: fate_schedule::time_limit(self.fate_id).as_secs() as u32,
             unk5: 0,
         })
     }
@@ -272,10 +271,6 @@ pub enum LuaFateTask {
         total: u32,
         standing: Vec<u32>,
         scatter: f32,
-    },
-    /// The FATE begins again this many seconds after it fails (`fate:returns_after_failing`.)
-    ReturnsAfterFailing {
-        seconds: u32,
     },
 }
 
@@ -315,12 +310,6 @@ impl UserData for LuaFate {
                 Ok(())
             },
         );
-        // A FATE that comes again by itself once it has failed, so many seconds after.
-        methods.add_method_mut("returns_after_failing", |_, this, seconds: u32| {
-            this.tasks
-                .push(LuaFateTask::ReturnsAfterFailing { seconds });
-            Ok(())
-        });
         methods.add_method_mut("set_progress", |_, this, progress: u32| {
             this.tasks.push(LuaFateTask::SetProgress { progress });
             Ok(())
@@ -509,9 +498,6 @@ pub fn fate_tick(
                         );
                     }
                 }
-                LuaFateTask::ReturnsAfterFailing { seconds } => {
-                    fate.returns_after_failing = Some(Duration::from_secs(*seconds as u64));
-                }
             }
         }
     }
@@ -524,14 +510,52 @@ pub fn fate_tick(
         if fate.horde.is_none() {
             fate.horde = new_fate.horde;
         }
-        if new_fate.returns_after_failing.is_some() {
-            fate.returns_after_failing = new_fate.returns_after_failing;
+    }
+    for (fate_id, status) in boss_news(instance) {
+        let mut network = network.lock();
+        for player in participants(instance, fate_id) {
+            send_status(&mut network, player, fate_id, status);
         }
     }
     fates_that_updated.extend(boss_tick(instance, Instant::now()));
     fates_that_updated.extend(horde_tick(instance, Instant::now()));
 
     send_fate_updates(&mut network.lock(), instance, fates_that_updated);
+}
+
+/// Boss FATEs whose boss has lost another percent of its health since those fighting it were last told, with what they
+/// stand at: retail sent a `FateStatus` with every one, as the hit was taken, besides everyone's FateUpdate every
+/// 1.33 s (FATE 586 in Bob's capture 651981e7, FATE 493 in his 7ec954a9 of 2026-12-30.)
+pub fn boss_news(instance: &mut Instance) -> Vec<(u32, (u8, u8))> {
+    let mut news = Vec::new();
+    for index in 0..instance.fates.len() {
+        let fate = &instance.fates[index];
+        let Some(layout) = fate.boss else {
+            continue;
+        };
+        if fate.fate_state != FateState::Running || fate.boss_told == Some(100) {
+            continue;
+        }
+        let health = instance
+            .find_npc(layout)
+            .and_then(|(id, _)| instance.find_actor(id))
+            .map(|actor| {
+                let common = actor.get_common_spawn();
+                (common.health_points, common.max_health_points)
+            });
+        let progress = match health {
+            Some((health, max_health)) => boss_progress(health, max_health) as u8,
+            None if fate.boss_seen => 100,
+            None => continue,
+        };
+        let fate = &mut instance.fates[index];
+        // (None is told of the 0 it begins at.)
+        if fate.boss_told.unwrap_or(0) != progress {
+            news.push((fate.fate_id, (progress, 1)));
+        }
+        fate.boss_told = Some(progress);
+    }
+    news
 }
 
 /// Boss FATEs (`fate:spawn_boss`): each one's progress from its boss's health, when it's time to tell it again or
@@ -687,6 +711,60 @@ pub fn horde_news(
     news
 }
 
+/// The players still here who have fought a FATE's enemies.
+fn participants(instance: &Instance, fate_id: u32) -> Vec<ObjectId> {
+    instance
+        .fate_participants
+        .get(&fate_id)
+        .into_iter()
+        .flatten()
+        .copied()
+        .filter(|player| instance.find_actor(*player).is_some())
+        .collect()
+}
+
+/// Tells one player what a FATE stands at.
+fn send_status(network: &mut NetworkState, player: ObjectId, fate_id: u32, status: (u8, u8)) {
+    let (progress, enemies) = status;
+    network.send_to_by_actor_id(
+        player,
+        FromServer::PacketSegment(
+            ServerZoneIpcSegment::new(ServerZoneIpcData::FateStatus {
+                fate_id: fate_id as u16,
+                progress,
+                enemies,
+            }),
+            player,
+        ),
+        DestinationNetwork::ZoneClients,
+    );
+}
+
+/// As a FATE's end begins (its state 5), those who fought in it and weren't told yet that they take part are: for a boss
+/// FATE that came with the boss's Defeated, after its last FateStatus (FATE 586, the one end in the captures.)
+pub fn tell_taking_part(network: &mut NetworkState, instance: &mut Instance, fate_id: u32) {
+    let participants = participants(instance, fate_id);
+    let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
+        return;
+    };
+    for player in participants {
+        if fate.told_taking_part.contains(&player) {
+            continue;
+        }
+        fate.told_taking_part.push(player);
+        network.send_to_by_actor_id(
+            player,
+            FromServer::PacketSegment(
+                ServerZoneIpcSegment::new(ServerZoneIpcData::FateTakingPart {
+                    fate_id: fate_id as u16,
+                }),
+                player,
+            ),
+            DestinationNetwork::ZoneClients,
+        );
+    }
+}
+
 /// Tells a counted kill (`horde_news`) to the FATE's participants in the instance.
 pub fn tell_horde_defeat(
     network: &mut NetworkState,
@@ -694,17 +772,7 @@ pub fn tell_horde_defeat(
     fate_id: u32,
     status: (u8, u8),
 ) {
-    let participants: Vec<ObjectId> = instance
-        .fate_participants
-        .get(&fate_id)
-        .map(|players| {
-            players
-                .iter()
-                .copied()
-                .filter(|player| instance.find_actor(*player).is_some())
-                .collect()
-        })
-        .unwrap_or_default();
+    let participants = participants(instance, fate_id);
     let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
         return;
     };
@@ -975,10 +1043,19 @@ pub fn internally_start_fate(instance: &mut Instance, fate_id: u32) {
         fate.start_timestamp = timestamp_secs();
     }
 
+    ends_after(instance, fate_id, fate_schedule::time_limit(fate_id));
+}
+
+/// When a FATE ends if nothing ends it before: its time limit once it runs, `fate_schedule::WAITS_FOR_ITS_START` while
+/// it waits for someone to talk to its start NPC. Whatever end was waiting for it is dropped.
+pub fn ends_after(instance: &mut Instance, fate_id: u32, after: Duration) {
+    instance.queued_tasks.retain(
+        |task| !matches!(task.data, QueuedTaskData::EndFate { fate_id: other } if other == fate_id),
+    );
     instance.insert_task(
         ClientId::default(),
         ObjectId::default(),
-        FATE_TIME_LIMIT,
+        after,
         QueuedTaskData::EndFate { fate_id },
     );
 }
@@ -1037,19 +1114,38 @@ pub fn unk10_fate(fate: &mut FateInstance) {
     fate.fate_state = FateState::Unk10;
 }
 
-/// Spawns a random FATE from the candiate pool.
-pub fn start_next_fate(
-    network: &mut NetworkState,
-    game_data: &mut GameData,
-    lua: &KawariLua,
-    instance: &mut Instance,
-) {
-    // Remove any FATEs that already spawned.
-    let mut candidate_fates = instance.candiate_fates.clone();
-    candidate_fates.retain(|x| instance.fates.iter().find(|y| y.fate_id == *x).is_none());
-    if let Some(fate_id) = fastrand::choice(candidate_fates) {
-        spawn_fate(network, game_data, lua, instance, fate_id);
+/// A place of one of the zone's groups of FATEs (`fate_schedule`) is empty: another FATE of the group comes in a while.
+pub fn next_fate_comes(instance: &mut Instance, group: usize) {
+    instance.insert_task(
+        ClientId::default(),
+        ObjectId::default(),
+        fate_schedule::until_next((fastrand::f32(), fastrand::f32())),
+        QueuedTaskData::NextFate { group },
+    );
+}
+
+/// A FATE has ended: its place is empty (none, for one a GM began that is in no group here.)
+pub fn leaves_its_place(instance: &mut Instance, fate_id: u32) {
+    let Some(index) = instance
+        .fate_groups
+        .iter()
+        .position(|group| group.fates.contains(&fate_id))
+    else {
+        return;
+    };
+    instance.fate_groups[index].last = Some(fate_id);
+    next_fate_comes(instance, index);
+}
+
+/// The next FATE of a group whose place is still empty (`QueuedTaskData::NextFate`; a GM may have begun one of it
+/// meanwhile, whose end brings the next.)
+pub fn next_of_group(instance: &Instance, group: usize) -> Option<u32> {
+    let there: Vec<u32> = instance.fates.iter().map(|fate| fate.fate_id).collect();
+    let group = instance.fate_groups.get(group)?;
+    if !group.has_place(&there) {
+        return None;
     }
+    group.next(&there, |of| fastrand::usize(..of))
 }
 
 /// Spawns the specified FATE.
@@ -1069,6 +1165,8 @@ pub fn spawn_fate(
     // carried its start; Kawari's first had none, then a second with it.)
     if runs {
         internally_start_fate(instance, fate_id);
+    } else {
+        ends_after(instance, fate_id, fate_schedule::WAITS_FOR_ITS_START);
     }
     let fate = instance.fates.last().unwrap().clone();
     inform_fate_spawn_globally(instance, network, &fate);

@@ -28,7 +28,7 @@ use crate::{
             send_director_vars,
         },
         effect::{handle_effect_messages, remove_effect, send_effects_list},
-        fate::{ended_fate, fate_tick, start_fate, start_next_fate, unk10_fate},
+        fate::{ended_fate, fate_tick, start_fate, unk10_fate},
         instance::{
             EventActionInterruption, Instance, NavmeshGenerationStep, WEATHER_WINDOW_SECONDS,
             remove_actor_from_instance,
@@ -243,7 +243,7 @@ fn remove_fate_enemies(network: &Arc<Mutex<NetworkState>>, instance: &mut Instan
 
 fn prepare_quest_battle_instance(instance: &mut Instance) {
     instance.fates.clear();
-    instance.candiate_fates.clear();
+    instance.fate_groups.clear();
     instance
         .directors
         .retain(|x| x.id.handler_type() != HandlerType::Fate);
@@ -254,7 +254,7 @@ fn prepare_quest_battle_instance(instance: &mut Instance) {
                 | QueuedTaskData::FateBringOut { .. }
                 | QueuedTaskData::FateDefeat { .. }
                 | QueuedTaskData::FateEnemiesLeave { .. }
-                | QueuedTaskData::ReturnFate { .. }
+                | QueuedTaskData::NextFate { .. }
         )
     });
     instance
@@ -2636,8 +2636,15 @@ pub async fn server_main_loop(
                                 }
                             }
                             QueuedTaskData::FateState { fate_id, state } => {
-                                let data = data.lock();
-                                if let Some(instance) = data.instances.get(*instance_index) {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                    if *state == kawari::common::FateState::Ending {
+                                        fate::tell_taking_part(
+                                            &mut network.lock(),
+                                            instance,
+                                            *fate_id,
+                                        );
+                                    }
                                     fate::tell_fate_state(
                                         &mut network.lock(),
                                         instance,
@@ -2648,7 +2655,7 @@ pub async fn server_main_loop(
                             }
                             QueuedTaskData::EndFate { fate_id } => {
                                 let mut data = data.lock();
-                                // Whether it was completed, and when it begins again if it wasn't.
+                                // Whether it was completed, and whether it was only waiting for its start NPC.
                                 let mut ended = None;
                                 let mut rewarded = Vec::new();
                                 if let Some(instance) = data.instances.get_mut(*instance_index) {
@@ -2670,10 +2677,11 @@ pub async fn server_main_loop(
                                         if completed {
                                             rewarded = participants;
                                         }
+                                        let waited = fate_instance.fate_state
+                                            == kawari::common::FateState::Preparing;
                                         ended_fate(fate_instance);
                                         unk10_fate(fate_instance);
-                                        ended =
-                                            Some((completed, fate_instance.returns_after_failing));
+                                        ended = Some((completed, waited));
                                     }
 
                                     // Remove the instance
@@ -2685,13 +2693,17 @@ pub async fn server_main_loop(
                                         Some((true, _)) => {
                                             remove_fate_enemies(&network, instance, *fate_id);
                                         }
-                                        // Out of time: its enemies leave a moment later, its state goes to 0, and
-                                        // it begins again if its script says when.
-                                        Some((false, returns)) => {
+                                        // Out of time: its enemies leave a moment later, and its state goes to 0
+                                        // (at once for one nobody began: retail's was 0.1 s after its 10.)
+                                        Some((false, waited)) => {
                                             instance.insert_task(
                                                 ClientId::default(),
                                                 ObjectId::default(),
-                                                fate::FAILED_GONE_AFTER,
+                                                if waited {
+                                                    fate::UNBEGUN_GONE_AFTER
+                                                } else {
+                                                    fate::FAILED_GONE_AFTER
+                                                },
                                                 QueuedTaskData::FateState {
                                                     fate_id: *fate_id,
                                                     state: kawari::common::FateState::Unk0,
@@ -2705,28 +2717,21 @@ pub async fn server_main_loop(
                                                     fate_id: *fate_id,
                                                 },
                                             );
-                                            if let Some(returns) = returns {
-                                                instance.insert_task(
-                                                    ClientId::default(),
-                                                    ObjectId::default(),
-                                                    returns,
-                                                    QueuedTaskData::ReturnFate {
-                                                        fate_id: *fate_id,
-                                                    },
-                                                );
-                                            }
                                         }
                                         None => {}
                                     }
                                 }
 
                                 if let Some(instance) = data.instances.get(*instance_index)
-                                    && let Some((completed, _)) = ended
+                                    && let Some((completed, waited)) = ended
                                 {
                                     // Retail's states at a FATE's end: 7 for one completed, 6 then 8 for one out of
                                     // time; its context removed and 10 last (twelve ends in Bob's capture 76e7c0c8.)
+                                    // One nobody began has neither (268 of them.)
                                     let states: &[kawari::common::FateState] = if completed {
                                         &[kawari::common::FateState::Ended]
+                                    } else if waited {
+                                        &[]
                                     } else {
                                         &[
                                             kawari::common::FateState::Unk6,
@@ -2789,18 +2794,12 @@ pub async fn server_main_loop(
                                     );
                                 }
 
-                                // Fill in the FATE slot: not for an end with no FATE to it, nor for a FATE that
-                                // failed and comes back by itself (the slot is its own; filled as well, the zone
-                                // would have one FATE more each time it failed.)
-                                if ended.is_some_and(|(completed, returns)| {
-                                    completed || returns.is_none()
-                                }) && let Some(instance) =
-                                    data.instances.get_mut(*instance_index)
+                                // Its place is empty until another of its group comes (`fate_schedule`): not for an
+                                // end with no FATE to it.
+                                if ended.is_some()
+                                    && let Some(instance) = data.instances.get_mut(*instance_index)
                                 {
-                                    let mut network = network.lock();
-                                    let mut game_data = game_data.lock();
-                                    let lua = lua.lock();
-                                    start_next_fate(&mut network, &mut game_data, &lua, instance);
+                                    fate::leaves_its_place(instance, *fate_id);
                                 }
                             }
                             QueuedTaskData::FateBringOut { fate_id, layout_id } => {
@@ -2834,10 +2833,10 @@ pub async fn server_main_loop(
                                     remove_fate_enemies(&network, instance, *fate_id);
                                 }
                             }
-                            QueuedTaskData::ReturnFate { fate_id } => {
+                            QueuedTaskData::NextFate { group } => {
                                 let mut data = data.lock();
                                 if let Some(instance) = data.instances.get_mut(*instance_index)
-                                    && instance.find_fate_by_id_mut(*fate_id).is_none()
+                                    && let Some(fate_id) = fate::next_of_group(instance, *group)
                                 {
                                     let mut network = network.lock();
                                     let mut game_data = game_data.lock();
@@ -2847,8 +2846,12 @@ pub async fn server_main_loop(
                                         &mut game_data,
                                         &lua,
                                         instance,
-                                        *fate_id,
+                                        fate_id,
                                     );
+                                    // (A row it can't begin keeps no place: another comes instead.)
+                                    if instance.find_fate_by_id_mut(fate_id).is_none() {
+                                        fate::next_fate_comes(instance, *group);
+                                    }
                                 }
                             }
                             QueuedTaskData::TerminateDirector { handler_id } => {

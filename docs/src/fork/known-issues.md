@@ -143,7 +143,7 @@ From Bob's Chronofoil captures 5458beb9, 7c9fbc6d, 2541c877 and 19a5a856. All of
 
 ## How fast enemies run (2026-12-25)
 
-* `run_speed` is in the 30 timelines whose moves settled it, in six territories; everyone else's runs at 6 yalms a second, retail's
+* `run_speed` is in the timelines whose moves settled it, in seven territories (the Stone Vigil's four since 2026-12-30); everyone else's runs at 6 yalms a second, retail's
   most common, until their territories' facts are made again from their captures (release `1`).
 * Snowcloak's 3353 moved at 3 and at 6 by turns: left at 6, when it does which isn't known.
 
@@ -1379,7 +1379,7 @@ game.
   2026-11-02) is one run's ActorSetPos. Untested in game.
 * Connor's captures haven't been through `chronofoil --layers` for duty entrances (found 2026-12-15, reading them
   for the quests finished together): of their 281 duty entries, 26 are ones the server wouldn't come in to as retail
-  did. Entrance circles `entrance_circles.json` hasn't a layout for: territories 1036 to 1041, 1045, 1046, 537 and
+  did. Entrance circles `entrance_circles.json` hasn't a layout for: territories 1036 to 1041, 1045, 537 and
   549 to 552. Facings `entrance_facing.json` hasn't: 235, 301, 302, 306, 319, 537 and 549 to 552. And 1335, where his
   capture 933b9471 turned players to -2.6037 and the table says -1.5705. Not written into the tables yet: Bob's call,
   since it changes where duties he has played start.
@@ -2978,8 +2978,8 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 
 ## FATEs
 
-* Two FATEs are scripted from retail ([FATEs](fates.md)): 586, a boss FATE, and 555, fifteen enemies to defeat,
-  each from one player's runs; neither played on Kawari. The other FATEs a zone picks still run with nothing in
+* Three FATEs are scripted from retail ([FATEs](fates.md)): 586 and 493, boss FATEs, and 555, fifteen enemies to defeat,
+  each from one or two players' runs; 493 not played on Kawari. The other FATEs a zone picks still run with nothing in
   them. What a FATE's progress and rewards do with several players wasn't captured.
 * **The FATE framework** (2026-12-20, after Bob's mark that basic FATE logic was missing), what is known to be
   missing or unchecked still:
@@ -2992,8 +2992,15 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
     sent.
   * With one player in every capture: who is told of kills and counted as taking part when several fight, how
     rewards are rated (the medal), and what a party shares, aren't known.
-  * Only FATEs 555 and 586 have scripts from retail; the others a zone picks run empty. Each kind (escort, defend,
-    gather, chain) needs a capture.
+  * Each other kind (escort, gather, chain) needs a capture. Enemies to defeat beside guards (227, 487) and objects to
+    keep whole (466) are [captured](fates.md#fates-466-and-487-seen-whole-not-built): what's missing is NPCs of a FATE's own side that fight
+    without a director.
+* **Which FATEs come when** (2026-12-30, [FATEs](fates.md#which-fates-a-zone-has-and-when)): not played on Kawari yet.
+  * Who shares a group is worked out from who was never there together: sure for a zone watched for ten hours (155, 818),
+    a best guess for one watched for two (139, 147). How the next of a group is picked, and what rolls the gap, isn't known; both are random here.
+  * Places in a group of several may be several groups of one the captures couldn't tell apart (399's seven).
+  * Chained FATEs (501's 502 to 504, 505's 506) still don't follow the one before them: the sheet's `FATEChain` ones are left out, as upstream has it.
+  * Zones not watched for an hour (397, 398, 400, 401, 402, 621 and others) have upstream's five at random, with the gaps.
 * **FATE 555** (2026-12-19), not from the capture or not built:
   * First played on 2026-12-19 (`3d47d21`): the enemies came, fought and were counted by the server, but they
     didn't pose, and the client showed no progress. Their poses, Behavior 30344 and the answer to ClientTrigger 812
@@ -3010,12 +3017,12 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
   * The pose's two ways (health at 73.5 % or under; ten seconds after its first hit) are fitted to 22 of the 24 seen; what the
     number after the yell's line is (0 to 98, sent as a random one) isn't known.
   * `FateStatus` isn't answered for a FATE that has just ended (retail answered the client's 812 right after 555
-    ended, with its last progress), and its byte at 13 is sent as 0.
+    ended, with its last progress), and its byte at 13 is sent as 0 (how many of a FATE's own side are left, by 466 and 487).
   * Layout 4492745's spot is the middle of the two spawns seen of it (13 yalms apart), and the three spots are the
     middles of their spawns, not the layout's own (FATE enemies aren't in the client's files).
   * The enemies' timelines give each action a `first_uses` spread and an `every` from 2 to 4 gaps; 718's `every`
     isn't retail's (no enemy lived to use it twice). 866's area and what its hit does beyond the damage weren't read.
-  * How soon it comes back once completed, and whether a quest's credit takes more than fighting in it.
+  * Whether a quest's credit takes more than fighting in it.
   * Kawari's packets at a FATE's start are its own order (retail's first 2353 and its `[fate, 4]` go to everyone as
     ActorControl, and a FateUpdate 0 comes between the two UnkFates).
 * A FATE that fails with nobody at it sends its state 0 `FAILED_GONE_AFTER` (1.2 s) later; retail's ten came 1.1

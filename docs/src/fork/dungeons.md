@@ -16,10 +16,10 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | The Bowl of Embers (Ifrit) | 56 | 1045 | `content/w1fa_re.lua` | one run with Duty Support, two attempts (2026-10-27) |
 | The Thousand Maws of Toto-Rak | 1 | 1039 | `content/f1r1_re.lua` | one run with Duty Support (caa5e908) and two Duty Finder runs (1fac2416, 2528a32d), 2026-10-30 |
 | Haukke Manor | 6 | 1040 | `content/f1d2_re.lua` | one run with Duty Support (5d9c7d7f) and three Duty Finder runs (e7580e0d: twice as the tank, once as the healer), 2026-11-02 |
-| The Navel (Titan) | 57 | 1046 | `content/s1fa_re.lua` | one run with Duty Support (650dbfd8) and two Duty Finder runs (0fd8bce0, 48aaf6fe), 2026-11-06 |
+| The Navel (Titan) | 57 | 1046 | `content/s1fa_re.lua` | one run with Duty Support (650dbfd8) and two Duty Finder runs (0fd8bce0, 48aaf6fe), 2026-11-06; one more (f43b9eba), 2026-12-30: nothing in it differs |
 | The Howling Eye (Garuda) | 58 | 1047 | `content/r1fa_re.lua` | one run with Duty Support (6a5244ec) and two Duty Finder runs (09ecf8e7, 6c495fc4), 2026-11-08 |
 | Brayflox's Longstop | 8 | 1041 | `content/s1d2_re.lua` | one run with Duty Support (44df02fc) and one Duty Finder run (c9145fdc), 2026-11-03 |
-| The Stone Vigil | 11 | 1042 | `content/r1d1_re.lua` | one run with Duty Support (1cefedf4) and one Duty Finder run (341808b0), 2026-11-07 |
+| The Stone Vigil | 11 | 1042 | `content/r1d1_re.lua` | one run with Duty Support (1cefedf4) and one Duty Finder run (341808b0), 2026-11-07; Bob's White Mage's (7ec954a9), 2026-12-30: its enemies' speeds (`run_speed`: 9, 12 and 8 for the three bosses, 6 here before) |
 | Castrum Meridianum | 15 | 1043 | `content/w1d4_re.lua` | five runs with Duty Support (the fourth Bob's 6320ae56 of 2026-11-18, a Paladin; the fifth his deea324c of 2026-11-19, a White Mage, the fights drawn out): Connor's af05916c (2026-11-09), Bob's 9ba7d981 and 50e72631 (2026-11-17) |
 | The Porta Decumana | 830 | 1048 | `content/w1d5_battle.lua` | four runs with Duty Support (the fourth Bob's 6320ae56 of 2026-11-18, a Paladin): Connor's af05916c (2026-11-09), Bob's 9ba7d981 and 50e72631 (2026-11-17) |
 | The Praetorium | 16 | 1044 | `content/w1d5_re.lua` | five runs with Duty Support (Connor's af05916c, Bob's 9ba7d981 twice, 50e72631 and 6320ae56): the two lifts and three more objects, six cutscenes, the ride on the armour (Mount 17, action 1128), three bosses with their helpers, the last one's second part with its four and the gauge. No layout dump. **Unplayed** ([below](#the-praetorium)) |
@@ -216,6 +216,7 @@ with a bound layout retail hid with ActorControl 106 [7], within 15 yalms of the
 | 1042 | The Stone Vigil | 2001869 | 4239683 | (0, 4.998, 306) |
 | 1043 | Castrum Meridianum | 2000562 | 9088360 | (247.663, 87.15, -94.968) |
 | 1044 | The Praetorium | 2000790 | 9058469 | (149.517, 187.039, 0.441) |
+| 1046 | The Navel (2026-12-30, Bob's f43b9eba) | 2000182 | 4236873 | (0.325, 0, 24.606) |
 | 1047 | The Howling Eye | 2000274 | 4247837 | (-0.113, -2.029, 17.533) |
 | 1048 | The Porta Decumana | 2007457 | 9088353 | (-758, -400, -600) |
 | 768 | The Swallow's Compass (ContentFinderCondition 536) | 2000182 | 7335282 | (-239.436, -478.4, 120.461) |

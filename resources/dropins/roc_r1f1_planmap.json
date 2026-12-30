@@ -13708,6 +13708,37 @@
                     "rotation": -2.2458
                 }
             ]
+        },
+        {
+            "name": "FATE_00493",
+            "territories": [
+                155
+            ],
+            "objects": [
+                {
+                    "data": {
+                        "base_id": 2160,
+                        "gimmick_id": 0,
+                        "hostile": true,
+                        "hp": 16138,
+                        "level": 40,
+                        "link_family": 0,
+                        "link_range": 20,
+                        "max_links": 4,
+                        "name_id": 1530,
+                        "nonpop": true,
+                        "type": "battle_npc",
+                        "character_data_flags": 2
+                    },
+                    "layout_id": 4308046,
+                    "position": {
+                        "x": -819.2,
+                        "y": 225.6,
+                        "z": 23.6
+                    },
+                    "rotation": -0.9952
+                }
+            ]
         }
     ]
 }

@@ -13,7 +13,7 @@ use crate::{
         action::cancel_action,
         actor::{NetworkedActor, NpcState},
         director::DirectorData,
-        fate::{FateInstance, internally_start_fate},
+        fate::{self, FateInstance, internally_start_fate},
         job_gauge::JobGauge,
         network::{DestinationNetwork, NetworkState},
         paralysis::Paralysis,
@@ -34,7 +34,7 @@ use diesel::{
 use kawari::{
     common::{
         CharacterMode, DistanceRange, ENTRANCE_CIRCLE_IDS, EventState, FateState, HandlerId,
-        HandlerType, HouseId, MAXIMUM_FATES, MOB_WANDER_TIME, ObjectId, Position, timestamp_secs,
+        HandlerType, HouseId, MOB_WANDER_TIME, ObjectId, Position, timestamp_secs,
     },
     config::{Config, get_config},
     ipc::zone::{
@@ -397,8 +397,8 @@ pub struct Instance {
     pub loot_serial: u32,
     /// List of running/preparing FATEs.
     pub fates: Vec<FateInstance>,
-    /// List of FATEs that are able to spawn.
-    pub candiate_fates: Vec<u32>,
+    /// The FATEs that can come here, in the groups that take turns (`fate_schedule`.)
+    pub fate_groups: Vec<crate::fate_schedule::FateGroup>,
     /// The maximum synced level for this content, if applicable.
     pub synced_level: Option<u8>,
     /// The item level this content syncs to, if it has its own (otherwise the synced level's ParamGrow.ItemLevelSync.)
@@ -636,35 +636,53 @@ impl Instance {
             .collect();
 
         // Filter all special event FATEs and chained ones for now.
-        instance.candiate_fates = available_fates
-            .iter()
-            .copied()
-            .filter(|fate| {
-                let (chain, special) = game_data.get_fate_chain_special(*fate).unwrap_or_default();
-                if !allow_special_fates && special {
-                    return false;
-                }
-                chain == 0
-            })
-            .collect();
+        let mut ordinary = Vec::new();
+        let mut special = Vec::new();
+        for fate in available_fates {
+            let (chain, is_special) = game_data.get_fate_chain_special(fate).unwrap_or_default();
+            if chain != 0 {
+                continue;
+            }
+            if !is_special {
+                ordinary.push(fate);
+            } else if allow_special_fates {
+                special.push(fate);
+            }
+        }
+        instance.fate_groups = crate::fate_schedule::groups(instance.zone.id, &ordinary, &special);
 
-        if !instance.candiate_fates.is_empty() {
+        if !instance.fate_groups.is_empty() {
             instance.directors.push(DirectorData {
                 id: HandlerId::new(HandlerType::Fate, 0xFFFF),
                 ..Default::default()
             });
         }
-        for fate_id in fastrand::choose_multiple(instance.candiate_fates.clone(), MAXIMUM_FATES) {
-            let should_start;
-            if let Some(fate) = FateInstance::new(fate_id, lua.clone(), game_data) {
-                should_start = fate.fate_state == FateState::Running;
+        // Each group's places as they would be had the zone been there all along: most with a FATE, the others waiting
+        // for theirs.
+        for group in 0..instance.fate_groups.len() {
+            for _ in 0..instance.fate_groups[group].places {
+                if !crate::fate_schedule::begins_taken(fastrand::f32()) {
+                    fate::next_fate_comes(&mut instance, group);
+                    continue;
+                }
+                let Some(fate_id) = fate::next_of_group(&instance, group) else {
+                    continue;
+                };
+                let Some(fate) = FateInstance::new(fate_id, lua.clone(), game_data) else {
+                    fate::next_fate_comes(&mut instance, group);
+                    continue;
+                };
+                let runs = fate.fate_state == FateState::Running;
                 instance.fates.push(fate);
-            } else {
-                should_start = false;
-            }
-            // TODO: meh i kind of hate that we do this. ideally we could read the faterule from the outside and determine how to start it. i dunno
-            if should_start {
-                internally_start_fate(&mut instance, fate_id);
+                if runs {
+                    internally_start_fate(&mut instance, fate_id);
+                } else {
+                    fate::ends_after(
+                        &mut instance,
+                        fate_id,
+                        crate::fate_schedule::WAITS_FOR_ITS_START,
+                    );
+                }
             }
         }
 
@@ -1657,7 +1675,11 @@ pub fn remove_actor_from_instance(
                 );
             }
         }
-        let mut fate_ids: Vec<u32> = current_instance.candiate_fates.clone();
+        let mut fate_ids: Vec<u32> = current_instance
+            .fate_groups
+            .iter()
+            .flat_map(|group| group.fates.iter().copied())
+            .collect();
         for fate in &current_instance.fates {
             if !fate_ids.contains(&fate.fate_id) {
                 fate_ids.push(fate.fate_id);

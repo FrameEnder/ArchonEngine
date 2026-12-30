@@ -1,11 +1,45 @@
 # FATEs
 
-Upstream's FATEs (`servers/world/src/server/fate.rs`): each public zone runs up to five of the FATEs its layout has
-ranges for, picked at random, each for 15 minutes; a FATE's script (`resources/scripts/fates/<id / 100>/…_<id>.lua`,
-found by the number at the end of its name) says in `onSetup` what it brings out. A FATE without a script runs with
-nothing in it. `!fate <id>` starts one where the GM stands. Rewards are in [Level Sync](level-sync.md#fate-rewards).
+Upstream's FATEs (`servers/world/src/server/fate.rs`): each public zone runs some of the FATEs its layout has ranges
+for; which and when is [retail's](#which-fates-a-zone-has-and-when) since 2026-12-30. A FATE's script
+(`resources/scripts/fates/<id / 100>/…_<id>.lua`, found by the number at the end of its name) says in `onSetup` what it
+brings out. A FATE without a script runs with nothing in it. `!fate <id>` starts one where the GM stands. Rewards are in
+[Level Sync](level-sync.md#fate-rewards).
 
-Scripted: 120 and 603 (upstream's test scripts) and, from retail, **586** (a boss) and **555** (enemies to defeat).
+Scripted: 120 and 603 (upstream's test scripts) and, from retail, **586** and **493** (a boss) and **555** (enemies to
+defeat).
+
+## Which FATEs a zone has, and when
+
+Upstream picked five of the zone's at random, and another the moment one ended. Bob's four captures of 2026-12-30
+(f43b9eba, d38c4cc8, 5d259554, 7ec954a9: three hours of Coerthas Central Highlands nearly on end) show retail's way, and
+all 250 captures (140 hours in 23 zones, 2,834 FATEs appearing) say the same:
+
+* **A zone's FATEs are in groups that take turns.** Each group has a place for one FATE. Coerthas has eight groups, so never
+  more than eight FATEs. 498 and 499 took turns for the whole three hours, and 500 and 508 beside them; bigger
+  groups go in no order that was found. The next isn't the same FATE again (11 times of 1,136, some of which may have had
+  one between that wasn't seen), unless the group has no other: 555 in Southern Thanalan is alone in its, which is why
+  it began again 387 s after it failed.
+* **A place is empty for some minutes between two**: a tenth of the 1,136 gaps under 0.5 minutes, half under 4.1, nine tenths
+  under 7.4.
+* **A FATE runs 900 s**, but for 22 of them: 1,800 s for most (507), 600 for some, 3,600 for 195 and 300 for 898.
+* **One whose start NPC nobody talks to is gone after 600.0 to 600.1 s** (268 of them): RemoveFateContext, its state 10 and,
+  0.1 s later, 0; no 6 or 8.
+
+The Fate sheet doesn't say which FATEs share a group. `questkit chronofoil <captures> --fates` works it out
+(`chronofoil_fates.py`): two of a group are never there together, so those that never were are put together, the likeliest
+to have met first, as long as the group they make was seldom empty for more than eleven minutes. What is left over in a
+zone shares one group with as many places as were ever taken at once (818's five have two). It writes
+`resources/data/fate_groups.json` (rows only), for each zone watched an hour or more.
+
+Kawari (`fate_schedule.rs`, 2026-12-30): `Instance::fate_groups`, filled as the zone is set up, three places in four with
+a FATE from the first. `EndFate` leaves the FATE's place empty (`fate::leaves_its_place`) and queues
+`QueuedTaskData::NextFate`, which brings another of the group (`fate::next_of_group`). A zone without captures has one
+group of all its FATEs with upstream's five places. In one with them, a FATE that never came is left out (155's 709 is an
+Easter's of 2014 by its layer's name). Before, a FATE waiting for its start NPC waited for good, and kept its place.
+
+Tests: `fate_schedule`'s three, `another_fate_of_the_group_takes_the_place`, `a_fate_nobody_begins_ends_after_ten_minutes`;
+questkit's `FateGroups`.
 
 ## How the client hears of a zone's FATEs
 
@@ -79,7 +113,17 @@ since 2026-12-27, and gil for whoever fought it). FATE 588 finished twice around
 Bob in the same capture (its progress in steps of 8 or 9, the same four states at each end); he didn't fight in it,
 so it has no script.
 
-Test: `a_boss_fate_follows_its_boss_s_health`.
+**Those who fight it are told each percent as it goes** (2026-12-30): a `FateStatus` (`4a02 pp 01`) with every percent the
+boss loses, 1 to 100, 0.4 to 0.8 s after the hit, besides everyone's FateUpdate every 1.33 s; and `FateTakingPart` once, with
+the boss's Defeated, 2.0 s after the last. FATE 586's in capture 651981e7 were missed until FATE 493's in 7ec954a9 showed
+the same. Kawari sent a boss FATE's fighters neither, and FATE 555's client had shown no progress without them
+(`fate::boss_news`, `fate::tell_taking_part`.)
+
+**FATE 493**, Coerthas Central Highlands (Bob's capture 7ec954a9, 2026-12-30, he and one other): BNpcBase 2160, BNpcName 1530,
+layout 4308046, level 40, 16138 HP, 59 s of fighting. Auto-attacks (870) 3.0 s apart for 112; 936 for 145 at 7.1, 13.8, 32.5 and
+41.7 s; 937, a 2.2 s cast, at 22.5 and 48.5 s for 345 (timeline `Fate493Boss_2160`, drop-in layer `FATE_00493`).
+
+Tests: `a_boss_fate_follows_its_boss_s_health`, `those_who_fight_a_boss_fate_are_told_each_percent`.
 
 ## Enemies to defeat (`fate:defeat_enemies(total, standing, scatter)`)
 
@@ -199,14 +243,6 @@ Also put right there: a FATE completed before its 15 minutes still had the time 
 began one more FATE in the zone when it came (and would have ended the same FATE's next run early). An `EndFate`
 drops the others waiting for its FATE, and one that finds no FATE begins nothing.
 
-## A FATE that comes back (`fate:returns_after_failing(seconds)`)
-
-FATE 555 began again 387 s after it failed. The ten other FATEs that failed around Bob didn't, in the 254 to 728 s
-the capture had left for each, so it isn't every FATE's rule; 555 is one a quest needs. A FATE's script can say it:
-`EndFate` queues `QueuedTaskData::ReturnFate`, which begins it again unless it already runs, and doesn't fill its
-slot with another FATE meanwhile. How soon 555 comes back after it's **completed** isn't in the capture (Bob left the
-zone 47 s after); then it's upstream's: another FATE of the zone at random.
-
 ## FATE 227, seen to 60 %: not built
 
 Middle La Noscea, from Bob's Chronofoil capture e0ec7ded (2026-12-27): there as he came (54 s in), at 60 % as he left (183 s).
@@ -223,6 +259,32 @@ Nine of its fifteen fell; how it began and how it ends weren't seen.
 * Its FateStatus: 15 to defeat, the byte at 13 a 5 (as 267's.)
 
 The framework has nothing for the threes or for a FATE's own side, whose NPCs would have to fight without a director.
+
+## FATEs 466 and 487, seen whole: not built
+
+Coerthas Central Highlands, Bob's capture d38c4cc8 (2026-12-30), both completed. They want what 227 does: NPCs of the FATE's own side
+that fight. With it, all three can be built from what is here.
+
+**466, objects to keep whole** (the sheet's rule 4):
+
+* Its state 3 for 31.6 s, then 4; the four objects (BNpcBase 2104, BNpcName 1714, level 30, 2340 HP; layouts 4316839, 4316846, 4316847,
+  4316872) and an NPC (2165, layout 4317030) are there from the first, the enemies from the 4.
+* Fifteen enemies of one layout, 4316976 (BNpcBase 398, BNpcName 657, level 32, 965 HP), three at first. They come in **three and
+  one**: three 0.1 to 0.5 s after the Defeated that leaves none standing, one 0.1 to 0.4 s after the first of those three's. So after
+  the 3rd, 4th, 7th, 8th, 11th and 12th. They attack with 870 and 738 (a cast) and make for the objects.
+* Two guards (1668, layouts 4331802 and 4331803, level 30, 3900 HP) come 9.6 s after the first enemies: 870 and 717.
+* Its FateStatus: 15 to defeat, and a **4 at byte 4 and at byte 13**: the four objects, all of them whole to the end.
+
+**487, enemies to defeat beside guards**:
+
+* Its state 3 for 6.5 s, then 4. Twelve enemies of one layout, 4283882 (BNpcBases 721, 722, 723; BNpcNames 785 to 787; level 44, 2008 HP),
+  three at once. Each one defeated is followed by another of its BNpcBase 0.1 to 0.5 s after its Defeated, until twelve have come,
+  some 75 yalms west of the guards, and it runs in to them (17 s).
+* Four guards (1668, layout 4283886, level 45, 10560 HP: 870 every 3 s, 717, 718, and 10 and 20 on themselves) and their leader (1672,
+  layout 4283973, 10900 HP), none lost. **5 at byte 13**: those five, taken with 466's four. 227's was a 5 too, so byte 13 is taken to be how
+  many of its own side a FATE has left. Not sent yet.
+* The guards' kills count: the first three fell before Bob was counted in (`FateTakingPart` with the fourth). Two of its other
+  runs that day, with Bob elsewhere, went to 58 % in four to five minutes and stopped there; whether anyone was at them isn't known.
 
 ## Quests that want a FATE completed (`onFateCompleted(fate_id, player)`)
 

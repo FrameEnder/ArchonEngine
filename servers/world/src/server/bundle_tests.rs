@@ -2125,6 +2125,150 @@ fn a_battle_npc_a_key_item_took_quietly_is_only_gone() {
     )));
 }
 
+/// Those fighting a boss FATE's boss are told what the FATE stands at with every percent it loses, as it loses it
+/// (retail's FATEs 586 and 493 in Bob's captures 651981e7 and 7ec954a9), and that they take part once it has fallen,
+/// before the FATE's state 5. Kawari told everyone every 1.33 s and nobody more; FATE 555's client showed no progress
+/// with that alone.
+#[test]
+fn those_who_fight_a_boss_fate_are_told_each_percent() {
+    use crate::server::fate::{FateInstance, boss_news, tell_taking_part};
+    use kawari::common::FateState;
+    const FATE: u32 = 586;
+    const LAYOUT: u32 = 4306103;
+
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [80.0, 55.0, -465.0]);
+    let boss = world.enemy(ENEMY, [82.6, 55.5, -467.7], 20240);
+    if let Some(NetworkedActor::Npc { spawn, .. }) = world.instance.find_actor_mut(boss) {
+        spawn.common.layout_id = LAYOUT;
+        spawn.common.fate_id = FATE as u16;
+    }
+    world.instance.fates.push(FateInstance {
+        fate_id: FATE,
+        fate_state: FateState::Running,
+        boss: Some(LAYOUT),
+        boss_seen: true,
+        ..Default::default()
+    });
+    world.instance.fate_participants.insert(FATE, vec![player]);
+
+    let hurt = |world: &mut TestWorld, health: u32| {
+        world
+            .instance
+            .find_actor_mut(boss)
+            .unwrap()
+            .get_common_spawn_mut()
+            .health_points = health;
+        boss_news(&mut world.instance)
+    };
+    // Nothing at its full health, nothing for less than a percent, once for each percent after.
+    assert!(hurt(&mut world, 20240).is_empty());
+    assert!(hurt(&mut world, 20100).is_empty());
+    assert_eq!(hurt(&mut world, 20037), [(FATE, (1, 1))]);
+    assert!(hurt(&mut world, 20037).is_empty());
+    assert_eq!(hurt(&mut world, 15180), [(FATE, (25, 1))]);
+    assert_eq!(hurt(&mut world, 0), [(FATE, (100, 1))]);
+    assert!(hurt(&mut world, 0).is_empty());
+
+    world.sent(player);
+    for told in [1, 0] {
+        tell_taking_part(&mut world.network.lock(), &mut world.instance, FATE);
+        assert_eq!(world.sent(player).len(), told);
+    }
+}
+
+/// A FATE's place stays empty for a while when it ends, then another of its group comes, not the same one
+/// (`fate_schedule`; Bob's captures of 2026-12-30 have Coerthas's 498 and 499 take turns for three hours.) One a GM
+/// began meanwhile keeps the place.
+#[test]
+fn another_fate_of_the_group_takes_the_place() {
+    use crate::fate_schedule::FateGroup;
+    use crate::server::fate::{FateInstance, leaves_its_place, next_of_group};
+
+    let mut world = TestWorld::new();
+    world.instance.fate_groups = vec![
+        FateGroup {
+            places: 1,
+            fates: vec![500, 508],
+            last: None,
+        },
+        FateGroup {
+            places: 1,
+            fates: vec![498, 499],
+            last: None,
+        },
+    ];
+    let coming = |world: &TestWorld| -> Vec<(usize, Duration)> {
+        let now = std::time::Instant::now();
+        world
+            .instance
+            .queued_tasks
+            .iter()
+            .filter_map(|task| match task.data {
+                crate::server::QueuedTaskData::NextFate { group } => {
+                    Some((group, task.point.saturating_duration_since(now)))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    leaves_its_place(&mut world.instance, 498);
+    let next = coming(&world);
+    assert_eq!(next.len(), 1);
+    assert_eq!(next[0].0, 1);
+    assert!(next[0].1 <= Duration::from_mins(9));
+    assert_eq!(next_of_group(&world.instance, 1), Some(499));
+
+    world.instance.fates.push(FateInstance {
+        fate_id: 499,
+        ..Default::default()
+    });
+    assert_eq!(next_of_group(&world.instance, 1), None);
+
+    // One in no group here brings nothing.
+    leaves_its_place(&mut world.instance, 603);
+    assert_eq!(coming(&world).len(), 1);
+}
+
+/// One that waits for someone to begin it ends after ten minutes; begun, it has its time limit from then, and the
+/// ten minutes' end is gone.
+#[test]
+fn a_fate_nobody_begins_ends_after_ten_minutes() {
+    use crate::fate_schedule::WAITS_FOR_ITS_START;
+    use crate::server::fate::{FateInstance, ends_after, internally_start_fate};
+    use kawari::common::{FATE_TIME_LIMIT, FateState};
+    const FATE: u32 = 486;
+
+    let mut world = TestWorld::new();
+    world.instance.fates.push(FateInstance {
+        fate_id: FATE,
+        fate_state: FateState::Preparing,
+        ..Default::default()
+    });
+    let ends = |world: &TestWorld| -> Vec<Duration> {
+        let now = std::time::Instant::now();
+        world
+            .instance
+            .queued_tasks
+            .iter()
+            .filter(|task| {
+                matches!(
+                    task.data,
+                    crate::server::QueuedTaskData::EndFate { fate_id: FATE }
+                )
+            })
+            .map(|task| task.point.saturating_duration_since(now))
+            .collect()
+    };
+    ends_after(&mut world.instance, FATE, WAITS_FOR_ITS_START);
+    assert_eq!(ends(&world).len(), 1);
+    assert!(ends(&world)[0] <= WAITS_FOR_ITS_START);
+    internally_start_fate(&mut world.instance, FATE);
+    let after = ends(&world);
+    assert_eq!(after.len(), 1);
+    assert!(after[0] > WAITS_FOR_ITS_START && after[0] <= FATE_TIME_LIMIT);
+}
+
 /// FATE 586, Bob's Chronofoil capture 651981e7 (2026-11-16; "586 was the one implement that"): one enemy, and the
 /// FATE's progress is the health it has lost, told every 1.33 s; when it falls the FATE's state goes to 5 with its
 /// Defeated, 7 and 10 a second later, 0 6.5 s after that.

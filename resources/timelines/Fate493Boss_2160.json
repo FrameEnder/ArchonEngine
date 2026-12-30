@@ -1,0 +1,47 @@
+{
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "players": 112.0
+        },
+        "936": {
+            "players": 145.0
+        },
+        "937": {
+            "players": 345.0
+        }
+    },
+    "timepoints": [
+        {
+            "time": 7.1,
+            "every": 26.0,
+            "data": {
+                "type": "action",
+                "action_id": 936
+            },
+            "comment": "On its target: 7.1, 13.8, 32.5 and 41.7 s into the fight"
+        },
+        {
+            "time": 13.8,
+            "every": 26.0,
+            "data": {
+                "type": "action",
+                "action_id": 936
+            },
+            "comment": "The second of each turn"
+        },
+        {
+            "time": 22.5,
+            "every": 26.0,
+            "data": {
+                "type": "action",
+                "action_id": 937,
+                "target": "itself"
+            },
+            "comment": "A 2.2 s cast before it: 22.5 and 48.5 s in, no auto-attack meanwhile"
+        }
+    ],
+    "timeline_always_plays": false,
+    "comment": "FATE 493's one enemy (Coerthas Central Highlands; BNpcBase 2160, BNpcName 1530, layout 4308046): level 40, 16138 HP. Bob's Chronofoil capture 7ec954a9 (2026-12-30), one fight of 59 s with Bob and one other: auto-attacks (870) 3.0 s apart for 112 (the median of 12 taken in full), 936 for 145 (3 taken in full), 937 for 345 (one; another parried for 241). That its turn is 26 s long is read from two 937s 26.0 s apart. Times from its pull. Hitbox not recorded."
+}

@@ -4241,6 +4241,47 @@ class DropinTest(unittest.TestCase):
         self.assertEqual((spawn["flags"], spawn["max_links"], spawn["link_range"]), (2, 4, 20))
 
 
+class FateGroups(unittest.TestCase):
+    """Which of a zone's FATEs take turns, from when each was there (Bob's captures of 2026-12-30: Coerthas Central
+    Highlands for three hours; `questkit chronofoil --fates`)."""
+
+    @staticmethod
+    def stay(**fates):
+        runs = {int(fate[1:]): [[a * 60.0, b * 60.0, True] for a, b in when] for fate, when in fates.items()}
+        return {"territory": 155, "since": 0.0, "until": 100 * 60.0, "fates": runs, "limits": {}}
+
+    def test_two_that_were_never_there_together_share_a_place(self):
+        from questkit import chronofoil_fates as fates
+
+        # 498 and 499 as they came that day (minutes), 500 and 508 too; each pair overlaps the other.
+        stay = self.stay(f498=[(20.4, 35.4), (57.0, 68.8), (84.8, 99.8)], f499=[(36.8, 51.8), (74.1, 76.7)],
+                         f508=[(26.2, 41.2), (62.6, 77.6)], f500=[(16.3, 18.3), (45.6, 60.6), (79.8, 94.8)])
+        self.assertEqual(fates.groups([stay]),
+                         [{"places": 1, "fates": [498, 499]}, {"places": 1, "fates": [500, 508]}])
+        self.assertEqual([round(gap / 60, 1) for gap in fates.gaps([stay], [498, 499])], [1.4, 5.2, 5.3, 8.1])
+
+    def test_the_rest_share_as_many_places_as_were_taken(self):
+        from questkit import chronofoil_fates as fates
+
+        # Three seldom there, two of them at once now and then: one group of two places.
+        stay = self.stay(f1433=[(0, 15), (60, 75)], f1436=[(10, 25)], f1437=[(30, 45), (70, 85)])
+        self.assertEqual(fates.groups([stay]), [{"places": 2, "fates": [1433, 1436, 1437]}])
+
+    def test_the_table_reads_as_written(self):
+        import json
+
+        from questkit import chronofoil_fates as fates
+
+        table = json.loads(fates.TABLE.read_text(encoding="utf-8"))
+        self.assertEqual(table["time_limits"]["507"], 1800)
+        for territory, zone in table["zones"].items():
+            named = [fate for group in zone["groups"] for fate in group["fates"]]
+            self.assertEqual(len(named), len(set(named)), territory)
+            self.assertTrue(all(0 < group["places"] <= len(group["fates"]) for group in zone["groups"]), territory)
+        made = {"zones": table["zones"], "time_limits": table["time_limits"]}
+        self.assertEqual(fates.text(made, table["comment"]), fates.TABLE.read_text(encoding="utf-8"))
+
+
 class RotationRates(unittest.TestCase):
     """Bob's run of Castrum Meridianum, 2026-11-21: "the area of effect data it's far too common". Drafted rotations
     left a rare action without `every`, so it came every free turn: each enemy's rotation is held to how often retail's

@@ -848,6 +848,23 @@
    }
   },
   {
+   "capture": "c905bc73",
+   "territory": 1042,
+   "content_finder_condition": 11,
+   "position": [
+    -1.362,
+    3.966,
+    307.177
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2001869,
+    "layout": 4239683,
+    "bound": 4239670,
+    "hidden_after": 31.3
+   }
+  },
+  {
    "capture": "d1f99707",
    "territory": 1042,
    "content_finder_condition": 11,
@@ -1151,6 +1168,23 @@
     "layout": 9058469,
     "bound": 9058464,
     "hidden_after": 72.2
+   }
+  },
+  {
+   "capture": "b1511d8f",
+   "territory": 1046,
+   "content_finder_condition": 57,
+   "position": [
+    0.325,
+    0.0,
+    24.606
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4236873,
+    "bound": 4236868,
+    "hidden_after": 6.2
    }
   },
   {

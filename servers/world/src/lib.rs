@@ -75,6 +75,7 @@ pub mod coffers;
 pub mod collision;
 pub mod entrance_facing;
 pub mod event_item_effects;
+pub mod fate_schedule;
 pub mod layer_filters;
 pub mod map_effect_barriers;
 mod navmesh;

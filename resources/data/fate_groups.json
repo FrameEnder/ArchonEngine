@@ -1,0 +1,225 @@
+{
+    "comment": "How each zone's FATEs take turns, read from retail (Bob's Chronofoil captures, `questkit chronofoil <captures> --fates`; tools/questkit/questkit/chronofoil_fates.py says how): `groups`, each with places for so many FATEs at once, whose FATEs were never there together (those with more than one place: never more than that many); when one ends another of its group follows. `time_limits`: seconds, of the FATEs that weren't given the usual 900. Only zones watched for an hour or more. A FATE of a zone here that isn't in its groups didn't come while it was watched. Rows of the Fate sheet, no text.",
+    "time_limits": {"159": 1800, "195": 3600, "218": 1800, "335": 1800, "424": 600, "505": 1800, "507": 1800, "552": 600, "557": 600, "575": 600, "597": 600, "616": 600, "620": 600, "647": 1800, "692": 600, "700": 600, "758": 1800, "793": 1800, "855": 1800, "898": 300, "1238": 1800, "1277": 1800},
+    "zones": {
+        "134": {
+            "watched_minutes": 164,
+            "groups": [
+                {"places": 4, "fates": [220, 221, 222, 225, 229, 231, 233, 237, 239, 240]},
+                {"places": 1, "fates": [223, 235]},
+                {"places": 1, "fates": [226, 227, 238]}
+            ]
+        },
+        "135": {
+            "watched_minutes": 149,
+            "groups": [
+                {"places": 4, "fates": [245, 246, 250, 251, 260, 261, 262, 333]},
+                {"places": 1, "fates": [249, 257]},
+                {"places": 1, "fates": [264]}
+            ]
+        },
+        "137": {
+            "watched_minutes": 371,
+            "groups": [
+                {"places": 4, "fates": [267, 268, 271, 272, 274, 278, 280, 282, 287, 335, 560, 561, 562, 563, 564, 565, 566]},
+                {"places": 1, "fates": [279, 286, 334]}
+            ]
+        },
+        "138": {
+            "watched_minutes": 367,
+            "groups": [
+                {"places": 1, "fates": [289, 297, 298, 303, 308, 309, 312]},
+                {"places": 1, "fates": [290, 291, 304]},
+                {"places": 2, "fates": [295, 306, 310]},
+                {"places": 1, "fates": [568, 569, 570, 571]},
+                {"places": 1, "fates": [572]},
+                {"places": 1, "fates": [574, 578]},
+                {"places": 1, "fates": [575]},
+                {"places": 1, "fates": [576, 577]}
+            ]
+        },
+        "139": {
+            "watched_minutes": 99,
+            "groups": [
+                {"places": 1, "fates": [314, 323]},
+                {"places": 2, "fates": [317, 320]},
+                {"places": 1, "fates": [321, 322]},
+                {"places": 1, "fates": [329]},
+                {"places": 1, "fates": [331, 332]},
+                {"places": 1, "fates": [451, 452, 453]}
+            ]
+        },
+        "140": {
+            "watched_minutes": 462,
+            "groups": [
+                {"places": 5, "fates": [342, 343, 344, 345, 346, 347, 348, 349, 350, 356, 361]},
+                {"places": 1, "fates": [352, 353]},
+                {"places": 1, "fates": [354, 355, 357, 366, 367]}
+            ]
+        },
+        "141": {
+            "watched_minutes": 234,
+            "groups": [
+                {"places": 4, "fates": [370, 373, 374, 375, 376, 383, 389, 1409]},
+                {"places": 1, "fates": [377, 381, 385]},
+                {"places": 1, "fates": [378, 379, 393]}
+            ]
+        },
+        "145": {
+            "watched_minutes": 380,
+            "groups": [
+                {"places": 1, "fates": [195]},
+                {"places": 1, "fates": [394, 397, 398, 413]},
+                {"places": 1, "fates": [395, 400, 401, 402, 412]},
+                {"places": 1, "fates": [406, 407, 409]},
+                {"places": 1, "fates": [540, 541, 542, 543]}
+            ]
+        },
+        "146": {
+            "watched_minutes": 269,
+            "groups": [
+                {"places": 1, "fates": [419, 423, 427, 545, 546, 548, 549, 551]},
+                {"places": 1, "fates": [420, 422, 441, 456]},
+                {"places": 1, "fates": [421, 434]},
+                {"places": 1, "fates": [424, 552, 557]},
+                {"places": 1, "fates": [429, 432, 455]},
+                {"places": 1, "fates": [430, 431]},
+                {"places": 1, "fates": [436, 437]},
+                {"places": 2, "fates": [550, 553, 554, 558]},
+                {"places": 1, "fates": [555]}
+            ]
+        },
+        "147": {
+            "watched_minutes": 84,
+            "groups": [
+                {"places": 1, "fates": [446, 447, 637, 643]},
+                {"places": 1, "fates": [449, 450, 457, 647]},
+                {"places": 1, "fates": [556, 638, 639, 641]},
+                {"places": 1, "fates": [642]}
+            ]
+        },
+        "148": {
+            "watched_minutes": 501,
+            "groups": [
+                {"places": 3, "fates": [120, 121, 125, 136, 600, 602, 603, 604]},
+                {"places": 1, "fates": [123, 128, 140]},
+                {"places": 1, "fates": [124, 137, 141]},
+                {"places": 1, "fates": [126, 127, 208]},
+                {"places": 1, "fates": [131, 139, 142]},
+                {"places": 1, "fates": [209, 601]}
+            ]
+        },
+        "152": {
+            "watched_minutes": 405,
+            "groups": [
+                {"places": 1, "fates": [143, 214]},
+                {"places": 1, "fates": [144, 149, 150, 212]},
+                {"places": 1, "fates": [152, 213, 217]},
+                {"places": 1, "fates": [218]},
+                {"places": 1, "fates": [607, 608, 609, 612]},
+                {"places": 1, "fates": [610, 611, 691]},
+                {"places": 1, "fates": [615, 618, 619, 622]},
+                {"places": 1, "fates": [616, 620, 692]}
+            ]
+        },
+        "153": {
+            "watched_minutes": 316,
+            "groups": [
+                {"places": 1, "fates": [153, 163, 170]},
+                {"places": 1, "fates": [154, 169, 624, 626, 627]},
+                {"places": 1, "fates": [158, 168, 172]},
+                {"places": 1, "fates": [159, 160, 161]},
+                {"places": 1, "fates": [166, 167, 215]},
+                {"places": 1, "fates": [628]}
+            ]
+        },
+        "154": {
+            "watched_minutes": 145,
+            "groups": [
+                {"places": 1, "fates": [174, 184, 185]},
+                {"places": 1, "fates": [178, 183]},
+                {"places": 1, "fates": [180, 188]},
+                {"places": 1, "fates": [187, 631, 634]},
+                {"places": 1, "fates": [189, 216]},
+                {"places": 1, "fates": [632, 633]}
+            ]
+        },
+        "155": {
+            "watched_minutes": 749,
+            "groups": [
+                {"places": 1, "fates": [460, 463, 464, 465, 466, 467, 491]},
+                {"places": 1, "fates": [469, 470, 472, 474, 501, 503]},
+                {"places": 1, "fates": [473, 475, 494, 505]},
+                {"places": 1, "fates": [479, 482, 483, 496, 497, 507]},
+                {"places": 1, "fates": [480, 486, 493]},
+                {"places": 1, "fates": [484, 487, 489, 490, 502]},
+                {"places": 1, "fates": [498, 499]},
+                {"places": 1, "fates": [500, 508]}
+            ]
+        },
+        "156": {
+            "watched_minutes": 477,
+            "groups": [
+                {"places": 1, "fates": [512, 514, 520, 530]},
+                {"places": 1, "fates": [516, 517, 521]},
+                {"places": 1, "fates": [522, 523, 524, 525, 529]},
+                {"places": 1, "fates": [526, 527]}
+            ]
+        },
+        "180": {
+            "watched_minutes": 96,
+            "groups": [
+                {"places": 1, "fates": [581, 583, 591, 593, 594]},
+                {"places": 1, "fates": [586, 599]},
+                {"places": 1, "fates": [587, 589]},
+                {"places": 1, "fates": [588, 595]},
+                {"places": 1, "fates": [597, 700]}
+            ]
+        },
+        "399": {
+            "watched_minutes": 400,
+            "groups": [
+                {"places": 7, "fates": [756, 758, 759, 760, 761, 762, 763, 764, 766, 768, 769, 770, 771, 772, 773, 774, 775, 777, 778, 779, 780, 781, 782, 783, 784, 785, 786]}
+            ]
+        },
+        "813": {
+            "watched_minutes": 87,
+            "groups": [
+                {"places": 1, "fates": [1496, 1497, 1499, 1500, 1502]},
+                {"places": 3, "fates": [1498, 1505, 1507, 1508, 1509]},
+                {"places": 1, "fates": [1506]}
+            ]
+        },
+        "814": {
+            "watched_minutes": 192,
+            "groups": [
+                {"places": 3, "fates": [1462, 1473, 1474, 1475, 1476, 1477]},
+                {"places": 1, "fates": [1465, 1466, 1470, 1471]},
+                {"places": 1, "fates": [1467, 1468, 1469, 1472]}
+            ]
+        },
+        "815": {
+            "watched_minutes": 770,
+            "groups": [
+                {"places": 4, "fates": [1511, 1512, 1519, 1520, 1521, 1522, 1525, 1526]},
+                {"places": 1, "fates": [1523, 1524, 1527]}
+            ]
+        },
+        "817": {
+            "watched_minutes": 269,
+            "groups": [
+                {"places": 1, "fates": [1441, 1442, 1443, 1444, 1445, 1446, 1529, 1530]},
+                {"places": 2, "fates": [1451, 1452, 1453, 1454, 1455, 1456]},
+                {"places": 1, "fates": [1457, 1458, 1459, 1460, 1461]}
+            ]
+        },
+        "818": {
+            "watched_minutes": 1419,
+            "groups": [
+                {"places": 1, "fates": [1426, 1427, 1428, 1429, 1430, 1431]},
+                {"places": 2, "fates": [1433, 1436, 1437, 1438, 1440]},
+                {"places": 1, "fates": [1434, 1435, 1439]}
+            ]
+        }
+    }
+}

@@ -482,6 +482,9 @@ reads, chat left out), so `compare` and the rest can use it.
   Thanalan's drop-in came out of two such sessions (see [Combat](combat.md#open-world-spawns)).
 * **`--stationary`** (2026-12-29) counts anew, from the captures given (give it all of them), which spots of every open-world
   drop-in stand still, and changes nothing else in them (`restate`); a spot the captures don't settle stays as it is.
+* **`--fates`** (2026-12-30, `chronofoil_fates.py`) works out, from the captures given (give it all of them), which of each zone's
+  FATEs take turns, and which don't run the usual 900 s: `resources/data/fate_groups.json`
+  ([FATEs](fates.md#which-fates-a-zone-has-and-when)).
 * **`--hits OUT.jsonl.gz`** (`chronofoil_hits.py`, since 2026-11-10) writes every hit and heal the capturing player
   dealt, one JSON line each, numbers only: the class and levels (UpdateClassInfo), PlayerStats, the main hand's item ID
   (UpdateItem, container 1000 slot 0), the statuses on the player then, the territory, the action, the amount and its

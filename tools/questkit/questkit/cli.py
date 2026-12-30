@@ -573,6 +573,16 @@ def _chronofoil(args) -> int:
             path.write_text(text)
             print(f"{path.name}: {gained} spots stand still that wandered, {lost} wander that stood still")
         return 0
+    if args.fates:
+        from . import chronofoil_fates
+
+        made = chronofoil_fates.read(captures, tables)
+        chronofoil_fates.write(made)
+        for territory, zone in made["zones"].items():
+            print(f"{territory}: {len(zone['groups'])} groups, {sum(len(g['fates']) for g in zone['groups'])} FATEs, "
+                  f"watched {zone['watched_minutes']} minutes")
+        print(f"Wrote {chronofoil_fates.TABLE}")
+        return 0
     if args.dropin is not None:
         from . import chronofoil_dropin
 
@@ -1027,6 +1037,9 @@ def main(argv=None) -> int:
                    help="write the territory's battle NPCs (every spawn seen) as a drop-in; needs --appends")
     p.add_argument("--stationary", action="store_true",
                    help="write which spots of the open world's drop-ins stand still anew; give it every capture")
+    p.add_argument("--fates", action="store_true",
+                   help="write which of each zone's FATEs take turns, and the FATEs that don't run the usual 900 s, anew "
+                        "(resources/data/fate_groups.json); give it every capture")
     p.add_argument("--gathering", action="store_true",
                    help="with --dropin: the territory's gathering points instead of its battle NPCs")
     p.add_argument("--appends", help="the drop-in's LGB, e.g. bg/ffxiv/wil_w1/fld/w1f2/level/planmap.lgb")

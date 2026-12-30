@@ -140,8 +140,8 @@ pub enum QueuedTaskData {
     FateDefeat { fate_id: u32, layout_id: u32 },
     /// A failed FATE's enemies still standing leave (`fate::FAILED_ENEMIES_LEAVE_AFTER`.)
     FateEnemiesLeave { fate_id: u32 },
-    /// A FATE that failed begins again (`fate:returns_after_failing`), unless it already runs.
-    ReturnFate { fate_id: u32 },
+    /// Another FATE of one of the zone's groups comes (`Instance::fate_groups`, by its index), if its place is empty.
+    NextFate { group: usize },
     /// Tells everyone here a FATE's state (FateInit): a boss FATE's 5 as its boss falls and 0 after it's over
     /// (`fate::BOSS_ENDING_AFTER`.)
     FateState {
