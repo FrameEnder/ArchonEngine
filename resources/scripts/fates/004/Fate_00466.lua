@@ -1,7 +1,7 @@
 -- FATE 466 (Coerthas Central Highlands): fifteen enemies to defeat before they destroy the four objects they are after.
 --
--- From Bob's Chronofoil capture d38c4cc8 (2026-12-30), the whole FATE, completed; that it fails with the last of the four
--- gone is read from three runs nobody was at, which failed 284, 299 and 305 s in (3c56e09f, 437f16e1, 21f967d2.)
+-- From Bob's Chronofoil capture d38c4cc8 (2026-12-30), the whole FATE, completed; that it fails with the last of the
+-- four gone is read from three runs nobody was at, which failed 284, 299 and 305 s in (3c56e09f, 437f16e1, 21f967d2.)
 -- Numbers only; lines are NpcYell rows. Drop-in layer FATE_00466, timelines FateEnemy_398, FateGuard_1668 and
 -- FateObject_2104; `server/fate_cast.rs` does the rest.
 BNPC_OBJECTS = { 4316839, 4316846, 4316847, 4316872 }

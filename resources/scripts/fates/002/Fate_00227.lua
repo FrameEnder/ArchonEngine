@@ -1,7 +1,7 @@
 -- FATE 227 (Middle La Noscea): fifteen enemies to defeat, with three guards on the players' side.
 --
--- From Bob's Chronofoil captures e0ec7ded (2026-12-27), 60bb0f75, 1f510529 (its end, completed), 0851b445 (its beginning)
--- and ea704111. Numbers only. Drop-in layer FATE_00227, timelines FateEnemy_338 and FateGuard_1152;
+-- From Bob's Chronofoil captures e0ec7ded (2026-12-27), 60bb0f75, 1f510529 (its end, completed), 0851b445 (its
+-- beginning) and ea704111. Numbers only. Drop-in layer FATE_00227, timelines FateEnemy_338 and FateGuard_1152;
 -- `server/fate_cast.rs` does the rest.
 BNPC_CALLER = 4101491
 BNPC_GUARD = 4101479
