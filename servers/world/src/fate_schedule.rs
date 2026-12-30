@@ -40,6 +40,8 @@ struct Zone {
 #[derive(Deserialize)]
 struct Table {
     time_limits: HashMap<u32, u64>,
+    prologues: HashMap<u32, [f32; 2]>,
+    own: HashMap<u32, u8>,
     zones: HashMap<u16, Zone>,
 }
 
@@ -57,6 +59,20 @@ pub fn time_limit(fate_id: u32) -> Duration {
         .time_limits
         .get(&fate_id)
         .map_or(FATE_TIME_LIMIT, |seconds| Duration::from_secs(*seconds))
+}
+
+/// How long a FATE is there before it runs (its state 3 before its 4), its own NPCs taking their places, for one that no
+/// start NPC keeps waiting: between the shortest and the longest seen, by a `roll` of 0 to 1. Most are the same every
+/// time (487: 6.3 to 6.6 s, fourteen times.)
+pub fn prologue(fate_id: u32, roll: f32) -> Option<Duration> {
+    let [least, most] = *table().prologues.get(&fate_id)?;
+    Some(Duration::from_secs_f32(least + (most - least) * roll))
+}
+
+/// Byte 13 of this FATE's FateStatus: retail's was the same every time a FATE's was sent (5 for 487's 16.) What it says
+/// isn't known.
+pub fn own_byte(fate_id: u32) -> u8 {
+    table().own.get(&fate_id).copied().unwrap_or(0)
 }
 
 /// A zone's groups, of the FATEs it can have (`candidates`: those with a range in its layout, but for the special ones
@@ -176,6 +192,12 @@ mod tests {
     fn times() {
         assert_eq!(time_limit(460), FATE_TIME_LIMIT);
         assert_eq!(time_limit(507), Duration::from_mins(30));
+        // One with nothing before it (a boss), one whose guards take their places, one that waits for a player.
+        assert_eq!(prologue(493, 0.5), None);
+        let ready = prologue(487, 0.5).unwrap().as_secs_f32();
+        assert!((6.3..=6.7).contains(&ready), "{ready}");
+        assert_eq!(prologue(486, 0.5), None);
+        assert_eq!((own_byte(487), own_byte(466), own_byte(493)), (5, 4, 0));
         assert_eq!(until_next((0.0, 0.0)), Duration::ZERO);
         assert_eq!(until_next((1.0, 1.0)), EMPTY_AT_MOST);
         // Three places in four.

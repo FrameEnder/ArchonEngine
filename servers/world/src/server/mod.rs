@@ -142,6 +142,9 @@ mod bundle_tests;
 #[cfg(test)]
 mod contract_tests;
 mod fate;
+mod fate_cast;
+#[cfg(test)]
+mod fate_tests;
 mod first_attack;
 mod npc_behavior;
 mod placement;
@@ -231,6 +234,8 @@ fn remove_fate_enemies(network: &Arc<Mutex<NetworkState>>, instance: &mut Instan
             _ => false,
         })
         .map(|(id, _)| *id)
+        // (Those of its own side with somewhere to go leave by themselves.)
+        .filter(|id| !fate_cast::stays_on(instance, *id))
         .collect();
     if !left.is_empty() {
         let mut network = network.lock();
@@ -244,6 +249,8 @@ fn remove_fate_enemies(network: &Arc<Mutex<NetworkState>>, instance: &mut Instan
 fn prepare_quest_battle_instance(instance: &mut Instance) {
     instance.fates.clear();
     instance.fate_groups.clear();
+    instance.fate_cast.clear();
+    instance.fates_clearing.clear();
     instance
         .directors
         .retain(|x| x.id.handler_type() != HandlerType::Fate);
@@ -254,6 +261,8 @@ fn prepare_quest_battle_instance(instance: &mut Instance) {
                 | QueuedTaskData::FateBringOut { .. }
                 | QueuedTaskData::FateDefeat { .. }
                 | QueuedTaskData::FateEnemiesLeave { .. }
+                | QueuedTaskData::FateOwnSideComes { .. }
+                | QueuedTaskData::BeginFate { .. }
                 | QueuedTaskData::NextFate { .. }
         )
     });
@@ -916,6 +925,8 @@ fn server_logic_tick(
             party_bot::update(&network, &game_data, instance);
             // Quest escorts follow, stand and call out before the NPCs move.
             escort::update(&network, &game_data, instance, std::time::Instant::now());
+            // A FATE's NPCs go their ways, say their lines and take on what they came for.
+            fate_cast::tick(&network, &game_data, instance, std::time::Instant::now());
             // Pets left far behind (a teleport) go back beside their owner before they walk.
             pet::catch_up(&mut network.lock(), instance);
             // Bots choose for coffers' items, and items whose time is up are decided.
@@ -2687,7 +2698,24 @@ pub async fn server_main_loop(
                                     // Remove the instance
                                     instance.fates.retain(|x| x.fate_id != *fate_id);
 
+                                    // One with a side of its own is over once they are gone (`fate_cast::tick`.)
+                                    let own_side = fate_cast::has_own_side(instance, *fate_id);
+                                    if ended.is_some() && own_side {
+                                        fate_cast::ends(instance, *fate_id, Instant::now());
+                                        instance.fates_clearing.insert(*fate_id);
+                                    }
+
                                     match ended {
+                                        Some((true, _)) if own_side => {
+                                            instance.insert_task(
+                                                ClientId::default(),
+                                                ObjectId::default(),
+                                                fate::OWN_SIDE_LEAVES_AFTER,
+                                                QueuedTaskData::FateEnemiesLeave {
+                                                    fate_id: *fate_id,
+                                                },
+                                            );
+                                        }
                                         // Its enemies (none stand, if it was they who had to be defeated) go with
                                         // it.
                                         Some((true, _)) => {
@@ -2696,19 +2724,21 @@ pub async fn server_main_loop(
                                         // Out of time: its enemies leave a moment later, and its state goes to 0
                                         // (at once for one nobody began: retail's was 0.1 s after its 10.)
                                         Some((false, waited)) => {
-                                            instance.insert_task(
-                                                ClientId::default(),
-                                                ObjectId::default(),
-                                                if waited {
-                                                    fate::UNBEGUN_GONE_AFTER
-                                                } else {
-                                                    fate::FAILED_GONE_AFTER
-                                                },
-                                                QueuedTaskData::FateState {
-                                                    fate_id: *fate_id,
-                                                    state: kawari::common::FateState::Unk0,
-                                                },
-                                            );
+                                            if !own_side {
+                                                instance.insert_task(
+                                                    ClientId::default(),
+                                                    ObjectId::default(),
+                                                    if waited {
+                                                        fate::UNBEGUN_GONE_AFTER
+                                                    } else {
+                                                        fate::FAILED_GONE_AFTER
+                                                    },
+                                                    QueuedTaskData::FateState {
+                                                        fate_id: *fate_id,
+                                                        state: kawari::common::FateState::Unk0,
+                                                    },
+                                                );
+                                            }
                                             instance.insert_task(
                                                 ClientId::default(),
                                                 ObjectId::default(),
@@ -2802,18 +2832,62 @@ pub async fn server_main_loop(
                                     fate::leaves_its_place(instance, *fate_id);
                                 }
                             }
-                            QueuedTaskData::FateBringOut { fate_id, layout_id } => {
+                            QueuedTaskData::FateBringOut {
+                                fate_id,
+                                layout_id,
+                                base_id,
+                            } => {
                                 let mut data = data.lock();
                                 if let Some(instance) = data.instances.get_mut(*instance_index) {
                                     let mut game_data = game_data.lock();
-                                    fate::bring_out(instance, &mut game_data, *fate_id, *layout_id);
+                                    fate::bring_out(
+                                        instance,
+                                        &mut game_data,
+                                        *fate_id,
+                                        *layout_id,
+                                        *base_id,
+                                    );
                                 }
                             }
-                            QueuedTaskData::FateDefeat { fate_id, layout_id } => {
+                            QueuedTaskData::FateOwnSideComes {
+                                fate_id,
+                                group,
+                                index,
+                            } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                    let mut game_data = game_data.lock();
+                                    fate_cast::own_side_comes(
+                                        instance,
+                                        &mut game_data,
+                                        *fate_id,
+                                        *group,
+                                        *index,
+                                        Instant::now(),
+                                    );
+                                }
+                            }
+                            QueuedTaskData::FateOwnSideFalls { fate_id, layout_id } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                    fate_cast::own_side_falls(instance, *fate_id, *layout_id);
+                                }
+                            }
+                            QueuedTaskData::BeginFate { fate_id } => {
+                                let mut data = data.lock();
+                                if let Some(instance) = data.instances.get_mut(*instance_index) {
+                                    fate::begin_fate(&mut network.lock(), instance, *fate_id);
+                                }
+                            }
+                            QueuedTaskData::FateDefeat {
+                                fate_id,
+                                layout_id,
+                                base_id,
+                            } => {
                                 let mut data = data.lock();
                                 if let Some(instance) = data.instances.get_mut(*instance_index)
                                     && let Some(status) =
-                                        fate::horde_defeat(instance, *fate_id, *layout_id)
+                                        fate::horde_defeat(instance, *fate_id, *layout_id, *base_id)
                                 {
                                     let mut network = network.lock();
                                     fate::tell_horde_defeat(
@@ -4071,13 +4145,10 @@ pub async fn server_main_loop(
                             if let Some(instance) = data.find_actor_instance_mut(from_actor_id)
                                 && let Some(fate) = instance.find_fate_by_id_mut(*fate_id)
                             {
-                                let (progress, enemies) = fate.status();
-                                let ipc =
-                                    ServerZoneIpcSegment::new(ServerZoneIpcData::FateStatus {
-                                        fate_id: *fate_id as u16,
-                                        progress,
-                                        enemies,
-                                    });
+                                let status = fate.status();
+                                let ipc = ServerZoneIpcSegment::new(fate::status_ipc(
+                                    instance, *fate_id, status,
+                                ));
                                 network.lock().send_to(
                                     from_id,
                                     FromServer::PacketSegment(ipc, from_actor_id),

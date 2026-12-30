@@ -140,6 +140,8 @@ def sightings_by_zone(captures, tables: dict, territories: set[int]) -> dict[int
                 if name == "ActorMove" and len(data) >= 12:
                     x, _, z = (_packed(v) for v in struct.unpack_from("<HHH", data, 6))
                     start = sighting["position"]
+                    if math.hypot(x - start[0], z - start[2]) > 0.3:
+                        sighting.setdefault("first_step", segment.t - sighting["since"])
                     if not sighting["busy"]:
                         sighting["set_out"] = sighting["set_out"] or segment.t - sighting["last"] > UNDERWAY
                         sighting["last"] = segment.t
@@ -192,6 +194,69 @@ def _layer(name: str, territory: int | None, objects: list) -> dict:
     return layer
 
 
+def _data(spawn: dict, stationary: bool) -> dict:
+    """A drop-in object's data for this spawn."""
+    data = {
+        "base_id": spawn["base"], "gimmick_id": 0, "hostile": bool(spawn["flags"] & 2),
+        "hp": spawn["max_hp"], "level": spawn["level"], "link_family": spawn["link_family"],
+        "link_range": spawn["link_range"], "max_links": spawn["max_links"], "name_id": spawn["name"],
+        "nonpop": False, "type": "battle_npc",
+    }
+    if stationary:
+        data["stationary"] = True
+    if spawn["flags"] & GUARD:
+        data["character_data_flags"] = GUARD
+        data["behavior"] = spawn["behavior"]
+    # As retail spawned them, INVISIBLE (0x20) and all: a script brings those into view as retail did
+    # (`director:appear_bnpc`, ActorControl 36 and 54; the Copperbell Mines' ambushing gigas.)
+    if spawn["display"]:
+        data["display_flags"] = spawn["display"]
+    # What it rides (CommonSpawn's current_mount): Fool Me Twice's boss on a Magitek Reaper (Mount 14) stood
+    # on foot until 2026-11-14, its layer written without it (Bob's bundle 20261114-015635).
+    if spawn.get("mount"):
+        data["mount"] = spawn["mount"]
+    # A humanoid (ModelChara 0) as retail drew it: its BNpcBase's customize and gear can differ (Trial by
+    # Wind's conjurer, base 1661, came out a Miqo'te from them; retail's was a Hyur.)
+    if spawn.get("model_chara") == 0 and spawn.get("appearance"):
+        data["appearance"] = spawn["appearance"]
+    return data
+
+
+def _object(data: dict, layout: int, position, rotation: float) -> dict:
+    return {"data": data, "layout_id": layout,
+            "position": {axis: round(position[i], 3) for i, axis in enumerate("xyz")},
+            "rotation": round(rotation, 4)}
+
+
+# CommonSpawn's display flag of an NPC that comes as it's seen; one that was there already as the player came near is
+# spawned without it (of 1,306 FATE NPCs with it most set off 5.0 to 5.8 s after, those without at any time.)
+COMES = 0x40000
+
+
+def fate_layer(seen: dict[int, list[dict]], fate: int, territory: int) -> tuple[dict, dict]:
+    """A FATE's NPCs as a drop-in layer, one object for each layout and BNpcBase, where they came (the middle of the times
+    one was seen to come), and how far from there each came at most. They come when the FATE's script brings them
+    (`nonpop`)."""
+    kinds: dict[tuple[int, int], list[dict]] = {}
+    for layout, sightings in seen.items():
+        for spawn in sightings:
+            if spawn["fate"] == fate:
+                kinds.setdefault((layout, spawn["base"]), []).append(spawn)
+    objects, spread = [], {}
+    for (layout, base), sightings in sorted(kinds.items()):
+        came = [s for s in sightings if s["display"] & COMES]
+        still = not any("first_step" in s for s in sightings)
+        came = came or sightings
+        middle = [sum(s["position"][i] for s in came) / len(came) for i in range(3)]
+        nearest = min(came, key=lambda s: math.dist(s["position"], middle))
+        data = _data(nearest, still)
+        data["nonpop"] = True
+        data["behavior"] = nearest["behavior"]
+        objects.append(_object(data, layout, middle if len(came) > 2 else nearest["position"], nearest["rotation"]))
+        spread[(layout, base)] = (len(came), max(math.dist(s["position"], middle) for s in came))
+    return _layer(f"FATE_{fate:05}", territory, objects), spread
+
+
 def build(seen: dict[int, list[dict]], appends: str, layer: str = "BNPCS_RETAIL", exclude_bases=(),
           one_spot=(), territory: int | None = None) -> tuple[dict, dict]:
     """The drop-in, and how many spawn points were left out for each reason."""
@@ -221,34 +286,7 @@ def build(seen: dict[int, list[dict]], appends: str, layer: str = "BNPCS_RETAIL"
             mx = sum(s["position"][0] for s in all_seen) / len(all_seen)
             mz = sum(s["position"][2] for s in all_seen) / len(all_seen)
             best = min(all_seen, key=lambda s: (s["position"][0] - mx) ** 2 + (s["position"][2] - mz) ** 2)
-            data = {
-                "base_id": last["base"], "gimmick_id": 0, "hostile": bool(last["flags"] & 2),
-                "hp": last["max_hp"], "level": last["level"], "link_family": last["link_family"],
-                "link_range": last["link_range"], "max_links": last["max_links"], "name_id": last["name"],
-                "nonpop": False, "type": "battle_npc",
-            }
-            if layout in still:
-                data["stationary"] = True
-            if last["flags"] & GUARD:
-                data["character_data_flags"] = GUARD
-                data["behavior"] = last["behavior"]
-            # As retail spawned them, INVISIBLE (0x20) and all: a script brings those into view as retail did
-            # (`director:appear_bnpc`, ActorControl 36 and 54; the Copperbell Mines' ambushing gigas.)
-            if last["display"]:
-                data["display_flags"] = last["display"]
-            # What it rides (CommonSpawn's current_mount): Fool Me Twice's boss on a Magitek Reaper (Mount 14) stood
-            # on foot until 2026-11-14, its layer written without it (Bob's bundle 20261114-015635).
-            if last.get("mount"):
-                data["mount"] = last["mount"]
-            # A humanoid (ModelChara 0) as retail drew it: its BNpcBase's customize and gear can differ (Trial by
-            # Wind's conjurer, base 1661, came out a Miqo'te from them; retail's was a Hyur.)
-            if last.get("model_chara") == 0 and last.get("appearance"):
-                data["appearance"] = last["appearance"]
-            objects.append({
-                "data": data, "layout_id": layout,
-                "position": {axis: round(best["position"][i], 3) for i, axis in enumerate("xyz")},
-                "rotation": round(best["rotation"], 4),
-            })
+            objects.append(_object(_data(last, layout in still), layout, best["position"], best["rotation"]))
     return {"appends": appends, "layers": [_layer(layer, territory, objects)]}, skipped
 
 

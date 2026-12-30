@@ -46,6 +46,12 @@ pub struct Timeline {
     /// 250 moves in Bob's Chronofoil captures d47efb6a, 0053823a and 6064cd09); most bosses' 9 or 6.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_speed: Option<f32>,
+    /// How far off, in yalms, this NPC notices another NPC it is at war with, whichever way it faces, when that is further
+    /// than any enemy notices (`npc_behavior`'s `AGGRO_RANGE`): retail's guards at FATE 466 (BNpcBase 1668) took on enemies
+    /// that came within 30 to 32 yalms (seven of seven from their posts, Bob's Chronofoil capture d38c4cc8 of
+    /// 2026-12-30), FATE 227's (1152) at 18 to 20 (four, e0ec7ded.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notices_at: Option<f32>,
     /// How much this NPC's auto-attack hits players for on retail, by its level (an average, before critical hits.)
     /// Its other actions hit for this times their potency / 100. Levels in between or beyond are scaled by how
     /// ordinary enemies' health grows. Without any, NPC damage is worked out from its stats instead.
@@ -333,6 +339,10 @@ pub struct RecordedAmount {
     /// capture b23b91ef). Its level's comes first, then `players`, then the nearest level's.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub players_by_level: BTreeMap<u8, f32>,
+    /// The same against other NPCs, for a kind met at several levels: FATEs' guards (BNpcBase 1668) swung for 37 at level
+    /// 30, 54 at 37 and 82 at 45 (Bob's captures.) Its level's comes first, then `npcs`, then the nearest level's.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub npcs_by_level: BTreeMap<u8, f32>,
     /// For an attack that's weaker the further from the caster it lands: what it did to players at distances from
     /// the caster's middle (yalms, amount), in order; between two the amount goes straight from one to the other,
     /// beyond the first or last it's theirs. Every hit (on a player or an NPC) is its recorded amount times this
@@ -436,19 +446,26 @@ impl Timeline {
         // what an action did to NPCs was a median 0.98 of what it did to players. Without it the hit went unscaled,
         // 2.4-2.8 times as hard: In the Eyes of Gods and Men's wyvern's auto-attack on the gladiator did 229 where it
         // did 96 to players (Bob's bundle 20261110-095652.)
-        if !to_player && recorded.npcs.is_some() {
-            return recorded.npcs;
+        let nearest = |by_level: &BTreeMap<u8, f32>| {
+            by_level
+                .iter()
+                .min_by_key(|(recorded, _)| (**recorded as i32 - level as i32).abs())
+                .map(|(_, amount)| *amount)
+        };
+        if !to_player && (recorded.npcs.is_some() || !recorded.npcs_by_level.is_empty()) {
+            return recorded
+                .npcs_by_level
+                .get(&level)
+                .copied()
+                .or(recorded.npcs)
+                .or_else(|| nearest(&recorded.npcs_by_level));
         }
         if let Some(amount) = recorded.players_by_level.get(&level) {
             return Some(*amount);
         }
-        recorded.players.or_else(|| {
-            recorded
-                .players_by_level
-                .iter()
-                .min_by_key(|(recorded, _)| (**recorded as i32 - level as i32).abs())
-                .map(|(_, amount)| *amount)
-        })
+        recorded
+            .players
+            .or_else(|| nearest(&recorded.players_by_level))
     }
 
     /// How much of `action_id`'s recorded amount lands `distance` yalms from this NPC (`RecordedAmount::by_distance`.)
@@ -720,7 +737,8 @@ mod tests {
         let timeline: Timeline = serde_json::from_str(
             r#"{"autoattack_action_id": 0, "timeline_always_plays": false, "timepoints": [],
                 "recorded_amounts": {"970": {"players": 7.0, "npcs": 3.0, "players_by_level": {"5": 7.0, "20": 21.0}},
-                                     "971": {"players_by_level": {"15": 16.0, "20": 20.0}}}}"#,
+                                     "971": {"players_by_level": {"15": 16.0, "20": 20.0}},
+                                     "870": {"npcs_by_level": {"30": 37.0, "37": 54.0, "45": 82.0}}}}"#,
         )
         .unwrap();
         assert_eq!(timeline.recorded_amount_at(970, true, 20), Some(21.0));
@@ -728,6 +746,9 @@ mod tests {
         assert_eq!(timeline.recorded_amount_at(970, false, 20), Some(3.0));
         assert_eq!(timeline.recorded_amount_at(971, true, 18), Some(20.0)); // no `players`: the nearest level's
         assert_eq!(timeline.recorded_amount_at(1, true, 20), None);
+        // A FATE's guard on enemies: its level's, else the nearest level's.
+        assert_eq!(timeline.recorded_amount_at(870, false, 37), Some(54.0));
+        assert_eq!(timeline.recorded_amount_at(870, false, 43), Some(82.0));
     }
 
     #[test]
@@ -763,6 +784,7 @@ mod tests {
                 on_death: Vec::default(),
                 attack_range: crate::common::MINIMUM_PATHFINDING_DISTANCE,
                 run_speed: None,
+                notices_at: None,
                 damage_to_players: BTreeMap::default(),
                 recorded_amounts: BTreeMap::default(),
                 hitbox_radius: 0.0,

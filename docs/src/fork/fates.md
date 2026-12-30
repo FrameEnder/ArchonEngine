@@ -6,8 +6,8 @@ for; which and when is [retail's](#which-fates-a-zone-has-and-when) since 2026-1
 brings out. A FATE without a script runs with nothing in it. `!fate <id>` starts one where the GM stands. Rewards are in
 [Level Sync](level-sync.md#fate-rewards).
 
-Scripted: 120 and 603 (upstream's test scripts) and, from retail, **586** and **493** (a boss) and **555** (enemies to
-defeat).
+Scripted: 120 and 603 (upstream's test scripts) and, from retail, **586** and **493** (a boss), **555** (enemies to defeat),
+**487** and **227** (the same beside guards) and **466** (objects to keep whole).
 
 ## Which FATEs a zone has, and when
 
@@ -193,7 +193,7 @@ ends); retail answers 0.05 to 0.07 s later with a 16-byte packet (opcode 308 on 
 progress (u8), a count (u8), and zeros. For FATE 555 `2b02 pp 0f`: 0 as Bob came, 93 as it failed, 100 as it was
 completed. The count over 14 FATEs in Bob's captures: 15 for 555 and 267, 12 for 321, 332 and 560, 1 for 322, 561
 and 637, 0 for 334, 370, 556, 562 and 642, each FATE's the same every time: taken as **how many enemies it is to
-defeat** (555's fifteen; 1 a boss FATE). A byte at 13 was 5 for 267 and 1 for 332 and 560: not known, sent as 0.
+defeat** (555's fifteen; 1 a boss FATE). A byte at 13 was 5 for 267 and 1 for 332 and 560: a FATE's is the same every time, what it says isn't known (it isn't how many NPCs its own side has: 460 has four and a 1, 349 six and a 41); sent as recorded (`own` in `fate_groups.json`.) Byte 4 is how many are left of what it is to keep whole.
 
 Kawari sent nothing, and on the first build Bob's client showed none of FATE 555's progress while the server's
 FateUpdates went 0, 6, 13, 26, 33, 40 for his six kills ("fate not progressing when killing"; his client had asked
@@ -243,48 +243,54 @@ Also put right there: a FATE completed before its 15 minutes still had the time 
 began one more FATE in the zone when it came (and would have ended the same FATE's next run early). An `EndFate`
 drops the others waiting for its FATE, and one that finds no FATE begins nothing.
 
-## FATE 227, seen to 60 %: not built
+## A FATE's own side, and enemies who come from afar (`fate:own_side`, `fate_cast.rs`)
 
-Middle La Noscea, from Bob's Chronofoil capture e0ec7ded (2026-12-27): there as he came (54 s in), at 60 % as he left (183 s).
-Nine of its fifteen fell; how it began and how it ends weren't seen.
+Built 2026-12-30 (Bob: "just add the ability"), from FATEs 227, 466 and 487: his captures d38c4cc8 of that day (466 and 487
+to their ends), e0ec7ded, 60bb0f75, 1f510529, 0851b445 and ea704111 (227) and e834e436 (487's guards coming), and
+3c56e09f, 437f16e1 and 21f967d2 (466 failing). About a hundred of the FATEs in his 250 captures have NPCs of battalion 0 of
+their own. That NPCs of two battalions at war fight each other the server had already; what was missing is who comes when,
+where they go and what they are there for.
 
-* **The enemies**: layout 4101455, BNpcBase 338, BNpcName 392, level 2, 51 HP; an auto-attack (872) every 3.03 s and 591 every
-  8.1 s, 2 to 4 each on the guards.
-* **They come in threes**: three stood as he came, and three more came 0.1 to 0.5 s after the Defeated of the 1st, the 4th and
-  the 7th: whenever two were left of those out. Each three came 60 to 90 yalms south of where they fight and ran in. FATE
-  555's come one for one, 5.2 s after.
-* **Guards on your side** (layout 4101479, BNpcBase 1152, BNpcName 981, level 1, 220 HP; three) fight them with 870, 474 (a
-  2.5 s cast) and 720 (a 2.5 s cast round themselves), and one that fell was followed by another 0.4 s after its Defeated.
-  4101491 (BNpcBase 1192, flags 1) stands by. What the guards kill counts (the first two), and what any player does (the third; he was counted in with his own first, `FateTakingPart`.)
-* Its FateStatus: 15 to defeat, the byte at 13 a 5 (as 267's.)
+**Getting ready.** 107 FATEs are in state 3 for a while before their 4 though no start NPC keeps them waiting, each its own
+time (487: 6.3 to 6.6 s, fourteen times; 466: 24.6 to 31.8): its own NPCs take their places. `prologues` in
+`fate_groups.json`, `fate::gets_going`, `QueuedTaskData::BeginFate`.
 
-The framework has nothing for the threes or for a FATE's own side, whose NPCs would have to fight without a director.
+**Coming.** Every NPC of a FATE stands where it came 5.0 to 5.6 s before it sets off, then runs at 6 yalms a second (227's
+enemies at 3). Display flag 0x40000 is on those that come as they're seen, not on those there already.
 
-## FATEs 466 and 487, seen whole: not built
+**Enemies** (`fate:defeat_enemies`' fourth argument, `Comes`):
 
-Coerthas Central Highlands, Bob's capture d38c4cc8 (2026-12-30), both completed. They want what 227 does: NPCs of the FATE's own side
-that fight. With it, all three can be built from what is here.
+| Option | What | Retail |
+|---|---|---|
+| `first`, `after` | when the first come after the FATE runs, and the next after a Defeated | 0.3 to 0.4 s; 0.1 to 0.5 (555: 3.1 and 5.2) |
+| `with_each` | how many with each one defeated, over and over | 487 `{1}`; 227 `{3, 0, 0}`: three with the 1st, 4th, 7th; 466 `{0, 0, 3, 1}`: three with the 3rd, one with the 4th, three with the 7th, one with the 8th |
+| `spots` | where, one at random | 227's twelve, the same to a tenth of a yalm in five captures; 466's and 487's come anywhere within 8 or 9 yalms |
+| `way`, `speed` | the way they run | 487: 75 yalms, all of them by the same three points |
+| `out_of_reach` | nobody can reach them on it, nor they anyone | 487: spawned with display flag 0x8; ActorControl 54 `[1]` as they get there |
+| `goes_for` | `own_side`: at its end each takes on one of the guards, 12 to 48 yalms off; `kept_whole`: 4.6 to 5.0 s after it came each takes on one of the objects, 42 to 69 yalms off | which one: at random here |
 
-**466, objects to keep whole** (the sheet's rule 4):
+**The own side** (`fate:own_side(layouts, part)`, `OwnSide`): when they come (`comes`, `since = "begins"`), their `posts` (466's two guards
+ran back to (227.1, 307.3) and (226.4, 311.1) after each fight, to a tenth), and their `steps`: a walk, a line (NpcYell) or a pose (ActorControl
+407) so long after they came, the FATE ran or it ended. `stands_by`: takes no part. `together`: 487's four turn on whoever one of them is
+at, in the same instant (466's two each for themselves). `replaced`: 227's guards, 0.3 and 0.4 s after the Defeated of one.
+`cries`: 26 to 33 in a fight, the first as they take someone on, then every 12, 13, 14 or 15 s (48 of 50; 291 fights of eight kinds
+of guard have the same.) They notice enemies further off than those notice them: `notices_at` in their timeline, 31 yalms for BNpcBase 1668 and
+20 for 1152.
 
-* Its state 3 for 31.6 s, then 4; the four objects (BNpcBase 2104, BNpcName 1714, level 30, 2340 HP; layouts 4316839, 4316846, 4316847,
-  4316872) and an NPC (2165, layout 4317030) are there from the first, the enemies from the 4.
-* Fifteen enemies of one layout, 4316976 (BNpcBase 398, BNpcName 657, level 32, 965 HP), three at first. They come in **three and
-  one**: three 0.1 to 0.5 s after the Defeated that leaves none standing, one 0.1 to 0.4 s after the first of those three's. So after
-  the 3rd, 4th, 7th, 8th, 11th and 12th. They attack with 870 and 738 (a cast) and make for the objects.
-* Two guards (1668, layouts 4331802 and 4331803, level 30, 3900 HP) come 9.6 s after the first enemies: 870 and 717.
-* Its FateStatus: 15 to defeat, and a **4 at byte 4 and at byte 13**: the four objects, all of them whole to the end.
+**What is to be kept whole** (`kept_whole`): 466's four objects, out of reach until it runs. How many are left is FateStatus' byte 4. Left to
+themselves they were gone after about 300 s, and the FATE failed then (state 6 at 284, 299 and 305 s with nobody defeated).
 
-**487, enemies to defeat beside guards**:
+**It ends.** Those with a step for it say their line and go; 466's objects and 227's guards are gone 1.1 to 1.2 s after its 10. **Its
+state 0 comes with the last of its NPCs gone**, bodies too: 8.7 s after its 10 for 466 (its guards back where they came from), 19.1 for 487 (their
+leader walked off), 45 for 227 (the caller did), and the 6.5 s of a FATE whose last enemy's body lies that long. That is what the 1.1 to
+30 s of the failed ones were (`Instance::fates_clearing`.)
 
-* Its state 3 for 6.5 s, then 4. Twelve enemies of one layout, 4283882 (BNpcBases 721, 722, 723; BNpcNames 785 to 787; level 44, 2008 HP),
-  three at once. Each one defeated is followed by another of its BNpcBase 0.1 to 0.5 s after its Defeated, until twelve have come,
-  some 75 yalms west of the guards, and it runs in to them (17 s).
-* Four guards (1668, layout 4283886, level 45, 10560 HP: 870 every 3 s, 717, 718, and 10 and 20 on themselves) and their leader (1672,
-  layout 4283973, 10900 HP), none lost. **5 at byte 13**: those five, taken with 466's four. 227's was a 5 too, so byte 13 is taken to be how
-  many of its own side a FATE has left. Not sent yet.
-* The guards' kills count: the first three fell before Bob was counted in (`FateTakingPart` with the fourth). Two of its other
-  runs that day, with Bob elsewhere, went to 58 % in four to five minutes and stopped there; whether anyone was at them isn't known.
+**The three:** 466 `Fate_00466.lua`, 487 `Fate_00487.lua`, 227 `Fate_00227.lua`; drop-in layers `FATE_00466`, `FATE_00487` (`roc_r1f1_planmap.json`)
+and `FATE_00227` (`sea_s1f1_planmap.json`), made by `questkit chronofoil --dropin T --fate F`; timelines `FateEnemy_398`, `721`, `722`, `723`, `338`,
+`FateGuard_1668`, `1152`, `FateObject_2104`. Amounts between NPCs by level (`npcs_by_level`): 1668 swings for 37 at level 30, 54 at 37, 82 at 45.
+
+Tests (`fate_tests.rs`: each FATE from its script, drop-in and timelines, start to end in a test world):
+`guards_and_enemies_who_come_from_afar_fight_it_out`, `what_a_fate_is_to_keep_whole`, `a_guard_who_falls_is_followed`; and `fate_cast`'s own.
 
 ## Quests that want a FATE completed (`onFateCompleted(fate_id, player)`)
 

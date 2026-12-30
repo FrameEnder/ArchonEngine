@@ -1433,7 +1433,15 @@ pub fn npc_behavior(
             {
                 // Idle enemies walk about; everyone else runs (retail's speed bytes 20 and 60.)
                 let walking = is_walking(state, *returning_home, current_target);
-                let (anim_type, speed) = if walking {
+                let (anim_type, speed) = if let Some(speed) = way_speed(instance, id, state) {
+                    // On its way for a FATE (`fate_cast`): a walk at 2, a run above.
+                    let anim_type = if speed > NPC_WALK_SPEED {
+                        MoveAnimationType::empty()
+                    } else {
+                        MoveAnimationType::WALKING_OR_LANDING
+                    };
+                    (anim_type, speed)
+                } else if walking {
                     (MoveAnimationType::WALKING_OR_LANDING, NPC_WALK_SPEED)
                 } else {
                     (MoveAnimationType::empty(), run_speed(timeline))
@@ -1617,6 +1625,15 @@ pub fn npc_behavior(
             _ => None,
         })
         .collect();
+    // How fast each of a FATE's NPCs on its way goes (`fate_cast`.)
+    let way_speeds: HashMap<ObjectId, f32> = instance
+        .actors
+        .iter()
+        .filter_map(|(id, actor)| match actor {
+            NetworkedActor::Npc { state, .. } => Some((*id, way_speed(instance, id, state)?)),
+            _ => None,
+        })
+        .collect();
     // mut pass
     for (id, actor) in &mut instance.actors {
         // A director's helper does only what it's told: it neither moves, notices, fights nor follows a timeline
@@ -1753,7 +1770,9 @@ pub fn npc_behavior(
             };
             // Only out in the world: enemies in content (a quest battle, a duty) fight to the end, as on retail, and the
             // ones there chasing across the arena used to give up and run home at full health mid-fight.
+            // (Nor do a FATE's who came for its own side: FATE 466's took on what they were to destroy 42 to 69 yalms off.)
             let is_wild_enemy = !in_content
+                && !instance.fate_cast.contains_key(id)
                 && !spawn.common.owner_id.is_valid()
                 && spawn.common.object_kind == ObjectKind::BattleNpc(BattleNpcSubKind::Enemy);
             if is_wild_enemy
@@ -1863,6 +1882,11 @@ pub fn npc_behavior(
                 && !*returning_home
                 && !instance.fight_over
                 && !instance.unaware_npcs.contains(&spawn.common.layout_id)
+                // Nor one nobody can reach yet, on its way for a FATE: it takes someone on at its end (`fate_cast`.)
+                && !instance
+                    .fate_cast
+                    .get(id)
+                    .is_some_and(|member| member.out_of_reach)
                 && (guard
                     || spawn
                         .character_data_flags
@@ -1923,8 +1947,18 @@ pub fn npc_behavior(
                     // Vigil's 1466 behind the second boss's way on (2001879, shut until the boss falls) noticed the party
                     // through it and pulled them away from the boss to a door they couldn't pass (Bob's bundles
                     // 20261107-214952 and 20261107-221820); on retail it waited until the door opened.
+                    // Other NPCs it may notice from further off, all round (`Timeline::notices_at`.)
+                    let from_afar = timeline.notices_at.is_some_and(|range| {
+                        !levels.contains_key(target_id)
+                            && Vec3A::distance(spawn.common.position.0, position.0) <= range
+                    });
                     if joins
-                        || can_notice(spawn.common.position.0, spawn.common.rotation, position.0)
+                        || (from_afar
+                            || can_notice(
+                                spawn.common.position.0,
+                                spawn.common.rotation,
+                                position.0,
+                            ))
                             && in_sight(sight.as_deref(), spawn.common.position.0, position.0)
                     {
                         enmity.entry(*target_id).or_insert(1);
@@ -2003,8 +2037,9 @@ pub fn npc_behavior(
                 let next_position = current_path[0];
                 let current_position = last_position.unwrap_or(spawn.common.position.0);
                 let distance = Vec3A::distance(current_position, next_position);
-                let speed = if is_walking(state, *returning_home, current_target.as_ref().unwrap())
-                {
+                let speed = if let Some(speed) = way_speeds.get(id).copied() {
+                    speed
+                } else if is_walking(state, *returning_home, current_target.as_ref().unwrap()) {
                     NPC_WALK_SPEED
                 } else {
                     run_speed(timeline)
@@ -3474,6 +3509,15 @@ pub(super) fn stands_at_post(
         .character_data_flags
         .contains(CharacterDataFlag::GUARD)
         || zone.stationary_npcs.contains(&spawn.common.layout_id)
+}
+
+/// How fast an NPC goes along its way in a FATE (`fate_cast::Walk`), while it is on it and at nobody.
+fn way_speed(instance: &Instance, id: &ObjectId, state: &NpcState) -> Option<f32> {
+    if *state != NpcState::Wander {
+        return None;
+    }
+    let member = instance.fate_cast.get(id)?;
+    member.walk.as_ref().map(|walk| walk.speed)
 }
 
 /// Whether an NPC is walking rather than running: idle enemies wandering to a spot near home, and patrols.

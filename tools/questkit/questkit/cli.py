@@ -590,6 +590,15 @@ def _chronofoil(args) -> int:
             print("--dropin needs --appends: the LGB the drop-in adds to (TerritoryType's Bg folder + planmap.lgb)")
             return 1
         numbers = range(len(captures)) if args.which == "all" else [int(n) for n in args.which.split(",")]
+        if args.fate is not None:
+            seen = chronofoil_dropin.sightings([captures[n] for n in numbers], tables, args.dropin)
+            layer, spread = chronofoil_dropin.fate_layer(seen, args.fate, args.dropin)
+            out = args.out or f"dropin-fate-{args.fate}.json"
+            chronofoil_dropin.write({"appends": args.appends, "layers": [layer]}, out)
+            for (layout, base), (times, far) in spread.items():
+                print(f"layout {layout} BNpcBase {base}: seen to come {times} times, {far:.1f} yalms from the middle at most")
+            print(f"Wrote {out}")
+            return 0
         if args.gathering:
             points = chronofoil_dropin.gathering_points([captures[n] for n in numbers], tables, args.dropin)
             dropin, skipped = chronofoil_dropin.build_gathering(points, args.appends, territory=args.dropin)
@@ -1040,6 +1049,8 @@ def main(argv=None) -> int:
     p.add_argument("--fates", action="store_true",
                    help="write which of each zone's FATEs take turns, and the FATEs that don't run the usual 900 s, anew "
                         "(resources/data/fate_groups.json); give it every capture")
+    p.add_argument("--fate", type=int,
+                   help="with --dropin: this FATE's NPCs instead of the zone's own, as the layer its script brings out")
     p.add_argument("--gathering", action="store_true",
                    help="with --dropin: the territory's gathering points instead of its battle NPCs")
     p.add_argument("--appends", help="the drop-in's LGB, e.g. bg/ffxiv/wil_w1/fld/w1f2/level/planmap.lgb")

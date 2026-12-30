@@ -1,0 +1,93 @@
+{
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "notices_at": 31.0,
+    "recorded_amounts": {
+        "870": {
+            "npcs_by_level": {
+                "30": 37.0,
+                "37": 54.0,
+                "45": 82
+            }
+        },
+        "718": {
+            "npcs_by_level": {
+                "30": 9.0,
+                "37": 16,
+                "45": 19.5
+            }
+        },
+        "717": {
+            "npcs_by_level": {
+                "30": 23,
+                "37": 35.0,
+                "45": 51.0
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 20,
+                "every": 65.1,
+                "first_uses": [
+                    12.4,
+                    12.5,
+                    13.8,
+                    20.5,
+                    24.3
+                ],
+                "comment": "17 uses in 21 fights, none cast: first 12.4 to 88.3 s after it took someone on, then 60.7 to 69.6 s apart, half of them under 65.1. On itself"
+            },
+            {
+                "action": 10,
+                "every": 97.4,
+                "first_uses": [
+                    0.1,
+                    0.1,
+                    0.1,
+                    2.1,
+                    5.1,
+                    7.7,
+                    15.9,
+                    15.9,
+                    22.9
+                ],
+                "comment": "18 uses in 21 fights, none cast: first 0.1 to 48.2 s after it took someone on, then 92.5 to 102.3 s apart, half of them under 97.4. On itself"
+            },
+            {
+                "action": 718,
+                "every": 9.9,
+                "first_uses": [
+                    6.5,
+                    7.5,
+                    8.9,
+                    11.5,
+                    12.1,
+                    14.4
+                ],
+                "comment": "23 uses in 21 fights, none cast: first 6.5 to 85.9 s after it took someone on, then 6.6 to 52.3 s apart, half of them under 9.9"
+            },
+            {
+                "action": 717,
+                "every": 8.9,
+                "first_uses": [
+                    0.7,
+                    5.8,
+                    8.2,
+                    8.4,
+                    23.5
+                ],
+                "comment": "105 uses in 21 fights, none cast: first 0.7 to 38.1 s after it took someone on, then 6.6 to 26.1 s apart, half of them under 8.9"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 6.01,
+        "first": 3.8
+    },
+    "comment": "A guard of FATEs 466, 487 and 497 (Coerthas Central Highlands), on the players' side (BNpcBase 1668): level 30 with 3900 HP in FATE 466, level 45 with 10560 HP in FATE 487, level 37 with 7045 HP in FATE 497. 200 auto-attacks in 21 fights in Bob's Chronofoil captures up to 2026-12-30, 6.01 s apart. Amounts are medians of hits taken in full. Hitbox not recorded."
+}

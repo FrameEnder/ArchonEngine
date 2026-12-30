@@ -4218,6 +4218,24 @@ class DropinTest(unittest.TestCase):
         self.assertEqual(skipped, {"FATE": 1, "owned by someone": 1, "event NPC": 1,
                                    "another spot of a one-spot NPC": 1, "excluded": 1})
 
+    def test_a_fate_s_layer_is_where_its_npcs_came(self):
+        """FATE 487's layout 4283882 brings out three kinds: one object each, where those that came as they were seen
+        did (display flag 0x40000), not where one already there stood; the zone's own NPC isn't in it."""
+        from questkit import chronofoil_dropin as D
+
+        def spawn(base, x, display, fate=487):
+            return {"base": base, "name": 785, "layout": 4283882, "owner": 0xE0000000, "max_hp": 2008, "display": display,
+                    "fate": fate, "behavior": 0, "rotation": 1.62, "kind": 2, "level": 44, "position": [x, 222.0, 420.0],
+                    "event_npc": 0, "flags": 2, "model_chara": 11, "max_links": 4, "link_family": 0, "link_range": 20,
+                    "first_step": 5.2}
+        seen = {4283882: [spawn(721, -180.0, 0x4000C), spawn(721, -107.0, 3), spawn(722, -175.0, 0x4000C),
+                          spawn(721, 0.0, 0x40000, fate=0)]}
+        layer, spread = D.fate_layer(seen, 487, 155)
+        self.assertEqual((layer["name"], layer["territories"]), ("FATE_00487", [155]))
+        self.assertEqual([(o["data"]["base_id"], o["position"]["x"], o["data"]["nonpop"]) for o in layer["objects"]],
+                         [(721, -180.0, True), (722, -175.0, True)])
+        self.assertEqual(spread[(4283882, 721)], (1, 0.0))
+
     def test_reads_spawn_npc(self):
         import struct
         from questkit import chronofoil_dropin as D
@@ -4248,7 +4266,7 @@ class FateGroups(unittest.TestCase):
     @staticmethod
     def stay(**fates):
         runs = {int(fate[1:]): [[a * 60.0, b * 60.0, True] for a, b in when] for fate, when in fates.items()}
-        return {"territory": 155, "since": 0.0, "until": 100 * 60.0, "fates": runs, "limits": {}}
+        return {"territory": 155, "since": 0.0, "until": 100 * 60.0, "fates": runs, "limits": {}, "prologues": {}, "own": {}}
 
     def test_two_that_were_never_there_together_share_a_place(self):
         from questkit import chronofoil_fates as fates
@@ -4278,7 +4296,7 @@ class FateGroups(unittest.TestCase):
             named = [fate for group in zone["groups"] for fate in group["fates"]]
             self.assertEqual(len(named), len(set(named)), territory)
             self.assertTrue(all(0 < group["places"] <= len(group["fates"]) for group in zone["groups"]), territory)
-        made = {"zones": table["zones"], "time_limits": table["time_limits"]}
+        made = {key: table[key] for key in ("zones", "time_limits", "prologues", "own")}
         self.assertEqual(fates.text(made, table["comment"]), fates.TABLE.read_text(encoding="utf-8"))
 
 

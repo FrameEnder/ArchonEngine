@@ -170,6 +170,8 @@ pub struct Zone {
     dropin_layers: Vec<DropInLayer>,
     cached_objects: HashMap<u32, SpawnObject>,
     cached_npcs: HashMap<u32, SpawnNpc>,
+    /// The same by layout ID and BNpcBase, for a layout that brings out several kinds (FATE 487's enemies.)
+    cached_kinds: HashMap<(u32, u32), SpawnNpc>,
     cached_treasure: HashMap<u32, SpawnTreasure>,
     layer_set: i32,
     cached_housing_plots: Vec<HousingPlot>,
@@ -1059,6 +1061,14 @@ impl Zone {
         self.cached_npcs.get(&instance_id).cloned()
     }
 
+    /// The battle NPC of this layout and BNpcBase; any of the layout's for a base of 0.
+    pub fn get_battle_npc_of(&self, instance_id: u32, base_id: u32) -> Option<SpawnNpc> {
+        if base_id == 0 {
+            return self.get_battle_npc(instance_id);
+        }
+        self.cached_kinds.get(&(instance_id, base_id)).cloned()
+    }
+
     /// Returns an SpawnTreasure for the given base ID.
     pub fn get_treasure(&self, base_id: u32) -> Option<SpawnTreasure> {
         self.cached_treasure.get(&base_id).cloned()
@@ -1127,6 +1137,8 @@ impl Zone {
                     }
 
                     self.cached_npcs.insert(object.layout_id, spawn.clone());
+                    self.cached_kinds
+                        .insert((object.layout_id, base_id), spawn.clone());
                     if !nonpop {
                         npc_spawns.push(spawn);
                     }

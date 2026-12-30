@@ -776,13 +776,18 @@ pub enum ServerZoneIpcData {
     /// marks of 2026-12-19.) The Fate row, its progress in percent, and how many enemies it is to defeat: 15 for FATE
     /// 555's fifteen and for 267, 12 for 321, 332 and 560, 1 for 322, 561 and 637, 0 for 334, 370, 556, 562 and 642
     /// (Bob's Chronofoil captures, 14 FATEs; which of those are boss FATEs and which have nothing to defeat is read
-    /// off the numbers, not checked against the FATEs.) The rest was zeros but a byte at 13 (5 for 267, 1 for 332 and
-    /// 560; 0 for 555), not known.
+    /// off the numbers, not checked against the FATEs.) Then how many are left of what it is to keep whole, and a byte
+    /// at 13 (5 for 267, 1 for 332 and 560; 0 for 555), not known. The rest was zeros.
     FateStatus {
         fate_id: u16,
         progress: u8,
-        #[brw(pad_after = 12)]
         enemies: u8,
+        /// How many are left of what the FATE is to keep whole (FATE 466's four, Bob's capture d38c4cc8 of 2026-12-30.)
+        #[brw(pad_after = 8)]
+        left_whole: u8,
+        /// Not known: a FATE's is the same every time (`fate_schedule::own_byte`.)
+        #[brw(pad_after = 2)]
+        own: u8,
     },
     /// Sent to a player with the Defeated of the first enemy of a FATE they defeat, ahead of that kill's `FateStatus`
     /// (fork: Bob's capture 76e7c0c8, once in each of his two runs of FATE 555): the Fate row, then zeros. Taken to

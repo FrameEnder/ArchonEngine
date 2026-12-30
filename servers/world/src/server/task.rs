@@ -135,9 +135,28 @@ pub enum QueuedTaskData {
     /// Ends a FATE.
     EndFate { fate_id: u32 },
     /// Brings out one of a horde FATE's enemies (`fate::bring_out`): its first, or one for a defeated one.
-    FateBringOut { fate_id: u32, layout_id: u32 },
+    /// (`base_id`: which of its layout's BNpcBases, for one that has several; 0 for one that hasn't.)
+    FateBringOut {
+        fate_id: u32,
+        layout_id: u32,
+        base_id: u32,
+    },
+    /// One of a FATE's own side comes (`fate_cast::own_side_comes`): its place in `FateInstance::own_side`.
+    FateOwnSideComes {
+        fate_id: u32,
+        group: usize,
+        index: usize,
+    },
+    /// A FATE that was getting ready runs (`fate_schedule::prologue`.)
+    BeginFate { fate_id: u32 },
     /// One of a horde FATE's enemies has been defeated (`fate::horde_defeat`), as its Defeated goes out.
-    FateDefeat { fate_id: u32, layout_id: u32 },
+    FateDefeat {
+        fate_id: u32,
+        layout_id: u32,
+        base_id: u32,
+    },
+    /// One of a FATE's own side has fallen, as its Defeated goes out (`fate_cast::own_side_falls`.)
+    FateOwnSideFalls { fate_id: u32, layout_id: u32 },
     /// A failed FATE's enemies still standing leave (`fate::FAILED_ENEMIES_LEAVE_AFTER`.)
     FateEnemiesLeave { fate_id: u32 },
     /// Another FATE of one of the zone's groups comes (`Instance::fate_groups`, by its index), if its place is empty.

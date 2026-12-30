@@ -1,0 +1,85 @@
+{
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "32": 45,
+                "34": 35.5
+            },
+            "npcs_by_level": {
+                "32": 56.0,
+                "34": 64.0,
+                "37": 76
+            }
+        },
+        "738": {
+            "npcs_by_level": {
+                "32": 172.5,
+                "34": 194.0,
+                "37": 231
+            }
+        },
+        "737": {
+            "players_by_level": {
+                "32": 57,
+                "34": 47
+            },
+            "npcs_by_level": {
+                "32": 74.0,
+                "34": 83.0,
+                "37": 99
+            }
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 738,
+                "every": 18.9,
+                "first_uses": [
+                    0.1,
+                    0.1,
+                    0.1,
+                    1.1,
+                    3.0,
+                    6.6,
+                    6.7,
+                    7.1,
+                    7.2,
+                    8.4,
+                    8.8,
+                    15.2
+                ],
+                "comment": "76 uses in 71 fights, a 2.7 s cast: first 0.1 to 35.7 s after it took someone on, then 11.2 to 74.6 s apart, half of them under 18.9"
+            },
+            {
+                "action": 737,
+                "every": 7.7,
+                "first_uses": [
+                    1.8,
+                    6.1,
+                    7.2,
+                    8.1,
+                    11.6,
+                    14.0,
+                    16.1,
+                    16.5,
+                    16.7,
+                    17.0,
+                    18.4,
+                    25.1
+                ],
+                "comment": "141 uses in 71 fights, none cast: first 1.8 to 30.3 s after it took someone on, then 7.7 to 18.9 s apart, half of them under 7.7"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.03,
+        "first": 8.9
+    },
+    "comment": "An enemy of Coerthas Central Highlands' FATEs 466, 474 and 496 (BNpcBase 398): level 32 with 965 HP in FATE 466, level 34 with 1142 HP in FATE 474, level 37 with 1409 HP in FATE 496. 541 auto-attacks in 71 fights in Bob's Chronofoil captures up to 2026-12-30, 3.03 s apart. Amounts are medians of hits taken in full. Hitbox not recorded."
+}

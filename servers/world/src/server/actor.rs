@@ -586,12 +586,14 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
 
     // Inform the director that their actor died
     let mut npc_id = None;
+    let mut base_id = 0;
     let mut position = None;
     let mut fate_id = None;
     if let Some(actor) = instance.find_actor(actor_id)
         && let Some(npc) = actor.get_npc_spawn()
     {
         npc_id = Some(npc.common.layout_id);
+        base_id = npc.common.base_id;
         fate_id = Some(npc.common.fate_id);
     }
 
@@ -668,6 +670,22 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
         fate.data.on_actor_death();
     }
 
+    // One of a FATE's own side: another may come for it (`OwnSide::replaced`.)
+    if let Some(fate_id) = fate_id
+        && let Some(layout_id) = npc_id
+        && instance.fate_cast.contains_key(&actor_id)
+    {
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            DEFEATED_DELAY,
+            QueuedTaskData::FateOwnSideFalls {
+                fate_id: fate_id as u32,
+                layout_id,
+            },
+        );
+    }
+
     // One of a horde FATE's enemies (`fate:defeat_enemies`) counts as its Defeated goes out, as retail's did.
     if let Some(fate_id) = fate_id
         && let Some(layout_id) = npc_id
@@ -683,6 +701,7 @@ pub fn kill_actor(network: Arc<Mutex<NetworkState>>, instance: &mut Instance, ac
             QueuedTaskData::FateDefeat {
                 fate_id: fate_id as u32,
                 layout_id,
+                base_id,
             },
         );
     }

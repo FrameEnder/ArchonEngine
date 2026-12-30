@@ -1,0 +1,40 @@
+{
+    "autoattack_action_id": 872,
+    "from_pull": true,
+    "run_speed": 3.0,
+    "recorded_amounts": {
+        "872": {
+            "players": 1,
+            "npcs": 3
+        },
+        "591": {
+            "players": 2,
+            "npcs": 4.0
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 591,
+                "every": 8.1,
+                "first_uses": [
+                    4.9,
+                    6.8,
+                    7.3,
+                    8.1,
+                    9.3,
+                    9.4
+                ],
+                "comment": "80 uses in 24 fights, none cast: first 4.9 to 9.4 s after it took someone on, then 8.1 to 8.2 s apart, half of them under 8.1"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.03,
+        "first": 2.5
+    },
+    "comment": "FATE 227's enemy (Middle La Noscea); it goes at 3 yalms a second (all 1,811 of its moves) (BNpcBase 338): level 2 with 51 HP in FATE 227. 223 auto-attacks in 24 fights in Bob's Chronofoil captures up to 2026-12-30, 3.03 s apart. Amounts are medians of hits taken in full. Hitbox not recorded."
+}

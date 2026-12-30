@@ -482,6 +482,8 @@ reads, chat left out), so `compare` and the rest can use it.
   Thanalan's drop-in came out of two such sessions (see [Combat](combat.md#open-world-spawns)).
 * **`--stationary`** (2026-12-29) counts anew, from the captures given (give it all of them), which spots of every open-world
   drop-in stand still, and changes nothing else in them (`restate`); a spot the captures don't settle stays as it is.
+* **`--dropin TERRITORY --fate F`** (2026-12-30, `fate_layer`) writes a FATE's NPCs as the drop-in layer its script brings out: one
+  object for each layout and BNpcBase, where they came (those with display flag 0x40000), and says how far from there each came.
 * **`--fates`** (2026-12-30, `chronofoil_fates.py`) works out, from the captures given (give it all of them), which of each zone's
   FATEs take turns, and which don't run the usual 900 s: `resources/data/fate_groups.json`
   ([FATEs](fates.md#which-fates-a-zone-has-and-when)).

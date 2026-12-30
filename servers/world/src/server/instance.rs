@@ -13,7 +13,7 @@ use crate::{
         action::cancel_action,
         actor::{NetworkedActor, NpcState},
         director::DirectorData,
-        fate::{self, FateInstance, internally_start_fate},
+        fate::{self, FateInstance},
         job_gauge::JobGauge,
         network::{DestinationNetwork, NetworkState},
         paralysis::Paralysis,
@@ -33,8 +33,8 @@ use diesel::{
 };
 use kawari::{
     common::{
-        CharacterMode, DistanceRange, ENTRANCE_CIRCLE_IDS, EventState, FateState, HandlerId,
-        HandlerType, HouseId, MOB_WANDER_TIME, ObjectId, Position, timestamp_secs,
+        CharacterMode, DistanceRange, ENTRANCE_CIRCLE_IDS, EventState, HandlerId, HandlerType,
+        HouseId, MOB_WANDER_TIME, ObjectId, Position, timestamp_secs,
     },
     config::{Config, get_config},
     ipc::zone::{
@@ -433,6 +433,10 @@ pub struct Instance {
     pub duration: Option<Duration>,
     /// Players who helped defeat each running FATE's enemies (by FATE), who get its rewards if it's completed.
     pub fate_participants: HashMap<u32, Vec<ObjectId>>,
+    /// The FATEs' NPCs with a part of their own (`fate_cast`), by actor.
+    pub fate_cast: HashMap<ObjectId, crate::server::fate_cast::Member>,
+    /// FATEs that are over but for their NPCs still leaving (`fate_cast::tick` tells their state 0.)
+    pub fates_clearing: HashSet<u32>,
     /// When the duty's clock started, and when its time left was last re-sent (retail re-sends it every 300 s.)
     pub duty_clock: Option<(Instant, Instant)>,
     /// Which of the duty's two time flags its players have been sent (bits; `director::DUTY_FLAG_TIMES`.)
@@ -672,17 +676,8 @@ impl Instance {
                     fate::next_fate_comes(&mut instance, group);
                     continue;
                 };
-                let runs = fate.fate_state == FateState::Running;
                 instance.fates.push(fate);
-                if runs {
-                    internally_start_fate(&mut instance, fate_id);
-                } else {
-                    fate::ends_after(
-                        &mut instance,
-                        fate_id,
-                        crate::fate_schedule::WAITS_FOR_ITS_START,
-                    );
-                }
+                fate::gets_going(&mut instance, fate_id);
             }
         }
 

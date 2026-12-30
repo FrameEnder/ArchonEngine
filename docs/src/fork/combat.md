@@ -560,7 +560,7 @@ never chasing nor walking into reach: `npc_behavior::holds_spot`; retail's Magit
 middle, Bob's marks of 2026-11-22; `questkit chronofoil --spots` finds those that did),
 `attack_range` (default 5 yalms; Papalymo 10: centre to centre, to a player-sized target; since 2026-11-12 a target
 with a bigger hitbox is reached that much further off, from its edge, `npc_behavior::reach_for_size`, as retail's
-Notorious Biggs allies stood 3.0-3.7 yalms from the small enemies and 5.4-6.2 from the big ones), `run_speed` (yalms a
+Notorious Biggs allies stood 3.0-3.7 yalms from the small enemies and 5.4-6.2 from the big ones), `notices_at` (how far off, in yalms, it notices another NPC it's at war with, for guards who see further than enemies), `run_speed` (yalms a
 second, 6 unless said: retail's ActorMove speed byte in tenths, which its steps bear out; since 2026-12-25, written by
 `npc-audit --write` from every base's moves: Shiva 12, Snowcloak's second and last bosses, Haukke Manor's last and nearly all of
 Castrum Meridianum's 9, Titan 8. One with it stops just inside its `attack_range` of whom it's after,

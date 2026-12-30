@@ -1,0 +1,54 @@
+{
+    "autoattack_action_id": 872,
+    "from_pull": true,
+    "recorded_amounts": {
+        "872": {
+            "players": 123.5,
+            "npcs": 129
+        },
+        "596": {
+            "npcs": 357
+        },
+        "966": {
+            "npcs": 135
+        }
+    },
+    "rotation": {
+        "pace": 3.0,
+        "actions": [
+            {
+                "action": 596,
+                "every": 20.0,
+                "first_uses": [
+                    4.7
+                ],
+                "comment": "1 uses in 5 fights, a 2.2 s cast: first 4.7 to 4.7 s after it took someone on. `every` is a guess: none lived to use it twice"
+            },
+            {
+                "action": 308,
+                "every": 20.0,
+                "first_uses": [
+                    2.3
+                ],
+                "comment": "2 uses in 5 fights, a 3.7 s cast: first 2.3 to 2.3 s after it took someone on. `every` is a guess: none lived to use it twice"
+            },
+            {
+                "action": 966,
+                "every": 3.1,
+                "first_uses": [
+                    0.4,
+                    0.5,
+                    2.1
+                ],
+                "comment": "5 uses in 5 fights, a 0.7 s cast: first 0.4 to 2.1 s after it took someone on, then 3.1 to 3.1 s apart, half of them under 3.1"
+            }
+        ]
+    },
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "auto_attack": {
+        "every": 3.03,
+        "first": 5.7
+    },
+    "comment": "One of the three kinds FATE 487 (Coerthas Central Highlands) brings out (BNpcBase 723): level 44 with 2008 HP in FATE 487. 9 auto-attacks in 5 fights in Bob's Chronofoil captures up to 2026-12-30, 3.03 s apart. Amounts are medians of hits taken in full. Hitbox not recorded."
+}

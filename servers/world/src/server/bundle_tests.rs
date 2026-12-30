@@ -5230,9 +5230,7 @@ fn a_horde_fate_counts_its_enemies_as_they_are_defeated() {
     let mut seen = Vec::new();
     let mut followed = 0;
     for _ in 0..15 {
-        if horde.defeat() {
-            followed += 1;
-        }
+        followed += horde.defeat();
         seen.push(horde.progress());
     }
     assert_eq!(
@@ -5266,6 +5264,7 @@ fn a_horde_fate_counts_its_enemies_as_they_are_defeated() {
                     crate::server::QueuedTaskData::FateBringOut {
                         fate_id: FATE,
                         layout_id,
+                        ..
                     } => {
                         format!("another of {layout_id}")
                     }
@@ -5298,7 +5297,7 @@ fn a_horde_fate_counts_its_enemies_as_they_are_defeated() {
     );
 
     // One of layout 4492739 is defeated: another of that layout 5.2 s later, and 6 at the next telling.
-    horde_defeat(&mut world.instance, FATE, 4492739);
+    horde_defeat(&mut world.instance, FATE, 4492739, 0);
     let tasks = queued(&world);
     assert_eq!(tasks.len(), 1);
     assert_eq!(tasks[0].0, "another of 4492739");
@@ -5311,11 +5310,11 @@ fn a_horde_fate_counts_its_enemies_as_they_are_defeated() {
     // The other fourteen: ten followers in all, and with the last the FATE's end.
     world.instance.queued_tasks.clear();
     for _ in 0..13 {
-        horde_defeat(&mut world.instance, FATE, 4492735);
+        horde_defeat(&mut world.instance, FATE, 4492735, 0);
     }
     assert_eq!(queued(&world).len(), 9);
     world.instance.queued_tasks.clear();
-    horde_defeat(&mut world.instance, FATE, 4492745);
+    horde_defeat(&mut world.instance, FATE, 4492745, 0);
     let tasks = queued(&world);
     assert_eq!(
         tasks
@@ -5335,7 +5334,7 @@ fn a_horde_fate_counts_its_enemies_as_they_are_defeated() {
     assert!(horde_tick(&mut world.instance, start + BOSS_PROGRESS_EVERY * 4).is_empty());
     // One more (a straggler's Defeated) changes nothing.
     world.instance.queued_tasks.clear();
-    horde_defeat(&mut world.instance, FATE, 4492745);
+    horde_defeat(&mut world.instance, FATE, 4492745, 0);
     assert!(queued(&world).is_empty());
 
     // Where one comes: within its scatter of the layout's spot (retail's were within 9.3 yalms of their middle), at
@@ -5482,6 +5481,8 @@ fn a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at() {
         fate_id: 555,
         progress: 93,
         enemies: 15,
+        left_whole: 0,
+        own: 0,
     });
     let mut bytes = std::io::Cursor::new(Vec::new());
     binrw::BinWrite::write_le(&segment, &mut bytes).unwrap();
@@ -5489,6 +5490,21 @@ fn a_fate_555_enemy_poses_once_and_the_fate_says_what_it_stands_at() {
     assert_eq!(
         &bytes[bytes.len() - 16..],
         &[0x2b, 0x02, 0x5d, 0x0f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    );
+    // And FATE 466's with four objects to keep whole: `d201 28 0f 04`, a 4 at 13 (Bob's capture d38c4cc8.)
+    let segment = ServerZoneIpcSegment::new(ServerZoneIpcData::FateStatus {
+        fate_id: 466,
+        progress: 40,
+        enemies: 15,
+        left_whole: 4,
+        own: 4,
+    });
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    binrw::BinWrite::write_le(&segment, &mut bytes).unwrap();
+    let bytes = bytes.into_inner();
+    assert_eq!(
+        &bytes[bytes.len() - 16..],
+        &[0xd2, 0x01, 0x28, 0x0f, 4, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0]
     );
 }
 
@@ -5513,7 +5529,9 @@ fn a_horde_fate_tells_each_kill_to_those_in_it() {
     fresh.data.tasks.push(LuaFateTask::DefeatEnemies {
         total: 15,
         standing: vec![4492735],
+        bases: vec![0],
         scatter: 9.0,
+        comes: Default::default(),
     });
     assert_eq!(fresh.status(), (0, 15));
 
@@ -5540,6 +5558,7 @@ fn a_horde_fate_tells_each_kill_to_those_in_it() {
                         fate_id: 555,
                         progress,
                         enemies,
+                        ..
                     } => format!("{progress} of {enemies}"),
                     other => panic!("{other:?} isn't a FATE's news"),
                 };
@@ -5548,26 +5567,34 @@ fn a_horde_fate_tells_each_kill_to_those_in_it() {
             .collect()
     };
 
+    let said = |status: (u8, u8)| ServerZoneIpcData::FateStatus {
+        fate_id: FATE as u16,
+        progress: status.0,
+        enemies: status.1,
+        left_whole: 0,
+        own: 0,
+    };
+
     // The first kill: counted in, then 6 of the fifteen. The second: 13, and no counting in again.
     let mut told = Vec::new();
-    let status = horde_defeat(&mut world.instance, FATE, 4492735).unwrap();
+    let status = horde_defeat(&mut world.instance, FATE, 4492735, 0).unwrap();
     assert_eq!(status, (6, 15));
     assert_eq!(
-        kinds(&horde_news(FATE, status, &[bob], &mut told)),
+        kinds(&horde_news(FATE, said(status), &[bob], &mut told)),
         [
             (bob, "taking part".to_string()),
             (bob, "6 of 15".to_string())
         ]
     );
-    let status = horde_defeat(&mut world.instance, FATE, 4492735).unwrap();
+    let status = horde_defeat(&mut world.instance, FATE, 4492735, 0).unwrap();
     assert_eq!(
-        kinds(&horde_news(FATE, status, &[bob], &mut told)),
+        kinds(&horde_news(FATE, said(status), &[bob], &mut told)),
         [(bob, "13 of 15".to_string())]
     );
     // Someone who joins in later is counted in with their first, and both hear of every kill.
-    let status = horde_defeat(&mut world.instance, FATE, 4492735).unwrap();
+    let status = horde_defeat(&mut world.instance, FATE, 4492735, 0).unwrap();
     assert_eq!(
-        kinds(&horde_news(FATE, status, &[bob, other], &mut told)),
+        kinds(&horde_news(FATE, said(status), &[bob, other], &mut told)),
         [
             (bob, "20 of 15".to_string()),
             (other, "taking part".to_string()),
@@ -5575,7 +5602,7 @@ fn a_horde_fate_tells_each_kill_to_those_in_it() {
         ]
     );
     // A kill that doesn't count (not its layout's FATE, or the FATE gone) tells nothing.
-    assert!(horde_defeat(&mut world.instance, 554, 4492735).is_none());
+    assert!(horde_defeat(&mut world.instance, 554, 4492735, 0).is_none());
 
     // As retail's 16 bytes: `2b02` and zeros.
     let segment = ServerZoneIpcSegment::new(ServerZoneIpcData::FateTakingPart { fate_id: 555 });

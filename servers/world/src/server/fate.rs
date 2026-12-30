@@ -8,10 +8,10 @@ use kawari::{
     config::get_config,
     ipc::zone::{
         ActorControlCategory, ActorControlSelf, DisplayFlag, ServerZoneIpcData,
-        ServerZoneIpcSegment,
+        ServerZoneIpcSegment, SpawnNpc,
     },
 };
-use mlua::{Function, UserData, UserDataMethods};
+use mlua::{Function, LuaSerdeExt, UserData, UserDataMethods, Value};
 use parking_lot::Mutex;
 
 use crate::{
@@ -19,6 +19,7 @@ use crate::{
     lua::{KawariLua, KawariLuaState},
     server::{
         actor::NetworkedActor,
+        fate_cast::{self, Comes, OwnSide, Since},
         instance::Instance,
         network::{DestinationNetwork, NetworkState},
         task::QueuedTaskData,
@@ -51,6 +52,12 @@ pub struct FateInstance {
     pub horde: Option<FateHorde>,
     /// The players told they are taking part (`FateTakingPart`, with their first kill in it.)
     pub told_taking_part: Vec<ObjectId>,
+    /// Its own side (`fate:own_side`, `fate_cast`.)
+    pub own_side: Vec<OwnSide>,
+    /// How many were left of what it is to keep whole when that was last looked at (`fate_cast::left_whole`.)
+    pub left_whole: Option<u8>,
+    /// Since when it runs (its state 4.)
+    pub runs_since: Option<Instant>,
     /// The highest level it can be fought at (the Fate sheet's ClassJobLevelMax; 0: none.) See `beyond`.
     pub max_level: u8,
 }
@@ -97,6 +104,10 @@ pub struct FateHorde {
     pub defeated: u32,
     /// Its 100 has been told.
     pub told_done: bool,
+    /// Which BNpcBase each of `standing` is, for layouts that bring out several kinds; empty when none does.
+    pub bases: Vec<u32>,
+    /// How they come (`fate:defeat_enemies`' options.)
+    pub comes: Comes,
 }
 
 impl FateInstance {
@@ -132,14 +143,20 @@ impl FateHorde {
         (self.defeated.min(self.total) as u64 * 100 / self.total as u64) as u32
     }
 
-    /// One of them was defeated. Whether another comes for it (not once `total` have come.)
-    pub fn defeat(&mut self) -> bool {
+    /// One of them was defeated. How many come for it (`Comes::with`; none once `total` have come.)
+    pub fn defeat(&mut self) -> u32 {
         self.defeated += 1;
-        if self.brought_out < self.total {
-            self.brought_out += 1;
-            return true;
-        }
-        false
+        let coming = self
+            .comes
+            .with(self.defeated)
+            .min(self.total.saturating_sub(self.brought_out));
+        self.brought_out += coming;
+        coming
+    }
+
+    /// The BNpcBase of one of `standing`, by its place (0: its layout has but one.)
+    fn base(&self, index: usize) -> u32 {
+        self.bases.get(index).copied().unwrap_or(0)
     }
 
     /// All of them have been defeated.
@@ -160,6 +177,9 @@ pub const HORDE_ENDED_AFTER: Duration = Duration::from_millis(1100);
 /// enemies gone 1.5 s after it failed (FATE 555: failed at 552.95 s, 0 at 554.24, its last enemy deleted at 554.46.
 /// The other ten's 0 came 1.1 to 30 s after; nobody was at them.)
 pub const FAILED_GONE_AFTER: Duration = Duration::from_millis(1200);
+/// Those of a completed FATE's own side with nowhere to go, and what it was to keep whole, are gone this long after its 10
+/// (1.1 s for FATE 466's four and 1.1 and 1.2 for 227's guards.)
+pub const OWN_SIDE_LEAVES_AFTER: Duration = Duration::from_millis(1100);
 /// One whose start NPC nobody talked to in `fate_schedule::WAITS_FOR_ITS_START` has its 0 this long after its 10.
 pub const UNBEGUN_GONE_AFTER: Duration = Duration::from_millis(100);
 pub const FAILED_ENEMIES_LEAVE_AFTER: Duration = Duration::from_millis(1500);
@@ -190,6 +210,8 @@ impl FateInstance {
         let fate_state = match fate_rule {
             FateRule::Invalid => return None,
             FateRule::Gathering => FateState::Preparing,
+            // Its NPCs take their places first.
+            _ if fate_schedule::prologue(fate_id, 0.0).is_some() => FateState::Preparing,
             _ => FateState::Running,
         };
 
@@ -270,8 +292,23 @@ pub enum LuaFateTask {
     DefeatEnemies {
         total: u32,
         standing: Vec<u32>,
+        bases: Vec<u32>,
         scatter: f32,
+        comes: Comes,
     },
+    /// NPCs on the FATE's own side (`fate:own_side`, `fate_cast`.)
+    OwnSide(OwnSide),
+}
+
+impl LuaFateTask {
+    /// Not before the FATE runs (its state 4), when it gets ready first (`fate_schedule::prologue`.)
+    fn waits_for_the_fate(&self) -> bool {
+        match self {
+            LuaFateTask::SpawnBoss { .. } | LuaFateTask::DefeatEnemies { .. } => true,
+            LuaFateTask::OwnSide(side) => side.since == Since::Begins,
+            _ => false,
+        }
+    }
 }
 
 // TODO: Maybe collapse into FateData?
@@ -296,17 +333,55 @@ impl UserData for LuaFate {
             this.tasks.push(LuaFateTask::SpawnBoss { id });
             Ok(())
         });
-        // Enemies to defeat: `total` in all, those of `standing` (layout IDs, one for each that stands at once) first,
-        // each defeated one followed by another of its layout until `total` have come, each within `scatter` yalms
-        // of its layout's spot. The FATE's progress is the share defeated; it's completed when all are.
+        // Enemies to defeat: `total` in all, those of `standing` first (layout IDs, one for each that stands at once; or
+        // `{layout, BNpcBase}` for a layout that brings out several kinds), each within `scatter` yalms of its
+        // layout's spot. Each defeated one is followed by another of its layout until `total` have come, or as the
+        // options have it (`fate_cast::Comes`: how many with each, when, their way, whom they go for.) The FATE's
+        // progress is the share defeated; it's completed when all are.
         methods.add_method_mut(
             "defeat_enemies",
-            |_, this, (total, standing, scatter): (u32, Vec<u32>, Option<f32>)| {
+            |lua,
+             this,
+             (total, standing, scatter, comes): (
+                u32,
+                Vec<Value>,
+                Option<f32>,
+                Option<Value>,
+            )| {
+                let mut layouts = Vec::new();
+                let mut bases = Vec::new();
+                for kind in standing {
+                    let (layout, base) = match kind {
+                        Value::Table(kind) => (kind.get(1)?, kind.get(2)?),
+                        layout => (lua.from_value(layout)?, 0),
+                    };
+                    layouts.push(layout);
+                    bases.push(base);
+                }
                 this.tasks.push(LuaFateTask::DefeatEnemies {
                     total,
-                    standing,
+                    standing: layouts,
+                    bases,
                     scatter: scatter.unwrap_or(0.0),
+                    comes: comes
+                        .map(|comes| lua.from_value(comes))
+                        .transpose()?
+                        .unwrap_or_default(),
                 });
+                Ok(())
+            },
+        );
+        // NPCs on the FATE's own side, by layout ID, one of each, with their part in it (`fate_cast::OwnSide`: when they
+        // come, where they go, what they say, whether they fight, stand by or are to be kept whole.)
+        methods.add_method_mut(
+            "own_side",
+            |lua, this, (layouts, part): (Vec<u32>, Option<Value>)| {
+                let mut side: OwnSide = part
+                    .map(|part| lua.from_value(part))
+                    .transpose()?
+                    .unwrap_or_default();
+                side.layouts = layouts;
+                this.tasks.push(LuaFateTask::OwnSide(side));
                 Ok(())
             },
         );
@@ -394,7 +469,15 @@ pub fn fate_tick(
     let mut fates = instance.fates.clone();
     let mut fates_that_updated = Vec::new();
     for fate in &mut fates {
-        let tasks = fate.data.tasks.clone();
+        // Its enemies wait until it runs; those of its own side come as it appears, or have their time from then.
+        let runs = fate.fate_state == FateState::Running;
+        let tasks: Vec<LuaFateTask> = fate
+            .data
+            .tasks
+            .iter()
+            .filter(|task| runs || !task.waits_for_the_fate())
+            .cloned()
+            .collect();
         let fate_id = fate.fate_id;
 
         for task in &tasks {
@@ -477,33 +560,59 @@ pub fn fate_tick(
                 LuaFateTask::DefeatEnemies {
                     total,
                     standing,
+                    bases,
                     scatter,
+                    comes,
                 } => {
-                    fate.horde = Some(FateHorde {
+                    let horde = FateHorde {
                         total: *total,
                         standing: standing.clone(),
+                        bases: bases.clone(),
                         scatter: *scatter,
+                        comes: comes.clone(),
                         brought_out: (standing.len() as u32).min(*total),
                         ..Default::default()
-                    });
-                    for layout_id in standing.iter().take(*total as usize) {
+                    };
+                    for (index, layout_id) in standing.iter().take(*total as usize).enumerate() {
                         instance.insert_task(
                             ClientId::default(),
                             ObjectId::default(),
-                            HORDE_COMES_AFTER,
+                            Duration::from_secs_f32(comes.first.max(0.0)),
                             QueuedTaskData::FateBringOut {
                                 fate_id,
                                 layout_id: *layout_id,
+                                base_id: horde.base(index),
                             },
                         );
                     }
+                    fate.horde = Some(horde);
+                }
+                LuaFateTask::OwnSide(side) => {
+                    let group = fate.own_side.len();
+                    for index in 0..side.layouts.len() {
+                        instance.insert_task(
+                            ClientId::default(),
+                            ObjectId::default(),
+                            Duration::from_secs_f32(side.comes.max(0.0)),
+                            QueuedTaskData::FateOwnSideComes {
+                                fate_id,
+                                group,
+                                index,
+                            },
+                        );
+                    }
+                    fate.own_side.push(side.clone());
                 }
             }
         }
     }
 
     for (fate, new_fate) in instance.fates.iter_mut().zip(fates) {
-        fate.data.tasks.clear();
+        let runs = fate.fate_state == FateState::Running;
+        fate.data
+            .tasks
+            .retain(|task| !runs && task.waits_for_the_fate());
+        fate.own_side = new_fate.own_side;
         fate.motivation_npc = new_fate.motivation_npc;
         fate.progress = new_fate.progress;
         fate.boss = new_fate.boss;
@@ -514,7 +623,7 @@ pub fn fate_tick(
     for (fate_id, status) in boss_news(instance) {
         let mut network = network.lock();
         for player in participants(instance, fate_id) {
-            send_status(&mut network, player, fate_id, status);
+            send_status(&mut network, player, status_ipc(instance, fate_id, status));
         }
     }
     fates_that_updated.extend(boss_tick(instance, Instant::now()));
@@ -628,7 +737,12 @@ pub fn horde_tick(instance: &mut Instance, now: Instant) -> Vec<(u32, u32)> {
 /// last of them the FATE ends as retail's did.
 ///
 /// Returns what the FATE stands at now (`FateInstance::status`) if the kill counted, for `tell_horde_defeat`.
-pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) -> Option<(u8, u8)> {
+pub fn horde_defeat(
+    instance: &mut Instance,
+    fate_id: u32,
+    layout_id: u32,
+    base_id: u32,
+) -> Option<(u8, u8)> {
     let fate = instance.find_fate_by_id_mut(fate_id)?;
     if fate.fate_state != FateState::Running {
         return None;
@@ -637,16 +751,31 @@ pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) -> Op
     if horde.done() {
         return None;
     }
-    let another = horde.defeat();
+    let coming = horde.defeat();
     let done = horde.done();
+    let after = horde.comes.delay(fastrand::f32());
+    // One comes for the one that fell; several are of any of its kinds.
+    let kinds: Vec<(u32, u32)> = (0..coming)
+        .map(|_| {
+            if coming == 1 || horde.standing.is_empty() {
+                return (layout_id, base_id);
+            }
+            let index = fastrand::usize(..horde.standing.len());
+            (horde.standing[index], horde.base(index))
+        })
+        .collect();
     fate.progress = horde.progress();
     let status = fate.status();
-    if another {
+    for (layout_id, base_id) in kinds {
         instance.insert_task(
             ClientId::default(),
             ObjectId::default(),
-            HORDE_REPLACED_AFTER,
-            QueuedTaskData::FateBringOut { fate_id, layout_id },
+            after,
+            QueuedTaskData::FateBringOut {
+                fate_id,
+                layout_id,
+                base_id,
+            },
         );
     }
     if done {
@@ -665,15 +794,18 @@ pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) -> Op
             HORDE_ENDED_AFTER,
             QueuedTaskData::EndFate { fate_id },
         );
-        instance.insert_task(
-            ClientId::default(),
-            ObjectId::default(),
-            HORDE_ENDED_AFTER + FATE_GONE_AFTER,
-            QueuedTaskData::FateState {
-                fate_id,
-                state: FateState::Unk0,
-            },
-        );
+        // (With a side of its own, once they are gone: `fate_cast::tick`.)
+        if !fate_cast::has_own_side(instance, fate_id) {
+            instance.insert_task(
+                ClientId::default(),
+                ObjectId::default(),
+                HORDE_ENDED_AFTER + FATE_GONE_AFTER,
+                QueuedTaskData::FateState {
+                    fate_id,
+                    state: FateState::Unk0,
+                },
+            );
+        }
     }
     Some(status)
 }
@@ -684,7 +816,7 @@ pub fn horde_defeat(instance: &mut Instance, fate_id: u32, layout_id: u32) -> Op
 /// a FateStatus with each (`2b02 06 0f` ... `2b02 64 0f`), FateTakingPart with the first of each run.
 pub fn horde_news(
     fate_id: u32,
-    status: (u8, u8),
+    status: ServerZoneIpcData,
     participants: &[ObjectId],
     told: &mut Vec<ObjectId>,
 ) -> Vec<(ObjectId, ServerZoneIpcData)> {
@@ -699,14 +831,7 @@ pub fn horde_news(
                 },
             ));
         }
-        news.push((
-            *player,
-            ServerZoneIpcData::FateStatus {
-                fate_id: fate_id as u16,
-                progress: status.0,
-                enemies: status.1,
-            },
-        ));
+        news.push((*player, status.clone()));
     }
     news
 }
@@ -723,21 +848,39 @@ fn participants(instance: &Instance, fate_id: u32) -> Vec<ObjectId> {
         .collect()
 }
 
+/// What a FATE stands at (`FateInstance::status`), with what is left of what it is to keep whole.
+pub fn status_ipc(instance: &Instance, fate_id: u32, status: (u8, u8)) -> ServerZoneIpcData {
+    ServerZoneIpcData::FateStatus {
+        fate_id: fate_id as u16,
+        progress: status.0,
+        enemies: status.1,
+        left_whole: fate_cast::left_whole(instance, fate_id).unwrap_or(0),
+        own: fate_schedule::own_byte(fate_id),
+    }
+}
+
 /// Tells one player what a FATE stands at.
-fn send_status(network: &mut NetworkState, player: ObjectId, fate_id: u32, status: (u8, u8)) {
-    let (progress, enemies) = status;
+fn send_status(network: &mut NetworkState, player: ObjectId, status: ServerZoneIpcData) {
     network.send_to_by_actor_id(
         player,
-        FromServer::PacketSegment(
-            ServerZoneIpcSegment::new(ServerZoneIpcData::FateStatus {
-                fate_id: fate_id as u16,
-                progress,
-                enemies,
-            }),
-            player,
-        ),
+        FromServer::PacketSegment(ServerZoneIpcSegment::new(status), player),
         DestinationNetwork::ZoneClients,
     );
+}
+
+/// Tells those fighting in a FATE what it stands at.
+pub fn tell_status(network: &mut NetworkState, instance: &Instance, fate_id: u32) {
+    let Some(status) = instance
+        .fates
+        .iter()
+        .find(|fate| fate.fate_id == fate_id)
+        .map(FateInstance::status)
+    else {
+        return;
+    };
+    for player in participants(instance, fate_id) {
+        send_status(network, player, status_ipc(instance, fate_id, status));
+    }
 }
 
 /// As a FATE's end begins (its state 5), those who fought in it and weren't told yet that they take part are: for a boss
@@ -773,6 +916,7 @@ pub fn tell_horde_defeat(
     status: (u8, u8),
 ) {
     let participants = participants(instance, fate_id);
+    let status = status_ipc(instance, fate_id, status);
     let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
         return;
     };
@@ -808,28 +952,54 @@ pub fn scattered(
 }
 
 /// Brings out one of a horde FATE's enemies (`QueuedTaskData::FateBringOut`), if the FATE still runs.
-pub fn bring_out(instance: &mut Instance, game_data: &mut GameData, fate_id: u32, layout_id: u32) {
+pub fn bring_out(
+    instance: &mut Instance,
+    game_data: &mut GameData,
+    fate_id: u32,
+    layout_id: u32,
+    base_id: u32,
+) {
     let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
         return;
     };
     if fate.fate_state != FateState::Running {
         return;
     }
-    let scatter = fate.horde.as_ref().map_or(0.0, |horde| horde.scatter);
-    let Some(mut npc) = instance.zone.get_battle_npc(layout_id) else {
+    let (scatter, comes) = fate
+        .horde
+        .as_ref()
+        .map(|horde| (horde.scatter, horde.comes.clone()))
+        .unwrap_or_default();
+    let Some(npc) = instance.zone.get_battle_npc_of(layout_id, base_id) else {
         tracing::warn!("Failed to find bnpc {layout_id} for FATE {fate_id}, it won't spawn!");
         return;
     };
+    let mut npc = of_the_fate(npc, fate_id);
+    let taken: Vec<glam::Vec3A> = instance
+        .actors
+        .values()
+        .map(|actor| actor.position().0)
+        .collect();
+    npc.common.position = match comes.spot(&taken, |of| fastrand::usize(..of)) {
+        Some(spot) => Position(spot),
+        None => scattered(
+            npc.common.position,
+            scatter,
+            (fastrand::f32(), fastrand::f32()),
+            instance.collision.as_deref(),
+        ),
+    };
+    let config = get_config();
+    let actor_id = Instance::generate_actor_id();
+    instance.insert_npc(actor_id, npc, &config, game_data);
+    fate_cast::enemy_comes(instance, actor_id, fate_id, &comes, Instant::now());
+}
+
+/// A battle NPC as one of a FATE's.
+pub fn of_the_fate(mut npc: SpawnNpc, fate_id: u32) -> SpawnNpc {
     npc.common.fate_id = fate_id as u16;
     npc.common.handler_id = HandlerId::new(HandlerType::Fate, 65535);
-    npc.common.position = scattered(
-        npc.common.position,
-        scatter,
-        (fastrand::f32(), fastrand::f32()),
-        instance.collision.as_deref(),
-    );
-    let config = get_config();
-    instance.insert_npc(Instance::generate_actor_id(), npc, &config, game_data);
+    npc
 }
 
 /// Tells everyone in the instance these FATEs' progress, and queues the end of those at 100.
@@ -1041,6 +1211,7 @@ pub fn internally_start_fate(instance: &mut Instance, fate_id: u32) {
 
         fate.fate_state = FateState::Running;
         fate.start_timestamp = timestamp_secs();
+        fate.runs_since = Some(Instant::now());
     }
 
     ends_after(instance, fate_id, fate_schedule::time_limit(fate_id));
@@ -1060,9 +1231,56 @@ pub fn ends_after(instance: &mut Instance, fate_id: u32, after: Duration) {
     );
 }
 
+/// A FATE that has just come: it runs, or gets ready first (`fate_schedule::prologue`), or waits for someone to talk to
+/// its start NPC.
+pub fn gets_going(instance: &mut Instance, fate_id: u32) {
+    let Some(fate) = instance.find_fate_by_id_mut(fate_id) else {
+        return;
+    };
+    if fate.fate_state == FateState::Running {
+        internally_start_fate(instance, fate_id);
+    } else if let Some(ready) = fate_schedule::prologue(fate_id, fastrand::f32()) {
+        instance.insert_task(
+            ClientId::default(),
+            ObjectId::default(),
+            ready,
+            QueuedTaskData::BeginFate { fate_id },
+        );
+    } else {
+        ends_after(instance, fate_id, fate_schedule::WAITS_FOR_ITS_START);
+    }
+}
+
+/// A FATE that was getting ready runs (`QueuedTaskData::BeginFate`): its times, then its state 4 to everyone (retail's
+/// ActorControl 2353, 0.05 to 0.1 s after them.)
+pub fn begin_fate(network: &mut NetworkState, instance: &mut Instance, fate_id: u32) {
+    if !instance
+        .find_fate_by_id_mut(fate_id)
+        .is_some_and(|fate| fate.fate_state == FateState::Preparing)
+    {
+        return;
+    }
+    internally_start_fate(instance, fate_id);
+    let Some(times) = instance
+        .find_fate_by_id_mut(fate_id)
+        .map(|fate| fate.create_unk_fate_packet())
+    else {
+        return;
+    };
+    network.send_to_instance(
+        ObjectId::default(),
+        instance,
+        FromServer::PacketSegment(times, ObjectId::default()),
+        DestinationNetwork::ZoneClients,
+    );
+    tell_fate_state(network, instance, fate_id, FateState::Running);
+    fate_cast::begins(network, instance, fate_id, Instant::now());
+}
+
 /// Move a FATE from Preparing to Running.
 pub fn start_fate(network: &mut NetworkState, instance: &mut Instance, fate_id: u32) {
     internally_start_fate(instance, fate_id);
+    fate_cast::begins(network, instance, fate_id, Instant::now());
 
     let fate_init_ac;
     let fate_unk_packet;
@@ -1159,15 +1377,10 @@ pub fn spawn_fate(
     let Some(new_instance) = FateInstance::new(fate_id, lua.clone(), game_data) else {
         return;
     };
-    let runs = new_instance.fate_state == FateState::Running;
     instance.fates.push(new_instance);
     // One that runs from the first has its times before anyone is told of it (retail's first packets of a FATE
     // carried its start; Kawari's first had none, then a second with it.)
-    if runs {
-        internally_start_fate(instance, fate_id);
-    } else {
-        ends_after(instance, fate_id, fate_schedule::WAITS_FOR_ITS_START);
-    }
+    gets_going(instance, fate_id);
     let fate = instance.fates.last().unwrap().clone();
     inform_fate_spawn_globally(instance, network, &fate);
 }

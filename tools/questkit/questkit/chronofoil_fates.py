@@ -22,8 +22,9 @@ from .chronofoil import Names
 
 TABLE = repo.ROOT / "resources" / "data" / "fate_groups.json"
 
-INIT, CONTEXT = 2353, 2356  # ActorControls: a FATE's state, a FATE's context (told of each one there at zone-in)
-APPEARS, ENDED = 1, 10
+# ActorControls: a FATE's state, its context (told of each one there at zone-in), its start NPC (it waits for a player.)
+INIT, CONTEXT, START_NPC = 2353, 2356, 2359
+APPEARS, WAITS, RUNS, ENDED = 1, 3, 4, 10
 # A zone watched less than this (seconds) says too little of its groups.
 WATCHED_ENOUGH = 3600
 # A group of one place was never empty longer than this between two of its FATEs, but for one time in ten.
@@ -44,10 +45,12 @@ def whole(cap):
 
 def visits(cap, names) -> list[dict]:
     """A capture's stays in zones with FATEs: the territory, when it began and ended, when each FATE was there
-    ([since, until, whether its end was seen]) and the time limits its FATEs were given."""
+    ([since, until, whether its end was seen]), the time limits its FATEs were given, how long each that no start NPC
+    keeps waiting was in state 3 before its 4 (`prologues`), and byte 13 of its FateStatus (`own`.)"""
     out: list[dict] = []
     here: dict | None = None
     there: dict[int, float] = {}
+    waits: dict[int, float] = {}
 
     def leave():
         if here is not None:
@@ -56,6 +59,7 @@ def visits(cap, names) -> list[dict]:
             if here["fates"]:
                 out.append(here)
         there.clear()
+        waits.clear()
 
     for segment in whole(cap):
         if segment.dir != "out":
@@ -64,7 +68,7 @@ def visits(cap, names) -> list[dict]:
         if name in ("InitZone", "ZoneInit"):
             leave()
             here = {"territory": struct.unpack_from("<H", segment.data, 2)[0], "since": segment.t, "until": segment.t,
-                    "fates": {}, "limits": {}}
+                    "fates": {}, "limits": {}, "prologues": {}, "own": {}}
             continue
         if here is None:
             continue
@@ -72,12 +76,20 @@ def visits(cap, names) -> list[dict]:
         if name == "UnkFate":
             fate, _, _, _, limit, _ = struct.unpack_from("<6I", segment.data, 0)
             here["limits"].setdefault(fate & 0xFFFF, limit)
+        elif name == "FateStatus":
+            here["own"][struct.unpack_from("<H", segment.data, 0)[0]] = segment.data[13]
         elif name in ("ActorControl", "ActorControlSelf"):
             category = struct.unpack_from("<H", segment.data, 0)[0]
-            if category not in (INIT, CONTEXT):
+            if category not in (INIT, CONTEXT, START_NPC):
                 continue
             fate, state = struct.unpack_from("<2I", segment.data, 4)
-            if category == CONTEXT:
+            if category == START_NPC:
+                waits.pop(fate, None)
+            elif name == "ActorControl" and category == INIT and state == WAITS:
+                waits[fate] = segment.t
+            elif name == "ActorControl" and category == INIT and state == RUNS and fate in waits:
+                here["prologues"].setdefault(fate, []).append(segment.t - waits.pop(fate))
+            elif category == CONTEXT:
                 there.setdefault(fate, here["since"] if segment.t - here["since"] < 3 else segment.t)
             elif name == "ActorControl" and state == APPEARS:
                 there.setdefault(fate, segment.t)
@@ -162,15 +174,25 @@ def table(stays: list[dict]) -> dict:
         watched = sum(stay["until"] - stay["since"] for stay in theirs)
         if watched >= WATCHED_ENOUGH:
             zones[territory] = {"watched_minutes": round(watched / 60), "groups": groups(theirs)}
+    prologues: dict[int, list[float]] = {}
+    own: dict[int, int] = {}
+    for stay in stays:
+        own.update({fate: byte for fate, byte in stay["own"].items() if byte})
+        for fate, seen in stay["prologues"].items():
+            prologues.setdefault(fate, []).extend(seen)
     usual = {fate: seen.most_common(1)[0][0] for fate, seen in limits.items()}
     # (A limit of a minute or less is a FATE being ended early, not its own.)
-    return {"zones": zones, "time_limits": {f: s for f, s in sorted(usual.items()) if s not in (900,) and s > 60}}
+    return {"zones": zones, "time_limits": {f: s for f, s in sorted(usual.items()) if s not in (900,) and s > 60},
+            "prologues": {f: [round(min(seen), 1), round(max(seen), 1)] for f, seen in sorted(prologues.items())},
+            "own": dict(sorted(own.items()))}
 
 
 def text(made: dict, comment: str) -> str:
     """The table as it is kept: a line for each group."""
     lines = ["{", f'    "comment": {json.dumps(comment)},', '    "time_limits": {'
-             + ", ".join(f'"{fate}": {limit}' for fate, limit in made["time_limits"].items()) + "},", '    "zones": {']
+             + ", ".join(f'"{fate}": {limit}' for fate, limit in made["time_limits"].items()) + "},",
+             '    "prologues": {' + ", ".join(f'"{fate}": {json.dumps(seen)}' for fate, seen in made["prologues"].items()) + "},",
+             '    "own": {' + ", ".join(f'"{fate}": {byte}' for fate, byte in made["own"].items()) + "},", '    "zones": {']
     for n, (territory, zone) in enumerate(made["zones"].items()):
         lines.append(f'        "{territory}": {{')
         lines.append(f'            "watched_minutes": {zone["watched_minutes"]},')

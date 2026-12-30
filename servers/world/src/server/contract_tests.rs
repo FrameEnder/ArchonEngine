@@ -754,6 +754,8 @@ fn every_fate_s_script_runs_on_the_server() {
             ..Default::default()
         };
         fate.setup();
+        // (An option it doesn't know fails the call, and with it the rest of `onSetup`.)
+        assert!(!fate.tasks.is_empty(), "{script} sets nothing up");
         fate.on_actor_death();
         let errors: Vec<String> = fate.lua.0.globals().get("SCRIPT_ERRORS").unwrap();
         assert!(errors.is_empty(), "{script}: {errors:?}");

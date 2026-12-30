@@ -1,0 +1,7 @@
+{
+    "autoattack_action_id": 0,
+    "timepoints": [],
+    "timeline_always_plays": false,
+    "fixed": true,
+    "comment": "What FATE 466 (Coerthas Central Highlands) is to keep whole (BNpcBase 2104, level 30, 2340 HP): it goes into battle with whoever is at it and does nothing (Bob's Chronofoil capture d38c4cc8 of 2026-12-30: ToggleWeapon, SetBattle and SetTarget with the first hit on each, no action and no move from any of the four in 193 s.)"
+}
