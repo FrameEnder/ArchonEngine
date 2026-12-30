@@ -1,0 +1,31 @@
+{
+    "autoattack_action_id": 0,
+    "from_pull": true,
+    "recorded_amounts": {
+        "1388": {
+            "players": 248,
+            "npcs": 2320
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 24.9,
+            "data": {
+                "type": "action",
+                "action_id": 1388,
+                "target": "itself"
+            },
+            "comment": "24.9 to 25.0 s after it came, twenty times"
+        }
+    ],
+    "animation_locks": {
+        "1388": 2.4
+    },
+    "comment": "A razor plume (the Howling Eye (Hard), BNpcBase 241, BNpcName 1647, 1915 HP): goes for a monolith from where it comes, never attacks, and blows (Featherlance, 1388) unless killed first: 243 to 257 to the Sage, 2320 to a monolith. Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30: all 14 of the first felled, 20 of the second's 21 blown.",
+    "run_speed": 9.0,
+    "ends_with": {
+        "action": 1388,
+        "death_after": 2.3
+    }
+}

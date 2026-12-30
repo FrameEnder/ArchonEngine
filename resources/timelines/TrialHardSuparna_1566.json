@@ -1,0 +1,102 @@
+{
+    "autoattack_action_id": 870,
+    "from_pull": true,
+    "hitbox_radius": 1.7,
+    "recorded_amounts": {
+        "870": {
+            "players": 400
+        },
+        "1379": {
+            "players": 890,
+            "npcs": 3103
+        },
+        "1380": {
+            "players": 575,
+            "npcs": 2339
+        },
+        "1381": {
+            "players": 260,
+            "npcs": 2328
+        },
+        "1382": {
+            "players": 1980
+        },
+        "1384": {
+            "players": 2670,
+            "npcs": 2359
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 10.9,
+            "data": {
+                "type": "action",
+                "action_id": 1380,
+                "target": "itself"
+            },
+            "comment": "Seconds from her pull, which comes as she does: Downburst 10.1 s after she can be hit, Wicked Wheel, Friction on another than her tank, Downburst, Slipstream, Friction, Downburst (both sisters, to a tenth of a second the same), and the Mistral Shriek is the director's"
+        },
+        {
+            "time": 17.3,
+            "data": {
+                "type": "action",
+                "action_id": 1381,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 20.3,
+            "data": {
+                "type": "action",
+                "action_id": 1379,
+                "target": "other"
+            }
+        },
+        {
+            "time": 26.1,
+            "data": {
+                "type": "action",
+                "action_id": 1380,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 33.6,
+            "data": {
+                "type": "action",
+                "action_id": 1382,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 39.6,
+            "data": {
+                "type": "action",
+                "action_id": 1379,
+                "target": "other"
+            }
+        },
+        {
+            "time": 43.5,
+            "data": {
+                "type": "action",
+                "action_id": 1380,
+                "target": "itself"
+            }
+        }
+    ],
+    "animation_locks": {
+        "1379": 1.8,
+        "1380": 2.4,
+        "1381": 2.8,
+        "1382": 2.4,
+        "1384": 2.3
+    },
+    "comment": "Suparna (the Howling Eye (Hard), BNpcBase 1566, BNpcName 1646, 9786 HP), Garuda's sister with the red tether (Damage Up, 290, on Garuda) the first time, the green (Rehabilitation, 279) the second. Mistral Shriek (1384) if she isn't beaten in time is the director's. `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30.",
+    "auto_attack": {
+        "every": 3.03,
+        "first": 3.03
+    },
+    "run_speed": 6.0
+}

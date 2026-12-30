@@ -76,6 +76,11 @@ ACTION_GEOCRUSH = 651
 BGM_GEOCRUSH = { 158, 160 }
 BGM_EARTHEN_FURY = 156
 MIDDLE = { x = 0.0, y = 0.0, z = 0.0 }
+-- The floor goes in at each Geocrush, and whoever a Landslide throws off it falls (`director:floor`): 25 yalms round
+-- the middle, then 23 and 20, as the Navel (Hard)'s first two (Boss Mod's; the same model. The Duty Support members
+-- never stood further out than 19 after them.) As far down as there.
+FLOOR_RADIUS = { 25.0, 23.0, 20.0 }
+LOST_BELOW = -30.0
 -- Where the Duty Support members went for both Geocrushes (Bob's capture 650dbfd8, 3-4 s into each cast): the arena's
 -- edge, inside it but where it hurts least (it hurts less the farther out: 971-1017 at 4.7 yalms, 347-480 at 19-22.)
 -- The tank (0, -19), the healer (0, 19-21), the dps (19-21, 0); a second dps takes the dps spot.
@@ -187,6 +192,10 @@ function bringTitan(director)
     D:bringHelpers(director, TITAN_BOSS)
 end
 
+function floorIs(director, radius)
+    director:floor(MIDDLE.x, MIDDLE.z, radius, LOST_BELOW, { MIDDLE.x, MIDDLE.y, MIDDLE.z })
+end
+
 function reset()
     phase = 1
     leaps = 0
@@ -199,6 +208,7 @@ end
 function onSetup(director)
     director:set_sequence(1)
     setVars(director, VARS_START)
+    floorIs(director, FLOOR_RADIUS[1])
     reset()
     bringTitan(director)
     -- Inside Geocrush by design: there's no getting out of it.
@@ -224,6 +234,7 @@ function leap(director, which)
     end)
     after(GEOCRUSH_AFTER + VARS_AFTER, function(d)
         setVars(d, VARS_AFTER_LINE[which])
+        floorIs(d, FLOOR_RADIUS[which + 1])
     end)
     director:delay(GEOCRUSH_AFTER)
     talk(director, TALK_GEOCRUSH)
@@ -437,6 +448,7 @@ function onPartyWipe(director)
     end
     reset()
     setVars(director, VARS_START)
+    floorIs(director, FLOOR_RADIUS[1])
     waiting_for_new_titan = true
     bringTitan(director)
 end

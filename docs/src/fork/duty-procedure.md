@@ -184,3 +184,8 @@ For every new duty, and for every change to one:
   The same day, quest battle 25 (territory 262), from its two captures (0cafbf61, e0ec7ded): **two pulls**, the audit clean. The
   second was won with other gaps between the falls, and showed the first's "2 s after the last one falls" for what it was, one
   case of a rule all the other battles' wins then confirmed: a wait that fits one run is held up to every battle at hand.
+* 2026-12-30: the three hard trials, The Bowl of Embers, The Navel and The Howling Eye (Hard) (292, 293, 294), from Bob's captures
+  f7428381, 4e6e5a6c and 1fe61bf6: **two pulls of Titan and of Garuda, four of Ifrit (one left)**, the audits clean with their scripts.
+  The third capture, two players unsynced and slow on purpose, settled nearly every guess the first pulls had left: what
+  comes round again, what's left standing, what a stun does. So: a fight's fast clear says what it begins with; ask for
+  a slow one for the rest. What neither shows is in `known-issues.md`.

@@ -1,0 +1,15 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "1387": {
+            "players": 2300
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "animation_locks": {
+        "1387": 2.1
+    },
+    "comment": "Garuda's unseen helper in the arena's middle (the Howling Eye (Hard), BNpcBase 1572, layout 4261627), whose Eye of the Storm (1387) is the director's: 2282 and 2327 to the Sage, 1471 to the Paladin. Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, 14 uses.",
+    "fixed": true
+}

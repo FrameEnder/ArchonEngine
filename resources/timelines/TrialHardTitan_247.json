@@ -1,0 +1,64 @@
+{
+    "autoattack_action_id": 872,
+    "from_pull": true,
+    "hitbox_radius": 5.25,
+    "recorded_amounts": {
+        "872": {
+            "players": 1290
+        },
+        "1360": {
+            "players": 2500
+        },
+        "643": {
+            "players": 5800
+        },
+        "1361": {
+            "players": 710
+        },
+        "1364": {
+            "players": 2800,
+            "knockback": 37
+        },
+        "1366": {
+            "players": 2600
+        },
+        "1365": {
+            "players": 1491,
+            "by_distance": [
+                [
+                    5.4,
+                    3267
+                ],
+                [
+                    9.5,
+                    2721
+                ],
+                [
+                    22.0,
+                    1200
+                ]
+            ]
+        },
+        "645": {
+            "players": 1
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "animation_locks": {
+        "1360": 2.1,
+        "1361": 1.1,
+        "1362": 2.1,
+        "1364": 2.1,
+        "1365": 2.4,
+        "1366": 4.8,
+        "643": 2.1,
+        "645": 2.1
+    },
+    "comment": "Titan (the Navel (Hard), BNpcBase 247, BNpcName 1801, 349333 HP). Everything he does but swing is the director's (content/cfc_60.lua, by his health, his Heart and the seconds since his last Geocrush or Earthen Fury; Cactbot's titan-hm to a tenth.) `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). 1365 (Geocrush) by how far out: 3267 at 5.4 yalms, 2721 at 9.5, 1241 at 21.7, `players` the median. Bob's Chronofoil captures 4e6e5a6c (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, `questkit chronofoil --battle` and the visit's packets.",
+    "run_speed": 8.0,
+    "auto_attack": {
+        "every": 3.03,
+        "first": 3.0
+    }
+}

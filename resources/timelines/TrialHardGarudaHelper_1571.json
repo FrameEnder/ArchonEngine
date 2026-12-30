@@ -1,0 +1,16 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "1386": {
+            "players": 2390,
+            "knockback": 40
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "animation_locks": {
+        "1386": 2.1
+    },
+    "comment": "Garuda's unseen helpers (the Howling Eye (Hard), BNpcBase 1571, seven of them, layout 4246418): the director puts four where the Great Whirlwinds (1386) land. Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, 40 uses; `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off).",
+    "fixed": true
+}

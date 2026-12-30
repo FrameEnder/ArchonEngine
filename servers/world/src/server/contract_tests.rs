@@ -170,6 +170,7 @@ fn actor_info(info: &Json) -> HashMap<String, ActorInfo> {
                     base_id: get("base_id") as u32,
                     class_job: get("class_job") as u8,
                     casting: false,
+                    held: false,
                     gauge: Vec::new(),
                 },
             )
@@ -320,6 +321,9 @@ impl Content {
                 let actor = ObjectId(if arg(3).is_null() { 0 } else { id(arg(3)) });
                 self.director().on_actor_death(id(arg(1)), position, actor);
             }
+            "onHealthFloor" => self
+                .director()
+                .on_health_floor(id(arg(1)), ObjectId(id(arg(2)))),
             "onPlayerDeath" => self.director().on_player_death(),
             "onPartyWipe" | "onDutyRecommence" => self.director().call_hook(name),
             "onSceneFinished" => self.director().scene_finished(id(arg(1)) as u16),

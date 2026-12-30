@@ -234,6 +234,10 @@ pub struct Instance {
     /// What lies on the ground and hurts whoever stands in it (`director:hazard`, `dodge::Hazard`): the party's
     /// members keep out of them.
     pub hazards: Vec<crate::server::dodge::Hazard>,
+    /// The arena's floor and its edge, for one that can be fallen off (`director:floor`, `brink.rs`), and the bots
+    /// falling.
+    pub brink: Option<crate::server::brink::Brink>,
+    pub falling: Vec<crate::server::brink::Falling>,
     /// Duty Support's second winds (`second_wind.rs`.)
     pub second_winds: crate::server::second_wind::SecondWinds,
     /// Those that no longer shelter anyone (`director:stops_sheltering`; `action::shelters_of`): Snowcloak's last
@@ -450,6 +454,8 @@ pub struct Instance {
     /// NPCs that damage leaves at this much health at the least (`director:set_health_floor`): Cape Westwind's boss
     /// stopped at 1 HP twice, to go on with the next part of the fight (Bob's Chronofoil capture 667a68c5.)
     pub health_floors: HashMap<ObjectId, u32>,
+    /// Of those, the ones at it whose director has heard (`onHealthFloor`.)
+    pub floors_reached: std::collections::HashSet<ObjectId>,
     /// Pairs of NPCs with one health between them (`director:share_health`, `action::share_health`): The Whorleater
     /// (Hard)'s Leviathan's head and tail.
     pub shared_health: Vec<(ObjectId, ObjectId)>,

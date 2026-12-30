@@ -1,0 +1,19 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "1051": {
+            "players": 370
+        },
+        "1052": {
+            "players": 3250
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "animation_locks": {
+        "1051": 0.6,
+        "1052": 0.1
+    },
+    "comment": "A Bomb Boulder (the Navel (Hard), BNpcBase 1443, BNpcName 1803, 9294 HP): lands (Bury, 1051), stands, and bursts (1052); the director's (content/cfc_60.lua.) 1052: 3149 to 3335 to the Sage, 2187 and 2256 to the Paladin. Bob's Chronofoil captures 4e6e5a6c (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, 63 boulders.",
+    "fixed": true
+}

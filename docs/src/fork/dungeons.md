@@ -24,6 +24,9 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | The Porta Decumana | 830 | 1048 | `content/w1d5_battle.lua` | four runs with Duty Support (the fourth Bob's 6320ae56 of 2026-11-18, a Paladin): Connor's af05916c (2026-11-09), Bob's 9ba7d981 and 50e72631 (2026-11-17) |
 | The Praetorium | 16 | 1044 | `content/w1d5_re.lua` | five runs with Duty Support (Connor's af05916c, Bob's 9ba7d981 twice, 50e72631 and 6320ae56): the two lifts and three more objects, six cutscenes, the ride on the armour (Mount 17, action 1128), three bosses with their helpers, the last one's second part with its four and the gauge. No layout dump. **Unplayed** ([below](#the-praetorium)) |
 | The Jade Stoa (Byakko) | 290 | 746 | `content/cfc_290.lua` | one run unsynced (Bob's 84700114, a level 88 White Mage and a friend's level 86 Gunbreaker, 2026-11-24): Byakko's two parts, Hakutei, the intermission, the seizings and throws, the orbs, the eight circles. **Unplayed** ([below](#the-jade-stoa)) |
+| The Bowl of Embers (Hard) (Ifrit) | 59 | 292 | `content/cfc_59.lua` | a pull of eight (Bob's f7428381, a White Mage) and three goes unsynced with two (1fe61bf6, a Paladin and a Sage), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
+| The Navel (Hard) (Titan) | 60 | 293 | `content/cfc_60.lua` | a pull of eight (Bob's 4e6e5a6c) and one unsynced with two (1fe61bf6), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
+| The Howling Eye (Hard) (Garuda) | 61 | 294 | `content/cfc_61.lua` | a pull of eight (Bob's f7428381) and one unsynced with two (1fe61bf6), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
 | Thornmarch (Hard) | 66 | 1067 | `content/cfc_66.lua` | two runs of eight players (Bob's a6893e03, a level 50 Summoner, and Connor's af05916c, a level 50 White Mage): the seven moogles in four waves, their king and the three times he brings some of them back, the towers, the spread, the stack and the three rounds. **Unplayed** ([below](#thornmarch-hard)) |
 | The Whorleater (Hard) | 72 | 281 | `content/cfc_72.lua` | three runs of eight players (Bob's 1890bb0c: three wipes and a clear; 2f153964: a clear; a992d4c2: a wipe and a clear; seven pulls), 2026-12-09: Leviathan's head and tail with one health, what each turns back, the dives and where he comes up, the adds and their puddles, the converter's power and barrier, Tidal Wave and the dive when it's wasted, a bot at the converter; gone over three more times against the wikis' pages and the game's sheets. **Unplayed** ([below](#the-whorleater-hard)) |
 | Snowcloak | 27 | 1062 | `content/cfc_27.lua` | three runs with Duty Support (Bob's 44b21690, ae9f13ce and 7cf9b2be of 2026-12-23: a White Mage, a Paladin, a Summoner; twelve pulls of its bosses) and The Scrub's guide: the keys and gates, the falling ice, the winds, the walls of snow, the cave's waves, the harriers who turn, three bosses, the members' spots and lines. **Unplayed** ([below](#snowcloak)) |
@@ -62,6 +65,9 @@ gives its duty's facts:
 | `holdTimeline(director, seconds)` | The boss being fought holds its timeline that long (`director:hold_timeline`): its next attack waits until its helpers' attacks from this one have landed, while it auto-attacks as ever. Each of the Magitek Vanguard F-1's attacks (2026-11-22). |
 | `inSeconds(seconds, fn, keep)` | The duty's clock in seconds (`D.clock`, half a second an update): fn(director, health, info) once it's that far on, at the update's start (`after` counts updates and runs at its end); for a duty that keeps its own clock (the Stone Vigil's.) A wipe takes what's due unless `keep` (the Copperbell Mines' rock coming down 10 s after its blast); `dropTimed()` takes it all (the Howling Eye's Garuda falling: none of her plumes after her.) |
 | `schedule(director, rows, still, run)` | A clock table's rows ({ seconds, ... }) at their times, each `run(director, row)` if `still()` holds then: a fight that keeps to one clock from its pull (the Porta Decumana's.) |
+| `newPart()`, `plays(director, rows, every)`, `sooner(seconds)` | (2026-12-30) A boss's fight in parts: `newPart` drops what the last still had to do; `plays` runs `{ seconds from now, fn(director) }` rows for as long as the part, the fight and the pull last, again every `every` seconds if given. A boss that can't act (`info[…].held`, a stun) has it all wait, as the Bowl of Embers (Hard)'s Ifrit did, 5.0 s for a stun of 5. `sooner` brings what's left of the part forward (an attack skipped). |
+| `usedFor(seconds, cast)`, `casting()`, `free()`, `freeIn()` | (2026-12-30) How long what a boss has just begun keeps it (cast and lock), and whether its bar runs, the lock is over, and in how long: retail's change parts under a lock and begin what's next once it's over. |
+| `standing()`, `isA(member, role)`, `someOf(count, boss, roles, everyone)` | (2026-12-30) Those of the party who stand; `count` of them at random, not whom `boss` fights unless there's no one else (or, with `everyone`, too few), of `roles` first. |
 | `in_the_party(actor)` | Set by a script: who of the player and their members counts as the party (the Porta Decumana's: those in the arena.) |
 | `cast`, `died`, `wipe`, `recommence`, `setup`, `bringStartingHelpers` | What the server's calls do with it: a boss's waves and `on_cast` (a table's fn(director, x, y, z, caster's actor, target), a function's fn(director, action, x, y, z, caster's actor, target): whom it's aimed at, the Navel's Rock Throw's); packs and a boss's fall (helpers and waves gone, music, `on_death`); a wipe (every boss resetting, the fight forgotten, its waves gone, `on_wipe`). |
 | `after(seconds, fn)`, `once(name)`, `anyone(test)`, `Dungeon.within`, `allDead`, `countDead`, `comeOut` | The helpers every script had its own copy of. |
@@ -1397,7 +1403,7 @@ only used there.
 two falls at the last boss) fits the three otherwise: the first boss's casts to the round's 31.5 s through 196 s, the
 talks, waves and objectives. New from it: the cutscene's eight (above); the fall and the shortcut; **BNpcBase 14574's
 29178 is a heal** (747 on one of its own side at 4 % of its health, a 1.2 s cast begun with it at 4 to 9 %; it had
-been read as an attack that hit no one; when and on whom is the fifth run's, below); the soldiers' status 290 (28777) has no timer; and what the attacks that
+been read as an attack that hit no one; when and on whom is the fifth run's, below); the soldiers' status 290 (28777) has no timer (what it does: [Combat](combat.md), Damage Up); and what the attacks that
 had hit no player do to one: 29170 114-157, 29169 136-188, 28785 939 and 1044, 28798 1202-1620 (2255 to the members
 it turned on), a helper's 28787 802. Those are a Paladin's: he took 1/1.75 of what Bob's damage dealer and healer
 had from the same enemies' auto-attacks and about 1/1.5 from the duty's spells, so the timelines' `players` amounts
@@ -1611,7 +1617,7 @@ one fall at the last) fits the script as it stood (`15-deea324c`: 163 events). W
 **Not known, so guessed or left out** (also in `known-issues.md`): the event ranges; the rounds past what the runs
 show (they go on); the last part past 40 s (its casts every 17.3 s, seen twice); when 14574's heal comes again;
 where 28788 takes the boss the once it wasn't
-the middle; what the wave soldiers' 28777 status (290) does; what 0x80000007 `[42]` and EObj 2007457's ActorControl
+the middle; what 0x80000007 `[42]` and EObj 2007457's ActorControl
 409 are; the damage of 28773 and 29146 to a player (29146 hit a member for 1098 in the fourth run); the
 shortcut before the last room.
 
@@ -2309,6 +2315,106 @@ duty fixture `290-84700114` (226 events matched; Byakko's fall written in by han
 at the last look), a wipe rehearsed. **Unplayed.** Known differences in the fixture: retail's fourth orb wave of the
 last part had 30 orbs, not 33, and three came as he fell; Hakutei was there from zone-in, hidden (display flags
 0x60008), and shown by his 9679, whose effect of kind 61 Kawari doesn't know: he's spawned as he comes here.
+
+## The three hard trials
+
+The Bowl of Embers (Hard) (59, territory 292, InstanceContent 20004), The Navel (Hard) (60, 293, 20005) and The Howling
+Eye (Hard) (61, 294, 20006), level 50, **a full party of eight**. Built on 2026-12-30 from Bob's Chronofoil captures of
+that day, all clears:
+
+| Capture | Party | Ifrit | Titan | Garuda |
+|---|---|---|---|---|
+| f7428381 | eight, Bob a White Mage | visit 0.7, 142 s | | visit 0.11, 164 s |
+| 4e6e5a6c | eight | | visit 0.1, 218 s | |
+| 1fe61bf6 | Bob's Paladin and a friend's Sage, unsynced | 0.5 (left), 0.7 (290 s), 0.9 (131 s) | 0.22, 500 s | 0.15, 439 s |
+
+That's two or three pulls each, not many, but the third capture went slowly on purpose: it has the loops gone round, the
+nails, a sister and the gaols left standing, the second round of whirlwinds and the Eye of the Storm. What neither
+shows is in [Known Issues](known-issues.md#the-three-hard-trials-2026-12-30-unplayed). Cactbot's `titan-hm` has the end
+of Titan's last loop, Boss Mod's `T13TitanH` the arena's edge. They're unlocked by [quests](quests.md) 1048, 1157 and
+1158. Drop-ins `territory_292.json` to `_294.json`; timelines and action scripts `TrialHard*`.
+
+**What they have in common.** Everything the bosses do but swing is the script's, on clocks from the last line, leap or
+return (`plays`). Their parts begin the instant their health is under the mark (69.99 %, 89.97, 79.98, 49.998 seen), under
+a lock as soon as not. Each has a coffer (202, 203 and 201) 0.1 to 0.4 s after the fall, with a weapon and that boss's
+weapon coffer (36135, 36137, 36136).
+
+### The Bowl of Embers (Hard)
+
+| Part | What he does (seconds) |
+|---|---|
+| from the pull | Incinerate (1353) 1.2, 14.9, 25.8, 36.7, Vulcan Burst (1354) 8.0; round again at 46.3 |
+| below 89 % | 1.1 after his lock: Incinerate, Vulcan Burst 4.8 on, Eruption (1355) 9.6, Incinerate 16.0; one double's Crimson Cyclone (457) 20.7, back 9.5 s later; Eruption, Incinerate, Eruption, Incinerate... |
+| below 70 % (2601) | Incinerate, Vulcan Burst, three Eruptions in a row under one of them (0, 1.97 and 3.99 s), eight Radiant Plumes (1356) 20 yalms out, Eruptions, four plumes 8 out, two doubles; 56 s round. Sear (452) every 8 s |
+| below 50 % (2602) | 1398 once he's free, the nails (210) 3.75 s on, Incinerate and Vulcan Burst and Eruption; Sear every 6 s; at 58.8 s Hellfire (1357) if one stands |
+| from 2604 | Sear every 4 s; Eruptions under three, three doubles, eight plumes, four |
+
+The nails fallen: status 775 and 2603 at once, 140, the middle 2.67 s on, 141, Hellfire at 3.43; 2604 at 9.76. With all
+four down it did 908 to a healer, **with three standing 11036**.
+
+Crimson Cyclone: he's untargetable, his doubles start from 21 yalms out at eight points round the edge, each the next
+one clockwise from the one before (NW; NE, E; E, SE, S; W, NW, N; NW, N, NE), their casts 1.43, 3.40 and 5.40 s on.
+Eruptions follow a healer or a ranged damage dealer, his tank only when there'd be too few.
+
+**A stun holds his clock.** The Paladin stunned him for 5 s as he left for Hellfire: status 2 at 259.41, off at 264.40,
+and he was in the middle 7.67 s after his line, not 2.67.
+
+### The Navel (Hard)
+
+He leaps at 90, 80 and 60 %: untargetable, 140, the middle 1.16 s on, line 3804, his music (158, 159, 160) and
+DirectorVars at 3.17, Geocrush (1365) cast at 3.26, landing at 6.26; targetable at 6.62. Geocrush hurts less further out
+(3267 at 5.4 yalms, 2721 at 9.5, 1241 at 21.7).
+
+**The floor goes.** 25 yalms round, then 23, 20 and 15 (`director:floor`, [Combat](combat.md#off-the-edge-serverbrinkrs)). Landslide
+(1364) throws 15 yalms: it threw two off in 4e6e5a6c. Each fell at 26.7 yalms a second and died 25 to 42 yalms down
+(ActorControl 80 with all they had, then PrepareZoning), and lay in the middle 1.56 s later.
+
+**The boulders** (1443): the log's 2146 with his name and 1435, each spawned unseen, landing (Bury 1051), bursting (1052,
+4.7 s; 3149 to 3335) and gone. The clock goes round clockwise from any of eight spots, the centre last (14 yalms out, 12
+in the last part); the line is the middle, one side, the other; the diamond is the centre, four at 6 yalms, four corners.
+
+**The gaols** (1505). Rock Throw (645) gaols one of the party (statuses 292 and 62). In one, nothing of Titan's reaches
+them: his Tumults and Weights hit the other alone, he turned to them, and with both in gaols he swung at nobody
+([Combat](combat.md)). A gaol stood 58.7 s and did nothing. **Granite Sepulchre (1477, 14.7 s, 12536 to 13772) comes
+once nobody's left outside**, from every gaol, 1.6 s after the last is seen; each falls 1.03 s after. With everyone in one
+the third part's Landslide doesn't come and the rest is 5 s sooner.
+
+**The Heart** (1508, no layout ID on retail, 99293001 here): 2.40 s after the third Geocrush; a part of him, 41993 HP; he
+has status 328 and fights on. As it breaks (62.8 s at the most) he finishes what he's at, leaps, and Earthen Fury
+(1366). The last part is a loop of 255.3 s.
+
+### The Howling Eye (Hard)
+
+She vanishes (1415) and is back 3.65 s later (1416). **Her attacks are one order all through**, from a Slipstream (1382):
+Friction (1379) 6.0, Downburst (1380) 9.8, Wicked Wheel (1381) 16.3, Downburst 23.1, Friction 25.6, Downburst 35.4,
+Slipstream 38.8, Friction 44.8, Wheel 48.7, Friction 52.6; from her pull 31.4 s in, with her sisters 6.45 s after she's
+back, three times the same to a tenth. Friction is never on whom she fights.
+
+| Part | What's new |
+|---|---|
+| 85 % | Mistral Song (1390) from the north; six razor plumes (241) 8.7 s on; 58.5 s on Mistral Shriek (1384) from the middle |
+| 60 % (3701) | eight razor plumes at eight spots |
+| 50 % (3702) | Aerial Blast (1385): 1740 with four monoliths standing, 5891 with one; 3703 |
+| +15.1 s | Great Whirlwinds (1386), four circles every 6.08 s, for 82 s, her sisters beaten or not |
+| +38.3 s (3704) | from the south: Chirada (1567) and Suparna (1566), a red tether (290: 1.3 times her damage) and a green one (279: 2510 every 3 s) |
+| +65.8 s from there | whirlwinds in pairs going round, seven razor plumes and a satin one (1535: Sleep, 9 s), and at 32.9 the Eye of the Storm (1387: a ring from 12 yalms, drawing in), fourteen times |
+| +53.2 s | her sisters from the east and west, each with the other's tether (log 2121, no line) |
+
+**The monoliths** (240) crack below 65 %, break below 35 % and are held at 1 HP (`onHealthFloor`), where they go: ActorControl
+31 `[0, 0, 118]`, 116 and 112 with 1713, 1714 and 1715. A plume left standing blows 24.9 s after it came (Featherlance
+1388: 2320 to a monolith, 250 to a healer; Thermal Tumult 1389.)
+
+**Her sisters** go at 1 HP: untargetable, ActorControl 607, their status off her, deleted 1.1 s later. Left standing 43.3 s,
+their tethers go, they vanish, come back in the middle and Mistral Shriek (2585 and 2760 each), and then they're gone.
+
+### What the bots do
+
+The nails, a gaol, the Heart, the satin plume, the green sister then the red, the razor plumes: one at a time
+(`focus_bnpc`). For Geocrush they stand 1.5 yalms inside what'll be left of the floor (`party_spots`). They hide
+behind a monolith (`sheltered_by`), keep off the whirlwinds' circles (`hazard`) and get out of the rest by its shape.
+
+**Checked:** `questkit duty-sim 59 60 61` (seven runs, 290 events, and a wipe rehearsed in each);
+`IfritHardTest`, `TitanHardTest`, `GarudaHardTest`; `npc-audit` of all three: nothing.
 
 ## Thornmarch (Hard)
 

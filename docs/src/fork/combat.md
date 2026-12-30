@@ -240,6 +240,11 @@ Applied after an action's script returns, by the server, so scripts only give th
 * **Interrupts** (Head Graze, Interject) cancel only the target's cast and send ActorControl 15 (CancelCast) to everyone
   nearby; they used to delete every queued task of the target, so its statuses never wore off.
 
+**Damage Up (290) goes by its parameter** (2026-12-30, `modifiers::damage_up`): four times with 44, what Castrum Meridianum's
+first boss's soldiers give themselves with 28777 (their swings on Duty Support's members 30 without, 120 and 124 with: five
+runs, 13 hits), 1.3 times with 0, Garuda's from her sister's red tether (1141 and 1053 before, 1500 and 1376 with; three
+hits). A parameter not seen is worth nothing.
+
 ### Combos, animation lock, and actions without a script
 
 * **Combos** (Bob's Chronofoil captures, 3,295 combo steps): only actions in a combo change it, those with an
@@ -956,6 +961,25 @@ neither casting nor swinging, until they're off (retail's ambush ridden into, ca
 0.65 s after the walk-in, and the first acted 2.4 s after he got off, 5.3 s in; Kawari's hit him half a second after
 they came, Bob's bundle 20261110-120801). Whether retail's enemies walk up to a mounted player meanwhile, and whether
 one already fighting can be ridden away from, wasn't seen; Kawari's walk up.
+
+## Off the edge (`server/brink.rs`)
+
+(2026-12-30.) `director:floor(x, z, radius, lost_below, { x, y, z })` says the arena is a round floor over nothing: the
+party's bots keep on it (`dodge.rs` takes it for the arena), and whoever comes below `lost_below` is lost: ActorControl 80
+with all the HP they had, Kill, then PrepareZoning (type 25), and 1.5 s later they lie at the spot given. Said again with a smaller
+radius, what was outside is gone; `director:floor()` ends it. A player's own client falls, and the server goes by where
+it says they are. A bot thrown past the edge (`action::throw_npc`) or left on a ring that goes falls here, at retail's
+26.7 yalms a second. The Navel (Hard)'s three Geocrushes and the Navel's two use it. From the player's own positions in
+Bob's Chronofoil capture 4e6e5a6c, and another of the party thrown off with him; both died in the same instant, 25 and 42 yalms
+down, so 30 here. Tests in `brink.rs`.
+
+## In a granite gaol
+
+(2026-12-30.) One with status 292 is out of everyone's reach (`modifiers::in_a_gaol`): an enemy's action passes them by,
+single or area (`modifiers::passes_by`), but for the gaol's own Granite Sepulchre (1477); an enemy turns to whoever it hates most of
+the rest (`npc_behavior::most_hated`), and with no one else neither swings nor acts. From the Navel (Hard) with two (Bob's
+Chronofoil capture 1fe61bf6): 19 of Titan's attacks while one or both were in. The Navel's gaols are the same status; no
+area attack came while anyone was in one there (Bob's b1511d8f, two gaols), so nothing says otherwise. Test `one_in_a_granite_gaol_is_left_be`.
 
 ## Paralysis (`server/paralysis.rs`)
 

@@ -539,12 +539,30 @@ pub fn counted_taken_multiplier(statuses: &StatusEffects, damage_type: DamageTyp
         .product()
 }
 
-/// How much more someone with these statuses deals, by how many of each counted one they have.
+/// How much more someone with these statuses deals, by how many of each counted one they have, and Damage Up's own.
 pub fn counted_dealt_multiplier(statuses: &StatusEffects) -> f32 {
     COUNTED
         .iter()
         .map(|counted| 1.0 + counted.dealt * counted.on(statuses) as f32)
-        .product()
+        .product::<f32>()
+        * damage_up(statuses)
+}
+
+/// Damage Up (290, no time), which isn't worth the same everywhere: its parameter goes with how much. Castrum
+/// Meridianum's first boss's soldiers' own (28777: 44) made their swings on Duty Support's members 120 and 124, the
+/// medians (13 hits), from 30 (240 without it; Bob's and Connor's Chronofoil captures of its five runs.) The one the
+/// Howling Eye (Hard)'s red-tethered sister is to Garuda (0): her Friction did 1500 to a Monk and 1376 to a Sage
+/// with it, 1141 and 1053 before, 1166 to the Monk after (capture f7428381.)
+pub const DAMAGE_UP: u16 = 290;
+const DAMAGE_UP_BY_PARAM: &[(u16, f32)] = &[(44, 4.0), (0, 1.3)];
+
+pub fn damage_up(statuses: &StatusEffects) -> f32 {
+    statuses.get(DAMAGE_UP).map_or(1.0, |status| {
+        DAMAGE_UP_BY_PARAM
+            .iter()
+            .find(|(param, _)| *param == status.param)
+            .map_or(1.0, |(_, dealt)| *dealt)
+    })
 }
 
 /// What the statuses of two NPCs, neither of them the party's, make of one's hit on the other. Their hits are what
@@ -653,6 +671,21 @@ pub const PORTA_DECUMANA_GAOL: u16 = 3249;
 pub const PETRIFICATION: u16 = 1;
 /// The Navel's Granite Gaol.
 pub const GRANITE_GAOL: u16 = 292;
+
+/// What still reaches one in a granite gaol: the gaol's own Granite Sepulchre. All else passes them by: with one of two
+/// gaoled in the Navel (Hard), Titan's Tumults, Rock Busters and Weights of the Land hit the other alone, and with both
+/// no one, and he swung at nobody (Bob's Chronofoil capture 1fe61bf6 of 2026-12-30: 19 attacks.)
+pub const REACHES_INTO_A_GAOL: &[u32] = &[1477];
+
+/// Whether whoever has these statuses is in a granite gaol, out of everyone's reach.
+pub fn in_a_gaol(statuses: &StatusEffects) -> bool {
+    statuses.get(GRANITE_GAOL).is_some()
+}
+
+/// Whether an enemy's action passes whoever has these statuses by.
+pub fn passes_by(statuses: &StatusEffects, action: u32) -> bool {
+    in_a_gaol(statuses) && !REACHES_INTO_A_GAOL.contains(&action)
+}
 /// Sleep, which ends when they're hit.
 pub const SLEEP: u16 = 3;
 /// Bind: an enemy with it doesn't move (but still attacks.)
@@ -903,6 +936,18 @@ mod tests {
         critical_multiplier: 1.4,
         direct_hit_rate: 0.0,
     };
+
+    /// Damage Up (290) by its parameter: the red-tethered Garuda's (0) and Castrum Meridianum's soldiers' (44); one with
+    /// a parameter retail wasn't seen with is worth nothing.
+    #[test]
+    fn damage_up_goes_by_its_parameter() {
+        for (param, dealt) in [(0, 1.3), (44, 4.0), (7, 1.0)] {
+            let mut statuses = StatusEffects::default();
+            statuses.add(DAMAGE_UP, param, 0.0, kawari::common::ObjectId::default());
+            assert_eq!(counted_dealt_multiplier(&statuses), dealt);
+        }
+        assert_eq!(counted_dealt_multiplier(&StatusEffects::default()), 1.0);
+    }
 
     #[test]
     fn statuses_change_damage() {

@@ -1812,6 +1812,23 @@ pub fn execute_action(
             effects_builder.effects.clear();
         }
 
+        // One in a granite gaol is out of an enemy's reach (`modifiers::in_a_gaol`.)
+        if enemy_attacking {
+            let gaoled = |id: ObjectId| {
+                instance
+                    .find_actor(id)
+                    .and_then(|actor| actor.status_effects())
+                    .is_some_and(|statuses| modifiers::passes_by(statuses, request.action_id))
+            };
+            area_bystanders.retain(|(id, _)| !gaoled(*id));
+            if gaoled(request.target.object_id)
+                && let Some(effects_builder) = &mut effects_builder
+            {
+                effects_builder.effects.clear();
+                effects_builder.periodic.clear();
+            }
+        }
+
         // An attack a director only shows (`director:show_attacks`) is a miss on that target: no damage, no status.
         if let Some(effects_builder) = &mut effects_builder
             && only_shown(instance, from_actor_id, request.target.object_id)
@@ -2034,6 +2051,7 @@ pub fn execute_action(
         if let Some(effects_builder) = &mut effects_builder {
             let target = instance.find_actor(request.target.object_id);
             let caster_statuses = status_ids(actor);
+            let caster_damage_up = actor.status_effects().map_or(1.0, modifiers::damage_up);
             let caster_counted = actor
                 .status_effects()
                 .map_or(1.0, modifiers::counted_dealt_multiplier);
@@ -2148,6 +2166,11 @@ pub fn execute_action(
                             (_, Some(bot)) if bot.party_npc.is_some() => {
                                 if member_recorded(id).is_none() {
                                     scale_damage(effects, bot.damage_taken())
+                                }
+                                // (Its amounts on them are without its Damage Up: Castrum Meridianum's soldiers' 30,
+                                // and 120 with it.)
+                                if caster_damage_up != 1.0 {
+                                    scale_damage(effects, caster_damage_up);
                                 }
                             }
                             (NetworkedActor::Player { .. }, _) | (_, Some(_)) => {
@@ -6672,7 +6695,11 @@ pub(crate) fn throw_npc(
     };
     let here = spawn.common.position.0;
     let rotation = spawn.common.rotation;
+    // Off an arena one can fall off, with nothing to stop on (`brink.rs`.)
+    let off = instance.party_bots.contains_key(&target_id)
+        && instance.brink.is_some_and(|brink| brink.is_past(to));
     let landed = match instance.collision.as_deref() {
+        _ if off => to,
         Some(collision) => {
             collision
                 .walk(here, to, crate::server::npc_behavior::PATH_DROP_MARGIN)

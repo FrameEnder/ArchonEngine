@@ -748,6 +748,15 @@ Feet: <item name> | <dye>
   director hears it as a player's (`onEventActionCast`.) A player at the converter first lets the bot go. The party
   sees the bot's bar (an event action's start and end go to everyone near.)
 
+## The three hard trials (2026-12-30)
+
+* **Not the main tank's.** Eruption picks healers and ranged damage dealers first, Friction, Landslide and Rock Throw anyone but whom the boss
+  fights (`D:someOf`), as retail's did.
+* **On what's left of the floor.** They stand inside the floor Geocrush will leave, and nobody's dodge goes past its edge
+  (`director:floor`, [Combat](combat.md#off-the-edge-serverbrinkrs)); one a Landslide throws past it falls and is lost, as a player.
+* **What has to fall first** is the party's focus, one at a time: nails, a gaol, the Heart, the satin plume, the sister with
+  the green tether and then the other, razor plumes. In a gaol they do nothing till it breaks.
+
 ## Not done yet
 
 * In combat melee bots still crowd the same spot by their target (only following is in formation).

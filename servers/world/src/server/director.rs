@@ -185,7 +185,7 @@ pub enum LuaDirectorTask {
         id: u16,
         param: u16,
         duration: f32,
-        tick: Option<u32>,
+        tick: Option<i32>,
     },
     /// The status `id` on an actor ends now (`effect::lose_effect_instance`): the Navel's Granite Gaol (292) as the
     /// gaol holding them breaks.
@@ -449,6 +449,10 @@ pub enum LuaDirectorTask {
         member: ObjectId,
         at: Option<(f32, f32)>,
         seconds: f32,
+    },
+    /// The arena's floor and its edge (`director:floor`, `brink.rs`.)
+    Floor {
+        brink: Option<crate::server::brink::Brink>,
     },
     /// Names something on the ground that hurts whoever stands in it (`dodge::Hazard`): a circle `radius` wide, gone
     /// after `seconds`. None takes `key`'s away.
@@ -1197,6 +1201,10 @@ pub struct ActorInfo {
     pub class_job: u8,
     /// Whether its cast bar is running (`info[…].casting`): Master Musosai's Beroald turns on him once his cast is over.
     pub casting: bool,
+    /// Whether it can't act (`info[…].held`, `modifiers::is_incapacitated`): the Bowl of Embers (Hard)'s Ifrit, stunned for
+    /// 5 s on his way to Hellfire, did all the rest of it 5.0 s late (Bob's Chronofoil capture 1fe61bf6 of 2026-12-30);
+    /// `Dungeon:plays` waits as he did.
+    pub held: bool,
     /// A player's job gauge by name (`info[…].gauge`, `job_gauge::GaugeField`; none for anyone else): The Crimson Duelist's
     /// lines come as the Red Mage's White and Black Mana reach a mark (Bob's Chronofoil capture 5f05f877.)
     pub gauge: Vec<(&'static str, i32)>,
@@ -1379,7 +1387,7 @@ impl UserData for LuaDirector {
         });
         methods.add_method_mut(
             "gain_effect",
-            |_, this, (actor_id, id, param, duration, tick): (u32, u16, u16, f32, Option<u32>)| {
+            |_, this, (actor_id, id, param, duration, tick): (u32, u16, u16, f32, Option<i32>)| {
                 this.tasks.push(LuaDirectorTask::GainEffect {
                     actor_id: ObjectId(actor_id),
                     id,
@@ -2353,6 +2361,42 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        // `director:floor(x, z, radius, lost_below, { x, y, z })`: the arena's a round floor over nothing (`brink.rs`): the
+        // party's bots keep on it, whoever falls below `lost_below` dies, and lies at the spot given. Again with another
+        // radius as its rings go (Titan's Geocrushes.) `director:floor()` for none.
+        methods.add_method_mut(
+            "floor",
+            |_,
+             this,
+             (x, z, radius, lost_below, back): (
+                Option<f32>,
+                Option<f32>,
+                Option<f32>,
+                Option<f32>,
+                Option<Vec<f32>>,
+            )| {
+                let brink = match (x, z, radius) {
+                    (Some(x), Some(z), Some(radius)) => {
+                        let back = back.unwrap_or_default();
+                        let at = |i: usize| back.get(i).copied();
+                        Some(crate::server::brink::Brink {
+                            x,
+                            z,
+                            radius,
+                            lost_below: lost_below.unwrap_or(-30.0),
+                            back: Position(glam::Vec3A::new(
+                                at(0).unwrap_or(x),
+                                at(1).unwrap_or(0.0),
+                                at(2).unwrap_or(z),
+                            )),
+                        })
+                    }
+                    _ => None,
+                };
+                this.tasks.push(LuaDirectorTask::Floor { brink });
+                Ok(())
+            },
+        );
         // `director:stops_sheltering(npc)`: that NPC (an actor ID) shelters no one any more from what its kind does
         // (`action_areas.json`'s `sheltered_by`), though it still stands: a glowing shard of Snowcloak's last boss,
         // burst before the attack one hides from.
@@ -2700,7 +2744,7 @@ pub struct DirectorData {
 /// usual fade (the director's `warp_players`, and its shortcut when it points at a spot.)
 /// How long after its PrepareZoning retail's move within a duty puts the player there (1.5 s in all 30 of Bob's
 /// captures, `warp_player_within`.)
-const IN_DUTY_WARP_DELAY: Duration = Duration::from_millis(1500);
+pub(crate) const IN_DUTY_WARP_DELAY: Duration = Duration::from_millis(1500);
 
 /// ActorSetPos' `arg` for a player put somewhere: 0 when they're riding (on their own mount or someone's), else 2.
 /// Retail's, in the ActorSetPos to the player with a warp type in Bob's 110 Chronofoil captures: 2 for 399 of the 400
@@ -2865,6 +2909,7 @@ impl DirectorData {
                 entry.set("base_id", actor.base_id)?;
                 entry.set("class_job", actor.class_job)?;
                 entry.set("casting", actor.casting)?;
+                entry.set("held", actor.held)?;
                 if !actor.gauge.is_empty() {
                     let gauge = self.lua.0.create_table()?;
                     for (name, value) in &actor.gauge {
@@ -2910,6 +2955,26 @@ impl DirectorData {
         self.apply_lua_director(lua_director);
         if let Err(err) = err {
             tracing::warn!("Syntax error during onTimer: {err:?}");
+        }
+    }
+
+    /// An NPC's health came down to the floor the director holds it at (`director:set_health_floor`): the script's
+    /// `onHealthFloor(director, layout_id, actor_id)`, if it has one. For one that goes at 1 HP instead of dying:
+    /// the Howling Eye (Hard)'s two sisters, untargetable and faded out the moment they got there (Bob's Chronofoil
+    /// capture f7428381.)
+    pub fn on_health_floor(&mut self, layout_id: u32, actor_id: ObjectId) {
+        let Ok(func) = self.lua.0.globals().get::<Function>("onHealthFloor") else {
+            return;
+        };
+        let mut lua_director = self.create_lua_director();
+        let err = self.lua.0.scope(|scope| {
+            let data = scope.create_userdata_ref_mut(&mut lua_director)?;
+            func.call::<()>((data, layout_id, actor_id.0))?;
+            Ok(())
+        });
+        self.apply_lua_director(lua_director);
+        if let Err(err) = err {
+            tracing::warn!("Syntax error during onHealthFloor: {err:?}");
         }
     }
 
@@ -3692,6 +3757,7 @@ fn update_director(instance: &mut Instance) {
             },
             class_job: common.classjob_id,
             casting: is_casting(actor),
+            held: is_held(actor),
             gauge: match actor {
                 NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
                 _ => Vec::new(),
@@ -3731,6 +3797,7 @@ fn update_director(instance: &mut Instance) {
                 base_id: 0,
                 class_job: common.classjob_id,
                 casting: is_casting(actor),
+                held: is_held(actor),
                 gauge: match actor {
                     NetworkedActor::Player { job_gauge, .. } => job_gauge.named(),
                     _ => Vec::new(),
@@ -3772,6 +3839,7 @@ fn update_director(instance: &mut Instance) {
                 },
                 class_job: common.classjob_id,
                 casting: is_casting(actor),
+                held: is_held(actor),
                 gauge: Vec::new(),
             },
         );
@@ -3779,6 +3847,13 @@ fn update_director(instance: &mut Instance) {
     if let Some(director) = instance.directors.first_mut() {
         director.update(&npc_health, player_health, &info);
     }
+}
+
+/// Whether someone can't act for a status of theirs (`ActorInfo::held`.)
+fn is_held(actor: &NetworkedActor) -> bool {
+    actor
+        .status_effects()
+        .is_some_and(crate::server::modifiers::is_incapacitated)
 }
 
 /// Whether an NPC's cast bar is running (`ActorInfo::casting`.)
@@ -3871,7 +3946,29 @@ pub fn director_timer_tick(
     {
         director.timer(director_clock());
     }
+    tell_health_floors(instance);
     run_director_tasks(network, instance, game_data);
+}
+
+/// Tells the director of each NPC that has come down to its health floor, once (`on_health_floor`.)
+pub(crate) fn tell_health_floors(instance: &mut Instance) {
+    let mut reached: Vec<(ObjectId, u32)> = instance
+        .health_floors
+        .iter()
+        .filter(|(id, _)| !instance.floors_reached.contains(id))
+        .filter_map(|(id, floor)| {
+            let common = instance.find_actor(*id)?.get_common_spawn();
+            (common.health_points > 0 && common.health_points <= *floor)
+                .then_some((*id, common.layout_id))
+        })
+        .collect();
+    reached.sort_by_key(|(id, _)| id.0);
+    for (id, layout_id) in reached {
+        instance.floors_reached.insert(id);
+        if let Some(director) = instance.directors.first_mut() {
+            director.on_health_floor(layout_id, id);
+        }
+    }
 }
 
 /// The director's queued tasks: those whose time has come, and what its script asked for since the last run.
@@ -5318,6 +5415,9 @@ fn run_director_tasks(
                     );
                 }
             }
+            LuaDirectorTask::Floor { brink } => {
+                instance.brink = *brink;
+            }
             LuaDirectorTask::Hazard {
                 key,
                 circle,
@@ -5588,6 +5688,7 @@ fn run_director_tasks(
                 } else {
                     instance.health_floors.insert(actor_id, *health);
                 }
+                instance.floors_reached.remove(&actor_id);
             }
             LuaDirectorTask::SetHealth { who, health } => {
                 let Some(actor_id) = resolve_bnpc(instance, *who) else {

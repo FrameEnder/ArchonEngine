@@ -1839,6 +1839,462 @@ class SnowcloakTest(FrameworkScriptTest):
             self.assertEqual(bool(lua.winds[3].stopped), stopped)
 
 
+class HardTrialTest(FrameworkScriptTest):
+    """What the three hard trials of 2026-12-30 have in common in the tests: a party of eight round a boss."""
+
+    BOSS = None
+    # (Two tanks, two healers, two melee, two ranged: `Dungeon:isA`.)
+    CLASSES = [19, 21, 24, 28, 20, 22, 25, 27]
+
+    def setUp(self):
+        super().setUp()
+        self.down = set()
+        self.hp = 100.0
+        self.at = {i: (6.0 * math.sin(i), 6.0 * math.cos(i)) for i in range(1, 9)}
+        self.boss_at = (0.5, 0.5)
+        self.fighting = 1  # (whom it's after)
+        self.held = False
+
+    def tick(self, seconds, hp=None):
+        self.hp = self.hp if hp is None else hp
+        for _ in range(int(seconds * 2)):
+            info = {("player" if i == 1 else f"party{i}"): {"x": x, "y": 0.0, "z": z, "id": i, "class_job": job,
+                                                            "hp": 5000}
+                    for (i, (x, z)), job in zip(self.at.items(), self.CLASSES) if i not in self.down}
+            info[self.BOSS] = {"hp": self.hp * 1000, "max_hp": 100000, "x": self.boss_at[0], "y": 0.0,
+                               "z": self.boss_at[1], "rotation": 0.0, "held": self.held}
+            if self.fighting:
+                info[self.BOSS].update({"target": "player", "target_id": self.fighting})
+            self.update(info, {self.BOSS: self.hp})
+
+    def pull(self):
+        self.tick(0.5)
+        self.tick(0.5, 99.0)
+        self.calls.clear()
+
+    def used(self, *actions):
+        return [args[1] for args in self.named("actor_use_action") if not actions or args[1] in actions]
+
+    def dies(self, layout, actor=0, x=0.0, z=0.0):
+        self.lua.globals().onActorDeath(self.director, layout, self.lua.table_from({"x": x, "y": 0, "z": z}), actor)
+
+    def spots(self, action):
+        """Where a helper's action was aimed."""
+        return [(round(args[2], 1), round(args[4], 1)) for args in self.named("aim_action") if args[1] == action]
+
+    def wipe_and_again(self):
+        """A wipe, and the boss home and whole till it's pulled again."""
+        self.lua.globals().onPartyWipe(self.director)
+        self.calls.clear()
+        self.fighting = None
+        self.tick(5.0, 100.0)
+        self.assertEqual(self.used(), [])
+        self.fighting = 1
+        self.tick(0.5, 99.0)
+
+
+class IfritHardTest(HardTrialTest):
+    """The Bowl of Embers (Hard) (`cfc_59.lua`), what `duty-sim`'s three runs of it (Bob's Chronofoil captures f7428381 and
+    1fe61bf6) don't tell: whom an Eruption is for, where his doubles come from, the nails, a stun, the wipe."""
+
+    SCRIPT = "cfc_59.lua"
+    BOSS = 3292760
+
+    def test_his_loops_go_round(self):
+        self.pull()
+        self.tick(90.0)
+        self.assertEqual(self.used()[:10], [1353, 1354, 1353, 1353, 1353] * 2)
+        self.calls.clear()
+        self.tick(6.0, 88.0)
+        self.tick(160.0)
+        order = self.used(1353, 1354, 1355, 457)
+        round_ = [1355, 1353, 457, 1355, 1353, 1355, 1353, 457, 1355, 1353, 1354]
+        self.assertEqual(order[:24], [1353, 1354] + round_ * 2)
+        self.assertNotIn(1356, self.used())
+
+    def test_eruptions_follow_healers_and_ranged(self):
+        self.pull()
+        self.tick(6.0, 88.0)
+        self.tick(12.0)
+        self.assertEqual(len(self.spots(1358)), 1)
+        self.calls.clear()
+        self.tick(20.0, 60.0)
+        # Three in a row where the same one is.
+        places = {(round(x, 1), round(z, 1)) for i, (x, z) in self.at.items() if i in (3, 4, 7, 8)}
+        self.assertEqual(len(self.spots(1358)), 3)
+        self.assertEqual(len(set(self.spots(1358))), 1)
+        self.assertTrue(set(self.spots(1358)) <= places)
+
+    def test_the_nails_fall_and_hellfire_comes(self):
+        self.pull()
+        self.tick(8.0, 45.0)
+        nails = list(self.lua.globals().NAILS.values())
+        self.assertEqual([args[0] for args in self.named("focus_bnpc")], [nails[0]])
+        for i, nail in enumerate(nails):
+            self.assertNotIn(1357, self.used())
+            self.dies(nail)
+            self.assertEqual(self.named("focus_bnpc")[-1][0], (nails + [self.BOSS])[i + 1])
+        self.tick(11.0)
+        self.assertEqual(self.used(1357), [1357])
+        # (Twenty times as hard only with one left standing.)
+        self.assertEqual([args[1:] for args in self.named("scale_action")], [[]])
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [2602, 2603, 2604])
+        self.calls.clear()
+        self.tick(69.0)
+        self.assertEqual(self.used(1353, 1354, 1355, 1356, 457),
+                         [1353, 1354, 1355, 457, 457, 457, 1356, 1356, 1355, 1356, 1353])
+        self.assertEqual(len(self.spots(1358)), 18)
+        self.assertEqual(len(self.spots(1359)), 8 + 4 + 11)
+        self.assertGreater(len(self.used(452)), 12)
+
+    def test_his_doubles_come_one_after_another_round_the_edge(self):
+        for first in range(1, 9):
+            self.setUp()
+            self.lua.globals().firstPoint = lambda first=first: first
+            self.pull()
+            self.tick(8.0, 45.0)
+            for nail in list(self.lua.globals().NAILS.values()):
+                self.dies(nail)
+            self.calls.clear()
+            self.tick(40.0)
+            doubles = [it.layout for it in self.lua.globals().DOUBLES.values()]
+            at = [args for args in self.named("warp_bnpc") if args[0] in doubles]
+            self.assertEqual(len(at), 3)
+            angles = []
+            for _, x, _, z, facing in at:
+                self.assertAlmostEqual(math.hypot(x, z), 21.0)
+                self.assertAlmostEqual(math.sin(facing), -x / 21.0)
+                angles.append(math.degrees(math.atan2(x, z)))
+            # (Clockwise as one looks down on it: east, southeast, south.)
+            for one, after in zip(angles, angles[1:]):
+                self.assertAlmostEqual((one - after) % 360, 45.0)
+
+    def test_a_stunned_boss_waits(self):
+        """5 s stunned on his way to Hellfire, all the rest 5 s later (1fe61bf6.)"""
+        landed = []
+        for stunned in (0.0, 5.0):
+            self.setUp()
+            self.pull()
+            self.tick(8.0, 45.0)
+            for nail in list(self.lua.globals().NAILS.values()):
+                self.dies(nail)
+            self.held = True
+            self.tick(stunned)
+            self.held = False
+            took = 0.0
+            while 1357 not in self.used():
+                self.tick(0.5)
+                took += 0.5
+                self.assertLess(took, 20.0)
+            landed.append(took + stunned)
+        self.assertAlmostEqual(landed[1] - landed[0], 5.0, delta=0.5)
+
+    def test_a_nail_left_standing_is_the_end(self):
+        self.pull()
+        self.tick(8.0, 45.0)
+        for nail in list(self.lua.globals().NAILS.values())[:3]:
+            self.dies(nail)
+        self.tick(48.0)
+        self.assertNotIn(1357, self.used())
+        self.tick(10.0)
+        self.assertIn(1357, self.used())
+        self.assertEqual([args[1:] for args in self.named("scale_action")], [[12.15]])
+
+    def test_a_wipe_starts_it_all_again(self):
+        self.pull()
+        self.tick(8.0, 45.0)
+        self.wipe_and_again()
+        self.assertEqual([args[2] for args in self.named("battle_talk")], [2600])
+        self.tick(9.0)
+        self.assertEqual(self.used(), [1353, 1354])
+
+
+class TitanHardTest(HardTrialTest):
+    """The Navel (Hard) (`cfc_60.lua`), what `duty-sim`'s two runs of it (Bob's Chronofoil captures 4e6e5a6c and 1fe61bf6)
+    don't tell: the boulders' ways round, the Heart left whole, whom the gaols kill, the floor, the wipe."""
+
+    SCRIPT = "cfc_60.lua"
+    BOSS = 4145873
+    GAOL, HEART = 4256192, 99293001
+
+    def leaps(self, *healths):
+        for hp in healths:
+            self.tick(9.0, hp)
+
+    def floors(self):
+        return [args[2] for args in self.named("floor")]
+
+    def test_the_floor_goes_in_with_each_geocrush(self):
+        self.pull()
+        self.leaps(89.0, 79.0, 59.0)
+        self.assertEqual(self.floors(), [23.0, 20.0, 15.0])
+        self.assertEqual([args[0] for args in self.named("set_bgm")], [158, 159, 160])
+        self.assertEqual(self.used(1365), [1365] * 3)
+        # The bots stand inside what'll be left, as far out as it goes.
+        for args, floor in zip(self.named("party_spots"), (23.0, 20.0, 15.0)):
+            for spot in args[3].values():
+                self.assertAlmostEqual(math.hypot(spot[1], spot[2]), floor - 1.5)
+
+    def test_the_second_part_goes_round(self):
+        self.pull()
+        self.leaps(89.0, 79.0)
+        self.calls.clear()
+        self.tick(130.0)
+        self.assertEqual(self.used(1360, 1361, 1362, 1364, 645)[:21],
+                         [1364, 1362, 1360, 1364, 1362, 645, 1360, 1361, 1361, 1361, 1364,
+                          1362, 1360, 1364, 1362, 645, 1360, 1361, 1361, 1361, 1364])
+        self.assertEqual(len(self.used(1051)), 18)
+        self.assertEqual(len(self.used(1052)), 18)
+        self.assertEqual(len(self.named("fade_out_bnpc")), 18)
+        self.assertEqual(self.lua.eval("next(boulders) == nil"), True)
+
+    def test_the_heart_broken_or_not(self):
+        for broken in (True, False):
+            self.setUp()
+            self.pull()
+            self.leaps(89.0, 79.0, 59.0)
+            self.tick(3.0)
+            self.assertEqual(len(self.named("spawn_bnpc_part")), 1)
+            self.assertIn(328, [args[1] for args in self.named("gain_effect")])
+            self.assertNotIn(1366, self.used())
+            if broken:
+                self.tick(20.0)
+                self.dies(self.HEART)
+                self.tick(18.0)
+            else:
+                self.tick(76.0)
+            self.assertEqual(self.used(1366), [1366])
+            factors = [args[1:] for args in self.named("scale_action")]
+            self.assertEqual(factors, [[]] if broken else [[20.0], []])
+            self.assertEqual(self.named("set_bgm")[-1], [156])
+            self.assertIn(328, [args[1] for args in self.named("lose_effect")])
+
+    def test_the_last_part_goes_round(self):
+        self.pull()
+        self.leaps(89.0, 79.0, 59.0)
+        self.tick(3.0)
+        self.dies(self.HEART)
+        self.tick(16.0)
+        self.calls.clear()
+        self.tick(265.0)
+        self.assertEqual(self.used(1361).count(1361), 4 + 4 * 3 + 5)
+        self.assertEqual(len(self.used(1364)), 8)
+        self.assertEqual(len(self.used(645)), 4)
+        # Five under those he isn't fighting, each time.
+        self.assertEqual(len(self.spots(1363)) % 5, 0)
+        self.assertEqual(len(self.used(1051)), 9 * 4)
+
+    def test_a_gaol_holds_one_till_it_breaks(self):
+        self.pull()
+        self.leaps(89.0, 79.0, 59.0)
+        self.tick(14.0)
+        thrown = [args[2] for args in self.named("actor_use_action") if args[1] == 645]
+        self.assertEqual(len(thrown), 1)
+        self.assertNotEqual(thrown[0], 1)  # (not his target)
+        self.assertEqual({tuple(args[:2]) for args in self.named("gain_effect") if args[0] == thrown[0]},
+                         {(thrown[0], 292), (thrown[0], 62)})
+        gaol = self.named("focus_bnpc")[-1][0]
+        self.assertNotIn(1477, self.used())
+        x, z = self.at[thrown[0]]
+        self.dies(self.GAOL, gaol, x, z)
+        self.assertEqual([args for args in self.named("lose_effect") if args[0] == thrown[0]], [[thrown[0], 292]])
+        # The Heart again.
+        self.assertEqual(self.named("focus_bnpc")[-1][0], self.lua.globals().heart)
+        self.tick(12.0)
+        self.assertNotIn(1477, self.used())
+
+    def test_the_gaols_kill_once_nobody_is_left_outside(self):
+        """A gaol stood 58.7 s and did nothing while the other of the two was free; both gaoled, both gaols cast (1fe61bf6.)"""
+        self.CLASSES = [19, 40]
+        self.at = {1: (5.0, 0.0), 2: (0.0, 5.0)}
+        self.pull()
+        self.leaps(89.0, 79.0, 59.0)
+        self.tick(28.0)
+        self.assertEqual([args[2] for args in self.named("actor_use_action") if args[1] == 645], [2])
+        self.assertNotIn(1477, self.used())
+        self.tick(14.0)
+        # (Whom he's fighting, there being no one else.)
+        self.assertEqual([args[2] for args in self.named("actor_use_action") if args[1] == 645], [2, 1])
+        self.tick(4.0)
+        self.assertEqual({args[2] for args in self.named("actor_use_action") if args[1] == 1477}, {1, 2})
+        self.assertEqual(self.named("kill_bnpc"), [])
+        self.tick(17.0)
+        self.assertEqual(len(self.named("kill_bnpc")), 2)
+        self.assertEqual(len(self.lua.globals().gaols), 0)
+
+    def test_a_gaol_goes_with_whoever_it_holds(self):
+        self.pull()
+        self.leaps(89.0, 79.0, 59.0)
+        self.tick(14.0)
+        self.down.add([args[2] for args in self.named("actor_use_action") if args[1] == 645][0])
+        self.tick(1.0)
+        self.assertEqual(len(self.lua.globals().gaols), 0)
+        self.assertNotIn(1477, self.used())
+
+    def test_the_boulders_ways_round(self):
+        lua = self.lua.globals()
+
+        def groups(which):
+            return [(row[1], row[2], list(row[3].values())) for row in which().values()]
+        for ring in (lua.RING_14, lua.RING_12):
+            ring = list(ring.values())
+            for first in range(1, 9):
+                lua.firstPoint = lambda first=first: first
+                clock = groups(lua.CLOCK if ring == list(lua.RING_14.values()) else lua.CLOCK_IN)
+                self.assertEqual([it[2][0] for it in clock], ring[first - 1:] + ring[:first - 1] + [lua.CENTRE])
+        seen = set()
+        for which in range(1, 5):
+            lua.whichLine = lambda which=which: which
+            line = groups(lua.LINE)
+            self.assertEqual([it[0] for it in line], [0.0, 0.98, 1.96])
+            self.assertEqual(len({layout for it in line for layout in it[2]}), 9)
+            self.assertIn(lua.CENTRE, line[0][2])
+            seen.add(tuple(map(tuple, (it[2] for it in line))))
+        self.assertEqual(len(seen), 4)
+        # (Retail's: north to south, then the east, then the west; west to east, then the north, then the south.)
+        starts = {(line[0], line[1][1]) for line in seen}
+        self.assertIn(((4317336, 4256219, 4317359), 4317357), starts)
+        self.assertIn(((4317357, 4256219, 4317361), 4317336), starts)
+
+    def test_a_wipe_makes_the_floor_whole(self):
+        self.pull()
+        self.leaps(89.0, 79.0, 59.0)
+        self.tick(14.0)
+        self.lua.globals().onPartyWipe(self.director)
+        self.assertEqual(self.floors()[-1], 25.0)
+        self.assertEqual(self.named("set_bgm")[-1], [0])
+        self.assertEqual([args for args in self.named("set_data")][-2:], [[0, 0x20], [1, 0]])
+        self.setUp()
+        self.pull()
+        self.leaps(89.0)
+        self.wipe_and_again()
+        self.tick(12.0)
+        self.assertEqual(self.used(), [1360, 1364])
+
+
+class GarudaHardTest(HardTrialTest):
+    """The Howling Eye (Hard) (`cfc_61.lua`), what `duty-sim`'s two runs of it (Bob's Chronofoil captures f7428381 and
+    1fe61bf6) don't tell: Aerial Blast by the monoliths left, whom the plumes and the bots go for, her sisters one by one,
+    the rounds after the second, the wipe."""
+
+    SCRIPT = "cfc_61.lua"
+    BOSS = 4261623
+    CHIRADA, SUPARNA = 4261632, 4261631
+
+    def to_the_blast(self):
+        self.pull()
+        self.tick(10.0, 45.0)
+
+    def to_her_sisters(self):
+        self.to_the_blast()
+        self.tick(47.0)
+
+    def beaten(self, layout):
+        self.lua.globals().onHealthFloor(self.director, layout, 0)
+
+    def test_aerial_blast_is_harder_the_fewer_monoliths_stand(self):
+        for fallen, factor in ((0, 1.0), (1, 1.8), (3, 3.39), (4, 4.2)):
+            self.setUp()
+            self.pull()
+            for monolith in list(self.lua.globals().MONOLITHS.values())[:fallen]:
+                self.lua.globals().onHealthFloor(self.director, monolith.layout, 0)
+            self.tick(3.0)
+            self.calls.clear()
+            self.tick(10.0, 45.0)
+            self.assertEqual(self.used(1385), [1385])
+            self.assertEqual([args[1:] for args in self.named("scale_action")], [[factor]])
+            self.tick(4.0)
+            crumbled = [args for args in self.named("play_action_timeline") if args[1] == 1715]
+            self.assertEqual(len(crumbled), 4 - fallen)
+
+    def test_the_plumes_go_for_the_monoliths_and_the_bots_for_the_plumes(self):
+        self.pull()
+        self.tick(24.0, 84.0)
+        plumes = self.named("set_hate")
+        rocks = {monolith.layout for monolith in self.lua.globals().MONOLITHS.values()}
+        self.assertEqual(len(plumes), 6)
+        self.assertTrue({args[1] for args in plumes} <= rocks)
+        self.assertEqual(self.named("focus_bnpc")[-1][0], plumes[0][0])
+        for args in plumes:
+            self.dies(4261625, args[0])
+        self.assertEqual(self.named("focus_bnpc")[-1][0], self.BOSS)
+
+    def test_a_sister_beaten_takes_what_she_gave_with_her(self):
+        self.to_her_sisters()
+        gained = {args[1]: args[4] if len(args) > 4 else None for args in self.named("gain_effect")}
+        self.assertEqual(gained, {290: None, 279: -2510})
+        self.assertEqual([args[1] for args in self.named("set_health_floor")], [1, 1])
+        self.beaten(self.CHIRADA)
+        self.assertEqual([args[1] for args in self.named("lose_effect")], [279])
+        self.beaten(self.CHIRADA)
+        self.beaten(self.SUPARNA)
+        self.assertEqual([args[1] for args in self.named("lose_effect")], [279, 290])
+        self.tick(2.0)
+        self.assertEqual({args[0] for args in self.named("fade_out_bnpc")}, {self.CHIRADA, self.SUPARNA})
+        self.assertNotIn(1384, self.used())
+
+    def test_only_a_sister_left_standing_shrieks(self):
+        self.to_her_sisters()
+        self.beaten(self.CHIRADA)
+        self.tick(35.0)
+        self.assertNotIn(1384, self.used())
+        self.tick(15.0)
+        self.assertEqual(self.used(1384), [1384])
+        self.assertEqual([args[1] for args in self.named("lose_effect")], [279, 290])
+        self.tick(5.0)
+        self.assertEqual([args[0] for args in self.named("despawn_bnpc")][-2:], [self.CHIRADA, self.SUPARNA])
+
+    def test_every_round_after_the_first_is_the_second(self):
+        """The whirlwinds end 82 s after they came, her sisters beaten or not; then pairs of them, seven razor plumes and a
+        satin one, the Eye, and her sisters from the east and west with each other's tethers, over and over (guessed: she
+        fell in the second's.)"""
+        self.to_her_sisters()
+        for layout in (self.CHIRADA, self.SUPARNA):
+            self.beaten(layout)
+        self.assertEqual(self.spots(1386)[:4], [(0.0, -14.9), (12.7, 8.2), (-12.9, 8.2), (0.0, -0.1)])
+        for _ in range(2):
+            self.calls.clear()
+            while 2120 not in [args[0] for args in self.named("log_message")]:
+                self.tick(0.5)
+            self.calls.clear()
+            self.tick(60.5)
+            self.assertEqual(len(self.used(1386)), 18)
+            spawned = [args[0] for args in self.named("spawn_bnpc")]
+            self.assertEqual((spawned.count(4261629), spawned.count(4261625)), (1, 7))
+            self.assertIn(1387, self.used())
+            self.assertEqual({args[0]: args[1] for args in self.named("spawn_bnpc")
+                              if args[0] in (self.CHIRADA, self.SUPARNA)}, {self.CHIRADA: 21.41, self.SUPARNA: -21.26})
+            ties = {args[0]: list(args[2].values())[1] for args in self.named("bnpc_control") if args[1] == 35}
+            self.assertEqual(ties, {self.CHIRADA: 11, self.SUPARNA: 4})
+            for layout in (self.CHIRADA, self.SUPARNA):
+                self.beaten(layout)
+            self.tick(45.0)
+            self.assertEqual(len(self.used(1387)), 14)
+
+    def test_a_monolith_goes_through_its_three_states(self):
+        self.pull()
+        rock = 4261604
+        shown = []
+        for percent in (100, 64, 36, 34, 34):
+            self.update({self.BOSS: {"hp": 99000, "max_hp": 100000, "x": 0.5, "y": 0.0, "z": 0.5, "target_id": 1,
+                                     "target": "player"}}, {self.BOSS: 99, rock: percent})
+            shown.append([list(args[2].values())[2] for args in self.named("bnpc_control") if args[0] == rock])
+        self.lua.globals().onHealthFloor(self.director, rock, 0)
+        shown.append([list(args[2].values())[2] for args in self.named("bnpc_control") if args[0] == rock])
+        self.assertEqual(shown, [[], [118], [118], [118, 116], [118, 116], [118, 116, 112]])
+        self.assertEqual(len(self.lua.globals().standingMonoliths()), 3)
+
+    def test_a_wipe_brings_the_monoliths_back(self):
+        self.to_her_sisters()
+        self.lua.globals().onPartyWipe(self.director)
+        self.assertEqual(len(self.lua.globals().standingMonoliths()), 4)
+        self.setUp()
+        self.to_her_sisters()
+        self.wipe_and_again()
+        self.tick(10.0)
+        self.assertEqual(self.used(), [1379, 1380])
+
+
 class AkhAfahHardTest(FrameworkScriptTest):
     """The Akh Afah Amphitheatre (Hard) (`cfc_79.lua`), what `duty-sim` can't play (Bob's Chronofoil captures
     d47efb6a, 0053823a and 6064cd09 of 2026-12-24 and The Scrub's guide): that her health moves her on, each weapon

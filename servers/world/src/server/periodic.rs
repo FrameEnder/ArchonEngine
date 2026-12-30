@@ -83,16 +83,21 @@ pub fn add_periodic_effect(
 
 /// Damage every tick while `target` has `status`, from no one: a director's own (`director:gain_effect`'s `tick`),
 /// as Heart of the Forest's one who prays loses health under status 324 (quest battle 76; retail's ticks named
-/// 0xE0000000 as their source, Bob's Chronofoil capture 667a68c5.)
-pub fn add_status_tick(instance: &mut Instance, target: ObjectId, status: u16, amount: u32) {
+/// 0xE0000000 as their source, Bob's Chronofoil capture 667a68c5.) Less than nothing heals: Garuda's under the Howling Eye
+/// (Hard)'s green tether (279: 2408 to 2604 every 3 s, from no one too; capture f7428381.)
+pub fn add_status_tick(instance: &mut Instance, target: ObjectId, status: u16, amount: i32) {
     add_periodic_effect(
         instance,
         target,
         ObjectId::default(),
         &PeriodicSpec {
             effect_id: status,
-            kind: PeriodicKind::Damage,
-            amount,
+            kind: if amount < 0 {
+                PeriodicKind::Heal
+            } else {
+                PeriodicKind::Damage
+            },
+            amount: amount.unsigned_abs(),
             on_self: false,
         },
     );

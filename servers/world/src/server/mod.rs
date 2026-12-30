@@ -71,6 +71,7 @@ mod action;
 mod actor;
 pub mod bot_friends;
 mod bot_rotation;
+mod brink;
 mod channel;
 mod chat;
 mod companion;
@@ -933,6 +934,8 @@ fn server_logic_tick(
             loot::tick(&mut network.lock(), instance);
             // NPCs a knockback threw fly and land.
             action::update_knockbacks(&mut network.lock(), instance, std::time::Instant::now());
+            // Whoever of its bots is past the edge of an arena over nothing falls (`director:floor`.)
+            brink::update(&network, instance, std::time::Instant::now());
             // Unseen launchers rain their attack on their spots while the party is near (`launcher`.)
             launcher::tick(&network, &game_data, instance);
             let mut haters = HashMap::new();
@@ -3147,6 +3150,7 @@ pub async fn server_main_loop(
                                 jump_state,
                             );
                             status_floor::player_moved(&network, instance, actor_id, position);
+                            brink::player_moved(&network, instance, actor_id, position);
                         }
                         // Meditate and its kind end (`channel.rs`.)
                         if is_player && (moved || turned) {

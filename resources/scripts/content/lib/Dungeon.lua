@@ -80,10 +80,11 @@ end
 -- (Before the clock has been read, at onSetup or onCommence, the seconds wait for it: `began`.)
 Dungeon.TIMER_HALF = 0.05
 function Dungeon:after(seconds, fn)
+    -- (`of`: the part of a fight it's a row of, `plays`.)
     if self.now == nil then
-        table.insert(self.later, { wait = seconds, fn = fn })
+        table.insert(self.later, { wait = seconds, fn = fn, of = self.playing_part })
     else
-        table.insert(self.later, { at = self.now + self:onTheClock(seconds), fn = fn })
+        table.insert(self.later, { at = self.now + self:onTheClock(seconds), fn = fn, of = self.playing_part })
     end
 end
 
@@ -164,6 +165,70 @@ function Dungeon:schedule(director, rows, still, run)
             self:after(row[1], go)
         end
     end
+end
+
+-- ---- A fight in parts ----
+
+-- A boss's fight goes in parts (from its pull, from a line of its at so much of its health, from its being back), each
+-- a clock table of its own. `newPart` begins one: what the last still had to do is dropped. `plays` runs rows of
+-- { seconds from now, fn(director) } for as long as the part and the fight last; with `every`, the same rows again and
+-- again, that many seconds from one round's start to the next (each of the three hard trials of 2026-12-30.)
+function Dungeon:newPart()
+    self.part = (self.part or 0) + 1
+end
+
+function Dungeon:plays(director, rows, every)
+    local part, fight, wipes = self.part, self.fight, self.wipes
+    local function still()
+        return self.part == part and self.fight == fight and self.wipes == wipes
+    end
+    -- (A row due at once runs as the rows are given: what it asks for later isn't one of them.)
+    local due, coming = {}, {}
+    for _, row in ipairs(rows) do
+        table.insert(row[1] < 0.25 and due or coming, row)
+    end
+    self.playing_part = part
+    self:schedule(director, coming, still, function(d, row) row[2](d) end)
+    if every ~= nil then
+        self:after(every, function(d)
+            if still() then
+                self:plays(d, rows, every)
+            end
+        end)
+    end
+    self.playing_part = nil
+    self:schedule(director, due, still, function(d, row) row[2](d) end)
+end
+
+-- What's still to come of this part comes `seconds` sooner (an attack it skips; later, with less than none.)
+function Dungeon:sooner(seconds)
+    for _, entry in ipairs(self.later) do
+        if entry.of ~= nil and entry.of == self.part and entry.at ~= nil then
+            entry.at = entry.at - seconds
+        end
+    end
+end
+
+-- When a boss is free again: `usedFor` says it has just begun something that keeps it so many seconds, the first `cast`
+-- of them its cast bar, the rest the lock after it. `casting` is whether the bar runs, `free` whether it's all over.
+-- Retail's change parts (a line, a leap) under a lock, and begin what comes after once it's over.
+function Dungeon:usedFor(seconds, cast)
+    local now = self.now or self.clock
+    self.busy_till = math.max(self.busy_till or 0, now + seconds)
+    self.cast_till = math.max(self.cast_till or 0, now + (cast or 0))
+end
+
+function Dungeon:casting()
+    return (self.now or self.clock) < (self.cast_till or 0)
+end
+
+-- (In how many seconds.)
+function Dungeon:freeIn()
+    return math.max((self.busy_till or 0) - (self.now or self.clock), 0.0)
+end
+
+function Dungeon:free()
+    return self:freeIn() <= 0.0
 end
 
 -- Runs fn(director, health, info) once the clock is `seconds` on, at the start of an update (before the party, the
@@ -707,6 +772,46 @@ function Dungeon:goesTo(director, boss, spot, rotation, speed, keeps)
     return takes
 end
 
+-- Those of the party who stand.
+function Dungeon:standing()
+    local list = {}
+    for _, one in ipairs(self.party) do
+        if one.id ~= nil and one.x ~= nil and (one.hp == nil or one.hp > 0) then
+            table.insert(list, one)
+        end
+    end
+    return list
+end
+
+-- `count` of those standing at random, none twice: not whoever `boss` (a layout ID) is fighting unless there's no one
+-- else (or, with `everyone`, too few without them), and of these roles first when `roles` ({ "healer", "ranged" }) says
+-- so, the others only to make up the number.
+function Dungeon:someOf(count, boss, roles, everyone)
+    local fought = boss and self:foughtBy(boss)
+    local first, second, last = {}, {}, {}
+    for _, one in ipairs(self:standing()) do
+        local wanted = roles == nil
+        for _, role in ipairs(roles or {}) do
+            wanted = wanted or self:isA(one, role)
+        end
+        if fought ~= nil and one.id == fought.id then
+            table.insert(last, one)
+        else
+            table.insert(wanted and first or second, one)
+        end
+    end
+    local picked = {}
+    for _, list in ipairs({ first, second }) do
+        while #picked < count and #list > 0 do
+            table.insert(picked, table.remove(list, math.random(#list)))
+        end
+    end
+    if #last > 0 and (#picked == 0 or (everyone and #picked < count)) then
+        table.insert(picked, last[1])
+    end
+    return picked
+end
+
 -- Whoever of the party an enemy is fighting.
 function Dungeon:foughtBy(enemy)
     local it = self.info and self.info[enemy]
@@ -756,15 +861,21 @@ local ROLES = {
     ranged = { 5, 7, 23, 25, 26, 27, 31, 35, 36, 38, 42 },
 }
 
+-- Whether one of the party has that role.
+function Dungeon:isA(member, role)
+    for _, class_job in ipairs(ROLES[role] or {}) do
+        if member.class_job == class_job then
+            return true
+        end
+    end
+    return false
+end
+
 -- Whether someone other than a player has that role in the party.
 function Dungeon:hasMember(role)
     for _, member in ipairs(self.party) do
-        if not member.player then
-            for _, class_job in ipairs(ROLES[role] or {}) do
-                if member.class_job == class_job then
-                    return true
-                end
-            end
+        if not member.player and self:isA(member, role) then
+            return true
         end
     end
     return false
@@ -889,7 +1000,14 @@ function Dungeon:update(director, health, player_health, info, between)
     self.clock = self.clock + 1 / Dungeon.UPDATES_PER_SECOND
     self.updating = true
     self:readClock(director:now())
+    local since = self.now - (self.updated or self.now)
+    self.updated = self.now
     self.health = health or {}
+    -- A boss that can't act (stunned) has its clock stand still.
+    local boss = self:bossById(self.fight)
+    if boss ~= nil and info ~= nil and info[boss.layout] ~= nil and info[boss.layout].held then
+        self:sooner(-since)
+    end
     self:runTimed(director, health, info)
     if info ~= nil then
         self.info = info
@@ -1015,6 +1133,7 @@ function Dungeon:wipe(director)
         return
     end
     self.wipes = self.wipes + 1
+    self.busy_till, self.cast_till = 0, 0
     for _, boss in ipairs(self.bosses) do
         self.resetting[boss.layout] = true
     end

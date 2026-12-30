@@ -1,0 +1,15 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "1477": {
+            "players": 13600
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "A Granite Gaol (the Navel (Hard), BNpcBase 1505, BNpcName 1804, 3417 HP): stands round whom Rock Throw took. Granite Sepulchre (1477), the director's, once nobody's left outside a gaol: 12536 to 13772, three times. Bob's Chronofoil captures 4e6e5a6c (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30.",
+    "fixed": true,
+    "animation_locks": {
+        "1477": 1.1
+    }
+}

@@ -129,7 +129,8 @@ def fixture_from_run(run: dict, script: str, source: str = "", unlaid: dict[int,
     def percent(hp: int, max_hp: int) -> float:
         # To a hundredth: a tenth hid a line crossed by a hair (the Porta Decumana's 36 % at 35.98 %, which a fixture
         # had as 36.0 until the next hit 5 s later: Bob's run of 2026-11-18.)
-        return max(round(100 * hp / max_hp, 2), 0.01) if hp > 0 else 0.0
+        # (Down, not to the nearest: the Howling Eye (Hard)'s Garuda went at 115904 of 231819, 49.998 %.)
+        return max(10000 * hp // max_hp / 100, 0.01) if hp > 0 else 0.0
 
     npcs: dict[str, list] = {}
     events: list = []
@@ -140,12 +141,17 @@ def fixture_from_run(run: dict, script: str, source: str = "", unlaid: dict[int,
         if actor.get("Kind") != "battle npc" or not layout or not actor.get("MaxHp"):
             continue
         curve: list = []
-        for t, hp in sorted(health.get(key, [])):
+        # (By their time alone: two hits in the same instant stay in the order they came. Sorted by their health too, the
+        # Howling Eye (Hard)'s Garuda was at 49.63 and then at 50.02 till her next hit 4 s later, and vanished late.)
+        for t, hp in sorted(health.get(key, []), key=lambda p: p[0]):
             pct = percent(hp, actor["MaxHp"])
             # Kept small: a point when the health has moved a fifth of a percent (and as it reaches 0.) A whole
             # percent hid what a boss decided by: Isgebind flies below 85 %, and was at 84.8 % in one pull and
             # 85.04 % in another when it looked (Bob's capture 216f28eb, 2026-11-17.)
-            if not curve or abs(curve[-1][1] - pct) >= 0.2 or (pct <= 0 < curve[-1][1]):
+            # (And as it goes past a whole percent, what `onUpdate` is told: two players took five minutes over the
+            # Bowl of Embers (Hard), and its Ifrit's 70 % came 2 s late, 2026-12-30.)
+            if (not curve or abs(curve[-1][1] - pct) >= 0.2 or (pct <= 0 < curve[-1][1])
+                    or int(pct) != int(curve[-1][1])):
                 curve.append([t, pct])
         spawn = rel(actor["Seen"])
         death = rel(actor["Died"]) if "Died" in actor else None
@@ -289,7 +295,7 @@ def save(fixture: dict, path: Path) -> Path:
     """One life, one position path a line: readable diffs, small files."""
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = ["{"]
-    for key in ("duty", "script", "source", "wipe_restarts", "picks", "tolerance", "tolerances", "once", "ranges"):
+    for key in ("duty", "script", "source", "wipe_restarts", "picks", "tolerance", "tolerances", "once", "ranges", "held"):
         if key in fixture:
             lines.append(f' {json.dumps(key)}: {json.dumps(fixture[key])},')
     lines.append(' "npcs": {')
@@ -555,6 +561,18 @@ class World:
                                self.actor_of(layout, life))
                     self.follow_calls()
         present = self.present(t)
+        # One that goes at the health its director holds it at instead of dying (the Howling Eye (Hard)'s sisters): 1 HP
+        # and gone from retail's run a moment later.
+        if stage.g["onHealthFloor"] is not None:
+            held = {int(args[0]) for _, name, args in stage.calls
+                    if name == "set_health_floor" and args and isinstance(args[0], (int, float))}
+            for layout, (life, then) in list(present.items()):
+                if (layout in held and (layout, id(life)) not in self.dead and life["hp"]
+                        and _points(_health_then(life["hp"], then), life["max_hp"]) <= 1):
+                    self.dead.add((layout, id(life)))
+                    stage.call("onHealthFloor", layout, self.actor_of(layout, life))
+                    self.follow_calls()
+            present = self.present(t)
         for cast in self.fixture.get("casts", []):
             at, layout, action = cast
             if layout not in present or (at, layout, action) in self.casts_heard:
@@ -593,6 +611,8 @@ class World:
             if life["pulled"] is not None and then >= life["pulled"] and not home:
                 entry["target"] = "player"
                 entry["target_id"] = 1
+            # (Stunned in retail's run, `"held": [[layout, from, to], ...]`: put in by hand.)
+            entry["held"] = any(who == layout and start <= then < end for who, start, end in self.fixture.get("held", []))
             info[layout] = lua.table_from(entry)
         # Several of one layout brought out together (the Praetorium's four of 9055068) are each there by actor ID
         # too, as on the server (`info["actor" .. id]`): the script's spawns in order, retail's lives in the
@@ -789,6 +809,9 @@ def compare(fixture: dict, calls: list[tuple], result: SimResult) -> list[str]:
     mine = [event for event in mine if not (event[1] == "appear" and event[2] in at_setup)]
     used = [False] * len(mine)
     problems = []
+    # (Not whom either brings out within a second of the end of retail's, nor their timelines: it wasn't given the time.
+    # The Navel (Hard)'s Titan fell 0.18 s after his boulders were called, the first of them due 0.06 s later.)
+    ended = max((event[0] for event in fixture["events"] if event[1] == "complete"), default=None)
     for event in fixture["events"]:
         t, kind = event[0], event[1]
         value = event[2] if len(event) > 2 else None
@@ -797,6 +820,8 @@ def compare(fixture: dict, calls: list[tuple], result: SimResult) -> list[str]:
         label = f"{kind} {value}" if value is not None else kind
         found = next((i for i, other in enumerate(mine) if not used[i] and other[1] == kind
                       and (other[2] if len(other) > 2 else None) == value), None)
+        if found is None and kind in ("appear", "timeline") and ended is not None and ended - t <= 1.0:
+            continue
         if found is None:
             problems.append(f"{label} at {t:.1f} s on retail: the script never did it")
             continue
@@ -805,6 +830,8 @@ def compare(fixture: dict, calls: list[tuple], result: SimResult) -> list[str]:
         if abs(mine[found][0] - t) > fixture.get("tolerances", {}).get(label, tolerance):
             problems.append(f"{label}: {mine[found][0]:.1f} s, retail {t:.1f} s")
     for i, other in enumerate(mine):
+        if not used[i] and ended is not None and abs(other[0] - ended) <= 1.0 and other[1] == "appear":
+            continue
         if not used[i]:
             label = f"{other[1]} {other[2]}" if len(other) > 2 else other[1]
             problems.append(f"{label} at {other[0]:.1f} s: retail didn't")
@@ -953,6 +980,11 @@ def rehearse_wipes(fixture: dict, name: str = "") -> SimResult:
                 world.tick_home(t)
                 t = round(t + TICK, 2)
             world.casts_heard = {cast for cast in world.casts_heard if cast[0] < lead}
+            # (Those who fell in the stretch the script brings out fall in it again: until 2026-12-30 the Navel (Hard)'s
+            # gaol, broken in the first go, never broke in the second.)
+            fell_then = {(layout_, id(life)) for layout_ in world.scripted for life in world.lives.get(layout_, [])
+                         if life["death"] is not None and lead <= life["death"] < middle}
+            world.dead -= fell_then
             driver.bars = [list(bar) for bar in fixture.get("bars", []) if lead <= bar[0] < middle]
             driver.run(again, again + (middle - lead))
             second = _calls_by_name(stage.calls[recommenced:])

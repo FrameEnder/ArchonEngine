@@ -262,6 +262,142 @@
    }
   },
   {
+   "capture": "1fe61bf6",
+   "territory": 292,
+   "content_finder_condition": 59,
+   "position": [
+    -15.661,
+    -0.0,
+    0.274
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 14.3
+   }
+  },
+  {
+   "capture": "1fe61bf6",
+   "territory": 292,
+   "content_finder_condition": 59,
+   "position": [
+    -16.093,
+    -0.0,
+    -0.193
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 6.0
+   }
+  },
+  {
+   "capture": "1fe61bf6",
+   "territory": 292,
+   "content_finder_condition": 59,
+   "position": [
+    -15.661,
+    -0.0,
+    0.274
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 6.0
+   }
+  },
+  {
+   "capture": "f7428381",
+   "territory": 292,
+   "content_finder_condition": 59,
+   "position": [
+    -16.093,
+    -0.0,
+    -0.193
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 26.5
+   }
+  },
+  {
+   "capture": "1fe61bf6",
+   "territory": 293,
+   "content_finder_condition": 60,
+   "position": [
+    -0.133,
+    0.0,
+    23.789
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4236873,
+    "bound": 4236868,
+    "hidden_after": 33.1
+   }
+  },
+  {
+   "capture": "4e6e5a6c",
+   "territory": 293,
+   "content_finder_condition": 60,
+   "position": [
+    0.339,
+    0.0,
+    24.274
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4236873,
+    "bound": 4236868,
+    "hidden_after": 33.9
+   }
+  },
+  {
+   "capture": "1fe61bf6",
+   "territory": 294,
+   "content_finder_condition": 61,
+   "position": [
+    0.192,
+    -1.963,
+    17.78
+   ],
+   "facing": -3.1391,
+   "circle": {
+    "base": 2000274,
+    "layout": 4247837,
+    "bound": 4246117,
+    "hidden_after": 12.2
+   }
+  },
+  {
+   "capture": "f7428381",
+   "territory": 294,
+   "content_finder_condition": 61,
+   "position": [
+    0.799,
+    -1.938,
+    16.849
+   ],
+   "facing": -3.1391,
+   "circle": {
+    "base": 2000274,
+    "layout": 4247837,
+    "bound": 4246117,
+    "hidden_after": 13.8
+   }
+  },
+  {
    "capture": "e834e436",
    "territory": 304,
    "content_finder_condition": 351,

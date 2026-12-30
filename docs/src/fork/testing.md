@@ -167,6 +167,12 @@ script's own random picks gave in that run: the global function named answers wi
 Thornmarch (Hard)'s three rounds came in three orders in four runs, and each fixture has its own. (Since 2026-12-09 `duty_sim.save` keeps `picks` too; it dropped them, and the Thornmarch ones were put in by
 hand. The Whorleater (Hard)'s fixtures have `firstAfterUltimate`: how Leviathan began after each ultimate.)
 
+A fixture's `held` (2026-12-30: `[[layout, from, to]]`) says when a status kept one from acting, so the director sees it
+(`info[…].held`): the Paladin's stun on Ifrit in `59-1fe61bf6`. The same day duty-sim learned `onHealthFloor` (one that comes
+down to its `set_health_floor`), rounds health down to a whole percent as the server does and looks once more as one is crossed,
+has the adds that fell in the stretch before a wipe fall again after it, and forgives one brought out within a second of the end of
+retail's run, whichever side has it.
+
 An NPC the script brings out as the duty begins (`onSetup`) that retail had there from the start too, and brought
 back after each wipe, is retail's first life on retail's clock (since 2026-12-09): before, it was matched to the
 nearest of the lives retail brought out later, so the Whorleater's Leviathan fought his fourth pull's health from

@@ -1,0 +1,26 @@
+{
+    "autoattack_action_id": 0,
+    "from_pull": true,
+    "recorded_amounts": {},
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 24.9,
+            "data": {
+                "type": "action",
+                "action_id": 1389,
+                "target": "itself"
+            },
+            "comment": "24.9 s after it came"
+        }
+    ],
+    "animation_locks": {
+        "1389": 2.4
+    },
+    "comment": "A satin plume (the Howling Eye (Hard), BNpcBase 1535, BNpcName 1648, 1915 HP): goes for one of the party, never attacks, and blows (Thermal Tumult, 1389: Sleep for 9 s and no damage) unless killed first. Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30: one, in the second.",
+    "run_speed": 6.0,
+    "ends_with": {
+        "action": 1389,
+        "death_after": 2.3
+    }
+}

@@ -607,6 +607,10 @@ impl Arena {
 /// The floor of the boss room the instance's director is fighting in, if it named one (and the zone has that range: a
 /// layout ID that isn't one leaves the dodgers free, as before.)
 pub fn arena(instance: &Instance) -> Option<Arena> {
+    // One that can be fallen off, as big as it is now.
+    if let Some(brink) = &instance.brink {
+        return Some(brink.arena());
+    }
     // One given as a shape (`ArenaFloor`: Castrum Meridianum's, whose ranges aren't known.)
     if let Some(floor) = instance
         .directors

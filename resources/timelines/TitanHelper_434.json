@@ -4,12 +4,28 @@
         "973": {
             "players": 485,
             "npcs": 444
+        },
+        "452": {
+            "players": 235
+        },
+        "1358": {
+            "players": 1510
+        },
+        "1359": {
+            "players": 1950
+        },
+        "1363": {
+            "players": 2270
         }
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "Titan's helpers in the Navel (BNpcBase 434, all layout 4145900, never seen): the director puts two of them under two of the party and has them cast Weight of the Land (973, 3.2 s) as Titan casts his 644 (content/s1fa_re.lua). From Bob's Chronofoil captures 650dbfd8 (Duty Support), 0fd8bce0 and 48aaf6fe (Duty Finder) of 2026-11-06: the median damage, to the player and to the Duty Support members.",
+    "comment": "Titan's helpers in the Navel (BNpcBase 434, all layout 4145900, never seen): the director puts two of them under two of the party and has them cast Weight of the Land (973, 3.2 s) as Titan casts his 644 (content/s1fa_re.lua). From Bob's Chronofoil captures 650dbfd8 (Duty Support), 0fd8bce0 and 48aaf6fe (Duty Finder) of 2026-11-06: the median damage, to the player and to the Duty Support members. In the hard trials the same helpers cast Ifrit's Sear (452), Eruption (1358) and Radiant Plume (1359; one hit of 1949, one of 898 on someone who guarded) (content/cfc_59.lua, captures f7428381 and 1fe61bf6 of 2026-12-30) and Titan's Weight of the Land (1363; content/cfc_60.lua, captures 4e6e5a6c and 1fe61bf6): what a damage dealer or healer took.",
     "animation_locks": {
-        "973": 2.1
+        "452": 0.6,
+        "973": 2.1,
+        "1358": 2.1,
+        "1359": 2.1,
+        "1363": 2.1
     }
 }

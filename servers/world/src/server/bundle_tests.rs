@@ -1030,6 +1030,98 @@ fn a_director_s_floor_holds_an_npc_s_health() {
     assert_eq!(tick(&mut world).unwrap_or(0), 0);
 }
 
+/// The Howling Eye (Hard)'s two sisters went at 1 HP, not by dying: untargetable, faded and gone, with the statuses they
+/// were to Garuda (Bob's Chronofoil capture f7428381 of 2026-12-30.) A director is told as one it holds at a floor
+/// comes down to it (`onHealthFloor`), once, and again if it sets the floor again.
+#[test]
+fn a_director_hears_of_an_npc_at_its_health_floor() {
+    use crate::server::director::{DirectorData, tell_health_floors};
+
+    let mut world = TestWorld::new();
+    let sister = world.enemy(0x4000_0002, [2.0, 0.0, 0.0], 9786);
+    let director = DirectorData::default();
+    director
+        .lua
+        .0
+        .load("told = {} function onHealthFloor(d, layout, actor) table.insert(told, actor) end")
+        .exec()
+        .unwrap();
+    world.instance.directors.push(director);
+    world.instance.health_floors.insert(sister, 1);
+    let told = |world: &mut TestWorld| {
+        tell_health_floors(&mut world.instance);
+        world.instance.directors[0]
+            .lua
+            .0
+            .load("return told")
+            .eval::<Vec<u32>>()
+            .unwrap()
+    };
+    assert!(told(&mut world).is_empty());
+    if let Some(actor) = world.instance.find_actor_mut(sister) {
+        actor.get_common_spawn_mut().health_points = 1;
+    }
+    assert_eq!(told(&mut world), vec![sister.0]);
+    assert_eq!(told(&mut world), vec![sister.0]);
+}
+
+/// The Navel (Hard) with two (Bob's Chronofoil capture 1fe61bf6 of 2026-12-30): his Paladin in a granite gaol, Titan turned
+/// to the Sage and his Tumults hit the Sage alone; both in one, he swung at no one for 19 s, and only the gaols' own
+/// Granite Sepulchre (1477) reached them.
+#[test]
+fn one_in_a_granite_gaol_is_left_be() {
+    use crate::StatusEffects;
+    use crate::server::{modifiers, npc_behavior::most_hated};
+    use std::collections::{HashMap, HashSet};
+
+    let mut statuses = StatusEffects::default();
+    assert!(!modifiers::passes_by(&statuses, 1361));
+    statuses.add(modifiers::GRANITE_GAOL, 0, 0.0, ObjectId::default());
+    assert!(modifiers::passes_by(&statuses, 1361));
+    assert!(!modifiers::passes_by(&statuses, 1477));
+
+    let (paladin, sage) = (ObjectId(1), ObjectId(2));
+    let enmity = HashMap::from([(paladin, 100), (sage, 20)]);
+    let hated = |gaoled: &[ObjectId]| {
+        let gaoled: HashSet<ObjectId> = gaoled.iter().copied().collect();
+        most_hated(&enmity, &gaoled, Some(paladin))
+    };
+    assert_eq!(hated(&[]), Some(paladin));
+    assert_eq!(hated(&[paladin]), Some(sage));
+    assert_eq!(hated(&[sage]), Some(paladin));
+    assert_eq!(hated(&[paladin, sage]), Some(paladin));
+}
+
+/// Her green tether's Rehabilitation (279) gave Garuda 2408 to 2604 every 3 s from no one (ActorControl 1540; the same
+/// capture): a director's status with less than nothing a tick heals, and no higher than whole.
+#[test]
+fn a_directors_status_can_heal() {
+    use crate::server::periodic::{add_status_tick, periodic_tick};
+
+    let mut world = TestWorld::new();
+    world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let garuda = world.enemy(0x4000_0001, [2.0, 0.0, 0.0], 231_819);
+    if let Some(actor) = world.instance.find_actor_mut(garuda) {
+        actor
+            .status_effects_mut()
+            .unwrap()
+            .add(279, 0, 0.0, ObjectId::default());
+        actor.get_common_spawn_mut().health_points = 100_000;
+    }
+    add_status_tick(&mut world.instance, garuda, 279, -2510);
+    for effect in &mut world.instance.periodic_effects {
+        effect.next_tick = std::time::Instant::now() - Duration::from_millis(1);
+    }
+    periodic_tick(world.network.clone(), &mut world.instance);
+    let now = world
+        .instance
+        .find_actor(garuda)
+        .unwrap()
+        .get_common_spawn()
+        .health_points;
+    assert!((102_300..=102_700).contains(&now), "{now}");
+}
+
 /// Heart of the Forest (quest battle 76; Bob's Chronofoil capture 667a68c5, three runs): the one who prays loses
 /// health every 3 s under status 324, ActorControl 1541 `[0, 1763-1940, 0xE0000000, 0xFFFFFFFF]`, from the director's
 /// own status (`director:gain_effect`'s tick), and no longer once the status is off.

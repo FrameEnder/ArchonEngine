@@ -953,6 +953,15 @@ pub fn npc_behavior(
         })
         .map(|(id, _)| *id)
         .collect();
+    // Those in a granite gaol: an enemy turns to whoever it hates most of the rest, and with no one else it neither swings
+    // nor acts (`modifiers::in_a_gaol`: the Navel (Hard)'s Titan at the Sage once his Paladin was in one, and at no one for
+    // 19 s with both.)
+    let gaoled: HashSet<ObjectId> = instance
+        .actors
+        .iter()
+        .filter(|(_, actor)| actor.status_effects().is_some_and(modifiers::in_a_gaol))
+        .map(|(id, _)| *id)
+        .collect();
     let levels: HashMap<ObjectId, u8> = instance
         .actors
         .iter()
@@ -1822,10 +1831,7 @@ pub fn npc_behavior(
                 Some(NpcTarget::Actor(actor)) if *state == NpcState::Hate => Some(*actor),
                 _ => None,
             };
-            let most_hated = enmity
-                .iter()
-                .max_by_key(|(actor, amount)| (**amount, Some(**actor) == current_actor))
-                .map(|(actor, _)| *actor);
+            let most_hated = most_hated(enmity, &gaoled, current_actor);
             if let Some(actor) = most_hated
                 && Some(actor) != current_actor
             {
@@ -2386,7 +2392,8 @@ pub fn npc_behavior(
             }
             // Not for a second after seizing up with paralysis (`server/paralysis.rs`.)
             let paralysed = paralysis_locked.contains(id);
-            let at_mounted = mounted_players.contains(&spawn.common.target_id.object_id);
+            let at_mounted = mounted_players.contains(&spawn.common.target_id.object_id)
+                || gaoled.contains(&spawn.common.target_id.object_id);
             let rotation_can_act = (can_take_action || reaches_with_rotation)
                 && !paralysed
                 && !at_mounted
@@ -3311,6 +3318,21 @@ pub(crate) fn unnoticed(instance: &Instance) -> HashSet<ObjectId> {
         })
         .map(|(id, _)| *id)
         .collect()
+}
+
+/// Whom an enemy goes after: whoever it hates the most, the one it's on already on a tie, and no one in a granite gaol
+/// (`gaoled`) while there's anyone else.
+pub(crate) fn most_hated(
+    enmity: &HashMap<ObjectId, u32>,
+    gaoled: &HashSet<ObjectId>,
+    current: Option<ObjectId>,
+) -> Option<ObjectId> {
+    let everyone_gaoled = enmity.keys().all(|actor| gaoled.contains(actor));
+    enmity
+        .iter()
+        .filter(|(actor, _)| everyone_gaoled || !gaoled.contains(actor))
+        .max_by_key(|(actor, amount)| (**amount, Some(**actor) == current))
+        .map(|(actor, _)| *actor)
 }
 
 /// Whether an NPC can't be targeted now: made so by a director (`set_targetable`, or `set_targetable(who, false,

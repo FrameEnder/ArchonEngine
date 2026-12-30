@@ -3,6 +3,27 @@
 What is known to be missing, approximated or wrong in the fork. Remove an entry in the same commit that fixes it, and
 add one when something is found.
 
+## The three hard trials (2026-12-30, unplayed)
+
+The Bowl of Embers, The Navel and The Howling Eye (Hard) ([Dungeons](dungeons.md#the-three-hard-trials)), from two pulls
+each of Titan and Garuda and three of Ifrit to the end. **Guesses**, each marked where it stands in `content/cfc_59.lua`, `cfc_60.lua` or
+`cfc_61.lua`:
+
+* **Ifrit**: that the second part begins at 89 % (the guides'; the captures' at the next look after 88.9, 85.1 and 83.3); its order after
+  the first Crimson Cyclone and the Eruption after it (the guides'); that Hellfire with one or two nails standing is as hard as
+  with three (11036); the last part's step where every plume goes but those behind him, and what follows it; 1359's amount (two
+  hits, 1949, and 898 on someone who guarded).
+* **Titan**: Earthen Fury with the Heart whole (twenty times as hard, at 62.8 s: Cactbot's time, the guides' "everyone dies"); that a
+  leap waits for boulders still coming down; which way round the lines of boulders lie in the two orientations not seen; the diamond's
+  inner ring in the last part; the end of the last part's loop (Cactbot's); the floor's edge (25, 23, 20 and 15 yalms: Boss Mod's); how
+  far down one is lost (30 yalms; 25 to 42 seen); that everyone gaoled brings the rest 5 s forward (seen once).
+* **Garuda**: that her order goes round every 60.3 s; what she does from 10 s after Mistral Shriek, and that the song part comes again;
+  Aerial Blast with none, two or three monoliths standing (4.2, 2.6 and 1.8 times; four and one were seen); that the rounds after the
+  second are the second's, and her sisters do the same in them.
+* **All three**: which other weapons are in the coffers (one opening of each was recorded; the rest are the wiki's lists).
+
+**Not known**: what ActorControls 30, 31 and 47 tell the client (30 and 31 are sent as retail sent them.)
+
 ## The Starlight Celebration of 2026 (2026-12-29, unplayed)
 
 From Bob's Chronofoil captures 0b3334f2 and 1e72789c ([Events](events.md#starlight-celebration-2026)). **Guesses:**

@@ -1,0 +1,47 @@
+{
+  "quest": 1158,
+  "script": "GaiUsd004_01158",
+  "source": "Bob's Chronofoil capture f7428381 (2026-12-30)",
+  "params": {
+    "ACTOR0": 1007533,
+    "ACTOR1": 1003281,
+    "EOBJECT0": 2002583,
+    "EVENT_ACTION_SYMPATHY": 19,
+    "UNLOCK_IMAGE_DUNGEON": 112,
+    "UNLOCK_ADD_NEW_CONTENT_TO_CF": 3702
+  },
+  "steps": [
+    {
+      "talk": 1007533,
+      "layout": 4497361,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1003281,
+      "layout": 4101423,
+      "what": "ACTOR1",
+      "scenes": [
+        {"scene": 2, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 2002583,
+      "layout": 4330486,
+      "what": "EOBJECT0",
+      "scenes": [
+        {"scene": 3, "flags": "0x2001", "results": [0, 0], "bar": 19},
+        {"scene": 4, "flags": "0x2001", "results": [1, 0, 0, 0]}
+      ],
+      "effects": [
+        {"content": 20005}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}
