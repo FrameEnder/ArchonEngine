@@ -1,15 +1,15 @@
 -- The Howling Eye (Hard) (Garuda)
 --
--- From Bob's Chronofoil captures of 2026-12-30, during In for Garuda Awakening (quest 1157): f7428381 (one pull of
--- eight, a clear in 164 s) and 1fe61bf6 (his Paladin and a friend's Sage unsynced, a clear in 439 s: every part to its
--- end, her sisters left standing and beaten, two rounds of whirlwinds, the Eye of the Storm.) `questkit chronofoil
--- --battle` and the visits' packets, numbers only; what neither shows is said where it's given
+-- From Bob's Chronofoil captures of 2026-12-30, during In for Garuda Awakening (quest 1157): f7428381 and c7913fc7 (a
+-- pull of eight each, clears in 164 and 145 s) and 1fe61bf6 (his Paladin and a friend's Sage unsynced, a clear in 439
+-- s: every part to its end, her sisters left standing and beaten, two rounds of whirlwinds, the Eye of the Storm.)
+-- `questkit chronofoil --battle` and the visits' packets, numbers only; what neither shows is said where it's given
 -- (docs/src/fork/dungeons.md).
 --
 -- Garuda starts at the arena's north (1.14, -1.95, -18). Each part begins with her vanishing (untargetable,
 -- ActionTimeline 1415) and coming back 3.65 s later somewhere else (1416), her attacks one order all through:
 --   from her pull: Friction, Downburst, Wicked Wheel, Slipstream.
---   at 85 %: Mistral Song from the north, which the four monoliths take for whoever hides behind one; six razor plumes,
+--   at 90 %: Mistral Song from the north, which the four monoliths take for whoever hides behind one; six razor plumes,
 --     each after a monolith; then Mistral Shriek from the middle, hid from the same way.
 --   at 60 % (her line 3701): back in the middle, eight more plumes round the arena.
 --   at 50 %: her line 3702 and Aerial Blast, harder the fewer monoliths stand; they crumble. She can't be hurt till her
@@ -66,8 +66,9 @@ LOCKS = {
 }
 
 -- Her parts begin as her health is down to these, in percent. For the first she vanishes 0.93 s after the lock of what
--- she did last (twice); for the second her line's at once and she vanishes when she's free; for the third at once.
-SONG_AT = 85
+-- she did last (0.95, 0.96 and 0.93: her health went under 90 % within it each time); for the second her line's at once
+-- and she vanishes when she's free; for the third at once.
+SONG_AT = 90
 PLUMES_AT = 60
 BLAST_AT = 50
 
@@ -87,8 +88,8 @@ MIDDLE = { x = 0.0, y = -1.8, z = 0.0, rotation = 0.0 }
 SOUTH = { x = 0.0, y = -1.85, z = 21.74, rotation = 3.1416 }
 SONG_WAITS = 0.93
 
--- The plumes: the log's 2120, 1412, then two at a time. The first six from the north, after Mistral Song; the next
--- eight at the eight spots, once she's back.
+-- The plumes: the log's 2120, 1412, then two at a time. The first six from where she stands, after Mistral Song; the
+-- next eight at the eight spots, once she's back.
 LOG_PLUMES = 2120
 TIMELINE_PLUMES = 1412
 PLUMES_TIMELINE = 0.09
@@ -407,13 +408,27 @@ function bringPlume(director, spot, satin)
     focus(director)
 end
 
+-- (The first six come out of where she stands: at the north, where she sang, twice; c7913fc7's 4.8 yalms from it, where
+-- she had gone after her target.)
+function whereSheIs()
+    local it = D.info and D.info[GARUDA]
+    if it == nil or it.x == nil then
+        return NORTH
+    end
+    return { x = it.x, y = NORTH.y, z = it.z, rotation = it.rotation or NORTH.rotation }
+end
+
 function plumesCome(director, times, spots, satin)
     director:log_message(LOG_PLUMES, {})
     local rows = { { PLUMES_TIMELINE, acts(TIMELINE_PLUMES) } }
     for i, at in ipairs(times) do
         table.insert(rows, { at, function(d)
-            bringPlume(d, spots[2 * i - 1])
-            bringPlume(d, spots[2 * i], satin and i == 1)
+            local first, second = whereSheIs(), whereSheIs()
+            if spots ~= nil then
+                first, second = spots[2 * i - 1], spots[2 * i]
+            end
+            bringPlume(d, first)
+            bringPlume(d, second, satin and i == 1)
         end })
     end
     keepsOn(director, rows)
@@ -463,7 +478,7 @@ function songPart(director)
             D:plays(d, {
                 { 1.93, friction },
                 { PLUMES_AFTER_SONG, function(d2)
-                    plumesCome(d2, FIRST_PLUMES, { NORTH, NORTH, NORTH, NORTH, NORTH, NORTH })
+                    plumesCome(d2, FIRST_PLUMES)
                 end },
                 { 12.95, downburst },
                 { 19.35, wheel },

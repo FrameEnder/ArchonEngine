@@ -1894,8 +1894,8 @@ class HardTrialTest(FrameworkScriptTest):
 
 
 class IfritHardTest(HardTrialTest):
-    """The Bowl of Embers (Hard) (`cfc_59.lua`), what `duty-sim`'s three runs of it (Bob's Chronofoil captures f7428381 and
-    1fe61bf6) don't tell: whom an Eruption is for, where his doubles come from, the nails, a stun, the wipe."""
+    """The Bowl of Embers (Hard) (`cfc_59.lua`), what `duty-sim`'s four runs of it (Bob's Chronofoil captures f7428381,
+    c7913fc7 and 1fe61bf6) don't tell: whom an Eruption is for, where his doubles come from, the nails, a stun, the wipe."""
 
     SCRIPT = "cfc_59.lua"
     BOSS = 3292760
@@ -1911,6 +1911,45 @@ class IfritHardTest(HardTrialTest):
         round_ = [1355, 1353, 457, 1355, 1353, 1355, 1353, 457, 1355, 1353, 1354]
         self.assertEqual(order[:24], [1353, 1354] + round_ * 2)
         self.assertNotIn(1356, self.used())
+
+    def test_the_second_part_begins_below_90(self):
+        """Not at 90, and at 89.9: an Incinerate 1.15 s after, a Vulcan Burst 4.8 s after that (c7913fc7.)"""
+        for hp, order in ((90.0, [1353]), (89.9, [1353, 1354, 1355])):
+            self.setUp()
+            self.pull()
+            self.tick(14.0)
+            self.calls.clear()
+            self.tick(11.0, hp)
+            self.assertEqual(self.used(1353, 1354, 1355), order)
+
+    def test_a_chain_of_eruptions_goes_on_under_the_nails_line(self):
+        """c7913fc7: his line 2602 4.3 s into three Eruptions, the third still to land, and 1398 once they had."""
+        self.pull()
+        self.tick(12.0, 65.0)
+        while 1355 not in self.used():
+            self.tick(0.5)
+        self.tick(1.0, 49.0)
+        self.assertIn(2602, [args[2] for args in self.named("battle_talk")])
+        self.assertLess(len(self.spots(1358)), 3)
+        self.tick(4.0)
+        self.assertEqual(len(self.spots(1358)), 3)
+        self.assertNotIn(1398, [args[1] for args in self.named("play_action_timeline")])
+        self.tick(4.0)
+        self.assertIn(1398, [args[1] for args in self.named("play_action_timeline")])
+
+    def test_hellfire_waits_for_his_lock(self):
+        """c7913fc7's last nail fell 1.16 s into an Incinerate: his line at once, away 1.7 s later."""
+        self.pull()
+        self.tick(8.0, 45.0)
+        while self.used()[-1:] != [1353]:
+            self.tick(0.5)
+        for nail in list(self.lua.globals().NAILS.values()):
+            self.dies(nail)
+        self.assertEqual(self.named("battle_talk")[-1][2], 2603)
+        self.tick(1.5)
+        self.assertNotIn(140, [args[1] for args in self.named("play_action_timeline")])
+        self.tick(2.0)
+        self.assertIn(140, [args[1] for args in self.named("play_action_timeline")])
 
     def test_eruptions_follow_healers_and_ranged(self):
         self.pull()
@@ -1998,7 +2037,7 @@ class IfritHardTest(HardTrialTest):
         self.assertNotIn(1357, self.used())
         self.tick(10.0)
         self.assertIn(1357, self.used())
-        self.assertEqual([args[1:] for args in self.named("scale_action")], [[12.15]])
+        self.assertEqual([args[1:] for args in self.named("scale_action")], [[10.7]])
 
     def test_a_wipe_starts_it_all_again(self):
         self.pull()
@@ -2173,8 +2212,8 @@ class TitanHardTest(HardTrialTest):
 
 
 class GarudaHardTest(HardTrialTest):
-    """The Howling Eye (Hard) (`cfc_61.lua`), what `duty-sim`'s two runs of it (Bob's Chronofoil captures f7428381 and
-    1fe61bf6) don't tell: Aerial Blast by the monoliths left, whom the plumes and the bots go for, her sisters one by one,
+    """The Howling Eye (Hard) (`cfc_61.lua`), what `duty-sim`'s three runs of it (Bob's Chronofoil captures f7428381,
+    c7913fc7 and 1fe61bf6) don't tell: Aerial Blast by the monoliths left, whom the plumes and the bots go for, her sisters one by one,
     the rounds after the second, the wipe."""
 
     SCRIPT = "cfc_61.lua"
@@ -2206,6 +2245,20 @@ class GarudaHardTest(HardTrialTest):
             self.tick(4.0)
             crumbled = [args for args in self.named("play_action_timeline") if args[1] == 1715]
             self.assertEqual(len(crumbled), 4 - fallen)
+
+    def test_she_goes_below_90_and_the_first_plumes_come_from_where_she_is(self):
+        """c7913fc7: 86.8 % as she went, 0.96 s after the lock her 90th fell in; her plumes out of (-0.24, -16.86)."""
+        self.pull()
+        self.tick(5.0, 90.0)
+        self.assertNotIn(1415, [args[1] for args in self.named("play_action_timeline")])
+        self.tick(5.0, 89.0)
+        self.assertIn(1415, [args[1] for args in self.named("play_action_timeline")])
+        self.boss_at = (-0.24, -16.86)
+        self.calls.clear()
+        self.tick(14.0)
+        razor = self.lua.globals().RAZOR_PLUME
+        out = {(round(args[1], 2), round(args[3], 2)) for args in self.named("spawn_bnpc") if args[0] == razor}
+        self.assertEqual(out, {(-0.24, -16.86)})
 
     def test_the_plumes_go_for_the_monoliths_and_the_bots_for_the_plumes(self):
         self.pull()

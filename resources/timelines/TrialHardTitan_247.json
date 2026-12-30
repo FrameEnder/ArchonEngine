@@ -55,7 +55,7 @@
         "643": 2.1,
         "645": 2.1
     },
-    "comment": "Titan (the Navel (Hard), BNpcBase 247, BNpcName 1801, 349333 HP). Everything he does but swing is the director's (content/cfc_60.lua, by his health, his Heart and the seconds since his last Geocrush or Earthen Fury; Cactbot's titan-hm to a tenth.) `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). 1365 (Geocrush) by how far out: 3267 at 5.4 yalms, 2721 at 9.5, 1241 at 21.7, `players` the median. Bob's Chronofoil captures 4e6e5a6c (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, `questkit chronofoil --battle` and the visit's packets.",
+    "comment": "Titan (the Navel (Hard), BNpcBase 247, BNpcName 1801, 349333 HP). Everything he does but swing is the director's (content/cfc_60.lua, by his health, his Heart and the seconds since his last Geocrush or Earthen Fury; Cactbot's titan-hm to a tenth.) `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). 1365 (Geocrush) by how far out: 3267 at 5.4 yalms, 2721 at 9.5, 1241 at 21.7, `players` the median. Bob's Chronofoil captures 4e6e5a6c, c7913fc7 (a party of eight each) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, `questkit chronofoil --battle` and the visit's packets.",
     "run_speed": 8.0,
     "auto_attack": {
         "every": 3.03,

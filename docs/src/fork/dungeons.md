@@ -24,9 +24,9 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | The Porta Decumana | 830 | 1048 | `content/w1d5_battle.lua` | four runs with Duty Support (the fourth Bob's 6320ae56 of 2026-11-18, a Paladin): Connor's af05916c (2026-11-09), Bob's 9ba7d981 and 50e72631 (2026-11-17) |
 | The Praetorium | 16 | 1044 | `content/w1d5_re.lua` | five runs with Duty Support (Connor's af05916c, Bob's 9ba7d981 twice, 50e72631 and 6320ae56): the two lifts and three more objects, six cutscenes, the ride on the armour (Mount 17, action 1128), three bosses with their helpers, the last one's second part with its four and the gauge. No layout dump. **Unplayed** ([below](#the-praetorium)) |
 | The Jade Stoa (Byakko) | 290 | 746 | `content/cfc_290.lua` | one run unsynced (Bob's 84700114, a level 88 White Mage and a friend's level 86 Gunbreaker, 2026-11-24): Byakko's two parts, Hakutei, the intermission, the seizings and throws, the orbs, the eight circles. **Unplayed** ([below](#the-jade-stoa)) |
-| The Bowl of Embers (Hard) (Ifrit) | 59 | 292 | `content/cfc_59.lua` | a pull of eight (Bob's f7428381, a White Mage) and three goes unsynced with two (1fe61bf6, a Paladin and a Sage), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
-| The Navel (Hard) (Titan) | 60 | 293 | `content/cfc_60.lua` | a pull of eight (Bob's 4e6e5a6c) and one unsynced with two (1fe61bf6), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
-| The Howling Eye (Hard) (Garuda) | 61 | 294 | `content/cfc_61.lua` | a pull of eight (Bob's f7428381) and one unsynced with two (1fe61bf6), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
+| The Bowl of Embers (Hard) (Ifrit) | 59 | 292 | `content/cfc_59.lua` | two pulls of eight (Bob's f7428381, a White Mage, and c7913fc7, a Summoner) and three goes unsynced with two (1fe61bf6, a Paladin and a Sage), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
+| The Navel (Hard) (Titan) | 60 | 293 | `content/cfc_60.lua` | two pulls of eight (Bob's 4e6e5a6c and c7913fc7) and one unsynced with two (1fe61bf6), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
+| The Howling Eye (Hard) (Garuda) | 61 | 294 | `content/cfc_61.lua` | two pulls of eight (Bob's f7428381 and c7913fc7) and one unsynced with two (1fe61bf6), 2026-12-30. **Unplayed** ([below](#the-three-hard-trials)) |
 | Thornmarch (Hard) | 66 | 1067 | `content/cfc_66.lua` | two runs of eight players (Bob's a6893e03, a level 50 Summoner, and Connor's af05916c, a level 50 White Mage): the seven moogles in four waves, their king and the three times he brings some of them back, the towers, the spread, the stack and the three rounds. **Unplayed** ([below](#thornmarch-hard)) |
 | The Whorleater (Hard) | 72 | 281 | `content/cfc_72.lua` | three runs of eight players (Bob's 1890bb0c: three wipes and a clear; 2f153964: a clear; a992d4c2: a wipe and a clear; seven pulls), 2026-12-09: Leviathan's head and tail with one health, what each turns back, the dives and where he comes up, the adds and their puddles, the converter's power and barrier, Tidal Wave and the dive when it's wasted, a bot at the converter; gone over three more times against the wikis' pages and the game's sheets. **Unplayed** ([below](#the-whorleater-hard)) |
 | Snowcloak | 27 | 1062 | `content/cfc_27.lua` | three runs with Duty Support (Bob's 44b21690, ae9f13ce and 7cf9b2be of 2026-12-23: a White Mage, a Paladin, a Summoner; twelve pulls of its bosses) and The Scrub's guide: the keys and gates, the falling ice, the winds, the walls of snow, the cave's waves, the harriers who turn, three bosses, the members' spots and lines. **Unplayed** ([below](#snowcloak)) |
@@ -2326,17 +2326,19 @@ that day, all clears:
 |---|---|---|---|---|
 | f7428381 | eight, Bob a White Mage | visit 0.7, 142 s | | visit 0.11, 164 s |
 | 4e6e5a6c | eight | | visit 0.1, 218 s | |
+| c7913fc7 | eight, Bob a Summoner | 0.3, 192 s | 0.15, 202 s | 0.10, 145 s |
 | 1fe61bf6 | Bob's Paladin and a friend's Sage, unsynced | 0.5 (left), 0.7 (290 s), 0.9 (131 s) | 0.22, 500 s | 0.15, 439 s |
 
-That's two or three pulls each, not many, but the third capture went slowly on purpose: it has the loops gone round, the
-nails, a sister and the gaols left standing, the second round of whirlwinds and the Eye of the Storm. What neither
+That's three pulls each to the end (Ifrit four), and 1fe61bf6 went slowly on purpose: it has the loops gone round, the
+nails, a sister and the gaols left standing, the second round of whirlwinds and the Eye of the Storm. **c7913fc7 came after the scripts were written from the
+others**, so it tells how right they were ([below](#what-the-third-run-changed)). What none
 shows is in [Known Issues](known-issues.md#the-three-hard-trials-2026-12-30-unplayed). Cactbot's `titan-hm` has the end
 of Titan's last loop, Boss Mod's `T13TitanH` the arena's edge. They're unlocked by [quests](quests.md) 1048, 1157 and
 1158. Drop-ins `territory_292.json` to `_294.json`; timelines and action scripts `TrialHard*`.
 
 **What they have in common.** Everything the bosses do but swing is the script's, on clocks from the last line, leap or
 return (`plays`). Their parts begin the instant their health is under the mark (69.99 %, 89.97, 79.98, 49.998 seen), under
-a lock as soon as not. Each has a coffer (202, 203 and 201) 0.1 to 0.4 s after the fall, with a weapon and that boss's
+a lock as soon as not, and what they do then waits till they're free. **All three's second part begins at 90 %.** Each has a coffer (202, 203 and 201) 0.1 to 0.4 s after the fall, with a weapon and that boss's
 weapon coffer (36135, 36137, 36136).
 
 ### The Bowl of Embers (Hard)
@@ -2344,13 +2346,15 @@ weapon coffer (36135, 36137, 36136).
 | Part | What he does (seconds) |
 |---|---|
 | from the pull | Incinerate (1353) 1.2, 14.9, 25.8, 36.7, Vulcan Burst (1354) 8.0; round again at 46.3 |
-| below 89 % | 1.1 after his lock: Incinerate, Vulcan Burst 4.8 on, Eruption (1355) 9.6, Incinerate 16.0; one double's Crimson Cyclone (457) 20.7, back 9.5 s later; Eruption, Incinerate, Eruption, Incinerate... |
+| below 90 % | 1.1 after his lock: Incinerate, Vulcan Burst 4.8 on, Eruption (1355) 9.6, Incinerate 16.0; one double's Crimson Cyclone (457) 20.7, back 9.5 s later; Eruption, Incinerate, Eruption, Incinerate... |
 | below 70 % (2601) | Incinerate, Vulcan Burst, three Eruptions in a row under one of them (0, 1.97 and 3.99 s), eight Radiant Plumes (1356) 20 yalms out, Eruptions, four plumes 8 out, two doubles; 56 s round. Sear (452) every 8 s |
 | below 50 % (2602) | 1398 once he's free, the nails (210) 3.75 s on, Incinerate and Vulcan Burst and Eruption; Sear every 6 s; at 58.8 s Hellfire (1357) if one stands |
 | from 2604 | Sear every 4 s; Eruptions under three, three doubles, eight plumes, four |
 
-The nails fallen: status 775 and 2603 at once, 140, the middle 2.67 s on, 141, Hellfire at 3.43; 2604 at 9.76. With all
-four down it did 908 to a healer, **with three standing 11036**.
+The nails fallen: status 775 and 2603 at once; once he's free 140, the middle 2.67 s on, 141, Hellfire at 3.43; 2604 at 9.76. With all
+four down it does about 2020 to who isn't a tank (900 through a Sage's barriers), **with three standing over ten times that**
+(10191 to a Paladin through his block, 11036 to a level 80 Sage). Sear goes on every 4 s from the last nail's fall, but for
+while he's away. After 2604 he runs to his target first: Incinerate 1.2 s on, 1.8 with 11 yalms to go.
 
 Crimson Cyclone: he's untargetable, his doubles start from 21 yalms out at eight points round the edge, each the next
 one clockwise from the one before (NW; NE, E; E, SE, S; W, NW, N; NW, N, NE), their casts 1.43, 3.40 and 5.40 s on.
@@ -2392,7 +2396,7 @@ back, three times the same to a tenth. Friction is never on whom she fights.
 
 | Part | What's new |
 |---|---|
-| 85 % | Mistral Song (1390) from the north; six razor plumes (241) 8.7 s on; 58.5 s on Mistral Shriek (1384) from the middle |
+| 90 % | Mistral Song (1390) from the north; six razor plumes (241) 8.7 s on, out of where she stands; 58.5 s on Mistral Shriek (1384) from the middle |
 | 60 % (3701) | eight razor plumes at eight spots |
 | 50 % (3702) | Aerial Blast (1385): 1740 with four monoliths standing, 5891 with one; 3703 |
 | +15.1 s | Great Whirlwinds (1386), four circles every 6.08 s, for 82 s, her sisters beaten or not |
@@ -2407,13 +2411,30 @@ back, three times the same to a tenth. Friction is never on whom she fights.
 **Her sisters** go at 1 HP: untargetable, ActorControl 607, their status off her, deleted 1.1 s later. Left standing 43.3 s,
 their tethers go, they vanish, come back in the middle and Mistral Shriek (2585 and 2760 each), and then they're gone.
 
+### What the third run changed
+
+c7913fc7's three fights, the scripts' actions beside retail's from pull to end: **Titan's 60 within 0.6 s, one more than
+retail's** (his first Rock Buster, 4.2 s in, didn't come: why isn't known). The other two were wrong in these:
+
+| | Was | Is |
+|---|---|---|
+| Ifrit's second part | 89 % (the guides') | 90 %: his Incinerate comes 1.15 s after his health goes under it, three times |
+| Garuda's Mistral Song | 85 % | 90 %: she went at 86.8 here, 85.0 before, each 0.95 s after the lock her 90th percent fell in |
+| Garuda's first plumes | from the north | from where she stands (4.8 yalms off it here) |
+| three Eruptions in a row | he was free after the first's cast | they keep him 7.6 s, and go on under his next line |
+| the last nail's fall in a lock | he went at once | he goes once he's free |
+| Hellfire, Radiant Plume | 908, 1485 | 2020, 2000: the first were through barriers |
+| Mistral Song, Slipstream, whirlwinds | 2330, 1830, 2390 | 3290, 2590 (without her Damage Up), 2220 |
+
+Now each action of c7913fc7's three fights is within a second of retail's, but the Rock Buster.
+
 ### What the bots do
 
 The nails, a gaol, the Heart, the satin plume, the green sister then the red, the razor plumes: one at a time
 (`focus_bnpc`). For Geocrush they stand 1.5 yalms inside what'll be left of the floor (`party_spots`). They hide
 behind a monolith (`sheltered_by`), keep off the whirlwinds' circles (`hazard`) and get out of the rest by its shape.
 
-**Checked:** `questkit duty-sim 59 60 61` (seven runs, 290 events, and a wipe rehearsed in each);
+**Checked:** `questkit duty-sim 59 60 61` (ten runs, and a wipe rehearsed in each);
 `IfritHardTest`, `TitanHardTest`, `GarudaHardTest`; `npc-audit` of all three: nothing.
 
 ## Thornmarch (Hard)

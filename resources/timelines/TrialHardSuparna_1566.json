@@ -15,7 +15,7 @@
             "npcs": 2339
         },
         "1381": {
-            "players": 260,
+            "players": 275,
             "npcs": 2328
         },
         "1382": {
@@ -93,7 +93,7 @@
         "1382": 2.4,
         "1384": 2.3
     },
-    "comment": "Suparna (the Howling Eye (Hard), BNpcBase 1566, BNpcName 1646, 9786 HP), Garuda's sister with the red tether (Damage Up, 290, on Garuda) the first time, the green (Rehabilitation, 279) the second. Mistral Shriek (1384) if she isn't beaten in time is the director's. `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30.",
+    "comment": "Suparna (the Howling Eye (Hard), BNpcBase 1566, BNpcName 1646, 9786 HP), Garuda's sister with the red tether (Damage Up, 290, on Garuda) the first time, the green (Rehabilitation, 279) the second. Mistral Shriek (1384) if she isn't beaten in time is the director's. `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). Bob's Chronofoil captures f7428381, c7913fc7 (a party of eight each) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30.",
     "auto_attack": {
         "every": 3.03,
         "first": 3.03

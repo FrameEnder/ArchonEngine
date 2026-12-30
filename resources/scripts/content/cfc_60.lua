@@ -1,10 +1,11 @@
 -- The Navel (Hard) (Titan)
 --
--- From Bob's Chronofoil captures of 2026-12-30, during In for Garuda Awakening (quest 1158): 4e6e5a6c (one pull of
--- eight, a clear in 218 s) and 1fe61bf6 (his Paladin and a friend's Sage unsynced, a clear in 500 s: the third part
--- gone round once and more, the Heart standing 57 s, both of them gaoled at once.) `questkit chronofoil --battle` and
--- the visits' packets, numbers only. Cactbot's titan-hm timeline, which both kept to within a tenth of a second, has
--- the end of the last part's loop; Boss Mod's T13TitanH the arena's edge (docs/src/fork/dungeons.md).
+-- From Bob's Chronofoil captures of 2026-12-30, during In for Garuda Awakening (quest 1158): 4e6e5a6c and c7913fc7 (a
+-- pull of eight each, clears in 218 and 202 s) and 1fe61bf6 (his Paladin and a friend's Sage unsynced, a clear in 500
+-- s: the third part gone round once and more, the Heart standing 57 s, both of them gaoled at once.) `questkit
+-- chronofoil --battle` and the visits' packets, numbers only. Cactbot's titan-hm timeline, which all three kept to
+-- within a tenth of a second, has the end of the last part's loop; Boss Mod's T13TitanH the arena's edge
+-- (docs/src/fork/dungeons.md).
 --
 -- Titan stands at the arena's north (0, 0, -16) facing south. At 90, 80 and 60 % he leaps: untargetable, down in the
 -- middle with Geocrush, which hurts less the further out one is and takes the floor's outer ring with it: what's left

@@ -17,7 +17,7 @@
             "players": 2550
         },
         "1357": {
-            "players": 908
+            "players": 2020
         },
         "452": {
             "players": 228
@@ -26,7 +26,7 @@
             "players": 1510
         },
         "1359": {
-            "players": 1485
+            "players": 2000
         }
     },
     "timeline_always_plays": false,
@@ -40,7 +40,7 @@
         "1357": 4.4,
         "457": 2.1
     },
-    "comment": "Ifrit (the Bowl of Embers (Hard), BNpcBase 209, BNpcName 1185, 299314 HP) and his three doubles (the same base), who only cast Crimson Cyclone (457). Everything he does is the director's (content/cfc_59.lua, by his health and the seconds since his last line); his swing (451, a cone) every 3.03 s, the first 5.1 s in, is here. `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). 1357 is what all four nails down made of it (three standing: 11036; the director's.) Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, `questkit chronofoil --battle` and the visit's packets.",
+    "comment": "Ifrit (the Bowl of Embers (Hard), BNpcBase 209, BNpcName 1185, 299314 HP) and his three doubles (the same base), who only cast Crimson Cyclone (457). Everything he does is the director's (content/cfc_59.lua, by his health and the seconds since his last line); his swing (451, a cone) every 3.03 s, the first 5.1 s in, is here. `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off). 1357 is what all four nails down made of it (1897 to 2125 on the six who aren't tanks, c7913fc7; f7428381's 901 and 908 were through a Sage's Kerachole and barriers; three standing: the director's.) Bob's Chronofoil captures f7428381, c7913fc7 (a party of eight each) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, `questkit chronofoil --battle` and the visit's packets.",
     "run_speed": 8.0,
     "auto_attack": {
         "every": 3.03,

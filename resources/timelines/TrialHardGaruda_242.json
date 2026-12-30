@@ -19,13 +19,13 @@
             "npcs": 2328
         },
         "1382": {
-            "players": 1830
+            "players": 2590
         },
         "1385": {
             "players": 1740
         },
         "1390": {
-            "players": 2330,
+            "players": 3290,
             "npcs": 2360
         },
         "1384": {
@@ -44,7 +44,7 @@
         "1390": 1.8,
         "1384": 2.3
     },
-    "comment": "Garuda (the Howling Eye (Hard), BNpcBase 242, BNpcName 1644, 231819 HP). Everything she does but swing is the director's (content/cfc_61.lua, by her health and the seconds since she was last back.) `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off), without her Damage Up's (290) share; `npcs` what a monolith took. 1385 is with all four monoliths standing (one: 5891; the director's.) Bob's Chronofoil captures f7428381 (a party of eight) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, `questkit chronofoil --battle` and the visit's packets.",
+    "comment": "Garuda (the Howling Eye (Hard), BNpcBase 242, BNpcName 1644, 231819 HP). Everything she does but swing is the director's (content/cfc_61.lua, by her health and the seconds since she was last back.) `players` is what a damage dealer or healer took (where only a tank was hit, the tank's over 0.57, the share a tank took of the others' where both were: the server takes a tank's defences and Tank Mastery off), without her Damage Up's (290) share; `npcs` what a monolith took. 1385 is with all four monoliths standing (one: 5891; the director's.) 1390: 3235 to 3347 (c7913fc7; f7428381's 2302 to 2332 through barriers of about 1000). 1382: 3370 and 3348 with her Damage Up. Bob's Chronofoil captures f7428381, c7913fc7 (a party of eight each) and 1fe61bf6 (his Paladin and a friend's Sage, unsynced) of 2026-12-30, `questkit chronofoil --battle` and the visit's packets.",
     "run_speed": 9.0,
     "auto_attack": {
         "every": 3.03,

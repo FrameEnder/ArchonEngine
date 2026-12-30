@@ -81,7 +81,7 @@ An arcanist's Duty Support runs (Bob's capture cc62ad94, 2026-10-28) added more 
 weren't chosen for the class.
 
 The three hard trials' coffers (2026-12-30: The Bowl of Embers 202, The Navel 203, The Howling Eye 201) hold a weapon and
-the trial's weapon coffer (36135, 36137, 36136). Each was seen with its items once (Bob's captures f7428381 and 4e6e5a6c); the other
+the trial's weapon coffer (36135, 36137, 36136). Each was seen with its items twice (Bob's captures f7428381, 4e6e5a6c and c7913fc7: 9227, 2210 and 20360 the second time); the other
 weapons are the Console Games Wiki's list for that coffer, one opening for each.
 
 ## Rolling

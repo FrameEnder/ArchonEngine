@@ -189,3 +189,8 @@ For every new duty, and for every change to one:
   The third capture, two players unsynced and slow on purpose, settled nearly every guess the first pulls had left: what
   comes round again, what's left standing, what a stun does. So: a fight's fast clear says what it begins with; ask for
   a slow one for the rest. What neither shows is in `known-issues.md`.
+  The same day a third run of each (c7913fc7) came after the scripts were done. All ten runs passed duty-sim in the end, but
+  only holding **every action** of the script beside retail's, not the events alone, showed what was off; and two thresholds
+  had been read from the health at which something was *seen* to begin instead of when the boss was last free to begin it
+  (85 and 89 % for what is 90). So: a threshold is looked for at the end of the lock before, in every pull; and an amount is
+  a guess until someone without a barrier has taken it.

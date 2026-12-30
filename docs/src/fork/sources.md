@@ -108,7 +108,7 @@ The World of Darkness. Only trials and raids have timelines; dungeons have trigg
 So it says nothing about Chasing Shadows, To Guard a Guardian, Leia's Legacy or Spirithold Broken, nor about the
 early Gridania main scenario. It's most useful from Brayflox's Longstop and Ifrit onwards.
 
-The Navel (Hard)'s `titan-hm` kept to within a tenth of a second of both of Bob's pulls (2026-12-30), so what only it has, the
+The Navel (Hard)'s `titan-hm` kept to within a tenth of a second of all three of Bob's pulls (2026-12-30), so what only it has, the
 end of the last part's loop and how long the Heart stands, is used as it is.
 
 ### OverlayPlugin

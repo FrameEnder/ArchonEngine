@@ -1,17 +1,18 @@
 -- The Bowl of Embers (Hard) (Ifrit)
 --
--- From Bob's Chronofoil captures of 2026-12-30, during Ifrit Bleeds, We Can Kill It (quest 1048): f7428381 (one pull of
--- eight, a clear in 142 s) and 1fe61bf6 (his Paladin and a friend's Sage unsynced: three goes, one of them 290 s from
--- its pull, its loops gone round and its nails left standing till Hellfire came.) `questkit chronofoil --battle` and
--- the visits' packets, numbers only; what neither shows is said where it's given (docs/src/fork/dungeons.md).
+-- From Bob's Chronofoil captures of 2026-12-30, during Ifrit Bleeds, We Can Kill It (quest 1048): f7428381 and c7913fc7
+-- (a pull of eight each, clears in 142 and 192 s) and 1fe61bf6 (his Paladin and a friend's Sage unsynced: three goes,
+-- one of them 290 s from its pull, its loops gone round and its nails left standing till Hellfire came.) `questkit
+-- chronofoil --battle` and the visits' packets, numbers only; what neither shows is said where it's given
+-- (docs/src/fork/dungeons.md).
 --
 -- Ifrit stands at the arena's east (15, 0, 0) facing west. Five parts, each with a clock of its own:
 --   from his pull: Incinerate, Vulcan Burst, over and over.
---   below 89 %: Eruption and Crimson Cyclone (one of his doubles) join in.
+--   below 90 %: Eruption and Crimson Cyclone (one of his doubles) join in.
 --   below 70 % (his line 2601): Sear round him every 8 s, Eruptions three in a row under the same one of the party,
 --     the Radiant Plumes (eight round the edge, four inside), two doubles' Cyclones.
 --   below 50 % (his line 2602): four Infernal Nails. As the last falls: status 775, his line 2603, Hellfire from the
---     middle. A nail still standing 55 s after they're up: Hellfire all the same, twelve times as hard.
+--     middle. A nail still standing 55 s after they're up: Hellfire all the same, ten times as hard.
 --   from his line 2604: Sear every 4 s, Eruptions under three of them, three doubles' Cyclones, the Plumes.
 -- At 0 his last line (2605), the closing cutscene, his coffer and the duty is complete. Everyone down is a party wipe
 -- (server/wipe.rs): it all begins again.
@@ -40,10 +41,11 @@ TALK_NAILS_FALLEN = 2603
 TALK_HELLFIRE_OVER = 2604
 TALK_DEFEATED = 2605
 
--- His parts begin the moment his health is down to these, in percent: his lines came at 69.9, 70.0 and 67.9, then 49.9,
--- 45.4 and 46.1, under the lock of a Vulcan Burst as soon as not; what he does then waits for its end. (89 is the
--- guides'; the captures' three came at the next look after 88.9, 85.1 and 83.3.)
-ERUPTS_AT = 89
+-- His parts begin the moment his health is down to these, in percent, whatever he's at (his lines came at 69.99, 69.9,
+-- 69.8 and 67.9, then 49.9, 49.7, 45.4 and 46.1, one with his Eruption's bar running); what he does then waits till
+-- he's free. The first is told by his next Incinerate, 1.16, 1.16 and 1.15 s after his health went under 90 (c7913fc7,
+-- f7428381, 1fe61bf6; the guides say 89.)
+ERUPTS_AT = 90
 PLUMES_AT = 70
 NAILS_AT = 50
 
@@ -71,6 +73,8 @@ NEXT_AFTER = 1.1
 ERUPTION_AFTER = 0.09
 CHAIN = { 0.0, 1.97, 3.99 }
 ERUPTION_ROLES = { "healer", "ranged" }
+-- Three in a row keep him this long from the first one's cast (c7913fc7: his line 2602 4.3 s after it, 1398 7.7.)
+CHAIN_TAKES = 7.61
 
 -- The Radiant Plumes round the middle, and how far out: eight or four.
 OUTER = { count = 8, out = 20.0 }
@@ -91,20 +95,22 @@ BACK_AFTER_LAST_CAST = 7.38
 BACK_TIMELINE = 0.09
 BACK_TARGETABLE = 0.67
 
--- The nails: 1398 once he's free after his line, they 3.75 s on, seen (Appear 142) 0.85 s after. Their time is up 55 s
--- after they come (54.7 and 56.2.)
+-- The nails: 1398 once he's free after his line, his swing 3.6 s on, they 3.75, seen (Appear 142) 0.85 s after. Their
+-- time is up 55 s after they come (54.7 and 56.2.)
 TIMELINE_SUMMONS = 1398
 SUMMONS_AFTER = 0.09
+SUMMONS_SWING = 3.6
 NAILS_AFTER = 3.75
 NAIL_TIMELINE = 142
 NAIL_APPEARS = 0.85
 NAILS_FOR = 55.0
--- Hellfire with three nails still standing: 11036 to the Sage, 908 with none. (Whether one is as bad isn't known: here
--- it is.)
-HELLFIRE_WITH_NAILS = 12.15
+-- Hellfire with three nails still standing: 10191 to the Paladin through his block, who takes 0.57 of what the others
+-- do (11036 to the Sage, level 80), 2020 to them with none. (Whether one is as bad isn't known: here it is.)
+HELLFIRE_WITH_NAILS = 10.7
 
--- From the last nail's fall: status 775 and his line at once, 140, put in the middle (141), Hellfire's cast; it lands
--- 1.96 s on; his line 2604 and the last part 9.76 s after the fall, his swing 1 s after that.
+-- From the last nail's fall: status 775 and his line at once; then, once he's free (c7913fc7: 1.7 s into an
+-- Incinerate's lock), 140, put in the middle (141), Hellfire's cast; it lands 1.96 s on; his line 2604 and the last
+-- part 9.76 s after, his swing 1 s after that.
 STATUS_HELLFIRE = 775
 HELLFIRE_GONE = 0.13
 HELLFIRE_MIDDLE = 2.67
@@ -112,6 +118,14 @@ HELLFIRE_TIMELINE = 2.76
 HELLFIRE_CAST = 3.43
 HELLFIRE_OVER = 9.76
 HELLFIRE_SWING = 10.8
+-- Sear from there on: every 4 s of the last nail's fall (12.11 to 12.13 s after it the first he was back for, three
+-- times.)
+SEAR_EVERY = 4.04
+-- His first Incinerate then: once he has run to his target, this near it (1.20 and 1.29 s after the line, 1.78
+-- with 11 yalms to go; 1.52 once with his target walking about.)
+REACHES = 7.5
+RUNS = 8.0
+STARTS_RUNNING = 0.35
 
 -- ActorControl 31 on all four Ifrits as he says 2601. (What it does isn't known; Titan has it with his Heart.)
 CONTROL_STATE = 31
@@ -227,6 +241,9 @@ end
 function eruption(who, chain)
     return function(director)
         uses(ACTION_ERUPTION)(director)
+        if chain == #CHAIN then
+            D:usedFor(CHAIN_TAKES)
+        end
         local rows = {}
         for i, one in ipairs(D:someOf(who, IFRIT, ERUPTION_ROLES, who > 1)) do
             local last = one
@@ -237,7 +254,10 @@ function eruption(who, chain)
                 end })
             end
         end
-        D:plays(director, rows)
+        -- (Through a new part: c7913fc7's went on under his line 2602.)
+        local fight, wipes = D.fight, D.wipes
+        D:schedule(director, rows, function() return D.fight == fight and D.wipes == wipes and not away end,
+            function(d, row) row[2](d) end)
     end
 end
 
@@ -438,6 +458,7 @@ function nailsPart(director)
         D:plays(d, { { 0.0, sear } }, 6.0)
     end } })
     local free = D:freeIn()
+    director:busy_bnpc(IFRIT, free + SUMMONS_SWING)
     D:plays(director, {
         { free + SUMMONS_AFTER, acts(IFRIT, TIMELINE_SUMMONS) },
         { free + NAILS_AFTER, bringNails },
@@ -500,17 +521,19 @@ function hellfire(director)
         director:despawn_bnpc(nail)
     end
     director:focus_bnpc(IFRIT)
-    D:usedFor(HELLFIRE_OVER)
-    director:busy_bnpc(IFRIT, HELLFIRE_SWING)
+    local free = D:freeIn()
+    D:usedFor(free + HELLFIRE_OVER)
+    director:busy_bnpc(IFRIT, free + HELLFIRE_SWING)
     director:set_invulnerable(IFRIT, true)
-    director:gain_effect(ifrit, STATUS_HELLFIRE, 0, HELLFIRE_OVER)
+    director:gain_effect(ifrit, STATUS_HELLFIRE, 0, free + HELLFIRE_OVER)
     talk(director, TALK_NAILS_FALLEN)
+    searsOn(director)
     D:plays(director, {
-        { HELLFIRE_GONE, acts(IFRIT, TIMELINE_GONE) },
-        { HELLFIRE_MIDDLE, function(d) d:warp_bnpc(IFRIT, MIDDLE.x, MIDDLE.y, MIDDLE.z, 0.0) end },
-        { HELLFIRE_TIMELINE, acts(IFRIT, TIMELINE_BACK) },
-        { HELLFIRE_CAST, uses(ACTION_HELLFIRE) },
-        { HELLFIRE_OVER, function(d)
+        { free + HELLFIRE_GONE, acts(IFRIT, TIMELINE_GONE) },
+        { free + HELLFIRE_MIDDLE, function(d) d:warp_bnpc(IFRIT, MIDDLE.x, MIDDLE.y, MIDDLE.z, 0.0) end },
+        { free + HELLFIRE_TIMELINE, acts(IFRIT, TIMELINE_BACK) },
+        { free + HELLFIRE_CAST, uses(ACTION_HELLFIRE) },
+        { free + HELLFIRE_OVER, function(d)
             d:scale_action(ACTION_HELLFIRE)
             d:lose_effect(ifrit, STATUS_HELLFIRE)
             d:set_invulnerable(IFRIT, false)
@@ -520,23 +543,41 @@ function hellfire(director)
     })
 end
 
--- All both captures' but the every-Plume before it begins again (the guide's; as long after the Eruption as the rest.)
+-- (Through the last part's beginning; none while he's away.)
+function searsOn(director)
+    local fight, wipes = D.fight, D.wipes
+    D:schedule(director, { { SEAR_EVERY, function(d)
+        sear(d)
+        searsOn(d)
+    end } }, function() return D.fight == fight and D.wipes == wipes end, function(d, row) row[2](d) end)
+end
+
+-- How much later than at once he's near enough his target.
+function getsThere()
+    local it, target = himself(), D:foughtBy(IFRIT)
+    if it == nil or it.x == nil or target == nil or target.x == nil then
+        return 0.0
+    end
+    local far = math.sqrt((it.x - target.x) ^ 2 + (it.z - target.z) ^ 2)
+    return math.max(STARTS_RUNNING + (far - REACHES) / RUNS - 1.2, 0.0)
+end
+
+-- All the captures' but the every-Plume before it begins again (the guide's; as long after the Eruption as the rest.)
 function lastPart(director)
     begins("last")
     talk(director, TALK_HELLFIRE_OVER)
-    D:plays(director, { { 2.1, function(d)
-        D:plays(d, { { 0.0, sear } }, 4.0)
+    D:plays(director, { { 1.2 + getsThere(), function(d)
+        D:plays(d, {
+            { 0.0, uses(ACTION_INCINERATE) },
+            { 4.8, uses(ACTION_BURST) },
+            { 9.6, eruption(3, 3) },
+            { 17.9, cyclones(3) },
+            { 34.4, plumes(OUTER) },
+            { 42.7, plumes(INNER) },
+            { 51.0, eruption(3, 3) },
+            { 59.3, everyPlume },
+        }, 67.5)
     end } })
-    D:plays(director, {
-        { 1.3, uses(ACTION_INCINERATE) },
-        { 6.1, uses(ACTION_BURST) },
-        { 10.9, eruption(3, 3) },
-        { 19.1, cyclones(3) },
-        { 35.6, plumes(OUTER) },
-        { 43.9, plumes(INNER) },
-        { 52.2, eruption(3, 3) },
-        { 60.5, everyPlume },
-    }, 67.5)
 end
 
 -- ---- The duty ----
@@ -554,7 +595,7 @@ function byHealth(director, hp)
         return
     end
     D:bringsBack(director, IFRIT, MIDDLE, STRAYS, STOPS_AT)
-    if away or D:casting() then
+    if away then
         return
     end
     if (part == "opening" or part == "erupts" or part == "plumes") and hp < NAILS_AT then
