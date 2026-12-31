@@ -69,6 +69,8 @@ server uses for both casts and uncast effects (`action::animation_shown_on`). Th
   last boss (70), Cape Westwind's (47) and Sastasha's captain and dog in the cove (37), all built the same day. The tests run it
   for every duty; a new one goes in `DUTY_SCRIPTS`;
 * for aims: an action not aimed as retail aimed it;
+* **by eye, for every add** (it says nothing of these; since 2026-12-31): when it first moves, whom it runs at, whether a hit or
+  a Provoke turns it, and where the boss stood as it came. The razor plumes' were all in the captures, and wrong here;
 * for a run (`--run`): moving or turning where retail didn't, another lock, another aim, a cast bar that differs or is
   missing, actions never used, ActorControls retail never sent (or sent and Kawari didn't), an Appear's delay from
   the spawn, SetTarget churn, the auto-attack cadence and first swing, and (2026-12-12) how many each use of an

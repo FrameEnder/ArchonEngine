@@ -19,7 +19,7 @@ each of Titan and Garuda and four of Ifrit to the end. **Guesses**, each marked 
   Buster didn't come in one of three pulls; it always does here.
 * **Garuda**: that her order goes round every 60.3 s; what she does from 10 s after Mistral Shriek, and that the song part comes again;
   Aerial Blast with none, two or three monoliths standing (4.2, 2.6 and 1.8 times; four and one were seen); that the rounds after the
-  second are the second's, and her sisters do the same in them.
+  second are the second's, and her sisters do the same in them, the red tether going from one to the other each time (seen once.)
 * **All three**: which other weapons are in the coffers (two openings of each were recorded, every item on the wiki's lists; the rest are the lists').
 
 **Not known**: what ActorControls 30, 31 and 415 tell the client (all sent as retail sent them; 414 shows and hides, 47 takes a
@@ -28,6 +28,11 @@ tether away.)
 **After Bob's run of the Bowl of Embers of 2026-12-31** (his two marks), unplayed: the doubles' being seen, all eight plumes at
 once, and Sear going on to the end (its helper can't be hit any more.) His capture was read by eye, not with `npc-audit --run`:
 the file couldn't be brought over from the harness.
+
+**After Bob's runs of the Howling Eye (Hard) and the Navel (Hard) of 2026-12-31** (his four marks), unplayed: the plumes standing and
+running to their monoliths, Garuda kept at the north till they're off, the bots on her second sister, and the party coming in
+on the Navel's floor. Read by eye as well. The bots come in at their places in the formation, not at the eight spots a retail
+party had round the entrance (in the captures for three duties; no layout object has them, and what gives them isn't known.)
 
 ## Bob's marks of 2026-12-31 (unplayed)
 
@@ -3153,8 +3158,6 @@ Fixed in code and by test or simulation; none played yet.
 
 * A duty waits for every player's opening before it begins, and holds its enemies and the party's bots meanwhile;
   a player who never finishes it (a crash in the opening) holds the duty until they leave and someone else is ready.
-* A razor plume of the Howling Eye whose monolith is already broken goes for the player (`set_hate` on someone gone);
-  retail's choice then isn't recorded.
 * "Moving sometimes stutters" on the airship (bundle 20261111-112150): nothing on the server's side shows it (every
   PingSync answered within a millisecond, no position sent to the player there.)
 

@@ -125,6 +125,10 @@ SPOTS = {
     { x = -19.1, y = -1.9, z = 10.1, rotation = 2.12 },
     { x = 12.4, y = -1.8, z = 15.2, rotation = -2.5 },
 }
+-- Each stands where it came out till it's first hurt, 4.9 s at the most (4.7 to 5.1), and then runs: a razor plume
+-- at one of the monoliths, any of the four (where 84 of them ended, both Howling Eyes' seven captures: the nearest of
+-- the four 18 times, then 19, 22 and the farthest 25), whoever hits it on the way.
+PLUME_STANDS = 4.9
 PLUME_ENMITY = 300
 
 -- After Mistral Song began (all three runs to a tenth or two): Feather Rain from 16.1 s, every 5.2 s; Aerial Blast's
@@ -296,7 +300,7 @@ function vanish(director, spot, action, back, cast)
     end)
 end
 
--- A plume at `spot`, going for the nearest monolith (razor) or the player (satin.)
+-- A plume at `spot`, going for a monolith, any of them (razor; the player with none left) or the player (satin.)
 function bringPlume(director, layout, spot)
     local id = director:spawn_bnpc(layout, spot.x, spot.y, spot.z, spot.rotation or 0.0)
     table.insert(plumes, id)
@@ -307,28 +311,19 @@ function bringPlume(director, layout, spot)
             end
         end
     end)
-    if layout == SATIN_PLUME then
-        director:set_hate(id, nil, PLUME_ENMITY)
-        return
-    end
-    local nearest, best = nil, nil
+    director:stand_till_hit(id, PLUME_STANDS)
+    local rocks = {}
     for _, rock in ipairs(MONOLITHS) do
-        local at = ROCK_AT[rock]
-        local d = (at.x - spot.x) ^ 2 + (at.z - spot.z) ^ 2
-        if best == nil or d < best - 0.01 or (math.abs(d - best) <= 0.01 and math.random(2) == 1) then
-            nearest, best = rock, d
+        if monoliths[rock] ~= nil then
+            table.insert(rocks, rock)
         end
     end
-    director:set_hate(id, nearest, PLUME_ENMITY)
+    if layout == SATIN_PLUME or #rocks == 0 then
+        director:set_hate(id, nil, PLUME_ENMITY)
+    else
+        director:fixate_bnpc(id, rocks[math.random(#rocks)])
+    end
 end
-
--- Where the monoliths stand (the drop-in's spots.)
-ROCK_AT = {
-    [4246138] = { x = -4.867, z = 5.02 },
-    [4246139] = { x = 7.907, z = 6.31 },
-    [4246140] = { x = -6.369, z = -6.36 },
-    [4246141] = { x = 5.828, z = -5.6 },
-}
 
 function shuffledSpots()
     local spots = {}
@@ -411,6 +406,10 @@ function song(director)
                     d3:despawn_bnpc(layout)
                 end
                 monoliths = {}
+                -- The plumes after them turn to whoever has hurt them most, or the player (retail's, two runs.)
+                for _, plume in ipairs(plumes) do
+                    d3:set_hate(plume, nil, 1)
+                end
             end)
         end)
         after(FEATHER_RAIN_AFTER_SONG, function(d2)

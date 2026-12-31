@@ -2264,6 +2264,10 @@ class GarudaHardTest(HardTrialTest):
     def beaten(self, layout):
         self.lua.globals().onHealthFloor(self.director, layout, 0)
 
+    def suparna_red_first(self):
+        self.lua.execute("local r = math.random; math.random = function(n) if n == 2 then return 2 end; "
+                         "return n and r(n) or r() end")
+
     def test_aerial_blast_is_harder_the_fewer_monoliths_stand(self):
         for fallen, factor in ((0, 1.0), (1, 1.8), (3, 3.39), (4, 4.2)):
             self.setUp()
@@ -2296,16 +2300,70 @@ class GarudaHardTest(HardTrialTest):
     def test_the_plumes_go_for_the_monoliths_and_the_bots_for_the_plumes(self):
         self.pull()
         self.tick(24.0, 84.0)
-        plumes = self.named("set_hate")
+        plumes = self.named("fixate_bnpc")
         rocks = {monolith.layout for monolith in self.lua.globals().MONOLITHS.values()}
         self.assertEqual(len(plumes), 6)
         self.assertTrue({args[1] for args in plumes} <= rocks)
+        # Nothing else is theirs to go for (Bob's marks of 2026-12-31), and each stands first.
+        self.assertEqual(self.named("set_hate"), [])
+        self.assertEqual(self.named("stand_till_hit"), [[args[0], 4.9] for args in plumes])
         self.assertEqual(self.named("focus_bnpc")[-1][0], plumes[0][0])
         for args in plumes:
             self.dies(4261625, args[0])
         self.assertEqual(self.named("focus_bnpc")[-1][0], self.BOSS)
 
+    def test_a_plume_whose_monolith_is_gone_turns_to_the_party(self):
+        self.pull()
+        self.lua.execute("math.random = function(n) return n and 1 or 0.0 end")
+        self.tick(24.0, 84.0)
+        first = 4261604
+        after = [args[0] for args in self.named("fixate_bnpc") if args[1] == first]
+        self.assertEqual(len(after), 6)
+        self.lua.globals().onHealthFloor(self.director, first, 0)
+        self.tick(1.5)
+        self.assertEqual(self.named("set_hate"), [])
+        self.tick(1.5)
+        self.assertEqual([[args[0], args[2]] for args in self.named("set_hate")], [[id, 1] for id in after])
+
+    def test_her_tank_leaves_her_at_the_north_till_the_plumes_are_on_their_way(self):
+        """Bob's run of 2026-12-31: brought back to the middle, she let the first six out among the party. Retail's stood
+        at the north till 4.6 s after the last two (f7428381.)"""
+        self.pull()
+        self.boss_at = (0.0, -21.7)
+        self.fighting = 2  # a bot
+        self.tick(3.0, 84.0)
+        while not self.used(1390):
+            self.tick(0.5)
+        self.calls.clear()
+        self.tick(18.5)
+        self.assertEqual(len([args for args in self.named("spawn_bnpc") if args[0] == 4261625]), 6)
+        self.assertEqual(self.named("member_position"), [])
+        self.tick(3.0)
+        self.assertTrue(self.named("member_position"))
+
+    def test_either_sisters_is_the_red_one_first_and_the_others_next(self):
+        firsts = set()
+        for pick in (1, 2):
+            self.setUp()
+            self.lua.execute(f"local r = math.random; math.random = function(n) if n == 2 then return {pick} end; "
+                             "return n and r(n) or r() end")
+            self.to_her_sisters()
+            seen = []
+            for _ in range(3):
+                while 35 not in [args[1] for args in self.named("bnpc_control")]:
+                    self.tick(0.5)
+                ties = {list(args[2].values())[1]: args[0] for args in self.named("bnpc_control") if args[1] == 35}
+                seen.append(ties[11])
+                for layout in (self.CHIRADA, self.SUPARNA):
+                    self.beaten(layout)
+                self.calls.clear()
+            self.assertEqual(len(set(seen[:2])), 2)
+            self.assertEqual(seen[0], seen[2])
+            firsts.add(seen[0])
+        self.assertEqual(firsts, {self.CHIRADA, self.SUPARNA})
+
     def test_a_sister_beaten_takes_what_she_gave_with_her(self):
+        self.suparna_red_first()
         self.to_her_sisters()
         gained = {args[1]: args[4] if len(args) > 4 else None for args in self.named("gain_effect")}
         self.assertEqual(gained, {290: None, 279: -2510})
@@ -2320,6 +2378,7 @@ class GarudaHardTest(HardTrialTest):
         self.assertNotIn(1384, self.used())
 
     def test_only_a_sister_left_standing_shrieks(self):
+        self.suparna_red_first()
         self.to_her_sisters()
         self.beaten(self.CHIRADA)
         self.tick(35.0)
@@ -2351,7 +2410,7 @@ class GarudaHardTest(HardTrialTest):
             self.assertEqual({args[0]: args[1] for args in self.named("spawn_bnpc")
                               if args[0] in (self.CHIRADA, self.SUPARNA)}, {self.CHIRADA: 21.41, self.SUPARNA: -21.26})
             ties = {args[0]: list(args[2].values())[1] for args in self.named("bnpc_control") if args[1] == 35}
-            self.assertEqual(ties, {self.CHIRADA: 11, self.SUPARNA: 4})
+            self.assertEqual((set(ties), set(ties.values())), ({self.CHIRADA, self.SUPARNA}, {11, 4}))
             for layout in (self.CHIRADA, self.SUPARNA):
                 self.beaten(layout)
             self.tick(45.0)
@@ -4396,6 +4455,10 @@ class HowlingEyeGarudaTest(FrameworkScriptTest):
         g.bringPlume(self.director, 4246290, self.lua.table_from({"x": 0, "y": -2, "z": -18}))
         g.bringPlume(self.director, 4246290, self.lua.table_from({"x": 0, "y": -2, "z": -18}))
         fell, stays = list(g.plumes.values())
+        # Each stands, then runs at any of the monoliths, not the nearest (18 of 84 did), whoever hits it.
+        self.assertEqual(self.named("stand_till_hit"), [[fell, 4.9], [stays, 4.9]])
+        self.assertTrue({args[1] for args in self.named("fixate_bnpc")} <= set(g.MONOLITHS.values()))
+        self.assertEqual(self.named("set_hate"), [])
         g.onActorDeath(self.director, 4246290, self.lua.table_from({"x": 0, "y": 0, "z": 0}), fell)
         for _ in range(45):
             self.update({**party, **garuda}, {4246177: 100, rock: 64})

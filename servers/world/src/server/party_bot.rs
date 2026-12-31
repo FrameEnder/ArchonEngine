@@ -56,7 +56,7 @@ use crate::{
     server::{
         WorldServer,
         actor::{NetworkedActor, NpcState, NpcTarget, set_character_mode, update_actor_hp_mp},
-        bot_friends,
+        bot_friends, brink,
         dodge::{self, DODGE_MARGIN, Danger},
         effect::gain_effect_instance,
         glamour,
@@ -3890,7 +3890,10 @@ fn formation_spot_now(
         .get(&id)
         .and_then(|bot| bot.diamond)
         .unwrap_or((-FOLLOW_DISTANCE, 0.0));
-    let spot = spot_around(anchor, facing, ahead, side);
+    let spot = brink::on_the_floor(
+        instance.brink.as_ref(),
+        spot_around(anchor, facing, ahead, side),
+    );
     // On the player's floor: the spot's settled floor if it's near theirs, else where they stand.
     let settled = match instance.collision.as_deref() {
         Some(collision) => collision.settle(spot),
@@ -3926,7 +3929,10 @@ pub fn spots_beside(
     bots.into_iter()
         .map(|(id, bot)| {
             let (ahead, side) = bot.diamond.unwrap_or((-FOLLOW_DISTANCE, 0.0));
-            let spot = spot_around(to, facing, ahead, side);
+            let spot = brink::on_the_floor(
+                instance.brink.as_ref(),
+                spot_around(to, facing, ahead, side),
+            );
             let settled = match instance.collision.as_deref() {
                 Some(collision) => collision.settle(spot),
                 None => instance.navmesh.ground_under(spot).unwrap_or(spot),
@@ -4393,6 +4399,7 @@ fn update_party(
     // What lies on the ground (`dodge::Hazard`: among the dangers too, so whoever is in one leaves): no spot of the
     // fight's is in one, and no walk goes through one.
     let hazards: Vec<dodge::Hazard> = dodge::hazards(instance, now);
+    let floor = instance.brink;
     // A boss room's floor while its boss is fought: no spot off it counts (`dodge::arena`.)
     let arena = dodge::arena(instance);
     let mut dodges: Vec<(ObjectId, Option<dodge::Dodge>)> = Vec::new();
@@ -4861,7 +4868,9 @@ fn update_party(
             let facing = formation_facing.unwrap_or_default();
             let (ahead, side) = spots.get(bot_id).copied().unwrap_or((-2.0, 0.0));
             let here = spawn.common.position.0;
-            let spot = dodge::keep_out(spot_around(anchor, facing, ahead, side), here, &hazards);
+            let place =
+                brink::on_the_floor(floor.as_ref(), spot_around(anchor, facing, ahead, side));
+            let spot = dodge::keep_out(place, here, &hazards);
             let flat = |a: Vec3A, b: Vec3A| Vec3A::new(a.x - b.x, 0.0, a.z - b.z).length();
             // Out of combat the bot walks itself (`walking_itself`: NPCs' own walking leaves it alone), so nothing
             // else steers it: with both, it reached its spot and was pulled back along its old path, to and fro
@@ -5072,6 +5081,8 @@ fn update_party(
                     .iter()
                     .filter(|enemy| {
                         enemy.after != Some(*bot_id)
+                            // (Nor one whose target its director has fixed: `Instance::fixed_targets`.)
+                            && !instance.fixed_targets.contains_key(&enemy.id)
                             && !instance.attacks_held.contains(&enemy.id)
                             && !held_by_another_tank(enemy.after, *bot_id, &tanks)
                     })
@@ -5623,13 +5634,14 @@ fn away_from_reflection(engaged: &[Engaged], chosen: ObjectId, class_job: u8) ->
         .unwrap_or(chosen)
 }
 
-/// The first of the enemies fighting the party (or that the director has them fight) that the director has the
-/// damage dealers go for first (`Instance::party_focus`.)
-fn focused(engaged: &[Engaged], focus: &HashSet<ObjectId>) -> Option<ObjectId> {
-    engaged
+/// Of the enemies fighting the party (or that the director has them fight), the one the director last had the damage
+/// dealers go for first (`Instance::party_focus`.)
+fn focused(engaged: &[Engaged], focus: &[ObjectId]) -> Option<ObjectId> {
+    focus
         .iter()
-        .find(|enemy| focus.contains(&enemy.id))
-        .map(|enemy| enemy.id)
+        .rev()
+        .find(|id| engaged.iter().any(|enemy| enemy.id == **id))
+        .copied()
 }
 
 /// Whether attacking an enemy does anything: it can be hit, and isn't held at its health floor by the director and at
@@ -5763,13 +5775,23 @@ mod tests {
             statuses: Vec::new(),
         };
         let engaged = [enemy(1), enemy(2)];
-        assert_eq!(focused(&engaged, &HashSet::new()), None);
+        assert_eq!(focused(&engaged, &[]), None);
+        assert_eq!(focused(&engaged, &[ObjectId(2)]), Some(ObjectId(2)));
+        // One that's gone isn't gone after.
+        assert_eq!(focused(&engaged, &[ObjectId(3)]), None);
+        // The last named first, whatever was named before (Garuda, then her second sister), then those before it.
         assert_eq!(
-            focused(&engaged, &HashSet::from([ObjectId(2)])),
+            focused(&engaged, &[ObjectId(1), ObjectId(2)]),
             Some(ObjectId(2))
         );
-        // One that's gone isn't gone after.
-        assert_eq!(focused(&engaged, &HashSet::from([ObjectId(3)])), None);
+        assert_eq!(
+            focused(&engaged, &[ObjectId(2), ObjectId(1)]),
+            Some(ObjectId(1))
+        );
+        assert_eq!(
+            focused(&engaged, &[ObjectId(1), ObjectId(3)]),
+            Some(ObjectId(1))
+        );
     }
 
     /// Bob's mark of 2026-11-26: "bots are not avoiding the electrocution radius". The Praetorium's second boss in the

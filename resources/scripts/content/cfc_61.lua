@@ -107,7 +107,14 @@ SPOTS = {
     { x = -19.1, y = -1.9, z = 10.1, rotation = 2.12 },
     { x = 12.4, y = -1.8, z = 15.2, rotation = -2.5 },
 }
+-- Each stands where it came out till it's first hurt, 4.9 s at the most (4.8 to 5.1), and then runs: a razor plume
+-- at one of the monoliths, any of the four (where 84 of them ended, both Howling Eyes' seven captures: the nearest of
+-- the four 18 times, then 19, 22 and the farthest 25), whoever hits it on the way.
+PLUME_STANDS = 4.9
 PLUME_ENMITY = 300
+-- Her tanks keep her where she sang till the first six are on their way (she moved 4.6 s after the last two in
+-- f7428381.)
+STAYS_NORTH = 4.5
 -- Left standing, each blows 24.9 s after it came (its timeline; fourteen razor plumes and the satin one): ActorControl
 -- 31 on it 5.1 s before, and back 0.6 s after.
 PLUME_SWELLS = 19.85
@@ -158,7 +165,8 @@ STORM_PLUMES = { 0.94, 5.77, 11.01, 15.84 }
 
 -- Her sisters, from her vanishing: her line the first time, the log's 2121 after, 1413, they're out (seen, Appear 142,
 -- 0.74 s after), and their tethers to her (ActorControl 35: channeling 11 red, 4 green), each with its status on her.
--- The first time Suparna's is the red one and Chirada's the green; the second the other way round.
+-- Whose is the red one changes: the first time Suparna's in f7428381 and 1fe61bf6, Chirada's in c7913fc7; the second
+-- (once) the other way round from the first. So: either, then each time the other (a guess past the second.)
 TIMELINE_SISTERS = 1413
 LOG_SISTERS = 2121
 SISTERS_TIMELINE = 4.43
@@ -174,10 +182,6 @@ GREEN = { channeling = 4, status = 279, heals = 2510 }
 SISTERS_AT = {
     { [CHIRADA] = { 14.97, -1.88, -12.63, -0.837 }, [SUPARNA] = { -13.48, -1.86, -14.12, 0.61 } },
     { [CHIRADA] = { 21.41, -1.85, 0.6, -1.674 }, [SUPARNA] = { -21.26, -1.83, 0.19, 1.603 } },
-}
-TETHERS = {
-    { [CHIRADA] = GREEN, [SUPARNA] = RED },
-    { [CHIRADA] = RED, [SUPARNA] = GREEN },
 }
 -- A sister beaten: gone 1.1 s after her fading.
 SISTER_GONE = 1.1
@@ -209,13 +213,16 @@ LOOT = { [COFFER] = { { 9228, 36136 }, { 1674, 36136 }, { 1744, 36136 }, { 1814,
 CUTSCENE_END = 366
 CUTSCENE_END_PARAMS = { 1, 18, 0, 0 }
 
--- Her tank, a bot, brings her back to the middle once she's strayed this far.
+-- Her tank, a bot, brings her back to the middle once she's strayed this far (but from Mistral Song till the first
+-- plumes are on their way: `stays`.)
 STRAYS = 12.0
 STOPS_AT = 5.0
 
 garuda = nil
 part = nil
 away = false
+stays = false
+red = nil
 monoliths = {}
 stages = {}
 plumes = {}
@@ -252,6 +259,8 @@ end
 function reset()
     part = nil
     away = false
+    stays = false
+    red = nil
     stages = {}
     plumes = {}
     sisters = {}
@@ -355,6 +364,7 @@ end
 
 function begins(which)
     part = which
+    stays = false
     D:newPart()
 end
 
@@ -385,10 +395,11 @@ end
 function bringPlume(director, spot, satin)
     local layout = satin and SATIN_PLUME or RAZOR_PLUME
     local id = director:spawn_bnpc(layout, spot.x, spot.y, spot.z, spot.rotation) or layout
-    table.insert(plumes, { id = id, satin = satin })
+    local plume = { id = id, satin = satin }
+    table.insert(plumes, plume)
     local function there()
-        for _, plume in ipairs(plumes) do
-            if plume.id == id then
+        for _, it in ipairs(plumes) do
+            if it == plume then
                 return true
             end
         end
@@ -398,13 +409,16 @@ function bringPlume(director, spot, satin)
         { PLUME_SWELLS, function(d) d:bnpc_control(id, CONTROL_STATE, { 0, 0, 0, 1 }) end },
         { PLUME_BLOWN, function(d) d:bnpc_control(id, CONTROL_STATE, { 0, 0, 0, 0 }) end },
     }, there)
-    -- A razor plume goes for a monolith, any of them; with none left, and a satin one, for one of the party.
+    director:stand_till_hit(id, PLUME_STANDS)
+    -- A razor plume goes for a monolith, any of them, and nothing else; with none left, and a satin one, for one of the
+    -- party.
     local rocks = standingMonoliths()
     if satin or #rocks == 0 then
         local one = D:someOf(1)[1]
         director:set_hate(id, one and one.id, PLUME_ENMITY)
     else
-        director:set_hate(id, rocks[math.random(#rocks)], PLUME_ENMITY)
+        plume.rock = rocks[math.random(#rocks)]
+        director:fixate_bnpc(id, plume.rock)
     end
     focus(director)
 end
@@ -472,6 +486,7 @@ end
 -- 60 % 10.6 s after it: from there her order goes on, and the whole part comes again after it (guesses.)
 function songPart(director)
     begins("song")
+    stays = true
     vanishes(director, NORTH)
     D:plays(director, {
         { BACK_AFTER, canBeHurt },
@@ -482,6 +497,7 @@ function songPart(director)
                 { PLUMES_AFTER_SONG, function(d2)
                     plumesCome(d2, FIRST_PLUMES)
                 end },
+                { PLUMES_AFTER_SONG + FIRST_PLUMES[#FIRST_PLUMES] + STAYS_NORTH, function() stays = false end },
                 { 12.95, downburst },
                 { 19.35, wheel },
                 { 22.3, friction },
@@ -547,6 +563,19 @@ function blastPart(director)
     })
 end
 
+-- A monolith's gone: the plumes after it turn to whoever has hurt them most, or one of the party (as it's let go, 2.3
+-- to 2.7 s after it crumbled, in four captures; none to another monolith, though three stood once.)
+function monolithGone(director, layout)
+    director:despawn_bnpc(layout)
+    for _, plume in ipairs(plumes) do
+        if plume.rock == layout then
+            plume.rock = nil
+            local one = D:someOf(1)[1]
+            director:set_hate(plume.id, one and one.id, 1)
+        end
+    end
+end
+
 -- A monolith goes on to stage `to`, through those before it.
 function crumbles(director, monolith, to)
     local layout = monolith.layout
@@ -557,7 +586,7 @@ function crumbles(director, monolith, to)
     if to == #MONOLITH_STAGES then
         monoliths[layout] = nil
         director:eobj_control(monolith.eobj, CONTROL_EOBJ_STATE, { EOBJ_CRUMBLED })
-        keepsOn(director, { { MONOLITH_GONE, function(d) d:despawn_bnpc(layout) end } })
+        keepsOn(director, { { MONOLITH_GONE, function(d) monolithGone(d, layout) end } })
     end
     keepsOn(director, { { STAGE_TIMELINE, function(d)
         d:play_action_timeline(layout, MONOLITH_STAGES[to].timeline)
@@ -691,10 +720,15 @@ function sistersPart(director, which)
 end
 
 function bringSisters(director, which)
+    if red == nil then
+        red = math.random(2) == 1 and CHIRADA or SUPARNA
+    else
+        red = red == CHIRADA and SUPARNA or CHIRADA
+    end
     for _, layout in ipairs({ CHIRADA, SUPARNA }) do
         local spot = SISTERS_AT[which][layout]
         local id = director:spawn_bnpc(layout, spot[1], spot[2], spot[3], spot[4]) or layout
-        sisters[layout] = { id = id, fighting = true, tie = TETHERS[which][layout] }
+        sisters[layout] = { id = id, fighting = true, tie = layout == red and RED or GREEN }
         director:appear_bnpc(layout, SISTER_TIMELINE, SISTER_APPEARS)
         director:set_health_floor(layout, 1)
         director:join_fight(id, GARUDA)
@@ -807,7 +841,7 @@ function byHealth(director, health)
         return
     end
     local early = part == "opening" or part == "song" or part == "shriek"
-    if early or part == "plumes" then
+    if (early or part == "plumes") and not stays then
         D:bringsBack(director, GARUDA, MIDDLE, STRAYS, STOPS_AT)
     end
     if (early or part == "plumes") and hp < BLAST_AT then

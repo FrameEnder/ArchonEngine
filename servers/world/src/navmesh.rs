@@ -76,6 +76,31 @@ pub const MAX_OFF_MESH_GAP: f32 = 15.0;
 /// How far (half-sizes across, up, across, in yalms) a path's ends look for the navmesh, nearest first.
 const PATH_END_SEARCH: [[f32; 3]; 3] = [[2.0, 4.0, 2.0], [6.0, 8.0, 6.0], [15.0, 15.0, 15.0]];
 
+/// How far from its start, in yalms, `way_from_the_edge` looks for navmesh that gets where it's going, nearest first, and in how many directions.
+const EDGE_STEPS: [f32; 4] = [0.5, 1.0, 1.5, 2.0];
+const EDGE_WAYS: usize = 16;
+
+/// The way of someone put down off the navmesh, in an arena's edge, where the nearest of it doesn't get where they're
+/// going: from the nearest spot round `start` that has navmesh (`ground`) and a whole way on (`way`.) The nearest can be the
+/// wrong side of a wall: the Howling Eyes' plume at (22.3, -0.1) was nearer the strip outside the arena, and ran round and
+/// round on that (Bob's run of 2026-12-31.)
+pub fn way_from_the_edge(
+    start: Vec3A,
+    ground: impl Fn(Vec3A) -> Option<Vec3A>,
+    way: impl Fn(Vec3A) -> Option<Vec<Vec3A>>,
+) -> Option<Vec<Vec3A>> {
+    EDGE_STEPS
+        .iter()
+        .flat_map(|step| {
+            (0..EDGE_WAYS).map(move |turn| {
+                let (sin, cos) = (std::f32::consts::TAU * turn as f32 / EDGE_WAYS as f32).sin_cos();
+                start + Vec3A::new(sin * step, 0.0, cos * step)
+            })
+        })
+        .filter_map(ground)
+        .find_map(way)
+}
+
 /// How many random spots `find_wander_position` tries for one within its radius.
 const WANDER_TRIES: usize = 4;
 

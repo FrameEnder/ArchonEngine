@@ -1179,8 +1179,10 @@ with every battle talk, ActionTimeline and plume of the fight (`58-09ecf8e7`, `5
 * **After 661** (one run, at 3 %) nothing more is recorded: here Aerial Blast again 33.0 s after 661 began, then the
   satin plumes and 661 as before, over and over (a guess from the spacing of Mistral Song and Aerial Blast.)
 
-**The plumes** (`TrialRazorPlume_238.json`, `TrialSatinPlume_688.json`): no auto-attack; a razor plume goes for the
-nearest monolith from where it came, a satin plume for the player; one left standing blows (665, round itself: 705 to a
+**The plumes** (`TrialRazorPlume_238.json`, `TrialSatinPlume_688.json`): no auto-attack; it stands where it
+came till it's first hurt, 4.9 s at the most, then a razor plume runs at one of the monoliths, any of them (until 2026-12-31
+the nearest here: 18 of 84 on retail), whoever hits it, a satin plume at the player ([the hard one's](#the-howling-eye-hard));
+one left standing blows (665, round itself: 705 to a
 monolith, about 200 to the party) 24.7 s after it came and falls 2.3 s later (ActorControl Kill; the director's
 `kill_bnpc`). 3 of 42 razor plumes and 1 of 8 satin plumes did.
 
@@ -2415,14 +2417,28 @@ back, three times the same to a tenth. Friction is never on whom she fights.
 | +15.1 s | Great Whirlwinds (1386), four circles every 6.08 s, for 82 s, her sisters beaten or not |
 | +38.3 s (3704) | from the south: Chirada (1567) and Suparna (1566), a red tether (290: 1.3 times her damage) and a green one (279: 2510 every 3 s) |
 | +65.8 s from there | whirlwinds in pairs going round, seven razor plumes and a satin one (1535: Sleep, 9 s), and at 32.9 the Eye of the Storm (1387: a ring from 12 yalms, drawing in), fourteen times |
-| +53.2 s | her sisters from the east and west, each with the other's tether (log 2121, no line) |
+| +53.2 s | her sisters from the east and west, each with the tether the other had (log 2121, no line) |
 
 **The monoliths** (240) crack below 65 %, break below 35 % and are held at 1 HP (`onHealthFloor`), where they go: ActorControl
 31 `[0, 0, 118]`, 116 and 112 with 1713, 1714 and 1715. A plume left standing blows 24.9 s after it came (Featherlance
 1388: 2320 to a monolith, 250 to a healer; Thermal Tumult 1389.)
 
+**The plumes stand, then run** (2026-12-31, Bob's marks: "razor plume doesn't spread out like in retail"; from all seven
+captures of both Howling Eyes). Each stands where it came out till it's first hurt or for 4.7 to 5.1 s, then runs: a razor
+plume at a monolith, stopping 4.8 yalms from its middle. Which one is chance: of 84 that got there, 18 were at the nearest of the
+four, 19, 22 and 25 at the next. **No hit and no Provoke turns one**, a party of eight's neither; as its monolith is let go
+(2.3 to 2.7 s after it crumbled) it turns to whoever has hurt it most, not to another monolith. Kawari's hated its monolith by
+300 and turned on the first to hit it. Now `director:stand_till_hit` and `director:fixate_bnpc`. The first six come from the
+north, where her tanks keep her till they're off (she moved 4.6 s after the last two); the bots took her back to the
+middle after Mistral Song, so the six came out among the party. The one at (22.3, -0.1) is in the arena's edge, off the navmesh,
+and circled the strip outside: it comes in by the nearest navmesh that has a way (`navmesh::way_from_the_edge`.)
+
 **Her sisters** go at 1 HP: untargetable, ActorControl 607, their status off her, deleted 1.1 s later. Left standing 43.3 s,
-their tethers go, they vanish, come back in the middle and Mistral Shriek (2585 and 2760 each), and then they're gone.
+their tethers go, they vanish, come back in the middle and Mistral Shriek (2585 and 2760 each), and then they're gone. 9786 HP
+each. Who has the red tether first is either (Suparna twice, Chirada in c7913fc7), and the other the next time (seen once.)
+In Bob's run of 2026-12-31 both tethers did what retail's do (1.3 times, 2510 and 2586 healed), but the bots left the second
+sister standing for her last 43 s: whoever the director had them focus stayed a focus, Garuda first. Now the last named comes
+first (`Instance::party_focus`), in every duty.
 
 ### What the third run changed
 

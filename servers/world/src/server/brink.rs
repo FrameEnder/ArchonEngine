@@ -76,6 +76,36 @@ impl Brink {
     }
 }
 
+/// A spot beside someone (a place in the formation), on the instance's floor if it has one's edge: the bots that came into
+/// the Navel (Hard) behind their player, 1 yalm from its edge, were put 0.6 to 1.4 yalms past it, and fell to their death
+/// before he had seen the arena; three more walked there after him (Bob's mark of 2026-12-31.)
+pub fn on_the_floor(brink: Option<&Brink>, spot: Vec3A) -> Vec3A {
+    brink.map_or(spot, |brink| brink.arena().keep_inside(spot))
+}
+
+/// The instance's floor as its director has it. As it's first said, the bots already in, past its edge, are put on it.
+pub fn set(network: &Arc<Mutex<NetworkState>>, instance: &mut Instance, brink: Option<Brink>) {
+    let first = instance.brink.is_none();
+    instance.brink = brink;
+    let Some(brink) = brink.filter(|_| first) else {
+        return;
+    };
+    let past: Vec<(ObjectId, Vec3A)> = instance
+        .party_bots
+        .keys()
+        .filter_map(|id| Some((*id, instance.find_actor(*id)?.position().0)))
+        .filter(|(_, at)| brink.is_past(*at))
+        .collect();
+    for (actor, at) in past {
+        put_back(
+            network,
+            instance,
+            actor,
+            Position(on_the_floor(Some(&brink), at)),
+        );
+    }
+}
+
 /// How far down one is `seconds` after they began to fall.
 pub fn fallen(seconds: f32) -> f32 {
     let to_full = FALLS_AT / FALLS_FASTER;
@@ -261,6 +291,53 @@ mod tests {
 
     use super::*;
     use crate::server::test_world::{TestWorld, control_from};
+
+    /// Bob's mark of 2026-12-31 in the Navel (Hard): "I just spawned in with my bot party dead in the middle of the arena
+    /// before they was revived". He comes in at (0, 24), the floor's edge at 25, and the places behind him were past it.
+    #[test]
+    fn the_party_comes_in_on_the_floor() {
+        use crate::server::party_bot::spots_beside;
+        let mut world = TestWorld::new();
+        let player = world.player(1, [0.0, 0.0, 24.0]);
+        let places = [(-1.5, -2.0), (-2.4, 0.7), (-1.5, 1.9), (-2.4, -0.7)];
+        let bots: Vec<ObjectId> = (0..4)
+            .map(|n| world.player_npc(100 + n, player, [n as f32 - 2.0, 0.0, 26.4]))
+            .collect();
+        for (bot, place) in bots.iter().zip(places) {
+            world.instance.party_bots.get_mut(bot).unwrap().diamond = Some(place);
+        }
+        // In before their director said what floor it is: they're put on it, not left to fall.
+        set(&world.network, &mut world.instance, Some(navel(25.0)));
+        let now = Instant::now();
+        for tick in 0..8 {
+            update(
+                &world.network,
+                &mut world.instance,
+                now + Duration::from_millis(500 * tick),
+            );
+        }
+        for bot in &bots {
+            assert_eq!(hp(&world, *bot), 1500);
+        }
+        // And every place beside him is on it, each its own.
+        let spots = spots_beside(
+            &world.instance,
+            player,
+            Vec3A::new(0.0, 0.0, 24.0),
+            -std::f32::consts::PI,
+        );
+        assert_eq!(spots.len(), 4);
+        for (index, (_, spot)) in spots.iter().enumerate() {
+            assert!(!navel(25.0).is_past(*spot), "{spot}");
+            for (_, other) in &spots[..index] {
+                assert!(spot.distance(*other) > 0.5);
+            }
+        }
+        // A ring that goes later takes whoever stands on it, as before.
+        set(&world.network, &mut world.instance, Some(navel(20.0)));
+        update(&world.network, &mut world.instance, now);
+        assert_eq!(world.instance.falling.len(), 4);
+    }
 
     fn navel(radius: f32) -> Brink {
         Brink {

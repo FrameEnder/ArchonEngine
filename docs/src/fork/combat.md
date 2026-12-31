@@ -973,6 +973,13 @@ it says they are. A bot thrown past the edge (`action::throw_npc`) or left on a 
 Bob's Chronofoil capture 4e6e5a6c, and another of the party thrown off with him; both died in the same instant, 25 and 42 yalms
 down, so 30 here. Tests in `brink.rs`.
 
+**The party comes in on it** (2026-12-31; Bob's mark in the Navel (Hard): "I just spawned in with my bot party dead in the
+middle of the arena"). Players come in at (0, 24), a yalm from the edge, and the formation's places behind him were at 25.5 to
+26.4: four bots fell before he had seen the arena, two more as they followed him. Every place beside a player (coming in,
+getting up, a wipe, a warp, following) is now on the floor (`brink::on_the_floor`), and the bots already in as the director
+first says what floor it is are put on it (`brink::set`.) Retail's eight stood within 1.7 yalms of the entrance circle's middle,
+at the same eight spots in both captures (4e6e5a6c, c7913fc7), 22.4 to 25.05 from the arena's middle.
+
 ## In a granite gaol
 
 (2026-12-30.) One with status 292 is out of everyone's reach (`modifiers::in_a_gaol`): an enemy's action passes them by,

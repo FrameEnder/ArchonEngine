@@ -755,7 +755,12 @@ Feet: <item name> | <dye>
 * **On what's left of the floor.** They stand inside the floor Geocrush will leave, and nobody's dodge goes past its edge
   (`director:floor`, [Combat](combat.md#off-the-edge-serverbrinkrs)); one a Landslide throws past it falls and is lost, as a player.
 * **What has to fall first** is the party's focus, one at a time: nails, a gaol, the Heart, the satin plume, the sister with
-  the green tether and then the other, razor plumes. In a gaol they do nothing till it breaks.
+  the green tether and then the other, razor plumes. In a gaol they do nothing till it breaks. The last one named comes first,
+  those before it once it's gone (2026-12-31; it was a set, and naming the boss once left her in it.)
+* **What a director fixed on someone** (`fixate_bnpc`: razor plumes) no tank provokes.
+* **By the arena's edge** (2026-12-31) a bot whose spot round the boss is off the navmesh stops where the navmesh ends if it reaches
+  the boss from there; it went round by its player's footsteps. Its place beside its player is on the floor
+  ([Combat](combat.md#off-the-edge-serverbrinkrs)).
 
 ## Not done yet
 

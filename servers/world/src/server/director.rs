@@ -158,6 +158,17 @@ pub enum LuaDirectorTask {
     DespawnBattleNpc {
         layout_id: u32,
     },
+    /// Fix a BNpc's (actor or layout ID) target on someone (`Instance::fixed_targets`), or no longer (None).
+    FixateBattleNpc {
+        who: u32,
+        on: Option<u32>,
+    },
+    /// Keep a BNpc (actor or layout ID) where it stands till it's hurt, `seconds` at the most
+    /// (`Instance::standing_till_hit`.)
+    StandTillHit {
+        who: u32,
+        seconds: f32,
+    },
     /// Have the party's damage dealers go for an NPC (actor or layout ID) first (`Instance::party_focus`.)
     FocusBattleNpc {
         who: u32,
@@ -1372,6 +1383,16 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        methods.add_method_mut("fixate_bnpc", |_, this, (who, on): (u32, Option<u32>)| {
+            this.tasks
+                .push(LuaDirectorTask::FixateBattleNpc { who, on });
+            Ok(())
+        });
+        methods.add_method_mut("stand_till_hit", |_, this, (who, seconds): (u32, f32)| {
+            this.tasks
+                .push(LuaDirectorTask::StandTillHit { who, seconds });
+            Ok(())
+        });
         methods.add_method_mut("focus_bnpc", |_, this, who: u32| {
             this.tasks.push(LuaDirectorTask::FocusBattleNpc { who });
             Ok(())
@@ -4311,9 +4332,38 @@ fn run_director_tasks(
                     );
                 }
             }
+            LuaDirectorTask::FixateBattleNpc { who, on } => {
+                let Some(actor_id) = resolve_bnpc(instance, *who) else {
+                    tracing::warn!("Failed to find bnpc {who} to fix its target!");
+                    continue;
+                };
+                match on.and_then(|on| actor_or_bnpc(instance, on)) {
+                    Some(target) => {
+                        instance.fixed_targets.insert(actor_id, target);
+                        // It takes the fight up on the next NPC tick, as being attacked does.
+                        if let Some(actor) = instance.find_actor_mut(actor_id) {
+                            actor.add_enmity(target, 1);
+                        }
+                    }
+                    None => {
+                        instance.fixed_targets.remove(&actor_id);
+                    }
+                }
+            }
+            LuaDirectorTask::StandTillHit { who, seconds } => {
+                let Some(actor_id) = resolve_bnpc(instance, *who) else {
+                    tracing::warn!("Failed to find bnpc {who} to have stand till it's hit!");
+                    continue;
+                };
+                instance.standing_till_hit.insert(
+                    actor_id,
+                    Instant::now() + Duration::from_secs_f32(seconds.max(0.0)),
+                );
+            }
             LuaDirectorTask::FocusBattleNpc { who } => {
                 if let Some(actor_id) = resolve_bnpc(instance, *who) {
-                    instance.party_focus.insert(actor_id);
+                    instance.party_focus.retain(|focus| *focus != actor_id);
+                    instance.party_focus.push(actor_id);
                 }
             }
             LuaDirectorTask::ShareHealth { one, other } => {
@@ -5416,7 +5466,7 @@ fn run_director_tasks(
                 }
             }
             LuaDirectorTask::Floor { brink } => {
-                instance.brink = *brink;
+                crate::server::brink::set(&network, instance, *brink);
             }
             LuaDirectorTask::Hazard {
                 key,

@@ -2913,7 +2913,7 @@ fn a_layouts_every_npc_goes_and_takes_the_focus_with_it() {
     let mut expected = claws.clone();
     expected.sort_by_key(|id| id.0);
     assert_eq!(found, expected);
-    world.instance.party_focus.insert(claws[1]);
+    world.instance.party_focus.push(claws[1]);
     for claw in &claws {
         world
             .network
@@ -6971,4 +6971,73 @@ fn a_guard_stands_at_its_post() {
         (stands(sentry), stands(monster), stands(still)),
         (true, false, true)
     );
+}
+
+/// Bob's marks of 2026-12-31 in The Howling Eye (Hard), "razor plume doesn't spread out like in retail": Kawari's plumes,
+/// hit as they came, turned on the party and never ran to the monoliths. Retail's (seven Chronofoil captures) stand till
+/// they're hurt, 4.9 s at the most, then run at theirs whoever hits them, till it's gone.
+#[test]
+fn a_plume_stands_and_then_goes_for_its_monolith_alone() {
+    use crate::server::npc_behavior::{stand_no_longer, whom_it_goes_for};
+    use std::collections::{HashMap, HashSet};
+    use std::time::{Duration, Instant};
+
+    let (rock, tank) = (ObjectId(1), ObjectId(2));
+    let nobody = HashSet::new();
+    let mut enmity = HashMap::from([(rock, 1), (tank, 50000)]);
+    let goes_for =
+        |fixed, enmity: &HashMap<_, _>| whom_it_goes_for(fixed, enmity, &nobody, Some(rock));
+    assert_eq!(goes_for(Some(rock), &enmity), Some(rock));
+    assert_eq!(goes_for(None, &enmity), Some(tank));
+    // The monolith gone, it turns to whoever has hurt it most.
+    enmity.remove(&rock);
+    assert_eq!(goes_for(Some(rock), &enmity), Some(tank));
+
+    let mut world = TestWorld::new();
+    let now = Instant::now();
+    let plumes: Vec<ObjectId> = (0..2)
+        .map(|n| world.enemy(ENEMY + n, [n as f32, 0.0, 0.0], 1915))
+        .collect();
+    for plume in &plumes {
+        world
+            .instance
+            .standing_till_hit
+            .insert(*plume, now + Duration::from_secs_f32(4.9));
+    }
+    let stands = |world: &TestWorld| {
+        plumes
+            .iter()
+            .map(|plume| world.instance.standing_till_hit.contains_key(plume))
+            .collect::<Vec<_>>()
+    };
+    stand_no_longer(&mut world.instance, now + Duration::from_secs(4));
+    assert_eq!(stands(&world), [true, true]);
+    if let Some(NetworkedActor::Npc { spawn, .. }) = world.instance.find_actor_mut(plumes[0]) {
+        spawn.common.health_points -= 1;
+    }
+    stand_no_longer(&mut world.instance, now + Duration::from_secs(4));
+    assert_eq!(stands(&world), [false, true]);
+    stand_no_longer(&mut world.instance, now + Duration::from_secs(5));
+    assert_eq!(stands(&world), [false, false]);
+}
+
+/// The same run: the plume put down at (22.3, -0.1), in the arena's edge, was nearest the navmesh outside the wall and ran
+/// round and round on it. It goes in by the nearest spot that has a way to where it's going.
+#[test]
+fn one_put_in_the_arenas_edge_comes_in() {
+    use crate::navmesh::way_from_the_edge;
+    use glam::Vec3A;
+
+    // The arena up to 21.5 from the middle, the strip outside it from 22.5.
+    let start = Vec3A::new(22.3, 0.0, -0.1);
+    let ground = |at: Vec3A| {
+        let out = at.length();
+        (out <= 21.5 || (22.5..=24.0).contains(&out)).then_some(at)
+    };
+    let monolith = Vec3A::new(7.9, 0.0, 6.3);
+    let way = |from: Vec3A| (from.length() <= 21.5).then(|| vec![from, monolith]);
+    let path = way_from_the_edge(start, ground, way).expect("a way in");
+    assert!(path[0].length() <= 21.5 && Vec3A::distance(path[0], start) <= 1.01);
+    assert_eq!(path.last(), Some(&monolith));
+    assert_eq!(way_from_the_edge(start, ground, |_| None), None);
 }

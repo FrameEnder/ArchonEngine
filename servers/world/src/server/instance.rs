@@ -313,8 +313,17 @@ pub struct Instance {
     pub incapacitated_party: HashSet<ObjectId>,
     /// BNpcs a director has the party's damage dealers go for first (`director:focus_bnpc`), as retail's Duty Support
     /// went for the Praetorium's Death Claw: its damage dealer hit each 2.3 and 4.8 s after it came, and both fell in
-    /// 8 to 12 s (Bob's Chronofoil capture 35e30205; Bob, 2026-11-26: "dps should turn focus to it".)
-    pub party_focus: HashSet<ObjectId>,
+    /// 8 to 12 s (Bob's Chronofoil capture 35e30205; Bob, 2026-11-26: "dps should turn focus to it".) The one said last
+    /// comes first, those before it once it's gone. (Until 2026-12-31 it was a set: a director that named the boss
+    /// again after an add had the bots on either from then on, and in Bob's run of the Howling Eye (Hard) they left
+    /// Garuda's second sister alone for the 43 s she was there.)
+    pub party_focus: Vec<ObjectId>,
+    /// NPCs whose target a director has fixed (`director:fixate_bnpc`): who goes for whom, whoever hits it or provokes
+    /// it, till that one is gone. The Howling Eyes' razor plumes: every one of 68 that lived to set off ran at a
+    /// monolith, a party of eight hitting them all the way (seven of Bob's Chronofoil captures.)
+    pub fixed_targets: HashMap<ObjectId, ObjectId>,
+    /// NPCs that stand where they came out till they're hurt or this is over (`director:stand_till_hit`), acting as ever.
+    pub standing_till_hit: HashMap<ObjectId, std::time::Instant>,
     /// Statuses that cost their bearer health each time it uses an action (`director:action_toll`): (who, status) to
     /// how much (`action::pay_action_tolls`). The Striking Tree (Hard)'s Causality (514, "damage is taken each time an
     /// action is used"): 600 with each action of its two bearers, auto-attacks too, an ActorControl 1541

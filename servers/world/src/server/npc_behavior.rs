@@ -577,6 +577,16 @@ pub fn straight_on(
     }
 }
 
+/// Whether someone standing at `from` has a target at `to` in reach and in sight.
+fn reaches_from(
+    collision: Option<&crate::collision::Collision>,
+    from: Vec3A,
+    to: Vec3A,
+    reach: f32,
+) -> bool {
+    Vec3A::distance(from, to) <= reach && in_sight(collision, from, to)
+}
+
 /// A walker's way from `a` to `b` for `by_the_footsteps`: the navmesh's path when it gets there, or as far as it goes
 /// and then straight on where the collision lets it walk (`straight_on`); None where neither does.
 pub fn walkers_way(
@@ -1096,6 +1106,7 @@ pub fn npc_behavior(
     let mut struck_since = std::mem::take(&mut instance.struck_since);
     instance.timeline_held.retain(|_, until| *until > busy_now);
     instance.rooted_npcs.retain(|_, until| *until > busy_now);
+    stand_no_longer(instance, busy_now);
     instance.npc_locks.retain(|_, until| *until > busy_now);
     instance.npc_arrivals.retain(|_, until| *until > busy_now);
     let mut arrivals: Vec<(ObjectId, Instant)> = Vec::new();
@@ -1138,7 +1149,10 @@ pub fn npc_behavior(
     for (id, actor) in &instance.actors {
         // Kept busy by its director (`director:busy_bnpc`): it stays as it is. Kept where it stands
         // (`director:root_bnpc`): it doesn't move (its actions are the mut pass's.)
-        if instance.busy_npcs.contains_key(id) || instance.rooted_npcs.contains_key(id) {
+        if instance.busy_npcs.contains_key(id)
+            || instance.rooted_npcs.contains_key(id)
+            || instance.standing_till_hit.contains_key(id)
+        {
             continue;
         }
         // Part of a layout object (its SpawnNpc's `gimmick_id`: the client sets it on that object's model): it never
@@ -1198,6 +1212,7 @@ pub fn npc_behavior(
             placement,
             status_effects,
             returning_home,
+            home,
             ..
         } = actor
             && let Some(current_target) = current_target
@@ -1318,12 +1333,18 @@ pub fn npc_behavior(
                         // Where its player walked, the client had no wall: a party bot goes on through what the
                         // zone's collision has there without waiting, as out of combat (`party_bot::TRODDEN_WITHIN`;
                         // a gimmick the director put up still stops it.)
-                        let walled_for = if bot_trails.get(id).is_some_and(|trail| {
-                            trail.iter().any(|step| {
-                                flat_distance(*step, spawn.common.position.0)
-                                    <= crate::server::party_bot::TRODDEN_WITHIN
-                            })
-                        }) {
+                        // One its director put off the navmesh, in the arena's edge (the Howling Eyes' plume at
+                        // (22.3, -0.1), where retail's ran straight in), goes onto it at once.
+                        let from_the_edge = in_content
+                            && !instance.party_bots.contains_key(id)
+                            && put_in_the_edge(&instance.navmesh, *home, spawn.common.position.0);
+                        let walled_for = if from_the_edge
+                            || bot_trails.get(id).is_some_and(|trail| {
+                                trail.iter().any(|step| {
+                                    flat_distance(*step, spawn.common.position.0)
+                                        <= crate::server::party_bot::TRODDEN_WITHIN
+                                })
+                            }) {
                             held_for.max(NPC_WALL_PATIENCE_TICKS)
                         } else {
                             held_for
@@ -1831,7 +1852,9 @@ pub fn npc_behavior(
                 Some(NpcTarget::Actor(actor)) if *state == NpcState::Hate => Some(*actor),
                 _ => None,
             };
-            let most_hated = most_hated(enmity, &gaoled, current_actor);
+            // (Its director's word first: `Instance::fixed_targets`.)
+            let fixed = instance.fixed_targets.get(id).copied();
+            let most_hated = whom_it_goes_for(fixed, enmity, &gaoled, current_actor);
             if let Some(actor) = most_hated
                 && Some(actor) != current_actor
             {
@@ -2034,6 +2057,7 @@ pub fn npc_behavior(
                 && !stands_still(
                     instance.busy_npcs.contains_key(id)
                         || instance.rooted_npcs.contains_key(id)
+                        || instance.standing_till_hit.contains_key(id)
                         || modifiers::is_rooted(status_effects),
                     cast.as_ref()
                         .map(|cast| (cast.until, timeline.is_autoattack(cast.action_id))),
@@ -2238,7 +2262,24 @@ pub fn npc_behavior(
                         } else {
                             max_off_mesh_gap
                         };
-                        let (navmesh_path, short) = instance.navmesh.find_path(current_pos, goal);
+                        let (mut navmesh_path, mut short) =
+                            instance.navmesh.find_path(current_pos, goal);
+                        if short
+                            && in_content
+                            && !instance.party_bots.contains_key(id)
+                            && put_in_the_edge(&instance.navmesh, *home, current_pos)
+                            && let Some(way) = crate::navmesh::way_from_the_edge(
+                                current_pos,
+                                |near| instance.navmesh.ground_under(near),
+                                |near| {
+                                    let (path, short) = instance.navmesh.find_path(near, goal);
+                                    (!short && !path.is_empty()).then_some(path)
+                                },
+                            )
+                        {
+                            navmesh_path = way;
+                            short = false;
+                        }
                         let mut path: VecDeque<Vec3A> = navmesh_path.into();
                         // In content no path at all (e.g. starting off the navmesh, among a tree's roots) means walking
                         // straight there: dropping the target there sent To Guard a Guardian's second wave wandering
@@ -2263,8 +2304,21 @@ pub fn npc_behavior(
                             } else {
                                 OPEN_WORLD_MAX_DROP
                             };
+                            // Where the navmesh ends is near enough to whom it's after: it stops there. Its spot beyond
+                            // is past the arena's edge (Garuda at the north wall of the Howling Eye (Hard), Bob's run
+                            // of 2026-12-31: the bots' spots behind her were outside it, and each went off round the
+                            // arena in his footsteps.)
+                            let near_enough = matches!(current_target, NpcTarget::Actor(_))
+                                && reaches_from(
+                                    sight.as_deref(),
+                                    end,
+                                    target_pos,
+                                    timeline.attack_range,
+                                );
                             if straight_on(sight.as_deref(), end, goal, max_drop) {
                                 path.push_back(goal);
+                            } else if near_enough {
+                                stopped_short = true;
                             } else {
                                 let navmesh = &instance.navmesh;
                                 let way = |a: Vec3A, b: Vec3A| {
@@ -3320,6 +3374,45 @@ pub(crate) fn unnoticed(instance: &Instance) -> HashSet<ObjectId> {
         .collect()
 }
 
+/// Whether an NPC stands off the navmesh about where it was put down (`home`), in an arena's edge: it comes onto the
+/// navmesh from there whatever's between (`navmesh::way_from_the_edge`.) One that ran or was knocked there doesn't: the
+/// navmesh keeps a walker's width from walls, and what's within reach of there can be the next room.
+fn put_in_the_edge(navmesh: &crate::navmesh::Navmesh, home: Vec3A, here: Vec3A) -> bool {
+    flat_distance(home, here) <= EDGE_FROM_HOME
+        && navmesh.is_available()
+        && navmesh.ground_under(here).is_none()
+}
+
+/// How far from where it was put down (yalms) an NPC is still coming out of the edge (`put_in_the_edge`): as far as the
+/// navmesh is looked for from there, and a step.
+const EDGE_FROM_HOME: f32 = 3.0;
+
+/// Whom an enemy goes after: the one its director fixed it on (`Instance::fixed_targets`) while that one's still about (on
+/// its enmity list, which those gone leave), or whoever it hates the most (`most_hated`.)
+pub(crate) fn whom_it_goes_for(
+    fixed: Option<ObjectId>,
+    enmity: &HashMap<ObjectId, u32>,
+    gaoled: &HashSet<ObjectId>,
+    current_actor: Option<ObjectId>,
+) -> Option<ObjectId> {
+    fixed
+        .filter(|target| enmity.contains_key(target))
+        .or_else(|| most_hated(enmity, gaoled, current_actor))
+}
+
+/// Lets go those that stood till they were hurt (`Instance::standing_till_hit`) and are, or have stood their time.
+pub(crate) fn stand_no_longer(instance: &mut Instance, now: Instant) {
+    let mut standing = std::mem::take(&mut instance.standing_till_hit);
+    standing.retain(|id, until| {
+        *until > now
+            && instance.find_actor(*id).is_some_and(|actor| {
+                let common = actor.get_common_spawn();
+                common.health_points >= common.max_health_points
+            })
+    });
+    instance.standing_till_hit = standing;
+}
+
 /// Whom an enemy goes after: whoever it hates the most, the one it's on already on a tie, and no one in a granite gaol
 /// (`gaoled`) while there's anyone else.
 pub(crate) fn most_hated(
@@ -3370,6 +3463,7 @@ pub fn reset_after_wipe(
         instance.busy_npcs.remove(id);
         instance.struck_since.remove(id);
         instance.rooted_npcs.remove(id);
+        instance.standing_till_hit.remove(id);
         instance.auto_attack_due.remove(id);
         let Some(NetworkedActor::Npc {
             spawn,
