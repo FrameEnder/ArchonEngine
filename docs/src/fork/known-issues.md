@@ -22,7 +22,21 @@ each of Titan and Garuda and four of Ifrit to the end. **Guesses**, each marked 
   second are the second's, and her sisters do the same in them.
 * **All three**: which other weapons are in the coffers (two openings of each were recorded, every item on the wiki's lists; the rest are the lists').
 
-**Not known**: what ActorControls 30, 31 and 47 tell the client (30 and 31 are sent as retail sent them.)
+**Not known**: what ActorControls 30, 31 and 415 tell the client (all sent as retail sent them; 414 shows and hides, 47 takes a
+tether away.)
+
+**After Bob's run of the Bowl of Embers of 2026-12-31** (his two marks), unplayed: the doubles' being seen, all eight plumes at
+once, and Sear going on to the end (its helper can't be hit any more.) His capture was read by eye, not with `npc-audit --run`:
+the file couldn't be brought over from the harness.
+
+## Bob's marks of 2026-12-31 (unplayed)
+
+* **The Scenario Guide** ([Quests](quests.md#scenario-guide)): which of several main scenario quests in the journal retail shows (the
+  one shown stays, then the one the guide would name next, then the story's first), and that giving one up goes back to what's
+  next, are guesses.
+* **Company seals** missed before this aren't made up for by themselves: nothing records that they weren't given (`!seals`.)
+* **Sastasha's captain and his dog** ([Dungeons](dungeons.md#sastasha)): what ActorControl 37 does isn't known. The dog doesn't trot
+  after its captain while he fights (retail's did, a few yalms), and they wait in the cove even with nobody near.
 
 ## The Starlight Celebration of 2026 (2026-12-29, unplayed)
 
@@ -702,9 +716,8 @@ From one unsynced run of two players (Bob's capture 84700114, [Dungeons](dungeon
 * **Bob's capture 50e72631** (the same day, the same story again): the Porta Decumana's and the last battle's third
   runs are read (`dungeons.md`, `quest-battles.md`). Rock the Castrum's two talks at sequence 2 (layouts 4332251 and
   4332249, scenes 11 and 10) are the quest's side talks, which the server already answered with those scenes
-  (`quest_side_talks.json`: 1007683 and 1007682); quest 1047 is scripted from it. **AcceptQuest**: retail sent none
-  as 1047 was taken (it goes straight to sequence 255), in two captures; Kawari sends one with every `accept_quest`.
-  What the client shows differently isn't known.
+  (`quest_side_talks.json`: 1007683 and 1007682); quest 1047 is scripted from it. (AcceptQuest: settled 2026-12-31,
+  [Scenario Guide](quests.md#scenario-guide).)
 * **Castrum Meridianum** (duty 15) is built from five runs (`dungeons.md`) and unplayed, **without its layout**: the
   places that set things off on the way (the first talks, map effects 2-3 and 8-9, the three in hiding, talks 33510,
   33513 and 33514, the objectives as a boss's room is entered) are where the party was in the runs, not the game's
@@ -1611,9 +1624,6 @@ game.
 * **A Hero in the Making** (511, 2026-10-28): played through in game by Bob. Retail talked to Tataru in territory 140
   (where she stands for sequence 1); the officers' lines (scenes 3-5, 30-32, 35-37) go by IsAcceptEvent's order, not
   recorded.
-* **My Little Chocobo under the Scenario Guide** (2026-10-29): the quest stayed listed under the guide once done.
-  Retail completes a quest before ending the event; Kawari's scripts ended it first. The event now ends after the
-  quests finished with it, which is believed (not yet seen in game) to be what the client refreshes the list on.
 * **The Gold Saucer** (2026-10-29, [The Gold Saucer](gold-saucer.md#known-gaps)): untested in game. No chocobo racing,
   no Triple Triad (437 isn't scripted); the Jumbo Cactpot's claim is a guess (paid at the next talk) and its participant
   bonus missing; the Gold Saucer window shows nothing; no Gold Saucer bonuses. The Mini Cactpot's diagonal lines (6, 7)
@@ -1733,10 +1743,8 @@ game.
   6320ae56). Where retail's shortcut goes after the first or second boss, and when it first shows, isn't in any capture
   read: none wiped before the last room (281f92fb never showed 2000700 at all, as retail shows it only after a wipe).
   A retail run with a wipe at the second boss (or the duty's pop ranges from its layout) would give it.
-* **The Scenario Guide's click opens no map** for A Hero in Need (1037, not yet taken) from the Waking Sands (Bob's
-  mark of 2026-11-19; M opens the map). Everything the server sends for it is retail's and the click sends nothing,
-  so the client is refusing for a reason of its own, not found yet: Kawari Probe 0.7.2's Stuck window records the
-  click and whether the map was asked to open ([Quests](quests.md#scenario-guide)).
+* **The Scenario Guide's click opened no map** for A Hero in Need (1037; Bob's mark of 2026-11-19), most likely because it had
+  stopped at a quest that isn't its own (2026-12-31, [Quests](quests.md#scenario-guide)); not yet seen to open since.
 
 * **The Waking Sands' layer filter** is known from The Scions of the Seventh Dawn (90338) to The Black Wolf's
   Ultimatum (92221, at its sequence 255; what a visit with it at sequence 1 shows wasn't captured); later visits
@@ -1773,7 +1781,7 @@ game.
   fixture and 123's run showed.
 * **Making a Name** (111) is the only way out of the Limsa opening's zone (181) in Kawari, as in Bob's retail run; if
   some other exit exists on retail, it isn't recorded. Its ferry back (scene 15, sequence 2) is from the client script
-  only. Retail sent no AcceptQuest for it, only the journal update; Kawari's `accept_quest` always sends one.
+  only.
 * **The Gridanian Envoy** (507) and **Call of the Sea** (674) were written from Sapphire and the recording without the
   client's script: dump them in the Quest Lab to check the scene numbers. Envoy's arrival positions are Sapphire's.
 * Story quests stop after **Call of the Sea** (674), which hands over to Limsa Lominsa.
@@ -1957,7 +1965,6 @@ game.
   played none).
 * The MSQ quests from captures 412ba91d, b166797f and 7d85c539 (783, 3863, 3864, 787, 786, 799, 800; 2026-11-01, three characters) are untested in game. Terror at Fallgourd's (3863) scene for a wrong emote (6) wasn't seen in any run: its flags are a guess (HIDE_HOTBAR), and only retail's emote 35 is taken as the right one. Seeing Eye to Winged Eye's (786) enemy put status 18 on the player at 16 in two runs and at 12 in the third (a level 32 character, the others 33); its 330 isn't scripted beyond the status. Power of Deduction's (799) violated corpse (EOBJECT0, empty scenes 5 and 6) isn't played.
 * Retail's quest journal keeps each quest in its slot (UpdateQuest's index): finishing one empties its slot, those after it don't move up, and the next quest accepted takes the first empty one (Bob's Chronofoil captures of 2026-11-01: 786 stayed in slot 1 after 787, in slot 0, was finished). Kawari's journal is a list that closes up, and sends it all again after every finished quest.
-* Finishing one of two main scenario quests underway together (786 and 787) sent, where ScenarioGuide comes after the others, an 8-byte packet with AcceptQuest's opcode: the one still underway, then the one finished (`787, 786`, or `786, 787` the other way round; all three runs). What it does isn't known, and Kawari sends its ScenarioGuide.
 * Key items thrown on the ground (2026-11-01, Rock of Rancor) are untested in game. How far from the spot the object can
   be is the EffectRange of the EventItem's Action (1276 for the firesand), which wasn't checked against the sheet (no
   game data where it was written; 2 yalms if it's 0): the server log says the radius and what it landed on at each
@@ -3078,7 +3085,7 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
 ## Packet layouts (from the client)
 
 Confident findings from `kawari-opcodescan layouts` on 2026.10.16 that haven't been acted on yet. The client reads
-bytes Kawari pads or calls `unk` in AcceptQuest/FinishQuest, Countdown, FriendRemoved, MarketBoardPurchase,
+bytes Kawari pads or calls `unk` in FinishQuest, Countdown, FriendRemoved, MarketBoardPurchase,
 ZoneInit, AoeEffect8, PlayerClassInfo, ContentFinderCommencing and Mount. The table is in
 [Packet Layouts from the Client](packet-layouts.md#leads-confident-findings-worth-checking-next). Each needs the
 handler read or a recording before a struct changes.

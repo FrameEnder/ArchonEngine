@@ -88,6 +88,83 @@ pub fn scenario_guide_step(
     Some((last.id, shown.take(3).map(|quest| quest.id).collect()))
 }
 
+/// What the Scenario Guide is told to show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GuideShown {
+    /// A main scenario quest in the journal (the AcceptQuest packet), and the one completed last.
+    Underway { quest: u32, last_completed: u32 },
+    /// None in the journal (ScenarioGuide): the one completed last, and those to do next with their IssuerLocations.
+    Next {
+        last_completed: u32,
+        next: Vec<(u32, u32)>,
+    },
+}
+
+impl GuideShown {
+    /// The quest shown as underway.
+    pub fn underway(&self) -> Option<u32> {
+        match self {
+            GuideShown::Underway { quest, .. } => Some(*quest),
+            GuideShown::Next { .. } => None,
+        }
+    }
+
+    /// Whether the client shows the same for both. (A quest underway is all it shows of one.)
+    pub fn same_as(&self, other: &GuideShown) -> bool {
+        match (self.underway(), other.underway()) {
+            (None, None) => self == other,
+            (mine, theirs) => mine == theirs,
+        }
+    }
+}
+
+/// What to show: the main scenario quest underway while there is one (`underway`, those in the journal in the story's
+/// order), as retail did at 100 logins of 350; else what's `next`. Of several, the one shown stays, then the one the
+/// guide names next, then the first (which of several retail picks isn't recorded: a guess.) Nothing when there's
+/// nothing to do next: retail never sent a guide without a next quest.
+pub fn guide_shown(
+    last_completed: u32,
+    next: Vec<(u32, u32)>,
+    underway: &[u32],
+    shown: Option<&GuideShown>,
+) -> Option<GuideShown> {
+    let stays = shown
+        .and_then(GuideShown::underway)
+        .filter(|quest| underway.contains(quest));
+    let named = next
+        .iter()
+        .map(|(quest, _)| *quest)
+        .find(|quest| underway.contains(quest));
+    if let Some(quest) = stays.or(named).or(underway.first().copied()) {
+        return Some(GuideShown::Underway {
+            quest,
+            last_completed,
+        });
+    }
+    (!next.is_empty()).then_some(GuideShown::Next {
+        last_completed,
+        next,
+    })
+}
+
+/// What the guide is told as a quest is taken: retail's AcceptQuest with none completed last for one of the main scenario,
+/// nothing for any other. Kawari told it of every quest, and one that isn't in the ScenarioTree sheet stops it.
+pub fn guide_as_taken(quest: u32, main_scenario: bool) -> Option<GuideShown> {
+    main_scenario.then_some(GuideShown::Underway {
+        quest,
+        last_completed: 0,
+    })
+}
+
+/// Whether a quest's ClassJobCategory (its `classes`) leaves out only those who don't fight: a main scenario quest for
+/// "Disciples of War or Magic" is shown to a crafter or gatherer all the same (retail named 363 at three logins of a
+/// Miner's), and only a class's own version (Close to Home) goes by the class.
+pub fn for_any_fighter(classes: &[u8]) -> bool {
+    /// Gladiator to Thaumaturge, and Arcanist: the classes a character starts with.
+    const STARTING_CLASSES: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 26];
+    STARTING_CLASSES.iter().all(|class| classes.contains(class))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -161,6 +238,66 @@ mod tests {
             scenario_guide_step(&quests, done, &[683].into()),
             Some((681, vec![683]))
         );
+    }
+
+    /// A main scenario quest in the journal is what's shown, one that isn't leaves the guide as it is (Bob's marks of
+    /// 2026-10-29, 2026-11-12 and 2026-12-31: the guide stuck on My Little Chocobo, O Brother, Where Art Thou and A
+    /// Recurring Problem after a side quest had been sent as the one underway.) Retail's pairs: 3765 underway with 3764
+    /// last, 786 with 787 and 787 with 786.
+    #[test]
+    fn the_quest_underway_is_shown() {
+        let next = vec![(1709, 5)];
+        let idle = guide_shown(1708, next.clone(), &[], None).unwrap();
+        assert_eq!(
+            idle,
+            GuideShown::Next {
+                last_completed: 1708,
+                next: next.clone()
+            }
+        );
+        assert_eq!(guide_as_taken(1047, false), None);
+        let taken = guide_as_taken(1709, true).unwrap();
+        assert!(!idle.same_as(&taken));
+        // Taken: told once, with no last quest; the same with one isn't told again.
+        let after = guide_shown(1708, next.clone(), &[1709], Some(&taken)).unwrap();
+        assert_eq!(
+            after,
+            GuideShown::Underway {
+                quest: 1709,
+                last_completed: 1708
+            }
+        );
+        assert!(after.same_as(&taken));
+        // Given up: what's next again.
+        let given_up = guide_shown(1708, next, &[], Some(&taken)).unwrap();
+        assert_eq!(given_up, idle);
+        // Two in the journal: the one shown stays; with it done, the other.
+        let shown = GuideShown::Underway {
+            quest: 787,
+            last_completed: 0,
+        };
+        let both = guide_shown(785, vec![(786, 1)], &[786, 787], Some(&shown)).unwrap();
+        assert_eq!(both.underway(), Some(787));
+        assert_eq!(
+            guide_shown(787, vec![(786, 1)], &[786], Some(&shown)),
+            Some(GuideShown::Underway {
+                quest: 786,
+                last_completed: 787
+            })
+        );
+        assert_eq!(guide_shown(786, vec![], &[], None), None);
+    }
+
+    /// Retail's guide at a Miner's login (89 done, 363 next, three times) named a quest for fighters.
+    #[test]
+    fn a_crafter_or_gatherer_is_shown_the_story() {
+        assert!(for_any_fighter(
+            &(1..=42)
+                .filter(|c| !(8..=18).contains(c))
+                .collect::<Vec<_>>()
+        ));
+        assert!(!for_any_fighter(&[4, 22]));
+        assert!(!for_any_fighter(&[]));
     }
 
     #[test]

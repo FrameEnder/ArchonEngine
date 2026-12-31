@@ -190,6 +190,8 @@ def quest_events(captures, tables: dict, quests=None) -> dict[int, list[Event]]:
                         if active and sequence and not flows.get(active):
                             add(QUEST_HANDLER_BASE + active, t, "active", sequence=sequence,
                                 vars=d[i + 10:i + 16].hex())
+                elif name == "AcceptQuest" and any(d[4:8]):
+                    pass  # the main scenario quest underway, told at login or as another was done: nothing's taken
                 elif name == "AcceptQuest":
                     add(QUEST_HANDLER_BASE + struct.unpack_from("<H", d, 0)[0], t, "accept")
                 elif name == "FinishQuest":

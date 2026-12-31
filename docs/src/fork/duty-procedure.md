@@ -61,6 +61,13 @@ server uses for both casts and uncast effects (`action::animation_shown_on`). Th
 
 * for timelines: never moved but not `fixed` (or the reverse), a lock that differs or is missing, an auto-attack
   clock that differs, an action retail used that neither the timeline nor the script uses, a base with no timeline;
+* for the director (since 2026-12-31; the script by `DUTY_SCRIPTS`, or `--script`): an ActorControl retail had an NPC send that
+  the script never names (but for those the server sends of itself, `ENGINE_CONTROLS`), and a helper the drop-in makes an enemy
+  to be hit (spawned unseen, never fought on retail). Ifrit's doubles came without the 414 that shows them, though it was in
+  every capture, and his Sear helper was killed by the party (Bob's marks of 2026-12-31): nothing had said either. Run over
+  every duty at once it found the Howling Eye's plumes and monoliths (31), Garuda's sisters' tethers (47), Castrum Meridianum's
+  last boss (70), Cape Westwind's (47) and Sastasha's captain and dog in the cove (37), all built the same day. The tests run it
+  for every duty; a new one goes in `DUTY_SCRIPTS`;
 * for aims: an action not aimed as retail aimed it;
 * for a run (`--run`): moving or turning where retail didn't, another lock, another aim, a cast bar that differs or is
   missing, actions never used, ActorControls retail never sent (or sent and Kawari didn't), an Appear's delay from
@@ -94,7 +101,8 @@ For every new duty, and for every change to one:
    guess in the comment and in `known-issues.md`.
 6. **Clean before Bob plays:**
    * `npc-audit <territory> --script …` has no new findings;
-   * `duty-sim` passes;
+   * `duty-sim` passes (since 2026-12-31 it also fails a helper told to cast while its last action still holds it: the server
+     has it wait, so its cast comes late; `Dungeon:freeHelper` picks one that's free);
    * questkit's tests pass, and the `cargo test` additions too.
 
    The duty's page in `dungeons.md` says what was checked and against which captures.

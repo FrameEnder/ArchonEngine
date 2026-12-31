@@ -1986,6 +1986,39 @@ class IfritHardTest(HardTrialTest):
         self.assertEqual(len(self.spots(1359)), 8 + 4 + 11)
         self.assertGreater(len(self.used(452)), 12)
 
+    def test_the_doubles_are_shown_and_he_is_not(self):
+        """Bob's mark of 2026-12-31: he leapt and nothing came. The doubles are spawned hidden; 414 `[1]` with 415 `[0]`
+        shows each, 414 `[0]` hides it 7.33 s after its cast began, and he's hidden meanwhile (five times on retail.)"""
+        self.pull()
+        self.tick(8.0, 45.0)
+        for nail in list(self.lua.globals().NAILS.values()):
+            self.dies(nail)
+        self.calls.clear()
+        self.tick(48.0)
+        doubles = [it.layout for it in self.lua.globals().DOUBLES.values()]
+        shown = [(args[0], args[1], args[2][1]) for args in self.named("bnpc_control") if args[1] in (414, 415)]
+        self.assertEqual(shown, [(self.BOSS, 414, 0)]
+                         + [(double, *what) for double in doubles for what in ((414, 1), (415, 0))]
+                         + [(double, 414, 0) for double in doubles] + [(self.BOSS, 414, 1), (self.BOSS, 415, 0)])
+        names = [(n, args[0]) for n, args in self.calls if args]
+        for double in doubles:
+            self.assertLess(names.index(("warp_bnpc", double)), names.index(("bnpc_control", double)))
+
+    def test_a_helper_still_at_an_eruption_casts_no_plume(self):
+        """Three of the eight plumes came a second after the rest in Bob's run of 2026-12-31: told to the helpers of the
+        three Eruptions before. Retail's took others (c7913fc7: all but the seventeenth.)"""
+        self.pull()
+        self.tick(12.0, 65.0)
+        self.tick(30.0)
+        order = [(args[0], args[1]) for args in self.named("actor_use_action") if args[1] in (1358, 1359)]
+        first = [action for _, action in order].index(1359)
+        last_eruption = order[first - 1][0]
+        plumes = [who for who, action in order[first:first + 8]]
+        self.assertEqual(len(set(plumes)), 8)
+        self.assertNotIn(last_eruption, plumes)
+        sear = {args[0] for args in self.named("actor_use_action") if args[1] == 452}
+        self.assertFalse(sear & {who for who, _ in order})
+
     def test_his_doubles_come_one_after_another_round_the_edge(self):
         for first in range(1, 9):
             self.setUp()
@@ -2323,6 +2356,15 @@ class GarudaHardTest(HardTrialTest):
                 self.beaten(layout)
             self.tick(45.0)
             self.assertEqual(len(self.used(1387)), 14)
+
+    def test_a_beaten_sisters_line_goes(self):
+        """Retail's ActorControl 47 from her as what she gave Garuda goes (four sisters, three runs)."""
+        self.to_her_sisters()
+        while 35 not in [args[1] for args in self.named("bnpc_control")]:
+            self.tick(0.5)
+        self.assertNotIn(47, [args[1] for args in self.named("bnpc_control")])
+        self.beaten(self.CHIRADA)
+        self.assertEqual([args[0] for args in self.named("bnpc_control") if args[1] == 47], [self.CHIRADA])
 
     def test_a_monolith_goes_through_its_three_states(self):
         self.pull()
@@ -4341,6 +4383,56 @@ class HowlingEyeGarudaTest(FrameworkScriptTest):
             self.update(dict(party))
         self.assertEqual([n for n, _ in self.calls if n in ("set_targetable", "play_action_timeline", "spawn_bnpc")],
                          [])
+
+
+    def test_the_monoliths_and_plumes_change_as_retails(self):
+        """ActorControl 31, in all four runs and never sent here until 2026-12-31: a monolith's 118 as it cracks, what's
+        left of 118, 116 and 112 as they crumble; a plume's `[0, 0, 0, 1]` as it swells, back at 0 as it falls."""
+        g = self.lua.globals()
+        party = {"player1": {"x": 5, "y": 0, "z": 5, "id": 11}}
+        garuda = {4246177: {"x": 0, "y": 0, "z": -18, "target": 1}}
+        rock = 4246138
+        self.update({**party, **garuda}, {4246177: 100, rock: 64})
+        g.bringPlume(self.director, 4246290, self.lua.table_from({"x": 0, "y": -2, "z": -18}))
+        g.bringPlume(self.director, 4246290, self.lua.table_from({"x": 0, "y": -2, "z": -18}))
+        fell, stays = list(g.plumes.values())
+        g.onActorDeath(self.director, 4246290, self.lua.table_from({"x": 0, "y": 0, "z": 0}), fell)
+        for _ in range(45):
+            self.update({**party, **garuda}, {4246177: 100, rock: 64})
+        states = [(args[0], list(args[2].values())) for args in self.named("bnpc_control") if args[1] == 31]
+        self.assertEqual(states, [(rock, [0, 0, 118]), (fell, [0, 0, 0, 0]), (stays, [0, 0, 0, 1])])
+
+
+class SastashaDogsTest(FrameworkScriptTest):
+    """The captains' dog in Sastasha, off after each of them, and the two waiting in the cove for Denn (eight retail
+    runs, three of them seen there; never brought until 2026-12-31.)"""
+
+    SCRIPT = "s1d1_re.lua"
+
+    def test_the_dog_runs_after_the_captain_and_they_wait_in_the_cove(self):
+        g = self.lua.globals()
+        party = {"player1": {"x": -187, "y": 8, "z": 240, "id": 11}}
+        g.beginSequence2(self.director)
+        self.assertIn([4192074], self.named("spawn_bnpc"))
+        g.captainLeaves(self.director, g.BNPC_CAPTAIN1)
+        g.beginSequence4(self.director)
+        self.assertIn([4192083], self.named("spawn_bnpc"))
+        g.captainLeaves(self.director, g.BNPC_CAPTAIN2)
+        for _ in range(110):
+            self.update(dict(party))
+        self.assertEqual([args[0] for args in self.named("retreat_bnpc")],
+                         [g.BNPC_CAPTAIN1, g.BNPC_CAPTAIN2, 4192074, 4192083])
+        for dog in (4192074, 4192083):
+            self.assertIn([dog], self.named("despawn_bnpc"))
+        self.assertEqual([args[0] for args in self.named("spawn_bnpc")][-2:], [4334190, 4334189])
+        self.assertEqual(self.named("yell"), [[4334189, 138]] * 2)
+        self.assertEqual(sorted(args[0] for args in self.named("bnpc_control") if args[1] == 37), [4334189, 4334190])
+        g.onGimmickRect(self.director, g.EVENT_RANGE_BOSS)
+        self.assertIn([4334189], self.named("despawn_bnpc"))
+        self.calls.clear()
+        for _ in range(60):
+            self.update(dict(party))
+        self.assertEqual(self.named("yell"), [])
 
 
 class BattleFrameworkTest(unittest.TestCase):
@@ -7713,6 +7805,37 @@ class NpcAuditTest(unittest.TestCase):
             new, gone = npc_audit.report(findings, territory)
             self.assertEqual(new, [], f"territory {territory}: npc-audit's findings not in npc_audit_known.json")
             self.assertEqual(gone, [], f"territory {territory}: fixed, take them out of npc_audit_known.json")
+
+    def test_what_retails_director_had_an_npc_send_is_in_the_script(self):
+        # Bob's marks of 2026-12-31 in the Bowl of Embers (Hard): the doubles' 414 and 415 were in the captures and in
+        # no script, and the helper Sear comes from could be hit and was killed.
+        from questkit import npc_audit
+
+        facts = npc_audit.load_facts(292)
+        script = npc_audit.duty_script(292)
+        self.assertEqual(npc_audit.audit_controls(facts, script), [])
+        without = script.replace("CONTROL_SHOWN = 414", "").replace("CONTROL_SHOWN_TOO = 415", "")
+        found = npc_audit.audit_controls(facts, without)
+        self.assertEqual([f.split(" [")[0] for f in found],
+                         ["209: retail's sent ActorControl 414", "209: retail's sent ActorControl 415"])
+        self.assertEqual(npc_audit.audit_helpers(facts, script), [])
+        with tempfile.TemporaryDirectory() as folder:
+            text = (npc_audit.DROPINS / "territory_292.json").read_text()
+            (Path(folder) / "territory_292.json").write_text(text.replace('"hostile": false', '"hostile": true'))
+            with unittest.mock.patch.object(npc_audit, "DROPINS", Path(folder)):
+                hit = npc_audit.audit_helpers(facts, script)
+        self.assertEqual({f.split(" is a")[0].split("layout ")[1] for f in hit},
+                         {"4082426", "3640608", "3640609", "3640610"})
+
+    def test_a_helper_told_to_cast_while_locked_is_late(self):
+        from questkit import duty_sim
+
+        calls = [(10.0, "actor_use_action", [900001, 1358]), (18.0, "actor_use_action", [900001, 1359]),
+                 (22.0, "actor_use_action", [900001, 1358]), (22.0, "actor_use_action", [900002, 1358])]
+        late = duty_sim.late_casts(calls, {900001: 4082426, 900002: 4082426}, {4082426})
+        self.assertEqual(late, ["cast 1358 at 22.0 s: its helper is still at its last action for 1.1 s"])
+        # An enemy's own next action waits its turn, as it should.
+        self.assertEqual(duty_sim.late_casts(calls, {900001: 1, 900002: 1}, {4082426}), [])
 
     def test_the_whorleaters_leviathan_is_retails(self):
         from questkit import npc_audit

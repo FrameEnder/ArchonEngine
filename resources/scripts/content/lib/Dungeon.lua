@@ -589,6 +589,7 @@ end
 function Dungeon:bringHelpers(director, boss)
     local helpers = boss.helpers
     self.helpers_of[boss.id] = {}
+    self.helpers_busy = {}
     if helpers == nil then
         return
     end
@@ -610,6 +611,25 @@ function Dungeon:dropHelpers(director, boss)
     end
     self.helpers_of[boss.id] = {}
     self.helpers = {}
+end
+
+-- One of the boss's helpers whose last action is over, and this one's for `takes` seconds (its cast and the lock
+-- after): the last of them first, those still at something passed over, as retail's directors picked (the Bowl of Embers
+-- (Hard)'s eight plumes left out the helper of an Eruption not yet over, c7913fc7 and 1fe61bf6.) One told to cast in
+-- its lock waits it out: three of eight plumes came a second after the rest in Bob's run of 2026-12-31. `first`: none
+-- before this one (the ones before it have work of their own.)
+function Dungeon:freeHelper(boss, takes, first)
+    local helpers = self.helpers_of[boss.id] or {}
+    local now = self.now or self.clock
+    self.helpers_busy = self.helpers_busy or {}
+    for i = #helpers, first or 1, -1 do
+        local helper = helpers[i]
+        if (self.helpers_busy[i] or 0) <= now then
+            self.helpers_busy[i] = now + takes
+            return helper
+        end
+    end
+    return helpers[#helpers]
 end
 
 -- The next helper of the boss fought, put at a spot.

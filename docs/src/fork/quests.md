@@ -1091,7 +1091,7 @@ Every quest here has a replay fixture in `tools/questkit/fixtures/` and passes `
 | 1057 | Power Struggles | `010/JobPld400_01057` | client script (2026-11-12), Bob's Chronofoil capture da424662 (2026-11-12, the whole quest; fixture `1057.json`); transcribed; the kill's LOGMESSAGE0 re-verified against the capture (2026-11-13) | As Honor Lost: the iron brazier brings out five yarzon bleeders (`QB_JobPld400_001` of wil_w1f3); Jenlyns rewards it. Its waves as Honor Lost's (`WAVES_1`: ENEMY2 at two down, ENEMY4 and 3 at three; Bob's capture da424662), which nothing brought out before 2026-12-09. |
 | 1058 | Poisoned Hearts | `010/JobPld450_01058` | client script (2026-11-12), Bob's Chronofoil capture da424662 (2026-11-12, the whole quest; fixture `1058.json`); transcribed; the four armour pieces and LOGMESSAGE0 re-verified against the capture (2026-11-13) | Jenlyns's offer; four places in any order: walking into EVENTRANGEn brings out a mud pie princess and a green laver (`QB_JobPld450_001` of wil_w1f4), both down, then the Sultansworn coffer EOBJECTn (scenes 3n + 3, the search bar, 3n + 4; the four coffers are layouts 4303051-54, by the range and enemies each followed), notice 0 [n, 4, icon]; the fourth: 255; Jenlyns rewards it (14). |
 | 1059 | Parley in the Sagolii | `010/JobPld451_01059` | client script (2026-11-12), Bob's Chronofoil capture da424662 (2026-11-12, the whole quest; fixture `1059.json`); transcribed; the win's LOGMESSAGE0 (battle 68's `QUEST_LOG`) re-verified against the capture (2026-11-13) | Jenlyns's offer; the destination (2, its bar, 3, YesNoQuestBattle) into quest battle 68 (territory 312, scripted since 2026-11-12, `quest-battles.md`); Jenlyns rewards it (4, 5). |
-| 1047 | A Recurring Problem | `010/GaiUsd001_01047` | client script (2026-11-17), Bob's Chronofoil capture 50e72631 (`1047.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, a yield; 1 at 0xF8402FFF) → 255; ACTOR1 (2, a yield) completes it. Needs 4522. Retail sent no AcceptQuest for it, only UpdateQuest at 255 (50e72631 and 9ba7d981); Kawari's `accept_quest` sends one. |
+| 1047 | A Recurring Problem | `010/GaiUsd001_01047` | client script (2026-11-17), Bob's Chronofoil capture 50e72631 (`1047.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, a yield; 1 at 0xF8402FFF) → 255; ACTOR1 (2, a yield) completes it. Needs 4522. Retail sent no AcceptQuest for it, only UpdateQuest at 255 (50e72631 and 9ba7d981); Kawari's did until 2026-12-31. |
 | 1048 | Ifrit Bleeds, We Can Kill It | `010/GaiUsd002_01048` | client script (2026-11-25), Bob's Chronofoil capture 9a97b234 (2026-11-24, `1048.json`) and again in his f7428381 (2026-12-30), the same step for step; transcribed (`questkit transcribe`) | ACTOR0 (Thancred: 0, a yield; 1) → 1; ACTOR1 (Swift: 2, notice 0) → 255; EOBJECT0 (the Zahar'ak aetheryte: 3, the bar EVENT_ACTION_SYMPATHY, 4, a yield) completes it and unlocks InstanceContent 20004 (`unlock_content`). No variables. |
 | 1157 | In for Garuda Awakening | `011/GaiUsd003_01157` | client script (2026-12-30), Bob's Chronofoil capture f7428381 (2026-12-30, `1157.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, a yield; 1) → 1; ACTOR1 (2, notice 0) → 255; EOBJECT0 (the Natalan aetheryte: 3, the bar EVENT_ACTION_SYMPATHY, 4, a yield) completes it and unlocks InstanceContent 20006, The Howling Eye (Hard) (`unlock_content`). No variables. Not played here. |
 | 1158 | In a Titan Spot | `011/GaiUsd004_01158` | client script (2026-12-30), Bob's Chronofoil capture f7428381 (2026-12-30, `1158.json`); transcribed (`questkit transcribe`) | ACTOR0 (0, a yield; 1) → 1; ACTOR1 (2, notice 0) → 255; EOBJECT0 (the U'Ghamaro aetheryte: 3, the bar EVENT_ACTION_SYMPATHY, 4, a yield) completes it and unlocks InstanceContent 20005, The Navel (Hard) (`unlock_content`). No variables. Not played here. |
@@ -1343,8 +1343,24 @@ The Scenario Guide (the MSQ marker; `send_scenario_guide` in `zone_connection/qu
 plays out as retail's did (Bob's Chronofoil captures b8432613, c99fe374 and cc62ad94, 2026-10-28: 46 packets from the
 three runs, every step from the city's last quests to We Come in Peace):
 
-* **When**: at login and as a main scenario quest is completed. Accepting one changes nothing (retail sent nothing
-  then), so Kawari sends it only when it changes.
+* **While a main scenario quest is in the journal, the guide shows that one**, told by a packet of its own: the one Kawari
+  calls AcceptQuest (8 bytes: the quest, then the main scenario quest completed last, 0 as one is taken.) It isn't sent
+  for any other quest: in 390 captures (all of Bob's and Connor's up to 2026-12-30) 1,386 of 1,388 main scenario quests
+  taken had it, and none of 601 others. At login with one underway it goes instead of ScenarioGuide (100 logins of 350),
+  and as one of two is done it names the other (787 with 786 last, 786 with 787, 3765 with 3764).
+* **A quest that isn't in ScenarioTree stops the guide.** From the client (2026.11.25): the handler puts the quest in
+  AgentScenarioTree's first main scenario slot and asks for an update; the update looks its ScenarioTree row up, and
+  without one returns before it's marked as done. From then on the guide does nothing else: a finished quest stays in the
+  sub-quest slot under it, a class change isn't followed, a click opens no map, until the next of the two packets or a
+  login. Kawari told it of every quest taken until 2026-12-31. That was one fault with four faces: My Little Chocobo
+  (2026-10-29), O Brother, Where Art Thou (2026-11-12), the click for 1037 (2026-11-19) and A Recurring Problem (Bob's mark
+  of 2026-12-31: "this is an old problem"; a login only hid it.) `scenario_guide.rs` (`guide_as_taken`, `guide_shown`) says
+  what's sent, with tests.
+* **ScenarioGuide** goes at login and as a main scenario quest is completed, with none of them underway; one given up sends
+  it too (a guess: no main scenario quest was given up in a capture.) Either only when what's shown changes. As a quest is
+  completed it comes before the map markers.
+* **Any class sees it**: retail named 363 to a Miner at three logins, so a quest for fighters is shown to a crafter or
+  gatherer too; only a class's own version (Close to Home) goes by the class.
 * **What** (ScenarioGuide, 32 bytes): the quest completed last (u32), the up to three quests that follow it (u16 each,
   then 2 empty bytes), each one's IssuerLocation (u32 each: the Level row as it stands, not its object), then 8 empty
   bytes. After A Hero in the Making (511) retail sent the three Grand Companies' The Company You Keep (681, 680, 682)
@@ -1382,14 +1398,16 @@ three runs, every step from the city's last quests to We Come in Peace):
   taken (for one underway, at its objective). After Operation Archon (4521) the guide names A Hero in Need (1037)
   with issuer location 4265821, the Allied communications officer in Western Thanalan (on retail 1037 was taken
   there 8 s after 4521 was done; Connor's capture e834e436). Bob's client didn't open the map for it from the Waking
-  Sands (his mark of 2026-11-19), though the server's packet was retail's byte for byte and M opens the map; why is
-  for Kawari Probe 0.7.2's record of the click (`known-issues.md`).
+  Sands (his mark of 2026-11-19), though the server's packet was retail's byte for byte and M opens the map: a guide
+  stopped by a quest that isn't its own (above) does exactly that, and is the likely reason.
 
 * **Under the guide**: the client lists quests that unlock content (Quest's `Introduction`, e.g. My Little Chocobo,
   EventIconType 8) from its own state; nothing from the server names them. Retail ends a quest as UpdateQuest
   (clearing its slot), FinishQuest, QuestTracker, then EventFinish (Bob's Chronofoil captures bab8c255 and 0845b9a2).
   Kawari's My Little Chocobo ended the event first and its name stayed under the guide once done (Bob's bundle
-  20261029-152644), so `process_lua_player` now ends an event after the quests finished in the same batch.
+  20261029-152644), so `process_lua_player` now ends an event after the quests finished in the same batch. (The name
+  stayed because the guide had stopped, above.) The Condition without the event's comes after the EventFinish (1,392 of
+  1,428 in 33 captures), first here until 2026-12-31.
 
 ## Side talk
 
@@ -1527,8 +1545,9 @@ the player's Grand Company if any, for their class (ClassJobCategory0) at their 
 beast tribe's, a repeatable or a house's (a festival's while it's on, since 2026-12-29: [Events](events.md)); the issuer is the Level row's Object, the icon the
 EventIconType's MapIconAvailable plus the offset retail's icons sit at (checked at startup against three of retail's:
 152 71151, 165 71021, 1057 71141; logged). The packet's layout is retail's byte for byte (test `writes_as_retail` in
-`core/src/ipc/zone/server/map_markers.rs`). Whether this is what refreshes the guide's class quest is still to be seen
-in game.
+`core/src/ipc/zone/server/map_markers.rs`). It isn't what refreshes the guide's class quest: that was the guide stopped
+([Scenario Guide](#scenario-guide)). A quest taken or given up sends them too, flags 1, before the journal's update
+(since 2026-12-31.)
 
 **One or two markers** go in a 32-byte packet of their own, the fork's `UpdateMapMarkers2` (2026-12-02; upstream names
 only the four larger ones): Bob's Chronofoil capture 1277d60a had it 52 times (opcode 598 on 2026.11.25, a count of 1
@@ -1604,7 +1623,10 @@ pairs: `//gm quest incomplete 3882`, then 1353, 1354 and 1355, then `//gm quest 
 ## Quest rewards and EXP
 
 `finish_quest` gives the Quest sheet's gil, EXP, fixed items and crystals (crystals go to the crystal bag), its
-currency (CurrencyReward and its count) and the chosen optional item. A Grand Company's seals go in their own slot of
+currency (CurrencyReward and its count) and the chosen optional item. **A count with no currency is seals of the company the player
+is in**: 719 for Ifrit Bleeds, We Can Kill It (1048), In for Garuda Awakening (1157) and In a Titan Spot (1158), to the
+Maelstrom's, the Twin Adder's and the Immortal Flames' alike (all eleven times in 390 captures); none were given until Bob
+missed them (2026-12-31; `gamedata::quest_currency`. `!seals <amount>` makes up for those.) A Grand Company's seals go in their own slot of
 the currency container (1 Storm, 2 Serpent, 3 Flame Seals), right after the gil, with retail's LogMessage 1300 (the
 company, the count): Wood's Will Be Done's 300 Serpent Seals in slot 2 and For Coin and Country's 300 Flame Seals in
 slot 3 (Bob's Chronofoil captures b8432613 and c99fe374); anything else as an obtained item. Quest EXP is `ExpFactor × ScaledQuestXP × QuestExpModifier / 100` at the player's level (matches

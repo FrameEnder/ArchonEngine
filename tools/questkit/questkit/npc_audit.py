@@ -446,6 +446,9 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
     timelines = timelines_by_base()
     script_text = Path(script).read_text() if script else scripts_text()
     findings = audit_scenes(facts.get("scenes", []), script_text)
+    duty = duty_script(territory, script)
+    if duty is not None:
+        findings += audit_controls(facts, duty) + audit_helpers(facts, duty)
     for base, f in sorted(facts["bases"].items(), key=lambda kv: int(kv[0])):
         if int(base) not in timelines:
             # (Default.json swings 870 every 3 s: one that did only that needs none, nor what its script has it do.)
@@ -510,6 +513,65 @@ def audit_timelines(territory: int, facts: dict | None = None, script: str | Non
                     continue
                 findings.append(f"{who}: swings {steady} s after its {action} on retail ({len(gaps)} of them), "
                                 f"{after.get(int(action), 'the clock')} here (`auto_attack.after`)")
+    return findings
+
+
+# Each duty's script, by its territory (the server finds it by the duty's ShortCode, which is in the game's sheets.)
+DUTY_SCRIPTS = {
+    281: "cfc_72", 292: "cfc_59", 293: "cfc_60", 294: "cfc_61", 374: "cfc_77", 377: "cfc_79", 1036: "s1d1_re",
+    1037: "f1d1_re", 1038: "w1d1_re", 1039: "f1r1_re", 1040: "f1d2_re", 1041: "s1d2_re", 1042: "r1d1_re",
+    1043: "w1d4_re", 1044: "w1d5_re", 1045: "w1fa_re", 1046: "s1fa_re", 1047: "r1fa_re", 1048: "w1d5_battle",
+    1049: "questbattle/5060", 1052: "questbattle/5061", 1062: "cfc_27", 1067: "cfc_66",
+}
+# ActorControls no script has to name: the server's own as an NPC fights, dies, appears or has a cast broken (1522), or
+# from a call of the director's with a name of its own (15 and 21 statuses, 48 and 49 `set_model_scale`, 407 a timeline,
+# 1509 a Machinist's Wildfire going off.)
+ENGINE_CONTROLS = {0, 2, 4, 6, 13, 14, 15, 20, 36, 39, 48, 49, 50, 54, 73, 106, 239, 407, 417, 607, 1509, 1522, 1540}
+DISPLAY_UNSEEN = 0x8 | 0x400  # a spawn's display flags: no name and not to be targeted, and (the second) not drawn
+DROPINS = repo.ROOT / "resources" / "dropins"
+
+
+def duty_script(territory: int, script: str | None = None) -> str | None:
+    """The text of a duty's script (`script`, or `DUTY_SCRIPTS`'s) with the framework it's written on."""
+    if script is None:
+        if territory not in DUTY_SCRIPTS:
+            return None
+        script = repo.SCRIPTS / "content" / f"{DUTY_SCRIPTS[territory]}.lua"
+    return Path(script).read_text() + (repo.SCRIPTS / "content" / "lib" / "Dungeon.lua").read_text()
+
+
+def audit_controls(facts: dict, script_text: str) -> list[str]:
+    """ActorControls retail's director had an NPC send that the duty's script never names. The Bowl of Embers (Hard)'s
+    doubles were put, named and cast their Crimson Cyclones without the 414 `[1]` that shows them: Bob saw Ifrit leap
+    and nothing come (his mark of 2026-12-31), and nothing had said the category was in the captures."""
+    findings = []
+    for base, f in sorted(facts["bases"].items(), key=lambda kv: int(kv[0])):
+        for category, entry in sorted(f["controls"].items(), key=lambda kv: int(kv[0])):
+            named = re.search(rf"\b\w*CONTROL\w* = {category}\b|\w+_control\([^)]*?, {category}, |"
+                              rf"\"control\", \w+, {category}, ", script_text)
+            if int(category) not in ENGINE_CONTROLS and not named:
+                findings.append(f"{base}: retail's sent ActorControl {category} {entry['params'][:3]}; the script "
+                                f"never names it")
+    return findings
+
+
+def audit_helpers(facts: dict, script_text: str) -> list[str]:
+    """A director's helpers that the drop-ins make enemies to be hit: spawned unseen, and on retail never in a fight nor
+    felled. The party's area actions fell on Ifrit's Sear helper (the Bowl of Embers (Hard), Bob's run of 2026-12-31):
+    it drew their tank's fire, died, and there was no Sear for the rest of the fight. (`hostile: false`, and held.)"""
+    findings = []
+    for path in sorted(DROPINS.glob("*.json")):
+        for layer in json.loads(path.read_text()).get("layers", []):
+            for obj in layer.get("objects", []):
+                data, layout = obj.get("data", {}), obj.get("layout_id")
+                entry = facts["bases"].get(str(data.get("base_id")))
+                if data.get("type") != "battle_npc" or not data.get("hostile") or entry is None:
+                    continue
+                unseen = data.get("display_flags", 0) & DISPLAY_UNSEEN
+                fought = {"4", "6", "14", "54"} & set(entry["controls"])
+                if (unseen == DISPLAY_UNSEEN or unseen and not fought) and re.search(rf"\b{layout}\b", script_text):
+                    findings.append(f"{data['base_id']}: layout {layout} is a helper, never fought on retail, but "
+                                    f"`hostile` in {path.name}")
     return findings
 
 

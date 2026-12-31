@@ -60,3 +60,4 @@ These special debug commands start with `!` and are custom to Kawari.
 | `!complete_duty` | Forcefully completes the current duty and makes the exit visible. |
 | `!aoetest <id>` | Spawns the AoE tester with a given action ID. |
 | `!delhouse` | Unconditionally deletes your personal estate from the database for testing purposes. |
+| `!seals <amount>` | Give yourself that many seals of your Grand Company (a quest's that weren't given, for one). |

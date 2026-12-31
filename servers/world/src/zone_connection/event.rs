@@ -169,16 +169,8 @@ impl ZoneConnection {
                     .await;
             }
 
-            // Remove the condition given at the start of the event
-            self.conditions.remove_condition(event.1.condition);
-            for extra in event.0.extra_conditions() {
-                self.conditions.remove_condition(extra);
-            }
-            self.send_conditions().await;
-            // Out of a cutscene with the event (retail's ActorControl 519 came right after this Condition.)
-            self.set_watching_cutscene(false).await;
-
-            // sent event finish
+            // The EventFinish, then the conditions without the event's: retail's order (1,392 of 1,428 in 33 of the
+            // Chronofoil captures; the Condition went first here until 2026-12-31.)
             {
                 let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::EventFinish {
                     handler_id: event_id,
@@ -188,6 +180,15 @@ impl ZoneConnection {
                 });
                 self.send_ipc_self(ipc).await;
             }
+
+            // Remove the condition given at the start of the event
+            self.conditions.remove_condition(event.1.condition);
+            for extra in event.0.extra_conditions() {
+                self.conditions.remove_condition(extra);
+            }
+            self.send_conditions().await;
+            // Out of a cutscene with the event (retail's ActorControl 519 came right after this Condition.)
+            self.set_watching_cutscene(false).await;
         }
 
         if let Some(event) = events.last() {

@@ -63,6 +63,7 @@ gives its duty's facts:
 | `castsFor(director, helper, whose)` | (2026-12-04) A helper casts for someone, `whose` = { id = their actor ID, name = their BNpcName }: ActorControl 417 with no one (0xE0000000), 98 with the name, 417 with the actor ID, so its cast and hit show under their name. Thornmarch (Hard)'s helpers, spawned under one name, got the three 0.04 to 0.09 s before every cast (40 casts in two runs). |
 | `lockon(director, id, row)` | (2026-11-25) Lockon row `row` over actor `id` (ActorControl 34 [row, id] from them, `director:actor_control`), as retail marks whom an attack is coming for. |
 | `holdTimeline(director, seconds)` | The boss being fought holds its timeline that long (`director:hold_timeline`): its next attack waits until its helpers' attacks from this one have landed, while it auto-attacks as ever. Each of the Magitek Vanguard F-1's attacks (2026-11-22). |
+| `freeHelper(boss, takes, first)` | (2026-12-31) A helper of the boss's whose last action is over, the last of them first, busy for `takes` seconds from now (its cast and lock); none before number `first`. |
 | `inSeconds(seconds, fn, keep)` | The duty's clock in seconds (`D.clock`, half a second an update): fn(director, health, info) once it's that far on, at the update's start (`after` counts updates and runs at its end); for a duty that keeps its own clock (the Stone Vigil's.) A wipe takes what's due unless `keep` (the Copperbell Mines' rock coming down 10 s after its blast); `dropTimed()` takes it all (the Howling Eye's Garuda falling: none of her plumes after her.) |
 | `schedule(director, rows, still, run)` | A clock table's rows ({ seconds, ... }) at their times, each `run(director, row)` if `still()` holds then: a fight that keeps to one clock from its pull (the Porta Decumana's.) |
 | `newPart()`, `plays(director, rows, every)`, `sooner(seconds)` | (2026-12-30) A boss's fight in parts: `newPart` drops what the last still had to do; `plays` runs `{ seconds from now, fn(director) }` rows for as long as the part, the fight and the pull last, again every `every` seconds if given. A boss that can't act (`info[…].held`, a stun) has it all wait, as the Bowl of Embers (Hard)'s Ifrit did, 5.0 s for a stun of 5. `sooner` brings what's left of the part forward (an attack skipped). |
@@ -314,6 +315,11 @@ LootMessage 9 with the amount and ActorControlSelf 42. Retail: 133 of 133 such k
 Support runs (no other player) ([Coffers and Loot](loot.md#enemies-gil)).
 
 ## Sastasha
+
+**The captains' dog** (BNpcBase 1436, since 2026-12-31): beside each captain (layouts 4192074 and 4192083), off after him 1.1 s
+after he runs and gone with him. 13.2 and 15.2 s after the second ran, dog (4334190) and captain (4334189, base 2281) wait in the
+cove: ActorControl 37 `[1]` from both as the one who ran is gone, and every 18.65 s his ActionTimeline 699 and yell 138, till
+Denn's cutscene (captures 700cc294, 17338003 and f4316611.)
 
 ### Sastasha's trash (2026-12-11)
 
@@ -1124,7 +1130,9 @@ about 8 yalms from the middle; the razor plumes (238, all layout 4246290) and sa
 
 **Garuda** (`TrialGaruda_239.json`, `from_pull`): auto-attack 870 (281 to players, 166 to Duty Support's members);
 656 at 2.3 s and every 17.2, 657 at 9.1 and every 15.2, 658 at 16.6, 659 (2.2 s round her, a 4 s stun) at 31.8, all
-three runs to a tenth. Every big move begins with her **vanishing**: untargetable, ActionTimeline 1415 (ActorControl
+three runs to a tenth. The plumes and monoliths change how they're
+drawn by ActorControl 31 (since 2026-12-31; all four runs): a plume `[0, 0, 0, 1]` 19.65 s after it came and back at 0 as it
+falls, a monolith 118 in the third place as it cracks and the rest of 118, 116 and 112 as it crumbles. Every big move begins with her **vanishing**: untargetable, ActionTimeline 1415 (ActorControl
 407), and 3.6 s later back (targetable, 1416) where it's cast from, the cast 0.7 s after, her timeline starting again
 from then (anchor 1416: 656 3.9-7.1 s on, 657 10.8-12.4, 658 18.8-20.3):
 * *Below 80 %* (1.7-3.4 s after her health fell below, not while she casts): **Mistral Shriek** (667, 3.7 s; 4.5
@@ -2358,6 +2366,11 @@ while he's away. After 2604 he runs to his target first: Incinerate 1.2 s on, 1.
 
 Crimson Cyclone: he's untargetable, his doubles start from 21 yalms out at eight points round the edge, each the next
 one clockwise from the one before (NW; NE, E; E, SE, S; W, NW, N; NW, N, NE), their casts 1.43, 3.40 and 5.40 s on.
+They're spawned hidden: ActorControl 414 `[1]` with 415 `[0]` shows each as it's put, 414 `[0]` hides it 7.33 s after its cast
+began, and hides him meanwhile (five uses). Without them he leapt and nothing came (Bob's mark of 2026-12-31).
+
+His helpers each do one thing at a time: a cast (2.98 s) and its lock (2.1). Retail's eight plumes left out the helper of an
+Eruption not yet over; Kawari's took it, and three plumes came a second after the rest (`freeHelper`). The first is Sear's alone.
 Eruptions follow a healer or a ranged damage dealer, his tank only when there'd be too few.
 
 **A stun holds his clock.** The Paladin stunned him for 5 s as he left for Hellfire: status 2 at 259.41, off at 264.40,

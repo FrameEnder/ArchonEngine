@@ -167,6 +167,7 @@ SISTER_TIMELINE = 142
 SISTER_APPEARS = 0.74
 SISTERS_TETHERED = 7.01
 CONTROL_TETHER = 35
+CONTROL_UNTIE = 47 -- the line goes, with the status (retail's beaten sister sent it 24 times in a second)
 RED = { channeling = 11, status = 290 }
 -- What the green one gives her every 3 s (2408 to 2604.)
 GREEN = { channeling = 4, status = 279, heals = 2510 }
@@ -449,6 +450,7 @@ function plumeFell(director, id)
     for i, plume in ipairs(plumes) do
         if plume.id == id then
             table.remove(plumes, i)
+            director:bnpc_control(id, CONTROL_STATE, { 0, 0, 0, 0 })
             focus(director)
             return
         end
@@ -712,9 +714,10 @@ function tether(director)
     end
 end
 
-function untether(director, sister)
+function untether(director, layout, sister)
     if sister.tethered ~= nil then
         director:lose_effect(garuda, sister.tethered)
+        director:bnpc_control(layout, CONTROL_UNTIE, { 0, 0, 0, 0 })
         sister.tethered = nil
     end
 end
@@ -726,7 +729,7 @@ function sistersLeave(director)
             sister.fighting = false
             middle_blows = false
             director:clear_hazard(HELPER_COUNT + 1 - #CIRCLES)
-            untether(director, sister)
+            untether(director, layout, sister)
             director:busy_bnpc(layout, SISTERS_FADE + SISTER_GONE)
             director:set_invulnerable(layout, true)
             local at, v = SISTERS_BACK[layout], SISTERS_VANISH
@@ -759,7 +762,7 @@ function sisterBeaten(director, layout)
     director:set_invulnerable(layout, true)
     director:busy_bnpc(layout, 2.0)
     director:fade_out_bnpc(layout)
-    untether(director, sister)
+    untether(director, layout, sister)
     keepsOn(director, { { SISTER_GONE, function(d) d:despawn_bnpc(layout) end } })
     focus(director)
 end

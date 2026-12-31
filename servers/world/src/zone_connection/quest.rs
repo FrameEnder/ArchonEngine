@@ -9,6 +9,7 @@ use crate::{
     event::quest_script_path,
     inventory::{CurrencyKind, ITEM_FLAG_HQ, Item, Storage},
     lua::{KawariLua, LuaPlayer, LuaTask},
+    scenario_guide::{GuideShown, guide_as_taken},
     server::drop_rates,
     zone_connection::PersistentQuest,
 };
@@ -39,6 +40,35 @@ pub const QUEST_FLYING_SETS: [(u32, u32); 1] = [(4522, 19)];
 const FLYING_SET_CURRENT_ID: u32 = 2818308;
 /// LogMessage 1306, "Mount speed at <place> has increased."
 const MOUNT_SPEED_LOG_MESSAGE: u32 = 1306;
+
+/// The packet that tells the Scenario Guide what to show.
+fn guide_packet(guide: &GuideShown) -> ServerZoneIpcData {
+    match guide {
+        GuideShown::Underway {
+            quest,
+            last_completed,
+        } => ServerZoneIpcData::AcceptQuest {
+            quest_id: *quest,
+            last_completed: *last_completed,
+        },
+        GuideShown::Next {
+            last_completed,
+            next,
+        } => {
+            let mut next_quests = [0u16; 3];
+            let mut issuer_locations = [0u32; 3];
+            for (i, (quest, location)) in next.iter().take(3).enumerate() {
+                next_quests[i] = *quest as u16;
+                issuer_locations[i] = *location;
+            }
+            ServerZoneIpcData::ScenarioGuide {
+                last_completed: *last_completed,
+                next_quests,
+                issuer_locations,
+            }
+        }
+    }
+}
 
 /// A journal slot with nothing in it: quest 0.
 fn empty_quest_slot() -> PersistentQuest {
@@ -186,39 +216,36 @@ impl ZoneConnection {
         self.send_ipc_self(ipc).await;
     }
 
-    /// Tells the client which main scenario quest to show in the Scenario Guide, see `GameData::get_scenario_guide`.
-    /// Only when it changed: retail sent it at login and as main scenario quests were completed, not as they were
-    /// accepted (Bob's Chronofoil captures.)
+    /// Tells the client which main scenario quest to show in the Scenario Guide, see `GameData::get_scenario_guide`: the
+    /// one underway (the AcceptQuest packet), else what's next (ScenarioGuide.) Only when it changed.
     pub async fn send_scenario_guide(&mut self) {
         let completed = &self.player_data.quest.completed;
+        let active = &self.player_data.quest.active.0;
         let guide = self.game_data.lock().get_scenario_guide(
             |id| completed.contains(id),
+            |id| active.iter().any(|quest| quest.id as u32 == id),
+            self.scenario_guide_sent.as_ref(),
             self.player_data.classjob.current_class as u8,
             self.player_data.classjob.first_class as u8,
             self.player_data.grand_company.active_company as u8,
         );
-        let Some((last_completed, next)) = guide else {
+        let Some(guide) = guide else {
             tracing::info!("Scenario Guide: no main scenario quest to show");
             return;
         };
-        if self.scenario_guide_sent.as_ref() == Some(&(last_completed, next.clone())) {
+        let anew = std::mem::take(&mut self.tell_scenario_guide_anew);
+        if !anew
+            && self
+                .scenario_guide_sent
+                .as_ref()
+                .is_some_and(|sent| sent.same_as(&guide))
+        {
             return;
         }
-        tracing::info!("Scenario Guide: after {last_completed}, {next:?} (quest, issuer location)");
-
-        let mut next_quests = [0u16; 3];
-        let mut issuer_locations = [0u32; 3];
-        for (i, (quest, location)) in next.iter().enumerate() {
-            next_quests[i] = *quest as u16;
-            issuer_locations[i] = *location;
-        }
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ScenarioGuide {
-            last_completed,
-            next_quests,
-            issuer_locations,
-        });
+        tracing::info!("Scenario Guide: {guide:?} (next: quest, issuer location)");
+        let ipc = ServerZoneIpcSegment::new(guide_packet(&guide));
         self.send_ipc_self(ipc).await;
-        self.scenario_guide_sent = Some((last_completed, next));
+        self.scenario_guide_sent = Some(guide);
     }
 
     /// The map markers for the quests the player could take up in this zone (`GameData::quest_map_markers`), as
@@ -333,10 +360,14 @@ impl ZoneConnection {
     pub async fn accept_quest(&mut self, id: u32) {
         let adjusted_id = adjust_quest_id(id);
 
-        let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::AcceptQuest {
-            quest_id: adjusted_id,
-        });
-        self.send_ipc_self(ipc).await;
+        // A main scenario quest is the Scenario Guide's from here (retail told it with no quest completed last); any other
+        // isn't its business: told of one, it stopped (`AcceptQuest` in core/src/ipc/zone/server/mod.rs.)
+        let main_scenario = self.game_data.lock().is_main_scenario_quest(adjusted_id);
+        if let Some(guide) = guide_as_taken(adjusted_id, main_scenario) {
+            let ipc = ServerZoneIpcSegment::new(guide_packet(&guide));
+            self.send_ipc_self(ipc).await;
+            self.scenario_guide_sent = Some(guide);
+        }
 
         // Add it to our own internal data model, then update its slot in the journal
         let slot = place_quest(
@@ -348,6 +379,8 @@ impl ZoneConnection {
                 accept_class_job: self.player_data.classjob.current_class as u8,
             },
         );
+        // The markers without it come before the journal's update, as retail.
+        self.send_map_markers(MAP_MARKERS_CHANGED).await;
         self.send_quest_update(slot).await;
 
         self.send_quest_tracker().await;
@@ -451,7 +484,8 @@ impl ZoneConnection {
         // Its currency (Grand Company seals), after the gil as retail (Bob's Chronofoil captures b8432613 and c99fe374:
         // 300 Serpent Seals in the currency's slot 2, 300 Flame Seals in slot 3, then LogMessage 1300 with the company
         // and the count.)
-        let currency = self.game_data.lock().get_quest_currency_reward(id);
+        let company = self.player_data.grand_company.active_company as u8;
+        let currency = self.game_data.lock().get_quest_currency_reward(id, company);
         if let Some((currency_id, count)) = currency {
             self.give_quest_currency(id, currency_id, count).await;
         }
@@ -484,6 +518,20 @@ impl ZoneConnection {
         // Retail's map markers come before the journal's update, already without this quest and with what it
         // opened (flags 27: `send_map_markers`.)
         self.player_data.quest.completed.set(adjusted_id);
+        // The quests retail finishes with this one (`finished_with`), told after it below.
+        let retired: Vec<u16> = finished_with(adjusted_id as u16)
+            .into_iter()
+            .filter(|retired| !self.player_data.quest.completed.contains(*retired as u32))
+            .collect();
+        for quest in &retired {
+            self.player_data.quest.completed.set(*quest as u32);
+        }
+        // What the Scenario Guide shows now, before the markers. A main scenario quest done tells it anew even if another
+        // underway stays (retail's 3765 again, with 3764 last, as 528 was done.)
+        if self.game_data.lock().is_main_scenario_quest(adjusted_id) {
+            self.tell_scenario_guide_anew = true;
+        }
+        self.send_scenario_guide().await;
         self.send_map_markers(MAP_MARKERS_QUEST_COMPLETED).await;
 
         // Its slot emptied, as retail: an UpdateQuest of that slot with nothing in it, right before the FinishQuest.
@@ -507,15 +555,11 @@ impl ZoneConnection {
         });
         self.send_ipc_self(ipc).await;
 
-        // The quests retail finishes with this one (`finished_with`), right after it, in ascending order.
-        for retired in finished_with(adjusted_id as u16) {
-            if self.player_data.quest.completed.contains(retired as u32) {
-                continue;
-            }
+        // Those finished with it, right after it, in ascending order.
+        for retired in retired {
             if let Some(index) = self.quest_slot(retired as u32) {
                 self.clear_quest(index).await;
             }
-            self.player_data.quest.completed.set(retired as u32);
             let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::FinishQuest {
                 quest_id: retired,
                 flag1: 1,
@@ -849,9 +893,12 @@ impl ZoneConnection {
     pub async fn cancel_quest(&mut self, id: u32) {
         let adjusted_id = adjust_quest_id(id);
 
-        // Out of our own data model and the client's journal: its slot emptied (`clear_quest`.)
+        // Out of our own data model and the client's journal: the markers with it again, then its slot emptied, as retail
+        // (seven given up, none of them the main scenario's: that the guide goes back to what's next then is a guess.)
         if let Some(index) = self.quest_slot(adjusted_id) {
-            self.clear_quest(index).await;
+            clear_quest_slot(&mut self.player_data.quest.active.0, index);
+            self.send_map_markers(MAP_MARKERS_CHANGED).await;
+            self.send_emptied_quest_slot(index).await;
         }
 
         self.send_quest_tracker().await;

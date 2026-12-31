@@ -38,7 +38,7 @@ those aren't listed here.
 | QuestActiveList, UpdateQuest | each quest's byte 4 | the class/job it was accepted as (24, 32, 39…), every quest | 0 | `accept_class_job`; the client's quest scripts can branch on it | **sent** (2026-10-26): kept with the quest from when it's accepted, and from Auracite (Kawari) backups |
 | UpdateClassInfo | 12–15 | 604800 (a full rested bar) and others | 0 | `rested_exp` (also in UpdateRestedExp, which Kawari sent) | **sent** (2026-10-26) |
 | UpdateClassInfo | 1 | 58, 72, 17… every time | 0 | not read by the client (Kawari's struct) | left |
-| AcceptQuest | 4–5 | 3764 seven times, 678 | 0 | unknown (Kawari has it as padding) | open |
+| AcceptQuest | 4–7 | 3764 seven times, 678 | 0 | `last_completed`: the main scenario quest completed last | **sent** (2026-12-31) at login and as another is done; 0 as one is taken, as retail's |
 | ZoneInit | 0 | the world server's ID | 0 | informational (Kawari's struct) | left |
 | ZoneInit | 12–15 | a layout instance in the zone (a quest's POPRANGE*, a duty's exit); small numbers after a teleport (9 arriving in Ul'dah, 24 in Mor Dhona, 19, 11, 15: apparently the aetheryte's row; Connor's Chronofoil capture af05916c, 2026-11-09) | 0 | `pop_range_id`: where one comes in | open |
 | ZoneInit | 32, 36 | 5; 1 sometimes | 0 | the data centre for ranked Crystalline Conflict; limited-time bonus | left |

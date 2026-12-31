@@ -618,7 +618,7 @@
                     "data": {
                         "base_id": 989,
                         "gimmick_id": 0,
-                        "hostile": true,
+                        "hostile": false,
                         "hp": 965,
                         "level": 32,
                         "link_family": 0,

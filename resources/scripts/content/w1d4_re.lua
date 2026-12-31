@@ -519,6 +519,12 @@ function toTheMiddle(director)
     end
 end
 
+-- ActorControl 70 `[8201042]` from it 1.79 s after its second 28788, once a fight (eleven pulls: 52.74 to 52.89 s from
+-- the pull; what it does isn't known.)
+CONTROL_70 = 70
+CONTROL_70_LAST = 8201042
+CONTROL_70_AFTER = 52.8
+
 BOSS3_ON_CAST = {
     [28786] = function(director)
         D:helpersCast(director, 28787, SPOTS_28787, BOSS3_MIDDLE.y)
@@ -568,6 +574,11 @@ D:boss({ id = 3, layout = BOSS3, wall = BOSS3_WALL, line = BOSS3_LINE, place = P
         -- Where it was pulled until its first 28788 (its timeline's `fights_from` is the middle, where that takes it):
         -- retail's stood 2.0 to 4.4 yalms off the middle until then, four runs.
         director:root_bnpc(BOSS3, AWAY_ONCE[1] + AWAY_FOR)
+        D:after(CONTROL_70_AFTER, function(d)
+            if not last_part then
+                d:bnpc_control(BOSS3, CONTROL_70, { CONTROL_70_LAST })
+            end
+        end)
         -- Its 28788s, as its timeline has them.
         local function away(at)
             D:after(at + AWAY_FOR, function(d)

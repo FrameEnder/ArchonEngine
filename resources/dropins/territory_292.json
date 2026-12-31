@@ -34,7 +34,7 @@
                     "data": {
                         "base_id": 209,
                         "gimmick_id": 0,
-                        "hostile": true,
+                        "hostile": false,
                         "hp": 299314,
                         "level": 50,
                         "link_family": 0,
@@ -57,7 +57,7 @@
                     "data": {
                         "base_id": 209,
                         "gimmick_id": 0,
-                        "hostile": true,
+                        "hostile": false,
                         "hp": 299314,
                         "level": 50,
                         "link_family": 0,
@@ -80,7 +80,7 @@
                     "data": {
                         "base_id": 209,
                         "gimmick_id": 0,
-                        "hostile": true,
+                        "hostile": false,
                         "hp": 299314,
                         "level": 50,
                         "link_family": 0,
@@ -195,7 +195,7 @@
                     "data": {
                         "base_id": 434,
                         "gimmick_id": 0,
-                        "hostile": true,
+                        "hostile": false,
                         "hp": 2589,
                         "level": 50,
                         "link_family": 0,

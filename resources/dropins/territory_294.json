@@ -126,7 +126,7 @@
                     "data": {
                         "base_id": 1571,
                         "gimmick_id": 0,
-                        "hostile": true,
+                        "hostile": false,
                         "hp": 2563,
                         "level": 50,
                         "link_family": 0,
@@ -149,7 +149,7 @@
                     "data": {
                         "base_id": 1572,
                         "gimmick_id": 0,
-                        "hostile": true,
+                        "hostile": false,
                         "hp": 2563,
                         "level": 50,
                         "link_family": 0,

@@ -289,6 +289,7 @@ async fn initial_setup(
                     duty_cleared: None,
                     pending_event_text: None,
                     scenario_guide_sent: None,
+                    tell_scenario_guide_anew: false,
                     gold_saucer_game: None,
                     gate_joined: None,
                     gate_checked: kawari::common::timestamp_secs() as u64,

@@ -150,7 +150,8 @@ Server packets:
 
 | Packet | The client reads | Kawari has |
 |---|---|---|
-| AcceptQuest, FinishQuest | u16 at 0x4 | padding |
+| AcceptQuest | u16 at 0x4 | `last_completed` (since 2026-12-31) |
+| FinishQuest | u16 at 0x4 | padding |
 | Countdown | u16 at 0x14, u8 at 0x18, bool at 0x19, u8 at 0x1a | `unk`, then padding |
 | FriendRemoved | u32 at 0x8, u8 at 0xc | padding, `unk1` |
 | MarketBoardPurchase | u32 at 0x4, bool at 0xc | padding |

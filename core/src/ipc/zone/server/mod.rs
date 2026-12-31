@@ -645,10 +645,16 @@ pub enum ServerZoneIpcData {
         member_count: u8,
     },
     PartyMemberPositions(PartyMemberPositions),
+    /// The main scenario quest underway, for the Scenario Guide: the client's handler puts it (and nothing else) in
+    /// the guide. Retail sent it as a main scenario quest was taken (1,386 of 1,388 times) and at login or as another was
+    /// done with one underway, never for any other quest (601 taken; 390 Chronofoil captures up to 2026-12-30.) A quest
+    /// that isn't in the ScenarioTree sheet stops the guide: it neither follows the class nor drops a finished quest until
+    /// the next of these packets or a login.
     AcceptQuest {
         /// Row ID - 65535
-        #[brw(pad_after = 4)]
         quest_id: u32,
+        /// The main scenario quest completed last, 0 as one is taken.
+        last_completed: u32,
     },
     UpdateQuest {
         // TODO: index into what?

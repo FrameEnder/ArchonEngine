@@ -838,6 +838,55 @@ def compare(fixture: dict, calls: list[tuple], result: SimResult) -> list[str]:
     return problems
 
 
+# How much later than it was told a helper's cast may begin, in seconds.
+CAST_LATE = 0.3
+CAST_AFTER_BAR = 0.28  # an action lands this long after its cast bar's time (2.7 shown, 2.98 to the hit)
+_ACTION_TIMES: dict[int, tuple[float, float]] = {}
+
+
+def action_times() -> dict[int, tuple[float, float]]:
+    """Each NPC action's cast bar and animation lock on retail (`data/npc_facts`, every territory's), in seconds."""
+    if not _ACTION_TIMES:
+        from .npc_audit import FACTS_DIR
+
+        for path in sorted(FACTS_DIR.glob("*.json")):
+            for base in json.loads(path.read_text())["bases"].values():
+                for action, entry in base["actions"].items():
+                    cast, lock = _ACTION_TIMES.get(int(action), (0.0, 0.0))
+                    _ACTION_TIMES[int(action)] = (max([cast, *entry["casts"][:1]]), max([lock, *entry["locks"][:1]]))
+    return _ACTION_TIMES
+
+
+def helper_layouts() -> set[int]:
+    """The drop-ins' battle NPCs that aren't enemies to be hit: a director's helpers."""
+    layouts = set()
+    for path in (repo.ROOT / "resources" / "dropins").glob("*.json"):
+        for layer in json.loads(path.read_text()).get("layers", []):
+            for obj in layer.get("objects", []):
+                data = obj.get("data", {})
+                if data.get("type") == "battle_npc" and not data.get("hostile"):
+                    layouts.add(obj.get("layout_id"))
+    return layouts
+
+
+def late_casts(calls: list[tuple], layouts: dict[int, int], helpers: set[int] | None = None) -> list[str]:
+    """Casts a helper (`layouts`: whose layout each spawned actor is) is told to begin before its last action's lock is
+    over: the server has it wait that out (`npc_use_action`), so they come late. Three of the Bowl of Embers (Hard)'s eight plumes came 0.9 s after the other
+    five in Bob's run of 2026-12-31, from the helpers of the Eruptions before; retail's took others."""
+    times, ready, late = action_times(), {}, []
+    helpers = helper_layouts() if helpers is None else helpers
+    for t, name, args in sorted(calls, key=lambda call: call[0]):
+        if name != "actor_use_action" or len(args) < 2 or layouts.get(args[0]) not in helpers:
+            continue
+        cast, lock = times.get(args[1], (0.0, 0.1))
+        free = ready.get(args[0], t)
+        if cast and free - t > CAST_LATE:
+            late.append(f"cast {args[1]} at {t:.1f} s: its helper is still at its last action for {free - t:.1f} s")
+        begins = max(t, free) if cast else t
+        ready[args[0]] = begins + (cast + CAST_AFTER_BAR if cast else 0.0) + lock
+    return late
+
+
 def simulate(fixture: dict, name: str = "") -> SimResult:
     script = script_of(fixture)
     result = SimResult(name or f"duty {fixture['duty']}", script)
@@ -859,7 +908,8 @@ def simulate(fixture: dict, name: str = "") -> SimResult:
         at = f" at {driver.stage.clock:.1f} s" if driver else ""
         result.error = f"script error{at}: {str(error).strip().splitlines()[0]}"
         return result
-    result.problems = driver.world.problems + compare(fixture, driver.stage.calls, result)
+    result.problems = driver.world.problems + compare(fixture, driver.stage.calls, result) \
+        + late_casts(driver.stage.calls, driver.stage.actor_layouts)
     result.ok = not result.problems
     return result
 

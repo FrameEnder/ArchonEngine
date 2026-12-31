@@ -111,6 +111,10 @@ SECOND_WAVE = { 1.3, 3.3, 5.3, 7.3 }
 SATIN_AFTER_BLAST = 11.4
 SATIN_EVERY = 1.0
 PLUME_FALLS_AFTER = 2.3
+-- ActorControl 31 (the state it's drawn in), as the Howling Eye (Hard)'s: a plume swells `[0, 0, 0, 1]` 19.65 s after
+-- it came (19.61 to 19.84, seven of them), and one that falls has it back at 0.
+CONTROL_STATE = 31
+PLUME_SWELLS = 19.65
 SPOTS = {
     { x = -13.1, y = -1.9, z = -14.6, rotation = 0.61 },
     { x = 14.8, y = -1.9, z = -12.8, rotation = -0.84 },
@@ -131,6 +135,10 @@ BLAST_AFTER_SONG = 33.0
 LAST_AFTER_BLAST = 51.1
 
 -- The monoliths' ActionTimelines: cracked below 65 %, crumbling 5.5 s after Mistral Song began, gone 2.2 s after.
+-- With each, 0.09 s before, ActorControl 31 with the state's number in its third place: 118 as one cracks, and all it
+-- hasn't had yet of 118, 116 and 112 as they crumble (all four runs.)
+MONOLITH_STATE_CRACKED = 118
+MONOLITH_STATES = { 118, 116, 112 }
 MONOLITH_CRACKED = 1713
 MONOLITH_CRUMBLES = 1715
 MONOLITH_CRACKED_BELOW = 65
@@ -292,6 +300,13 @@ end
 function bringPlume(director, layout, spot)
     local id = director:spawn_bnpc(layout, spot.x, spot.y, spot.z, spot.rotation or 0.0)
     table.insert(plumes, id)
+    after(PLUME_SWELLS, function(d)
+        for _, plume in ipairs(plumes) do
+            if plume == id then
+                d:bnpc_control(id, CONTROL_STATE, { 0, 0, 0, 1 })
+            end
+        end
+    end)
     if layout == SATIN_PLUME then
         director:set_hate(id, nil, PLUME_ENMITY)
         return
@@ -384,6 +399,11 @@ function song(director)
         end)
         after(CRUMBLE_AFTER_SONG, function(d2)
             for layout, _ in pairs(monoliths) do
+                for _, state in ipairs(MONOLITH_STATES) do
+                    if not (cracked[layout] and state == MONOLITH_STATE_CRACKED) then
+                        d2:bnpc_control(layout, CONTROL_STATE, { 0, 0, state })
+                    end
+                end
                 d2:play_action_timeline(layout, MONOLITH_CRUMBLES)
             end
             after(MONOLITHS_GONE_AFTER, function(d3)
@@ -466,6 +486,7 @@ function phases(director, health, info)
         local rock = health[layout]
         if rock ~= nil and rock < MONOLITH_CRACKED_BELOW and not cracked[layout] then
             cracked[layout] = true
+            director:bnpc_control(layout, CONTROL_STATE, { 0, 0, MONOLITH_STATE_CRACKED })
             director:play_action_timeline(layout, MONOLITH_CRACKED)
         end
     end
@@ -506,7 +527,16 @@ function phases(director, health, info)
     end
 end
 
-function onActorDeath(director, bnpc_id, position)
+function onActorDeath(director, bnpc_id, position, actor_id)
+    if bnpc_id == RAZOR_PLUME or bnpc_id == SATIN_PLUME then
+        for i, plume in ipairs(plumes) do
+            if plume == actor_id then
+                table.remove(plumes, i)
+                director:bnpc_control(actor_id, CONTROL_STATE, { 0, 0, 0, 0 })
+                break
+            end
+        end
+    end
     D:died(director, bnpc_id, position)
 end
 

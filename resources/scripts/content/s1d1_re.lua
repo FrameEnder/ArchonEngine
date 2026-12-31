@@ -95,6 +95,22 @@ CAPTAIN_LEAVES = {
     [BNPC_CAPTAIN1] = { below = 50, to = { x = -128.5, y = 17.2, z = 155.6 }, gone_after = 22.0 },
     [BNPC_CAPTAIN2] = { below = 20, to = { x = -315.0, y = 5.9, z = 305.7 }, gone_after = 24.0 },
 }
+-- The captains' dog (BNpcBase 1436): beside each captain as he's there, off after him 1.1 s after he runs and gone with
+-- him (eight runs.) Then, 13.2 and 15.2 s after the second captain ran, the two of them stand in the cove (12.8 to
+-- 13.6, 14.0 to 15.2: three runs), the captain BNpcBase 2281; ActorControl 37 `[1]` from both as the one who ran is
+-- gone (what it does isn't known), 6.5 s on (5.9 to 7.1) ActionTimeline 699 and his yell 138, again every 18.65 s till
+-- Denn's cutscene, when both go.
+CAPTAIN_DOGS = { [BNPC_CAPTAIN1] = 4192074, [BNPC_CAPTAIN2] = 4192083 }
+DOG_FOLLOWS_AFTER = 1.1
+COVE_DOG = 4334190
+COVE_CAPTAIN = 4334189
+COVE_DOG_AFTER = 13.2
+COVE_CAPTAIN_AFTER = 15.2
+COVE_CONTROL = 37
+COVE_CALLS_AFTER = 6.5
+COVE_CALLS_EVERY = 18.65
+COVE_TIMELINE = 699
+COVE_YELL = 138
 CAPTAIN2_CALL_TIMELINE = 980
 CAPTAIN2_CALL_YELL = 136
 
@@ -386,6 +402,8 @@ function onGimmickRect(director, target)
     if target == EVENT_RANGE_BOSS and denn_awaited and not seen_final_cutscene then
         director:play_cutscene(175) -- Denn's cutscene
         seen_final_cutscene = true
+        director:despawn_bnpc(COVE_CAPTAIN)
+        director:despawn_bnpc(COVE_DOG)
         D:bringBoss(director, DENN)
         director:party_npc_yell("tank", PARTY_NPC_LINE_DENN, PARTY_NPC_LINE_DENN_AFTER)
     end
@@ -481,6 +499,38 @@ function captainLeaves(director, boss)
     director:delay(leaves.gone_after)
     director:despawn_bnpc(boss)
     director:delay(0)
+    local dog = CAPTAIN_DOGS[boss]
+    -- (Each through a wipe too: they're no part of a fight.)
+    local function at(seconds, fn) D:inSeconds(seconds, fn, true) end
+    at(DOG_FOLLOWS_AFTER, function(d) d:retreat_bnpc(dog, leaves.to.x, leaves.to.y, leaves.to.z) end)
+    at(leaves.gone_after, function(d) d:despawn_bnpc(dog) end)
+    if boss == BNPC_CAPTAIN2 then
+        at(COVE_DOG_AFTER, function(d) inTheCove(d, COVE_DOG) end)
+        at(COVE_CAPTAIN_AFTER, function(d) inTheCove(d, COVE_CAPTAIN) end)
+        at(leaves.gone_after, function(d)
+            if not seen_final_cutscene then
+                d:bnpc_control(COVE_CAPTAIN, COVE_CONTROL, { 1 })
+                d:bnpc_control(COVE_DOG, COVE_CONTROL, { 1 })
+            end
+        end)
+        at(leaves.gone_after + COVE_CALLS_AFTER, callsForDenn)
+    end
+end
+
+-- The captain or his dog, by Denn's place till Denn comes.
+function inTheCove(director, who)
+    if not seen_final_cutscene then
+        director:spawn_bnpc(who)
+    end
+end
+
+function callsForDenn(director)
+    if seen_final_cutscene then
+        return
+    end
+    director:play_action_timeline(COVE_CAPTAIN, COVE_TIMELINE)
+    director:yell(COVE_CAPTAIN, COVE_YELL)
+    D:inSeconds(COVE_CALLS_EVERY, callsForDenn, true)
 end
 
 -- What follows a captain's fight.
@@ -598,6 +648,7 @@ function beginSequence2(director)
     director:spawn_bnpc(BNPC_REAVER2)
 
     D:bringBoss(director, CAPTAIN1)
+    director:spawn_bnpc(CAPTAIN_DOGS[BNPC_CAPTAIN1])
 end
 
 function beginSequence3(director)
@@ -625,12 +676,11 @@ function beginSequence4(director)
     end
     captain2_fighting = true
 
-    -- TODO: spawn them dogs
-
     -- Update shortcut
     director:update_shortcut(SHORTCUT_BEFORE_CAPTAIN2)
 
     D:bringBoss(director, CAPTAIN2)
+    director:spawn_bnpc(CAPTAIN_DOGS[BNPC_CAPTAIN2])
 end
 
 -- TODO: why is this "sequence 5"? shouldn't it be 4?

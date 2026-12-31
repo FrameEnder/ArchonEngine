@@ -359,9 +359,10 @@ pub struct ZoneConnection {
     pub pending_retainer_appearance: Option<(u8, physis::savedata::chardat::CustomizeData)>,
     /// The text the client typed into the current event (a retainer's name), see `kawari::ipc::zone::event_text`.
     pub pending_event_text: Option<String>,
-    /// The Scenario Guide last sent (the quest completed last, the next ones and their issuer locations), so it's
-    /// sent only when it changes, as retail did.
-    pub scenario_guide_sent: Option<(u32, Vec<(u32, u32)>)>,
+    /// What the Scenario Guide was last told to show, so it's told only when that changes, as retail did.
+    pub scenario_guide_sent: Option<crate::scenario_guide::GuideShown>,
+    /// Tell it even if that's what it shows already (a main scenario quest was done with another underway.)
+    pub tell_scenario_guide_anew: bool,
     /// The Gold Saucer game being played (a Mini Cactpot ticket, an arcade machine's play), while its event lasts.
     pub gold_saucer_game: Option<crate::events::GoldSaucerGame>,
     /// The GATE (its slot, `gate.rs`) the player joined: each can be played once.

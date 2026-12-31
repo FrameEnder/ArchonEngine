@@ -241,6 +241,8 @@ HEALTH_LAST = 13534
 
 CONTROL_63 = 63
 CONTROL_35 = 35
+-- The chain to the player goes, 3.57 s after he fell (once, 667a68c5: the only one that ran so long.)
+CONTROL_47 = 47
 CONTROL_537 = 537
 COMMAND_TEXT_1 = 0x10000001
 COMMAND_TEXT_2 = 0x10000002
@@ -851,6 +853,7 @@ function onActorDeath(director, layout_id, position)
         if player_id ~= nil then
             director:lose_effect(player_id, STATUS_PLAYER_LAST)
         end
+        after(3.57, function(d) d:bnpc_control(BOSS, CONTROL_47, {}) end)
         -- The burning ground goes out with him: its ActorControl 106 [7] as his health reached 0, and the object gone
         -- 3.1 s later.
         if burning then

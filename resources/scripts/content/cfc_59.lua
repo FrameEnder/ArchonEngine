@@ -75,6 +75,8 @@ CHAIN = { 0.0, 1.97, 3.99 }
 ERUPTION_ROLES = { "healer", "ranged" }
 -- Three in a row keep him this long from the first one's cast (c7913fc7: his line 2602 4.3 s after it, 1398 7.7.)
 CHAIN_TAKES = 7.61
+-- A helper's Eruption or plume: 2.98 s of cast, 2.1 of lock.
+HELPER_TAKES = 5.08
 
 -- The Radiant Plumes round the middle, and how far out: eight or four.
 OUTER = { count = 8, out = 20.0 }
@@ -82,8 +84,12 @@ INNER = { count = 4, out = 8.0 }
 
 -- Crimson Cyclone (five uses: one double, two, and three three times): untargetable, ActionTimeline 140, his doubles
 -- put where they start from (141), their casts one after another; he's back where he was, 7.38 s after the last began.
--- They come from the edge at eight points, each the next one round clockwise from the one before (east, southeast,
--- south; northwest; northeast, east; west, northwest, north; northwest, north, northeast), the first any of them.
+-- What shows each of the four is ActorControl 414 (`[1]` shown, `[0]` not) with 415 `[0]`: Ifrit's hidden as the
+-- doubles are put and shown, each double's 7.33 s after its cast began (4.34 after it hit), his again 0.05 s after the
+-- last's. (Bob's mark of 2026-12-31: he leapt and nothing came. The doubles are spawned hidden, and nothing showed
+-- them.) They come from the edge at eight points, each the next one round clockwise from the one before (east,
+-- southeast, south; northwest; northeast, east; west, northwest, north; northwest, north, northeast), the first any of
+-- them.
 TIMELINE_GONE = 140
 TIMELINE_BACK = 141
 GONE_TIMELINE = 0.09
@@ -91,7 +97,10 @@ DOUBLES_SET = 0.67
 DOUBLES_TIMELINE = 0.76
 DOUBLES_CAST = { 1.43, 3.40, 5.40 }
 DOUBLES_FROM = 21.0
+DOUBLE_HIDDEN = 7.33
 BACK_AFTER_LAST_CAST = 7.38
+CONTROL_SHOWN = 414
+CONTROL_SHOWN_TOO = 415 -- always [0], with a 414 [1] (what it does isn't known)
 BACK_TIMELINE = 0.09
 BACK_TARGETABLE = 0.67
 
@@ -212,9 +221,10 @@ function helper(n)
     return (D.helpers_of[IFRIT_BOSS.id] or {})[n]
 end
 
--- One of his helpers' casts on a spot (none of them ever moved: retail's stood at (36, 0, 0) and cast from there.)
-function lands(director, n, action, x, z)
-    local it = helper(n)
+-- One of his helpers' casts on a spot (none of them ever moved: retail's stood at (36, 0, 0) and cast from there), by
+-- one that's free (the first is Sear's.)
+function lands(director, action, x, z)
+    local it = D:freeHelper(IFRIT_BOSS, HELPER_TAKES, 2)
     if it ~= nil then
         director:aim_action(it, action, x, FLOOR, z)
         director:actor_use_action(it, action)
@@ -236,8 +246,7 @@ end
 
 -- ---- His attacks ----
 
--- Eruptions under `who` of the party, `chain` in a row each. (His helpers the last of the twenty, as retail's: 20,
--- 19 and 18 the first one's.)
+-- Eruptions under `who` of the party, `chain` in a row each.
 function eruption(who, chain)
     return function(director)
         uses(ACTION_ERUPTION)(director)
@@ -245,12 +254,12 @@ function eruption(who, chain)
             D:usedFor(CHAIN_TAKES)
         end
         local rows = {}
-        for i, one in ipairs(D:someOf(who, IFRIT, ERUPTION_ROLES, who > 1)) do
+        for _, one in ipairs(D:someOf(who, IFRIT, ERUPTION_ROLES, who > 1)) do
             local last = one
             for k = 1, chain do
                 table.insert(rows, { ERUPTION_AFTER + CHAIN[k], function(d)
                     last = now(one.id) or last
-                    lands(d, HELPER_COUNT + 1 - (i - 1) * #CHAIN - k, ACTION_ERUPTION_LANDS, last.x, last.z)
+                    lands(d, ACTION_ERUPTION_LANDS, last.x, last.z)
                 end })
             end
         end
@@ -273,8 +282,8 @@ end
 function plumesAt(director, spots)
     uses(ACTION_PLUMES)(director)
     D:plays(director, { { ERUPTION_AFTER, function(d)
-        for i, spot in ipairs(spots) do
-            lands(d, HELPER_COUNT + 1 - i, ACTION_PLUME_LANDS, spot.x, spot.z)
+        for _, spot in ipairs(spots) do
+            lands(d, ACTION_PLUME_LANDS, spot.x, spot.z)
         end
     end } })
 end
@@ -308,6 +317,13 @@ function everyPlume(director)
     plumesAt(director, spots)
 end
 
+function shown(director, layout, is)
+    director:bnpc_control(layout, CONTROL_SHOWN, { is and 1 or 0 })
+    if is then
+        director:bnpc_control(layout, CONTROL_SHOWN_TOO, { 0 })
+    end
+end
+
 -- How long `count` doubles' Cyclones keep him away.
 function cycloneTakes(count)
     return DOUBLES_CAST[count] + BACK_AFTER_LAST_CAST + BACK_TARGETABLE
@@ -336,9 +352,11 @@ function cyclones(count)
         local rows = {
             { GONE_TIMELINE, acts(IFRIT, TIMELINE_GONE) },
             { DOUBLES_SET, function(d)
+                shown(d, IFRIT, false)
                 for i = 1, count do
                     local it = DOUBLES[i]
                     d:warp_bnpc(it.layout, it.x, FLOOR, it.z, it.rotation)
+                    shown(d, it.layout, true)
                 end
             end },
             { DOUBLES_TIMELINE, function(d)
@@ -351,6 +369,7 @@ function cyclones(count)
             table.insert(rows, { DOUBLES_CAST[i], function(d)
                 d:actor_use_action(DOUBLES[i].id, ACTION_CYCLONE)
             end })
+            table.insert(rows, { DOUBLES_CAST[i] + DOUBLE_HIDDEN, function(d) shown(d, DOUBLES[i].layout, false) end })
         end
         local back = DOUBLES_CAST[count] + BACK_AFTER_LAST_CAST
         table.insert(rows, { back, function(d)
@@ -358,6 +377,7 @@ function cyclones(count)
             if it ~= nil and it.x ~= nil then
                 d:warp_bnpc(IFRIT, it.x, FLOOR, it.z, it.rotation or 0.0)
             end
+            shown(d, IFRIT, true)
         end })
         table.insert(rows, { back + BACK_TIMELINE, acts(IFRIT, TIMELINE_BACK) })
         table.insert(rows, { back + BACK_TARGETABLE, function(d)

@@ -1,5 +1,8 @@
 use crate::common::adjust_quest_id;
-use crate::scenario_guide::{GuideQuest, scenario_guide_step};
+use crate::inventory::CurrencyKind;
+use crate::scenario_guide::{
+    GuideQuest, GuideShown, for_any_fighter, guide_shown, scenario_guide_step,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -176,6 +179,8 @@ pub struct GameData {
     pub weather_rate_sheet: WeatherRateSheet,
     pub territory_type_sheet: TerritoryTypeSheet,
     pub quest_sheet: QuestSheet,
+    /// `main_scenario_quests`, once read.
+    main_scenario: Option<Vec<u32>>,
     pub warp_sheet: WarpSheet,
     pub action_sheet: ActionSheet,
     pub place_name_sheet: PlaceNameSheet,
@@ -978,6 +983,20 @@ pub struct GatheringPointBonusInfo {
     /// GatheringPointBonusType: 14 and 17 yield, 18 and 19 integrity, 22 and 23 boon chance.
     pub bonus_type: u8,
     pub bonus_value: u16,
+}
+
+/// What a quest gives of a currency, from its CurrencyReward (an item) and count: the Grand Companies' first steps name
+/// their own seals (683-685, 300 each). A count with no currency is seals of the company the player is in, whichever: 719
+/// for Ifrit Bleeds, We Can Kill It (1048), 21 for a Twin Adder (Bob's Chronofoil capture f7428381) and 22 for an
+/// Immortal Flame (1fe61bf6), and as many for 1157 and 1158. Kawari gave none till Bob missed them (2026-12-31.)
+fn quest_currency(currency: u32, count: u32, grand_company: u8) -> Option<(u32, u32)> {
+    let currency = match (currency, grand_company) {
+        (0, 1) => CurrencyKind::StormSeal as u32,
+        (0, 2) => CurrencyKind::SerpentSeal as u32,
+        (0, 3) => CurrencyKind::FlameSeal as u32,
+        (named, _) => named,
+    };
+    (currency != 0 && count != 0).then_some((currency, count))
 }
 
 /// The Grand Company seals a FATE of this level gives at gold rank: five and three quarters a level, rounded down.
@@ -2534,12 +2553,14 @@ impl GameData {
         (exp, row.GilReward)
     }
 
-    /// The currency a quest gives (the Quest sheet's CurrencyReward and its count), if any: the Grand Companies' first
-    /// steps give 300 of their seals (683-685).
-    pub fn get_quest_currency_reward(&mut self, quest_id: u32) -> Option<(u32, u32)> {
+    /// The currency a quest gives (the Quest sheet's CurrencyReward and its count), if any: `quest_currency`.
+    pub fn get_quest_currency_reward(
+        &mut self,
+        quest_id: u32,
+        grand_company: u8,
+    ) -> Option<(u32, u32)> {
         let row = self.quest_sheet.row(quest_id)?;
-        (row.CurrencyReward != 0 && row.CurrencyRewardCount != 0)
-            .then_some((row.CurrencyReward, row.CurrencyRewardCount))
+        quest_currency(row.CurrencyReward, row.CurrencyRewardCount, grand_company)
     }
 
     /// The items a quest always gives (not the ones you pick from): its reward items and crystals, as (item, count).
@@ -3205,38 +3226,21 @@ impl GameData {
     /// PreviousQuest are (all of them, or any by PreviousQuestJoin 2), it isn't locked by one that's done (QuestLock:
     /// any by QuestLockJoin 2, as each Grand Company's The Company You Keep is by the other two), and it suits the
     /// player's class and Grand Company. Which of them is next, and the quest completed last, is
-    /// `scenario_guide::scenario_guide_step` (a split's branches one at a time, as retail). Accepting a quest doesn't
-    /// change it, as on retail.
+    /// `scenario_guide::scenario_guide_step` (a split's branches one at a time, as retail). While one of them is in the
+    /// journal, that's what the guide shows (`scenario_guide::guide_shown`; `shown` is what it shows now.)
     pub fn get_scenario_guide(
         &mut self,
         is_completed: impl Fn(u32) -> bool,
+        is_active: impl Fn(u32) -> bool,
+        shown: Option<&GuideShown>,
         classjob: u8,
         first_class: u8,
         grand_company: u8,
-    ) -> Option<(u32, Vec<(u32, u32)>)> {
-        let config = get_config();
-        let exh = self.resource.read_excel_sheet_header("ScenarioTree").ok()?;
-        // Not every sheet is translated, and asking for a language it doesn't have fails.
-        let language = if exh.languages.contains(&config.world.language()) {
-            config.world.language()
-        } else {
-            Language::None
-        };
-        let sheet = match self
-            .resource
-            .read_excel_sheet(&exh, "ScenarioTree", language)
-        {
-            Ok(sheet) => sheet,
-            Err(err) => {
-                tracing::warn!("Couldn't read the ScenarioTree sheet: {err:?}");
-                return None;
-            }
-        };
-        let quests: Vec<(u32, QuestRow)> = sheet
-            .pages
+    ) -> Option<GuideShown> {
+        let quests: Vec<(u32, QuestRow)> = self
+            .main_scenario_quests()
             .iter()
-            .flat_map(|page| page.entries.iter())
-            .filter_map(|entry| Some((entry.id, self.quest_sheet.row(entry.id)?)))
+            .filter_map(|id| Some((*id, self.quest_sheet.row(*id)?)))
             .collect();
         let done = |id: u32| id != 0 && is_completed(adjust_quest_id(id));
         let listed =
@@ -3244,10 +3248,11 @@ impl GameData {
 
         // Which quests could be done next, from those done.
         let mut suits_class = |category: u8| {
-            category <= 1
-                || self
-                    .get_applicable_classjobs(category as u16)
-                    .contains(&classjob)
+            if category <= 1 {
+                return true;
+            }
+            let classes = self.get_applicable_classjobs(category as u16);
+            classes.contains(&classjob) || for_any_fighter(&classes)
         };
         let mut available = HashSet::new();
         for (id, row) in &quests {
@@ -3308,7 +3313,25 @@ impl GameData {
                 ),
             })
             .collect();
-        let (last, next) = scenario_guide_step(&guide_quests, done, &available)?;
+        let mut underway: Vec<&GuideQuest> = guide_quests
+            .iter()
+            .filter(|quest| is_active(adjust_quest_id(quest.id)))
+            .collect();
+        underway.sort_by_key(|quest| quest.order);
+        let underway: Vec<u32> = underway
+            .iter()
+            .map(|quest| adjust_quest_id(quest.id))
+            .collect();
+        // (Nothing next, as with the last of the story in the journal: the latest done.)
+        let (last, next) =
+            scenario_guide_step(&guide_quests, done, &available).unwrap_or_else(|| {
+                let last = guide_quests
+                    .iter()
+                    .filter(|quest| done(quest.id))
+                    .max_by_key(|quest| quest.order)
+                    .map_or(0, |quest| quest.id);
+                (last, Vec::new())
+            });
         let next = next
             .into_iter()
             .filter_map(|id| {
@@ -3317,7 +3340,49 @@ impl GameData {
             })
             .collect();
 
-        Some((adjust_quest_id(last), next))
+        guide_shown(adjust_quest_id(last), next, &underway, shown)
+    }
+
+    /// Whether a quest (adjusted ID) is of the main scenario: only those are the guide's to show.
+    pub fn is_main_scenario_quest(&mut self, quest: u32) -> bool {
+        self.main_scenario_quests()
+            .iter()
+            .any(|id| adjust_quest_id(*id) == quest)
+    }
+
+    /// The main scenario's quests (the ScenarioTree sheet's rows, Quest sheet IDs), read once.
+    fn main_scenario_quests(&mut self) -> Vec<u32> {
+        if let Some(quests) = &self.main_scenario {
+            return quests.clone();
+        }
+        let config = get_config();
+        let Ok(exh) = self.resource.read_excel_sheet_header("ScenarioTree") else {
+            return Vec::new();
+        };
+        // Not every sheet is translated, and asking for a language it doesn't have fails.
+        let language = if exh.languages.contains(&config.world.language()) {
+            config.world.language()
+        } else {
+            Language::None
+        };
+        let sheet = match self
+            .resource
+            .read_excel_sheet(&exh, "ScenarioTree", language)
+        {
+            Ok(sheet) => sheet,
+            Err(err) => {
+                tracing::warn!("Couldn't read the ScenarioTree sheet: {err:?}");
+                return Vec::new();
+            }
+        };
+        let quests: Vec<u32> = sheet
+            .pages
+            .iter()
+            .flat_map(|page| page.entries.iter())
+            .map(|entry| entry.id)
+            .collect();
+        self.main_scenario = Some(quests.clone());
+        quests
     }
 
     /// The map markers for the quests a player could take up in `territory` now, as retail sends them in
@@ -6067,7 +6132,19 @@ pub(crate) fn worn_over(worn: LegacyEquipmentModelId, own: u32, dye: u8) -> Lega
 
 #[cfg(test)]
 mod retail_number_tests {
-    use super::{fate_seals, item_recast};
+    use super::{fate_seals, item_recast, quest_currency};
+
+    /// Ifrit Bleeds, We Can Kill It's 719 seals, of the player's own company (f7428381's Twin Adder, 1fe61bf6's Immortal
+    /// Flame), none without one; a named currency as it is, whatever the company.
+    #[test]
+    fn a_quests_seals_are_of_the_players_company() {
+        assert_eq!(quest_currency(0, 719, 1), Some((20, 719)));
+        assert_eq!(quest_currency(0, 719, 2), Some((21, 719)));
+        assert_eq!(quest_currency(0, 719, 3), Some((22, 719)));
+        assert_eq!(quest_currency(0, 719, 0), None);
+        assert_eq!(quest_currency(21, 300, 1), Some((21, 300)));
+        assert_eq!(quest_currency(0, 0, 2), None);
+    }
 
     /// Every FATE's seals in Bob's and Connor's Chronofoil captures: 227, 239, 240, 361, 222, 233 and 238, 586, 555 and
     /// 1409, by their levels.
