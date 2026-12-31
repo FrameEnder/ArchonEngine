@@ -43,6 +43,13 @@ party had round the entrance (in the captures for three duties; no layout object
 * **Sastasha's captain and his dog** ([Dungeons](dungeons.md#sastasha)): what ActorControl 37 does isn't known. The dog doesn't trot
   after its captain while he fights (retail's did, a few yalms), and they wait in the cove even with nobody near.
 
+## Quests 363 to 365 (2026-12-31, unplayed)
+
+Their steps are retail's in all three captures. Guesses, for Bait and Switch's (364) four enemies: how often each uses its actions
+past the first (they lived 6 to 26 s), 364's 722 and 866 (neither hit anyone: 153 and 365, from other level 50 enemies'
+ratios) and all its level 26 amounts (Southern Thanalan's), 2844's 31 on anyone but a Paladin (216). What status 8 (476) does isn't known.
+What the hired thug does after his player fell mid-fight wasn't seen: all four come anew, counted from none, as 1192's.
+
 ## The Starlight Celebration of 2026 (2026-12-29, unplayed)
 
 From Bob's Chronofoil captures 0b3334f2 and 1e72789c ([Events](events.md#starlight-celebration-2026)). **Guesses:**

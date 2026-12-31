@@ -1,0 +1,42 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "50": 148
+            }
+        },
+        "31": {
+            "players_by_level": {
+                "50": 216
+            }
+        },
+        "33": {
+            "players_by_level": {
+                "50": 150
+            }
+        }
+    },
+    "rotation": {
+        "pace": 8.0,
+        "actions": [
+            {
+                "action": 32,
+                "every": 60.0,
+                "comment": "once, on itself, 3.6 s after it came out (one run of three)"
+            },
+            {
+                "action": 33,
+                "refresh": 18.0,
+                "comment": "once, 8.7 and 10.9 s after it came out (two runs of three)"
+            },
+            {
+                "action": 31,
+                "comment": "once, 12.2 s after it came out (one run of three)"
+            }
+        ]
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Bait and Switch's (364) last, BNpcBase 2844 (BNpcName 3333, layout 5589286, layer QB_GaiUse502_001 of wil_w1f3): level 50, 3624 HP. From Bob's Chronofoil captures 837181a7, fd5c5ef8 and e3667b09 of 2026-12-31 (quest 364, GaiUse502: a level 53 White Mage, a level 52 Paladin and a level 52 Summoner): 870 every 3.03 s, 144-149 to the White Mage and the Summoner (85-88 to the Paladin); 33 for 145 and 155 with its damage over time (status 244, 27-30 every 3 s for 18 s); 31 was 127 to the Paladin, 216 by 870's ratio between them (1.7). `pace` is a guess (it lived 10.6 to 16.0 s). Hitbox not recorded."
+}

@@ -2,7 +2,16 @@
     "autoattack_action_id": 872,
     "recorded_amounts": {
         "872": {
-            "players": 23
+            "players_by_level": {
+                "25": 23,
+                "50": 95
+            }
+        },
+        "475": {
+            "players_by_level": {
+                "25": 32,
+                "50": 121
+            }
         }
     },
     "rotation": {
@@ -12,10 +21,21 @@
                 "action": 55,
                 "every": 60.0,
                 "comment": "once, on itself: status 99 (12)"
+            },
+            {
+                "action": 475,
+                "every": 60.0,
+                "not_before": 3.5,
+                "comment": "once, 9.0 and 11.3 s after it came out (two runs of three at level 50)"
+            },
+            {
+                "action": 476,
+                "not_before": 1.0,
+                "comment": "on itself, status 8 (226): a 2.2 to 2.7 s cast, 6.6 and 7.1 s after the one before"
             }
         ]
     },
     "timeline_always_plays": false,
     "timepoints": [],
-    "comment": "The dusk bat (BNpcBase 363) Where There Is Smoke (756) brings out (layout 4279981): level 25, 594 HP. Retail's auto-attacked for 22-24 every 3 s and used 55 once on itself; it also used 475 (32 on the player) and 57 (healed itself 181; Kawari's 57 heals a pugilist's fixed 52, so it isn't used here), once each. From Bob's Chronofoil capture 9df4ff01 (2026-10-30, Eastern Thanalan, `questkit chronofoil --battle 0.13`): `players` is the median damage to the player (level 25), `every` the time between uses. Hitbox not recorded."
+    "comment": "The dusk bat (BNpcBase 363) Where There Is Smoke (756) brings out (layout 4279981): level 25, 594 HP. Retail's auto-attacked for 22-24 every 3 s and used 55 once on itself; it also used 475 (32 on the player) and 57 (healed itself 181; Kawari's 57 heals a pugilist's fixed 52, so it isn't used here), once each. **Level 50** (2589 HP) in Bait and Switch (364, layout 5589283, BNpcName 3332; Bob's Chronofoil captures 837181a7, fd5c5ef8 and e3667b09 of 2026-12-31 (quest 364, GaiUse502: a level 53 White Mage, a level 52 Paladin and a level 52 Summoner)): 89-97 to the White Mage and the Summoner every 3.03 s (the Paladin took 44-54), 55 once 5.8-6.7 s after it came out, 475 once for 121 (one of two missed), and 476 on itself. From Bob's Chronofoil capture 9df4ff01 (2026-10-30, Eastern Thanalan, `questkit chronofoil --battle 0.13`): `players` is the median damage to the player (level 25), `every` the time between uses. Hitbox not recorded."
 }

@@ -1,0 +1,52 @@
+{
+  "quest": 363,
+  "script": "GaiUse501_00363",
+  "source": "Bob's Chronofoil capture e3667b09 (2026-12-31)",
+  "params": {
+    "ACTOR0": 1008969,
+    "ACTOR1": 1011279,
+    "ACTOR2": 1010844,
+    "ACTOR3": 1011127,
+    "ACTOR4": 1010845,
+    "ACTOR5": 1010923,
+    "CUT_SCENE_N_01": 694,
+    "LOC_MOTION_0": 730,
+    "LOC_ACTOR_0": 5580799,
+    "LOC_ACTOR_1": 5580789
+  },
+  "steps": [
+    {
+      "talk": 1008969,
+      "layout": 4725177,
+      "territory": 351,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 351}
+      ],
+      "arrivals": [[0.49, -2.0, -42.2, 2.999]],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1010844,
+      "layout": 5580789,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 3, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1010845,
+      "layout": 5572612,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 6, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

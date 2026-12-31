@@ -1,0 +1,32 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players_by_level": {
+                "50": 92
+            }
+        },
+        "717": {
+            "players_by_level": {
+                "50": 122
+            }
+        }
+    },
+    "rotation": {
+        "pace": 8.0,
+        "actions": [
+            {
+                "action": 10,
+                "every": 60.0,
+                "comment": "once, on itself: 2.9 and 4.6 s after it came out (two runs of three)"
+            },
+            {
+                "action": 717,
+                "comment": "once, 6.4 s after it came out (one run of three)"
+            }
+        ]
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "Bait and Switch's (364) first pair, BNpcBase 372 (BNpcName 3332, layout 5589284, layer QB_GaiUse502_001 of wil_w1f3): level 50, 2589 HP. It auto-attacks every 3.03 s. From Bob's Chronofoil captures 837181a7, fd5c5ef8 and e3667b09 of 2026-12-31 (quest 364, GaiUse502: a level 53 White Mage, a level 52 Paladin and a level 52 Summoner): `players_by_level` is the median to the White Mage and the Summoner (the Paladin took 52-53 from 870); 717's one hit was parried for 101, so 122 before the parry. How long it would leave between 717s isn't recorded (they lived 8.7 to 12.6 s): `pace` is a guess. Hitbox not recorded."
+}

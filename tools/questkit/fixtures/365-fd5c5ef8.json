@@ -1,0 +1,90 @@
+{
+  "quest": 365,
+  "script": "GaiUse503_00365",
+  "source": "Bob's Chronofoil capture fd5c5ef8 (2026-12-31)",
+  "params": {
+    "ACTOR0": 1010849,
+    "ACTOR1": 1010848,
+    "EOBJECT0": 2005114,
+    "EOBJECT1": 2005113,
+    "EVENT_ACTION_SEARCH_SHORT": 2,
+    "ITEM0": 2001498,
+    "ACTOR2": 1010850,
+    "ACTOR3": 1010851,
+    "ACTOR4": 1010852,
+    "ACTOR5": 1010853,
+    "ACTOR6": 1010891,
+    "ACTOR7": 1010855,
+    "ACTOR8": 1011122,
+    "ACTOR9": 1011123,
+    "ACTOR10": 1008969,
+    "LOC_ACTOR_0": 5578499,
+    "LOC_ACTOR_1": 5578500,
+    "LOC_ACTOR_2": 1010404,
+    "LOC_ACTOR_3": 1010854,
+    "LOC_MOTION_0": 1002,
+    "LOC_TALKSHAPE_0": 6,
+    "LOC_SE_0": 42,
+    "LOC_MARKER_0": 5616198,
+    "LOC_EOBJECT_0": 2005125,
+    "LOC_MOTION_1": 708,
+    "LOC_MOTION_2": 707,
+    "LOC_MOTION_3": 1045,
+    "LOC_FACIAL_0": 617,
+    "LOC_ACTOR_4": 5578497,
+    "LOC_ACTOR_5": 5578845,
+    "LOC_MOTION_4": 731,
+    "LOC_SE_BOX_SET": 80,
+    "LOC_SE_BOX_GET": 78
+  },
+  "steps": [
+    {
+      "talk": 1010849,
+      "layout": 5580513,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 2005113,
+      "layout": 5581649,
+      "what": "EOBJECT1",
+      "scenes": [
+        {"scene": 4, "flags": "0x2001", "results": [0, 0], "bar": 2},
+        {"scene": 5, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "001000000000", "notices": [[0, [21003]]]}
+    },
+    {
+      "talk": 1010850,
+      "layout": 5578497,
+      "what": "ACTOR2",
+      "scenes": [
+        {"scene": 9, "flags": "0x2000", "results": [1, 0, 0]},
+        {"scene": 10, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]], "trade_taken": "key"}
+    },
+    {
+      "talk": 1010853,
+      "layout": 5578355,
+      "what": "ACTOR5",
+      "scenes": [
+        {"scene": 15, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[2, []]]}
+    },
+    {
+      "talk": 1010891,
+      "layout": 5579029,
+      "what": "ACTOR6",
+      "scenes": [
+        {"scene": 16, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

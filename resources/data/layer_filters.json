@@ -40,7 +40,8 @@
             { "key": 105603, "quest": 54, "sequence": 2 },
             { "key": 105605, "quest": 3887, "sequence": 255 },
             { "key": 105606, "quest": 82, "completed": true },
-            { "key": 105607, "quest": 87, "sequence": 255 }
+            { "key": 105607, "quest": 87, "sequence": 255 },
+            { "key": 110425, "quest": 363 }
         ]
     }
 }
