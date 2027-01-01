@@ -30,9 +30,11 @@ once, and Sear going on to the end (its helper can't be hit any more.) His captu
 the file couldn't be brought over from the harness.
 
 **After Bob's runs of the Howling Eye (Hard) and the Navel (Hard) of 2026-12-31** (his four marks), unplayed: the plumes standing and
-running to their monoliths, Garuda kept at the north till they're off, the bots on her second sister, and the party coming in
-on the Navel's floor. Read by eye as well. The bots come in at their places in the formation, not at the eight spots a retail
-party had round the entrance (in the captures for three duties; no layout object has them, and what gives them isn't known.)
+running to their monoliths, Garuda kept at the north till they're off, and the bots on her second sister. Read by eye as well.
+
+**After Bob's mark in the Navel (Hard) of 2027-01-01**, unplayed: the party on retail's entrance spots and alive there
+([Combat](combat.md#off-the-edge-serverbrinkrs), [Dungeons](dungeons.md#where-a-party-stands)). Hells' Kier's
+and the Swallow's Compass's spots are two each, from a run with one other player: a fuller party's others stand in the diamond.
 
 ## The Rising Chorus and the Keeper of the Lake (2026-12-31, unplayed)
 
@@ -1445,7 +1447,8 @@ game.
   did. Entrance circles `entrance_circles.json` hasn't a layout for: territories 1036 to 1041, 1045, 537 and
   549 to 552. Facings `entrance_facing.json` hasn't: 235, 301, 302, 306, 319, 537 and 549 to 552. And 1335, where his
   capture 933b9471 turned players to -2.6037 and the table says -1.5705. Not written into the tables yet: Bob's call,
-  since it changes where duties he has played start.
+  since it changes where duties he has played start. The same goes for their parties' spots (2027-01-01): the captures
+  have them for 35 more duties, 1036 to 1041 and 1045 among them, left out of `entrance_spots.json` with the circles.
 
 ## Client packets of the wrong size (2026-10-30)
 

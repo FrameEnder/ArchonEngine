@@ -1660,7 +1660,7 @@ pub fn change_zone_warp_to_entrance(
             facing
         });
 
-    let exit_position;
+    let mut exit_position;
     let mut exit_rotation;
     if let Some(destination_object) = destiation_object.or(target_instance.zone.find_entrance()) {
         let (_, rotation, _) =
@@ -1703,6 +1703,20 @@ pub fn change_zone_warp_to_entrance(
         exit_rotation = Some(rotation);
     } else if entrance_rect_rotation.is_some() {
         exit_rotation = entrance_rect_rotation;
+    }
+    // One of a party, or whose party the Duty Finder fills: a spot of their own by the circle (`Instance::entrance_spot`.)
+    // Alone, or with Duty Support, retail's player came in at its middle.
+    let filling = target_instance.pending_duty_bots.contains(&from_actor_id);
+    let with_others = !filling
+        || (crate::server::duty_finder::fills_the_party(target_instance.content_settings())
+            && !target_instance
+                .pending_duty_support
+                .contains_key(&from_actor_id));
+    if needs_init_zone
+        && with_others
+        && let Some(spot) = target_instance.entrance_spot(from_actor_id, filling)
+    {
+        exit_position = Some(spot);
     }
 
     do_change_zone(
@@ -2008,6 +2022,9 @@ pub fn handle_zone_messages(
                         instance.loot_rule
                     );
                 }
+            }
+            if let Some(instance) = data.find_actor_instance_mut(*from_actor_id) {
+                party_bot::come_in(instance, &mut game_data, *from_actor_id);
             }
             if let Some(instance) = data.find_actor_instance(*from_actor_id)
                 && let Some(members) = party_bot::party_list(instance, *from_actor_id)

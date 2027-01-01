@@ -245,6 +245,25 @@ compares layout IDs (test `the_entrance_circle_is_retails_by_layout`). His entry
 87.14987, -94.968) on `95fe982`. Kawari puts players at the circle's bound object, which it reads from the layout; that the spot is retail's isn't checked
 for Castrum Meridianum and the Praetorium (no layout of theirs here).
 
+### Where a party stands
+
+(2027-01-01.) Retail gives each player who comes in with others a spot of their own by the circle: two, four or eight a duty, 0
+to 2.5 yalms from its middle, the same in every run whoever gets which (the Navel (Hard)'s eight in captures 4e6e5a6c and
+c7913fc7; two players in 1fe61bf6 had two of them, and the Navel's four are four of them.) They aren't in the client's layout,
+whose pop ranges have their twenty places all at nought, and no rule gives them all: one lies 38 to 39 degrees off the middle in many
+duties, 0.26 to 1.12 yalms out, the others differ. So they're recorded, as the circle and the facing are:
+`resources/data/entrance_spots.json`, the fourteen duties whose circle is recorded and a party was seen in, put together by `questkit chronofoil <captures> --layers --save` from every run's
+SpawnPlayers of the first 1.5 s (`chronofoil_entrances.py`'s `spots`), those the smallest party had first; the check says
+where a capture has one the file hasn't.
+
+* A player in a party, or whose party the Duty Finder fills, gets one (`Instance::entrance_spot`); alone or with Duty
+  Support, the circle's middle as before.
+* Bots shown as players get the rest (`party_bot::come_in`), and stay there till the player has gone a yalm. Duty Support's
+  members keep to their diamond, as retail's did.
+* A duty not recorded, or more bots than spots: the diamond round the player.
+* After a wipe retail's players came back anywhere in the circle, another place each time (captures 84cdbfb1, dd09ac61); the
+  party's NPCs keep to the diamond there.
+
 ## Facing at the entrance
 
 Retail turns players the same way every time they come into a given duty. Kawari had them face the way the
@@ -2385,7 +2404,7 @@ He leaps at 90, 80 and 60 %: untargetable, 140, the middle 1.16 s on, line 3804,
 DirectorVars at 3.17, Geocrush (1365) cast at 3.26, landing at 6.26; targetable at 6.62. Geocrush hurts less further out
 (3267 at 5.4 yalms, 2721 at 9.5, 1241 at 21.7).
 
-**The floor goes.** 25 yalms round, then 23, 20 and 15 (`director:floor`, [Combat](combat.md#off-the-edge-serverbrinkrs)). Landslide
+**The floor goes.** 26.4 yalms round, then 23, 20 and 15 (`director:floor`, [Combat](combat.md#off-the-edge-serverbrinkrs)). Landslide
 (1364) throws 15 yalms: it threw two off in 4e6e5a6c. Each fell at 26.7 yalms a second and died 25 to 42 yalms down
 (ActorControl 80 with all they had, then PrepareZoning), and lay in the middle 1.56 s later.
 

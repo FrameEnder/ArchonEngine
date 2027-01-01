@@ -238,6 +238,10 @@ pub struct Instance {
     /// falling.
     pub brink: Option<crate::server::brink::Brink>,
     pub falling: Vec<crate::server::brink::Falling>,
+    /// Whose each of the duty's entrance spots is (`entrance_spot`.)
+    pub entrance_spots_taken: HashMap<ObjectId, usize>,
+    /// Where a player came in with their bots on those spots, till they leave it: so long the bots stay on theirs.
+    pub came_in_at: HashMap<ObjectId, glam::Vec3A>,
     /// Duty Support's second winds (`second_wind.rs`.)
     pub second_winds: crate::server::second_wind::SecondWinds,
     /// Those that no longer shelter anyone (`director:stops_sheltering`; `action::shelters_of`): Snowcloak's last
@@ -1639,6 +1643,30 @@ impl Instance {
         let mut zone = self.zone.to_lua_zone(self.weather_id, self.query);
         zone.content_finder_condition_id = self.content_finder_condition_id;
         zone
+    }
+
+    /// A spot by the duty's entrance circle for someone coming in, no one else's (`entrance_facing::entrance_spots`):
+    /// any of those free (`any`), as retail's players got another each run, or the first. None once all are taken, or
+    /// where retail's aren't known.
+    pub fn entrance_spot(&mut self, who: ObjectId, any: bool) -> Option<Position> {
+        self.entrance_spots_taken.remove(&who);
+        let spots = crate::entrance_facing::entrance_spots(self.zone.id);
+        let free: Vec<usize> = (0..spots.len())
+            .filter(|spot| {
+                !self
+                    .entrance_spots_taken
+                    .values()
+                    .any(|taken| taken == spot)
+            })
+            .collect();
+        let spot = if any {
+            fastrand::choice(&free)
+        } else {
+            free.first()
+        }
+        .copied()?;
+        self.entrance_spots_taken.insert(who, spot);
+        Some(Position(glam::Vec3A::from_array(spots[spot])))
     }
 
     pub fn content_settings(&self) -> DutyFinderSetting {

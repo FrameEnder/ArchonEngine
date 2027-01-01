@@ -6822,6 +6822,10 @@ pub fn update_knockbacks(network: &mut NetworkState, instance: &mut Instance, no
             ),
             DestinationNetwork::ZoneClients,
         );
+        // Landed off an arena one can fall off: down it goes (`brink.rs`.)
+        if !flag.contains(kawari::common::MoveAnimationType::KNOCKBACK) {
+            crate::server::brink::thrown_to(instance, knockback.actor, knockback.to, now);
+        }
     }
 }
 

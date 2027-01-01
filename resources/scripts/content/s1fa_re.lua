@@ -76,10 +76,10 @@ ACTION_GEOCRUSH = 651
 BGM_GEOCRUSH = { 158, 160 }
 BGM_EARTHEN_FURY = 156
 MIDDLE = { x = 0.0, y = 0.0, z = 0.0 }
--- The floor goes in at each Geocrush, and whoever a Landslide throws off it falls (`director:floor`): 25 yalms round
--- the middle, then 23 and 20, as the Navel (Hard)'s first two (Boss Mod's; the same model. The Duty Support members
--- never stood further out than 19 after them.) As far down as there.
-FLOOR_RADIUS = { 25.0, 23.0, 20.0 }
+-- The floor goes in at each Geocrush, and whoever a Landslide throws off it falls (`director:floor`): 26.4 yalms
+-- round the middle as in the Navel (Hard), then 23 and 20, as its first two (Boss Mod's; the same model. The Duty
+-- Support members never stood further out than 19 after them.) As far down as there.
+FLOOR_RADIUS = { 26.4, 23.0, 20.0 }
 LOST_BELOW = -30.0
 -- Where the Duty Support members went for both Geocrushes (Bob's capture 650dbfd8, 3-4 s into each cast): the arena's
 -- edge, inside it but where it hurts least (it hurts less the farther out: 971-1017 at 4.7 yalms, 347-480 at 19-22.)

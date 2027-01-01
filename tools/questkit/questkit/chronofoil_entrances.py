@@ -18,10 +18,18 @@ server doesn't know the circle (by layout ID) or the facing. The observations ar
 `tools/questkit/questkit/data/entrances.json` so the test suite runs the check without the captures
 (`questkit chronofoil <captures> --layers --save` adds a capture's).
 
+And where its party stood as they came in (`party`): retail gives each player a spot of their own by the circle, a few
+spots a duty, the same ones in every run whoever takes which (the Navel (Hard)'s eight in two runs, two of them in a
+third with two players; the Navel's four are four of those.) The client's layout hasn't them: a pop range there has its
+twenty places all at nought. So `spots` puts them together from every run into `resources/data/entrance_spots.json`,
+which `--save` writes, those the smallest party had first. Until 2027-01-01 the Duty Finder's bots came in 2.5 yalms
+behind the player instead (Bob's mark that day: "player bots still being found dead when spawning into this trial".)
+
 Layouts (Kawari's, core/src/ipc/zone): ZoneInit territory u16 @2, ContentFinderCondition u16 @6, position 3 × f32
 @104. SpawnObject base u32 @4, actor u32 @8, layout u32 @12, bound layout u32 @24, position 3 × f32 @52.
 ActorControl category u16 @0, first parameter u32 @4 (the object is the segment's source actor).
-UpdatePositionHandler(Instance) rotation f32 @0.
+UpdatePositionHandler(Instance) rotation f32 @0. SpawnPlayer: 32 bytes, then CommonSpawn, whose rotation is u16 @98
+(of a whole turn) and position 3 × f32 @496.
 """
 
 from __future__ import annotations
@@ -39,6 +47,7 @@ OBSERVATIONS = Path(__file__).resolve().parent / "data" / "entrances.json"
 GAME_RS = repo.ROOT / "core" / "src" / "common" / "game.rs"
 ENTRANCE_FACING = repo.ROOT / "resources" / "data" / "entrance_facing.json"
 ENTRANCE_CIRCLES = repo.ROOT / "resources" / "data" / "entrance_circles.json"
+ENTRANCE_SPOTS = repo.ROOT / "resources" / "data" / "entrance_spots.json"
 HIDE = (106, 7)
 # An object retail brought out mid-duty (ActorControl 106 [0]) and put away again is a gimmick, not the circle: the
 # Path Infernal's duty's quick time event's prompt (EObj 2013511, layout 10145856: out 152 s in, away 1.2 s later as the
@@ -49,6 +58,12 @@ SHOW = (106, 0)
 FACING_WITHIN = 3.0
 # A duty entry is read this long: retail hid the slowest circle 108 s in (a guildhest's.)
 DUTY_WINDOW = 600.0
+# A party is there with the player's own spawn or a second after it, not yet moved, turned the way the player is, each
+# on a spot of their own (territory 1359's others were all at one spot, elsewhere.)
+PARTY_WITHIN = 1.5
+PARTY_NEAR = 10.0
+SAME_SPOT = 0.01
+PLAYER_COMMON = 32
 # The circle stands by where players come in (2.8 to 6.3 yalms in the captures.)
 CIRCLE_WITHIN = 15.0
 
@@ -63,6 +78,7 @@ def observe(capture, tables: dict) -> list[dict]:
 
     def finish():
         if current is not None:
+            current["party"] = _party(current["position"], current.pop("_seen"))
             entries.append(current)
 
     for segment in capture.segments(protocols=("zone",)):
@@ -83,6 +99,7 @@ def observe(capture, tables: dict) -> list[dict]:
                     "facing": None,
                     "circle": None,
                     "_t": segment.t,
+                    "_seen": {},
                 }
             continue
         if current is None or segment.t - current["_t"] > DUTY_WINDOW:
@@ -91,6 +108,11 @@ def observe(capture, tables: dict) -> list[dict]:
             base, actor, layout = struct.unpack_from("<III", d, 4)
             bound = struct.unpack_from("<I", d, 24)[0]
             objects[actor] = (base, layout, bound, struct.unpack_from("<3f", d, 52))
+        elif (segment.dir == "out" and name == "SpawnPlayer" and len(d) >= PLAYER_COMMON + 508
+              and segment.t - current["_t"] <= PARTY_WITHIN):
+            turned = struct.unpack_from("<H", d, PLAYER_COMMON + 98)[0] / 65535 * 2 * math.pi
+            where = [round(v, 3) for v in struct.unpack_from("<3f", d, PLAYER_COMMON + 496)]
+            current["_seen"].setdefault(segment.src, (where, turned))
         elif (segment.dir == "out" and name == "ActorControl" and len(d) >= 8
               and segment.src in objects and struct.unpack_from("<HxxI", d, 0) == SHOW):
             brought_out.add(segment.src)
@@ -111,6 +133,48 @@ def observe(capture, tables: dict) -> list[dict]:
         if entry["facing"] == "late":
             entry["facing"] = None
     return entries
+
+
+def _party(mine: list[float], seen: dict[int, tuple]) -> list[list[float]]:
+    """The spots of a party that came in together, the player's own among them; none for a player alone."""
+    me = next((turned for where, turned in seen.values() if math.dist(where, mine) < SAME_SPOT), None)
+    if me is None:
+        return []
+    beside = [where for where, turned in seen.values()
+              if math.dist(where, mine) <= PARTY_NEAR and abs(math.remainder(turned - me, 2 * math.pi)) < 0.02]
+    own = [where for where in beside if sum(math.dist(where, other) < SAME_SPOT for other in beside) == 1]
+    return sorted(own) if len(own) > 1 else []
+
+
+def spots(observations: list[dict]) -> dict[int, list[list[float]]]:
+    """Each duty's spots from every run of it: those the smallest party had first, as retail filled them. Only a duty
+    with an entrance circle: without one (Blunderville, the Rival Wings), whoever was there had come in before."""
+    found: dict[int, list[list[float]]] = {}
+    circled = {seen["territory"] for seen in observations if seen.get("circle")} | set(known_circle_layouts())
+    for seen in sorted(observations, key=lambda seen: len(seen.get("party") or [])):
+        if seen["territory"] not in circled:
+            continue
+        for spot in seen.get("party") or []:
+            known = found.setdefault(seen["territory"], [])
+            if all(math.dist(spot, other) >= SAME_SPOT for other in known):
+                known.append(spot)
+    return dict(sorted(found.items()))
+
+
+def known_spots() -> dict[int, list[list[float]]]:
+    """entrance_spots.json: where a party stands as it comes into each territory."""
+    return {int(territory): places
+            for territory, places in json.loads(ENTRANCE_SPOTS.read_text())["territories"].items()}
+
+
+def save_spots(observations: list[dict]):
+    rows = ",\n".join(f'  "{territory}": {json.dumps(places)}' for territory, places in spots(observations).items())
+    comment = ("Where a party stands as it comes into each duty, by territory: retail's spots by the entrance "
+               "circle, the same in every run (from questkit/data/entrances.json's parties; `questkit chronofoil "
+               "<captures> --layers --save` writes it.) Those the smallest party had come first. "
+               "The client's layout hasn't them.")
+    ENTRANCE_SPOTS.write_text('{\n "comment": ' + json.dumps(comment)
+                              + ',\n "territories": {\n' + rows + "\n }\n}\n")
 
 
 def known_circles() -> set[int]:
@@ -138,6 +202,7 @@ def check(observations: list[dict]) -> list[str]:
     """Where retail hid a circle the server doesn't know, or turned players a way it doesn't know or knows otherwise."""
     layouts = known_circle_layouts()
     facings = known_facings()
+    places = known_spots()
     problems = []
     for seen in observations:
         where = (f"capture {seen['capture']}, territory {seen['territory']} "
@@ -150,6 +215,11 @@ def check(observations: list[dict]) -> list[str]:
                             + ("entrance_circles.json hasn't the territory, so the server goes by the EObj IDs "
                                "(ENTRANCE_CIRCLE_IDS) and may take another object or none (a random pop range)"
                                if ours is None else f"entrance_circles.json says layout {ours}"))
+        ours = places.get(seen["territory"], [])
+        unknown = [spot for spot in seen.get("party") or []
+                   if all(math.dist(spot, other) >= SAME_SPOT for other in ours)]
+        if unknown and (circle or seen["territory"] in layouts):
+            problems.append(f"{where}: the party stood at {unknown}; entrance_spots.json hasn't them")
         facing = seen.get("facing")
         if facing is not None:
             ours = facings.get(seen["territory"])
@@ -178,9 +248,11 @@ def save(observations: list[dict]):
     text = json.dumps({
         "comment": "Every duty entry in the Chronofoil captures read so far: where retail put the player, the "
                    "facing in the client's first position update (null when it came more than 3 s in), and the "
-                   "entrance circle retail hid with ActorControl 106 [7] (numbers only; `questkit chronofoil "
-                   "<captures> --layers --save` adds a capture's). The test suite checks resources/data/"
-                   "entrance_circles.json has each circle and resources/data/entrance_facing.json each facing.",
+                   "entrance circle retail hid with ActorControl 106 [7], the spots of the party it came in with "
+                   "(numbers only; `questkit chronofoil <captures> --layers --save` adds a capture's). "
+                   "The test suite checks resources/data/entrance_circles.json has each circle, "
+                   "resources/data/entrance_facing.json each facing and "
+                   "resources/data/entrance_spots.json each party's spots.",
         "observations": observations,
     }, indent=1)
     OBSERVATIONS.write_text(text + "\n")

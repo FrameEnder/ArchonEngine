@@ -2233,7 +2233,7 @@ class TitanHardTest(HardTrialTest):
         self.leaps(89.0, 79.0, 59.0)
         self.tick(14.0)
         self.lua.globals().onPartyWipe(self.director)
-        self.assertEqual(self.floors()[-1], 25.0)
+        self.assertEqual(self.floors()[-1], 26.4)
         self.assertEqual(self.named("set_bgm")[-1], [0])
         self.assertEqual([args for args in self.named("set_data")][-2:], [[0, 0x20], [1, 0]])
         self.setUp()
@@ -6060,7 +6060,8 @@ class DutyEntrances(unittest.TestCase):
         self.assertTrue(observations, "tools/questkit/questkit/data/entrances.json is empty")
         self.assertEqual(chronofoil_entrances.check(observations), [])
         # The ones that were missed, and where retail put the players.
-        castrum = [seen for seen in observations if seen["territory"] == 1043]
+        # (Alone or with Duty Support: a party of players has spots of its own.)
+        castrum = [seen for seen in observations if seen["territory"] == 1043 and not seen["party"]]
         self.assertEqual(len(castrum), 6)
         self.assertTrue(all(seen["circle"]["base"] == 2000562 and seen["position"] == [247.663, 87.15, -94.968]
                             for seen in castrum))
@@ -6086,6 +6087,21 @@ class DutyEntrances(unittest.TestCase):
         self.assertIn("no entry", chronofoil_entrances.check([dict(seen, circle=None, territory=9999)])[0])
         # No circle and no facing seen: nothing to say.
         self.assertEqual(chronofoil_entrances.check([dict(seen, circle=None, facing=None)]), [])
+
+    def test_a_party_stands_on_retails_spots(self):
+        """Bob, 2027-01-01 ("player bots still being found dead when spawning into this trial"): retail's spots for the
+        party, the same in every run; the Navel's four are four of the Navel (Hard)'s eight."""
+        observations = chronofoil_entrances.load()
+        spots = chronofoil_entrances.spots(observations)
+        self.assertEqual(spots, chronofoil_entrances.known_spots())
+        self.assertEqual((len(spots[293]), len(spots[1046])), (8, 4))
+        self.assertTrue(all(spot in spots[293] for spot in spots[1046]))
+        # Two players had the first two; a party of eight all of them, in both runs.
+        self.assertEqual(sorted(len(seen["party"]) for seen in observations if seen["territory"] == 293), [2, 8, 8])
+        two = next(seen for seen in observations if seen["territory"] == 293 and len(seen["party"]) == 2)
+        self.assertEqual(sorted(spots[293][:2]), two["party"])
+        strange = dict(two, party=two["party"] + [[3.0, 0.0, 20.0]])
+        self.assertIn("entrance_spots.json hasn't them", chronofoil_entrances.check([strange])[0])
 
     def test_a_gimmick_brought_out_mid_duty_isnt_the_circle(self):
         """The Path Infernal's duty's first quick time event's prompt (EObj 2013511, layout 10145856) is brought out

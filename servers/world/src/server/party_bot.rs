@@ -2320,6 +2320,7 @@ fn spawn_bot(
         rotation_facing + std::f32::consts::PI + (instance.party_bots.len() as f32 - 1.5) * 0.6;
     position.0.x += FOLLOW_DISTANCE * angle.sin();
     position.0.z += FOLLOW_DISTANCE * angle.cos();
+    position.0 = brink::on_the_floor(instance.brink.as_ref(), position.0);
 
     let hp = parameters.hp.max(1);
     // Viera and Hrothgar can't show every hat: one with no model for theirs is hidden, as a player would with the
@@ -2759,11 +2760,6 @@ pub fn arrive(
             }
             Err(error) => tracing::warn!("{} couldn't come along: {error}", bot.saved.name),
         }
-    }
-    // Each in its corner of the diamond round the player as they come in (`formation_spot_now`), not on one spot
-    // behind them: inside a duty's entrance circle, as retail's Duty Support members came in.
-    if let Some(instance) = data.find_actor_instance_mut(leader) {
-        place_in_the_diamond(instance, game_data, leader);
     }
     if !later.is_empty() {
         tracing::info!(
@@ -4000,8 +3996,46 @@ pub fn warp_beside(
     instance.formation_facings.insert(leader, (to, facing));
 }
 
+/// `leader`'s bots, all there are now, where they stand as they come into a zone with them: each in its corner of the
+/// diamond round them, as retail's Duty Support members came in, inside a duty's entrance circle; but those shown as
+/// players on retail's own spots for a duty's players, while there are any free (`Instance::entrance_spot`.) Whoever put
+/// them in their party (kept friends, `arrive`; the Duty Finder, `fill_duty_party`; Duty Support): until 2027-01-01 only
+/// the first did, and the Duty Finder's stood where `spawn_bot` put them, 2.5 yalms behind the player whatever was there
+/// (Bob's marks of 2026-12-31 and 2027-01-01 in the Navel (Hard): four of seven dead on coming in.)
+pub fn come_in(instance: &mut Instance, game_data: &mut GameData, leader: ObjectId) {
+    place_in_the_diamond(instance, game_data, leader);
+    stand_at_the_entrance(instance, leader);
+}
+
+/// The bots shown as players on the duty's entrance spots (`come_in`), in the order they joined.
+fn stand_at_the_entrance(instance: &mut Instance, leader: ObjectId) {
+    let Some((at, facing)) = instance
+        .find_actor(leader)
+        .map(|actor| (actor.position().0, actor.rotation()))
+    else {
+        return;
+    };
+    let mut bots: Vec<(usize, ObjectId)> = instance
+        .party_bots
+        .iter()
+        .filter(|(_, bot)| bot.leader == leader && bot.party_npc.is_none())
+        .map(|(id, bot)| (bot.order, *id))
+        .collect();
+    bots.sort_by_key(|(order, _)| *order);
+    for (_, id) in bots {
+        let Some(spot) = instance.entrance_spot(id, false) else {
+            return;
+        };
+        if let Some(NetworkedActor::Npc { spawn, .. }) = instance.find_actor_mut(id) {
+            spawn.common.position = spot;
+            spawn.common.rotation = facing;
+        }
+        instance.came_in_at.insert(leader, at);
+    }
+}
+
 /// Puts each of `leader`'s bots in its corner of the diamond round them at once (`diamond_spots`,
-/// `formation_spot_now`): as they come into a zone with them.
+/// `formation_spot_now`.)
 fn place_in_the_diamond(instance: &mut Instance, game_data: &mut GameData, leader: ObjectId) {
     let Some(NetworkedActor::Player { spawn: player, .. }) = instance.find_actor(leader) else {
         return;
@@ -4400,6 +4434,17 @@ fn update_party(
     // fight's is in one, and no walk goes through one.
     let hazards: Vec<dodge::Hazard> = dodge::hazards(instance, now);
     let floor = instance.brink;
+    // A player who has left where they came in: their bots keep to the formation from then on.
+    if let Some(came_in) = instance.came_in_at.get(&leader).copied()
+        && instance.find_actor(leader).is_none_or(|actor| {
+            let at = actor.position().0;
+            Vec3A::new(at.x - came_in.x, 0.0, at.z - came_in.z).length() > SPOT_MOVED
+        })
+    {
+        instance.came_in_at.remove(&leader);
+    }
+    let entrance_spots_taken = instance.entrance_spots_taken.clone();
+    let came_in_at = instance.came_in_at.clone();
     // A boss room's floor while its boss is fought: no spot off it counts (`dodge::arena`.)
     let arena = dodge::arena(instance);
     let mut dodges: Vec<(ObjectId, Option<dodge::Dodge>)> = Vec::new();
@@ -4870,8 +4915,17 @@ fn update_party(
             let here = spawn.common.position.0;
             let place =
                 brink::on_the_floor(floor.as_ref(), spot_around(anchor, facing, ahead, side));
-            let spot = dodge::keep_out(place, here, &hazards);
             let flat = |a: Vec3A, b: Vec3A| Vec3A::new(a.x - b.x, 0.0, a.z - b.z).length();
+            // On its spot by the duty's entrance till the player leaves theirs (`stand_at_the_entrance`.)
+            let waits = entrance_spots_taken.contains_key(bot_id)
+                && came_in_at
+                    .get(&leader)
+                    .is_some_and(|came_in| flat(anchor, *came_in) <= SPOT_MOVED);
+            let spot = if waits {
+                here
+            } else {
+                dodge::keep_out(place, here, &hazards)
+            };
             // Out of combat the bot walks itself (`walking_itself`: NPCs' own walking leaves it alone), so nothing
             // else steers it: with both, it reached its spot and was pulled back along its old path, to and fro
             // every half second (Bob's 2026-10-21 bundle).

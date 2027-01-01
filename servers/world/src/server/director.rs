@@ -5507,7 +5507,7 @@ fn run_director_tasks(
                 }
             }
             LuaDirectorTask::Floor { brink } => {
-                crate::server::brink::set(&network, instance, *brink);
+                crate::server::brink::set(instance, *brink, std::time::Instant::now());
             }
             LuaDirectorTask::Hazard {
                 key,

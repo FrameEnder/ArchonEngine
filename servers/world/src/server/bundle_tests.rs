@@ -7161,3 +7161,97 @@ fn a_bomb_takes_both_sides() {
     assert!(takes_this_side(false, Some(&at_war), party, enemies, 1));
     assert!(!takes_this_side(false, Some(&at_war), party, enemies, 0));
 }
+
+/// Bob's mark of 2027-01-01 in the Navel (Hard), "player bots still being found dead when spawning into this trial":
+/// the floor was known when the Duty Finder's seven came, and four of them were put 2.5 yalms behind him at the spots
+/// below (his capture), past the 25 yalms the floor was said to be; 1.9 s later they were dead. (The day before's fix was
+/// for bots in before the floor was known, and for the party's own.) They come in on retail's spots for its eight, each
+/// another's, and stay there till he goes; and nobody falls who wasn't thrown, or stood on a ring that went.
+#[test]
+fn the_duty_finders_bots_come_into_the_navel_alive() {
+    use crate::server::brink::{self, Brink};
+    use crate::server::party_bot;
+    use glam::Vec3A;
+    use kawari::common::Position;
+    use std::time::{Duration, Instant};
+
+    let floor = |radius| Brink {
+        x: 0.0,
+        z: 0.0,
+        radius,
+        lost_below: -30.0,
+        back: Position(Vec3A::ZERO),
+    };
+    let put = [
+        [-1.958, 0.0, 25.554],
+        [-0.739, 0.0, 26.388],
+        [0.739, 0.0, 26.388],
+        [1.958, 0.0, 25.554],
+        [1.5, 0.0, 22.0],
+        [-1.5, 0.0, 22.0],
+        [0.0, 0.0, 21.5],
+    ];
+    let game_data =
+        std::sync::Arc::new(parking_lot::Mutex::new(crate::gamedata::GameData::default()));
+    for known in [false, true] {
+        let mut world = TestWorld::new();
+        world.instance.zone.id = 293;
+        let now = Instant::now();
+        brink::set(&mut world.instance, Some(floor(25.0)), now);
+        let player = world.player(1, [0.0, 0.0, 24.0]);
+        if known && let Some(spot) = world.instance.entrance_spot(player, true) {
+            if let Some(actor) = world.instance.find_actor_mut(player) {
+                actor.get_common_spawn_mut().position = spot;
+            }
+        }
+        let bots: Vec<ObjectId> = (0..7)
+            .map(|n| world.player_npc(100 + n, player, put[n as usize]))
+            .collect();
+        if known {
+            brink::set(&mut world.instance, Some(floor(26.4)), now);
+            party_bot::come_in(&mut world.instance, &mut game_data.lock(), player);
+        }
+        let network = world.network.clone();
+        for tick in 0..8 {
+            brink::update(
+                &network,
+                &mut world.instance,
+                now + Duration::from_millis(500 * tick),
+            );
+        }
+        let party: Vec<Vec3A> = std::iter::once(player)
+            .chain(bots)
+            .map(|id| {
+                let actor = world.instance.find_actor(id).unwrap();
+                assert!(actor.get_common_spawn().health_points > 0, "{id} died");
+                actor.position().0
+            })
+            .collect();
+        if known {
+            let spots = crate::entrance_facing::entrance_spots(293);
+            for spot in spots.iter().map(|spot| Vec3A::from_array(*spot)) {
+                assert_eq!(party.iter().filter(|at| **at == spot).count(), 1, "{spot}");
+            }
+            // They stay there, he on his; off he goes, and they go with him.
+            let moved = |world: &TestWorld| {
+                (100..107)
+                    .filter(|id| {
+                        let at = world.instance.find_actor(ObjectId(*id)).unwrap().position();
+                        !spots.iter().any(|spot| Vec3A::from_array(*spot) == at.0)
+                    })
+                    .count()
+            };
+            for _ in 0..4 {
+                party_bot::update(&network, &game_data, &mut world.instance);
+            }
+            assert_eq!(moved(&world), 0);
+            if let Some(actor) = world.instance.find_actor_mut(player) {
+                actor.get_common_spawn_mut().position = Position(Vec3A::new(0.0, 0.0, 15.0));
+            }
+            for _ in 0..4 {
+                party_bot::update(&network, &game_data, &mut world.instance);
+            }
+            assert_eq!(moved(&world), 7);
+        }
+    }
+}

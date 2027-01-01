@@ -82,10 +82,11 @@ LEAP_LANDS = 6.26
 -- From Geocrush's hit: he can be hit again.
 TARGETABLE_AFTER = 0.36
 
--- The floor: 25 yalms round the middle, less at each Geocrush (Boss Mod's; the party stood 22.2, 19.9 and 15.0 out
--- after them.) Two whom a Landslide threw off died 3.4 s after it hit, 25 to 42 yalms down (where between is a guess),
--- ActorControl 80 with all they had, and lay in the middle 1.56 s later.
-FLOOR_RADIUS = 25.0
+-- The floor: 26.4 yalms round the middle (someone walked about there before the fight in Bob's capture 1fe61bf6, and
+-- the server's navmesh ends at 26.3; Boss Mod's 25 is where one fights), less at each Geocrush (Boss Mod's; the party
+-- stood 22.2, 19.9 and 15.0 out after them.) Two whom a Landslide threw off died 3.4 s after it hit, 25 to 42 yalms
+-- down (where between is a guess), ActorControl 80 with all they had, and lay in the middle 1.56 s later.
+FLOOR_RADIUS = 26.4
 LOST_BELOW = -30.0
 -- Where the bots stand for a Geocrush: this far inside what'll be left.
 EDGE_INSIDE = 1.5

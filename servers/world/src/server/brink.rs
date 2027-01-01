@@ -8,7 +8,8 @@
 //! after, where they lay.
 //!
 //! The player's client falls by itself and tells where it is. The party's bots have no client: one that is thrown past
-//! the edge (`action::throw_npc`), or stands on a ring that goes, falls here.
+//! the edge (`action::throw_npc`, `thrown_to`), or stands on a ring that goes (`set`), falls here. Nothing else makes one
+//! fall: nobody walks off, so one that's past the edge any other way was put there by the server, and is put back on it.
 
 use std::{sync::Arc, time::Instant};
 
@@ -83,27 +84,56 @@ pub fn on_the_floor(brink: Option<&Brink>, spot: Vec3A) -> Vec3A {
     brink.map_or(spot, |brink| brink.arena().keep_inside(spot))
 }
 
-/// The instance's floor as its director has it. As it's first said, the bots already in, past its edge, are put on it.
-pub fn set(network: &Arc<Mutex<NetworkState>>, instance: &mut Instance, brink: Option<Brink>) {
-    let first = instance.brink.is_none();
-    instance.brink = brink;
-    let Some(brink) = brink.filter(|_| first) else {
+/// The instance's floor as its director has it. Whoever of the bots stood on what's gone of it falls.
+pub fn set(instance: &mut Instance, brink: Option<Brink>, now: Instant) {
+    let before = std::mem::replace(&mut instance.brink, brink);
+    let (Some(before), Some(brink)) = (before, brink) else {
         return;
     };
-    let past: Vec<(ObjectId, Vec3A)> = instance
+    for (actor, at) in standing(instance) {
+        if brink.is_past(at) && !before.is_past(at) {
+            falls(instance, actor, at, now);
+        }
+    }
+}
+
+/// A bot a knockback threw has come to `to`: past the edge, it falls.
+pub fn thrown_to(instance: &mut Instance, actor: ObjectId, to: Vec3A, now: Instant) {
+    if instance.brink.is_some_and(|brink| brink.is_past(to))
+        && standing(instance).iter().any(|(id, _)| *id == actor)
+    {
+        falls(instance, actor, to, now);
+    }
+}
+
+fn falls(instance: &mut Instance, actor: ObjectId, from: Vec3A, now: Instant) {
+    instance.falling.push(Falling {
+        actor,
+        since: now,
+        from,
+        back_at: None,
+    });
+}
+
+/// The party's bots that are up, not falling and not being thrown, and where they are.
+fn standing(instance: &Instance) -> Vec<(ObjectId, Vec3A)> {
+    instance
         .party_bots
         .keys()
-        .filter_map(|id| Some((*id, instance.find_actor(*id)?.position().0)))
-        .filter(|(_, at)| brink.is_past(*at))
-        .collect();
-    for (actor, at) in past {
-        put_back(
-            network,
-            instance,
-            actor,
-            Position(on_the_floor(Some(&brink), at)),
-        );
-    }
+        .filter(|id| {
+            !instance.falling.iter().any(|falling| falling.actor == **id)
+                && !instance
+                    .knockbacks
+                    .iter()
+                    .any(|thrown| thrown.actor == **id)
+        })
+        .filter_map(|id| match instance.actors.get(id)? {
+            NetworkedActor::Npc { spawn, .. } if spawn.common.health_points > 0 => {
+                Some((*id, spawn.common.position.0))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// How far down one is `seconds` after they began to fall.
@@ -156,37 +186,23 @@ fn lost(network: &Arc<Mutex<NetworkState>>, instance: &mut Instance, actor_id: O
     kill_actor(network.clone(), instance, actor_id);
 }
 
-/// The party's bots past the edge, falling, and those lost put back on the floor.
+/// The party's bots that fall, and those lost put back in the middle. One past the edge that neither was thrown there nor
+/// stood on a ring that went is put on the floor: Bob's marks of 2026-12-31 and 2027-01-01 in the Navel (Hard), four of
+/// his seven bots dead as he came in, put past the edge as they were spawned.
 pub fn update(network: &Arc<Mutex<NetworkState>>, instance: &mut Instance, now: Instant) {
     let Some(brink) = instance.brink else {
         instance.falling.clear();
         return;
     };
-    let off: Vec<(ObjectId, Vec3A)> = instance
-        .party_bots
-        .keys()
-        .filter(|id| {
-            !instance.falling.iter().any(|falling| falling.actor == **id)
-                && !instance
-                    .knockbacks
-                    .iter()
-                    .any(|thrown| thrown.actor == **id)
-        })
-        .filter_map(|id| match instance.actors.get(id)? {
-            NetworkedActor::Npc { spawn, .. } if spawn.common.health_points > 0 => {
-                Some((*id, spawn.common.position.0))
-            }
-            _ => None,
-        })
-        .filter(|(_, at)| brink.is_past(*at))
-        .collect();
-    for (actor, from) in off {
-        instance.falling.push(Falling {
-            actor,
-            since: now,
-            from,
-            back_at: None,
-        });
+    for (actor, at) in standing(instance) {
+        if !brink.is_past(at) {
+            continue;
+        }
+        let on = on_the_floor(Some(&brink), at);
+        tracing::warn!(
+            "Party bot {actor} was past the arena's edge at {at} with nothing to throw it there; put at {on}"
+        );
+        put_back(network, instance, actor, Position(on));
     }
     if instance.falling.is_empty() {
         return;
@@ -306,9 +322,9 @@ mod tests {
         for (bot, place) in bots.iter().zip(places) {
             world.instance.party_bots.get_mut(bot).unwrap().diamond = Some(place);
         }
-        // In before their director said what floor it is: they're put on it, not left to fall.
-        set(&world.network, &mut world.instance, Some(navel(25.0)));
+        // In before their director said what floor it is, or after: they're put on it, not left to fall.
         let now = Instant::now();
+        set(&mut world.instance, Some(navel(25.0)), now);
         for tick in 0..8 {
             update(
                 &world.network,
@@ -334,7 +350,7 @@ mod tests {
             }
         }
         // A ring that goes later takes whoever stands on it, as before.
-        set(&world.network, &mut world.instance, Some(navel(20.0)));
+        set(&mut world.instance, Some(navel(20.0)), now);
         update(&world.network, &mut world.instance, now);
         assert_eq!(world.instance.falling.len(), 4);
     }
@@ -411,10 +427,10 @@ mod tests {
         let inside = world.player_npc(3, player, [0.0, 0.0, 19.0]);
         let network = world.network.clone();
         let start = Instant::now();
-        world.instance.brink = Some(navel(23.0));
+        set(&mut world.instance, Some(navel(23.0)), start);
         update(&network, &mut world.instance, start);
         assert!(world.instance.falling.is_empty());
-        world.instance.brink = Some(navel(20.0));
+        set(&mut world.instance, Some(navel(20.0)), start);
         let mut lost_at = None;
         for tick in 0..90 {
             let now = start + Duration::from_millis(50 * tick);
@@ -432,5 +448,24 @@ mod tests {
         );
         assert!(world.instance.falling.is_empty());
         assert!((fallen(1.72) - 36.7).abs() < 1.5);
+    }
+    /// A bot a Landslide throws past the edge falls; one thrown short of it doesn't.
+    #[test]
+    fn a_bot_thrown_off_falls() {
+        let mut world = TestWorld::new();
+        let player = world.player(1, [0.0, 0.0, 0.0]);
+        let off = world.player_npc(2, player, [0.0, 0.0, 21.0]);
+        let on = world.player_npc(3, player, [0.0, 0.0, 19.0]);
+        let now = Instant::now();
+        set(&mut world.instance, Some(navel(20.0)), now);
+        thrown_to(&mut world.instance, off, Vec3A::new(0.0, 0.0, 21.0), now);
+        thrown_to(&mut world.instance, on, Vec3A::new(0.0, 0.0, 19.0), now);
+        update(
+            &world.network,
+            &mut world.instance,
+            now + Duration::from_secs(2),
+        );
+        assert_eq!(hp(&world, off), 0);
+        assert_eq!(hp(&world, on), 1500);
     }
 }

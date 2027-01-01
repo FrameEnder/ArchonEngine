@@ -511,6 +511,7 @@ def _chronofoil(args) -> int:
         if args.save:
             kept = chronofoil_entrances.merge(chronofoil_entrances.load(), entries)
             chronofoil_entrances.save(kept)
+            chronofoil_entrances.save_spots(kept)
             print(f"{len(kept)} duty entries in {chronofoil_entrances.OBSERVATIONS}")
         missing = chronofoil_entrances.check(entries)
         for problem in missing:

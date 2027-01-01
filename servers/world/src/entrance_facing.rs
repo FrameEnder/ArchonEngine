@@ -7,6 +7,9 @@
 //!
 //! And which object is its entrance circle (`resources/data/entrance_circles.json`), by layout ID: an EObj ID isn't
 //! one duty's circle alone (2007457 is the Porta Decumana's circle and Castrum Meridianum's way to its last hall.)
+//!
+//! And where its party stands as it comes in (`resources/data/entrance_spots.json`): retail has a few spots by the
+//! circle for each duty, the same in every run, and everyone gets one of their own. The client's layout hasn't them.
 
 use std::{collections::HashMap, sync::OnceLock};
 
@@ -45,6 +48,29 @@ pub fn entrance_circle(territory: u16) -> Option<u32> {
     circles().territories.get(&territory).copied()
 }
 
+#[derive(Deserialize)]
+struct Spots {
+    territories: HashMap<u16, Vec<[f32; 3]>>,
+}
+
+fn spots() -> &'static Spots {
+    static SPOTS: OnceLock<Spots> = OnceLock::new();
+    SPOTS.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../resources/data/entrance_spots.json"))
+            .expect("resources/data/entrance_spots.json doesn't read")
+    })
+}
+
+/// Where a party stands as it comes into `territory`, those the smallest party has first; none if no party's coming in
+/// was recorded.
+pub fn entrance_spots(territory: u16) -> &'static [[f32; 3]] {
+    spots()
+        .territories
+        .get(&territory)
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+}
+
 /// Retail's facing at `territory`'s entrance, if it was recorded.
 pub fn entrance_facing(territory: u16) -> Option<f32> {
     table().territories.get(&territory).copied()
@@ -76,5 +102,15 @@ mod tests {
         assert_eq!(entrance_circle(1048), Some(9088353));
         assert_eq!(entrance_circle(1042), Some(4239683)); // the Stone Vigil
         assert_eq!(entrance_circle(132), None);
+    }
+
+    #[test]
+    fn recorded_spots() {
+        // The Navel (Hard)'s eight, and the Navel's four, which are four of them (captures 4e6e5a6c, c7913fc7, 48aaf6fe.)
+        let hard = entrance_spots(293);
+        assert_eq!(hard.len(), 8);
+        assert_eq!(entrance_spots(1046).len(), 4);
+        assert!(entrance_spots(1046).iter().all(|spot| hard.contains(spot)));
+        assert!(entrance_spots(132).is_empty());
     }
 }

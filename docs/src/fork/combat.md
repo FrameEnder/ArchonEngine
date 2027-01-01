@@ -975,12 +975,21 @@ it says they are. A bot thrown past the edge (`action::throw_npc`) or left on a 
 Bob's Chronofoil capture 4e6e5a6c, and another of the party thrown off with him; both died in the same instant, 25 and 42 yalms
 down, so 30 here. Tests in `brink.rs`.
 
-**The party comes in on it** (2026-12-31; Bob's mark in the Navel (Hard): "I just spawned in with my bot party dead in the
-middle of the arena"). Players come in at (0, 24), a yalm from the edge, and the formation's places behind him were at 25.5 to
-26.4: four bots fell before he had seen the arena, two more as they followed him. Every place beside a player (coming in,
-getting up, a wipe, a warp, following) is now on the floor (`brink::on_the_floor`), and the bots already in as the director
-first says what floor it is are put on it (`brink::set`.) Retail's eight stood within 1.7 yalms of the entrance circle's middle,
-at the same eight spots in both captures (4e6e5a6c, c7913fc7), 22.4 to 25.05 from the arena's middle.
+**Who falls** (2027-01-01; Bob's marks of 2026-12-31 and 2027-01-01 in the Navel (Hard): "player bots still being found
+dead when spawning into this trial"). A bot falls when a knockback lands it past the edge (`brink::thrown_to`) or the ring it stood
+on goes (`brink::set`), and for nothing else: one found past it any other way was put there by the server, so it's put on
+the floor and the log says so ("was past the arena's edge"). Every place beside a player is kept on the floor too
+(`brink::on_the_floor`.) Until then whoever was past it fell, and three things put four of Bob's seven there:
+
+* the Duty Finder's bots stayed where they were spawned, 2.5 yalms behind him (25.55 and 26.39 from the middle), as only a
+  party's own were given their places. The first fix (2026-12-31) moved the bots already in when the director said what
+  floor it is; the Duty Finder's come 0.3 s after that;
+* the floor was said to end at 25, Boss Mod's. It goes on to 26.4: someone in Bob's capture 1fe61bf6 walked about there
+  before the fight, and the server's navmesh ends at 26.3. Both spots had ground under them;
+* nothing kept one from falling that hadn't been thrown.
+
+Everyone now comes in on [retail's own spots](dungeons.md#where-a-party-stands). Tests `the_duty_finders_bots_come_into_the_navel_alive`
+(from his capture's positions) and `brink.rs`'s.
 
 ## In a granite gaol
 
