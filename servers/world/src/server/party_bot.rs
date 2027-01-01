@@ -477,6 +477,18 @@ const BOSS_SPOT_SLACK: f32 = 6.0;
 const BOSS_ANGLES_HEALER: [f32; 3] = [-100.0, -130.0, -70.0];
 const BOSS_ANGLES_RANGED: [f32; 3] = [100.0, 130.0, 70.0];
 const BOSS_ANGLES_MELEE: [f32; 3] = [135.0, -135.0, 160.0];
+/// Whether `bot` is to walk out from in front of a boss (`Instance::in_the_front`) before it casts again: casting on, a
+/// healer and a Black Mage stood before Titan for seven seconds and a Mountain Buster (Bob's run of 2027-01-01.)
+pub fn leaves_the_front(
+    in_the_front: &HashMap<ObjectId, Instant>,
+    bot: ObjectId,
+    now: Instant,
+) -> bool {
+    in_the_front
+        .get(&bot)
+        .is_some_and(|since| now.saturating_duration_since(*since) < LEAVES_FOR)
+}
+
 /// A tank whose target another tank holds (`held_by_another_tank`) stands off to the front's side in a boss fight,
 /// `MELEE_BEHIND` beyond the edge: retail's second tanks in The Striking Tree (Hard) stood 71 and 78 degrees round
 /// from the first as Ramuh saw them, 5.6 and 6.0 yalms from his middle (the medians of two clears, a sample a swing),
@@ -505,6 +517,16 @@ const STACK_INSIDE: f32 = 1.0;
 const STACK_REACTION: (f32, f32) = dodge::REACTION_SECONDS;
 /// How many of the best safe spots a dodger looks for a navmesh path to before it gives up and braces instead.
 const DODGE_PATHS_TRIED: usize = 8;
+/// One out of the boss's front too is taken if it's reached this long before the attack goes off.
+const DODGE_IN_TIME: f32 = 0.5;
+/// How far along its way a bot looks for what's being cast: what it runs till it's asked again (half a second), and a bit.
+const WALK_AHEAD: f32 = 3.5;
+/// How long a bot in front of a boss casts nothing so as to walk out of it: no longer, should its way be barred.
+const LEAVES_FOR: Duration = Duration::from_secs(4);
+/// ...but a healer with one of the party below this (in percent) heals where it stands.
+const HEALS_ANYWAY: f32 = 40.0;
+/// What's smaller than this (its hitbox) has no front anyone keeps out of: a boss's adds, a gaol.
+const HAS_A_FRONT: f32 = 2.0;
 /// The spot moved this far from where it was walking: it sets off for the new one.
 const SPOT_MOVED: f32 = 1.0;
 
@@ -4397,6 +4419,40 @@ fn update_party(
         }
     }
 
+    // What's in front of each boss someone holds: nobody else's place (`placement::Front`.)
+    let fronts: Vec<placement::Front> = engaged
+        .iter()
+        .filter(|enemy| boss_fight && enemy.hitbox >= HAS_A_FRONT)
+        .filter_map(|enemy| {
+            let holder = enemy.after?;
+            let at = instance.find_actor(holder)?.position().0;
+            Some(placement::Front::of(
+                enemy.position,
+                enemy.rotation,
+                holder,
+                at,
+            ))
+        })
+        .collect();
+
+    // Who's in one with somewhere else to be, and since when (`leaves_the_front`.)
+    let in_a_front = |who: ObjectId, point: Vec3A| {
+        fronts
+            .iter()
+            .any(|front| front.holder != who && front.holds(point, 0.0))
+    };
+    let standing_in_it: HashMap<ObjectId, Instant> = bots
+        .iter()
+        .filter(|(id, bot)| {
+            instance
+                .find_actor(*id)
+                .is_some_and(|actor| in_a_front(*id, actor.position().0))
+                && bot.boss_spot.is_some_and(|spot| !in_a_front(*id, spot))
+        })
+        .map(|(id, _)| (*id, instance.in_the_front.get(id).copied().unwrap_or(now)))
+        .collect();
+    instance.in_the_front = standing_in_it;
+
     // In a boss fight, each bot's place among those of its kind (healers, ranged, melee), for its spot round the boss.
     let mut slots: HashMap<ObjectId, usize> = HashMap::new();
     {
@@ -4541,7 +4597,11 @@ fn update_party(
         let casting = cast.is_some_and(|cast| cast.until > now);
         // Casting, or just raised (it moves, but uses no action until its protection ends: Bob, 2026-11-10,
         // `modifiers::holds_actions`): it chooses no action this tick.
-        let busy = casting || modifiers::holds_actions(status_effects);
+        // Or it has to get out from in front of the boss first, unless one of the party is about to fall.
+        let busy = casting
+            || modifiers::holds_actions(status_effects)
+            || (leaves_the_front(&instance.in_the_front, *bot_id, now)
+                && hurt.is_none_or(|(_, percent)| percent >= HEALS_ANYWAY));
 
         // An enemy's area attack over it: out of it, after a moment (retail's Duty Support members, `dodge.rs`), to
         // the nearest spot out of every one being cast, as near its target (or the player) as that allows; it waits
@@ -4562,6 +4622,12 @@ fn update_party(
             .collect();
         // The waves of them it tries to be out of, all first, then the soonest ones (`dodge::in_turn`.)
         let in_turn = dodge::in_turn(&theirs);
+        // In front of a boss another holds: no place to fight from, nor to wait in.
+        let in_front = |point: Vec3A, clear: f32| {
+            fronts
+                .iter()
+                .any(|front| front.holds(point, clear) && front.holder != *bot_id)
+        };
         let threats: Vec<&Danger> = theirs
             .iter()
             .filter(|danger| danger.catches(here, DODGE_MARGIN))
@@ -4603,9 +4669,11 @@ fn update_party(
         // Thornmarch (Hard)'s towers, which no shape tells it to stand in), never a Duty Support member's spots.
         let duty_support = bot.party_npc.is_some();
         let cue = dodge::PartyCue::for_bot(instance.party_cue.as_ref(), duty_support);
+        // (And either goes where a cast of the whole floor hurts least: `dodge::spots_for`.)
+        let duty_spots = dodge::spots_for(&instance.party_spots, duty_support);
         let authored = sent.or_else(|| {
             let (role, nth) = roles.get(bot_id)?;
-            if !duty_support && cue.is_none() {
+            if !duty_support && cue.is_none() && duty_spots.is_empty() {
                 return None;
             }
             // Sent to a place nobody's role covers (`covering`): that spot as its role's.
@@ -4620,18 +4688,8 @@ fn update_party(
                 Some(own) => (Some(own), &0),
                 None => (cue, nth),
             };
-            let (at, until, react) = dodge::authored_spot(
-                if duty_support {
-                    &instance.party_spots
-                } else {
-                    &[]
-                },
-                cue,
-                &dangers,
-                role,
-                *nth,
-                now,
-            )?;
+            let (at, until, react) =
+                dodge::authored_spot(&duty_spots, cue, &dangers, role, *nth, now)?;
             let flat = |a: Vec3A, b: Vec3A| Vec3A::new(a.x - b.x, 0.0, a.z - b.z).length();
             let to = Vec3A::new(at.x, here.y, at.y);
             if flat(here, to) <= AT_SPOT {
@@ -4730,10 +4788,26 @@ fn update_party(
                 dodge.and_then(|dodge| dodge.to),
                 walkable,
                 |spots| {
-                    spots
-                        .into_iter()
+                    // Not in front of the boss, if there's time to get anywhere else.
+                    let soonest = threats.iter().map(|danger| danger.until).min();
+                    let in_time = |to: Vec3A| {
+                        soonest.is_none_or(|until| {
+                            let left = until.saturating_duration_since(now).as_secs_f32();
+                            here.distance(to) <= NPC_RUN_SPEED * (left - DODGE_IN_TIME)
+                        })
+                    };
+                    let aside = spots
+                        .iter()
+                        .copied()
+                        .filter(|to| !in_front(*to, placement::FRONT_TAKES) && in_time(*to))
                         .take(DODGE_PATHS_TRIED)
-                        .find(|to| reachable(*to))
+                        .find(|to| reachable(*to));
+                    aside.or_else(|| {
+                        spots
+                            .into_iter()
+                            .take(DODGE_PATHS_TRIED)
+                            .find(|to| reachable(*to))
+                    })
                 },
             );
             let (spot, waiting) = match choice {
@@ -4794,6 +4868,69 @@ fn update_party(
             });
             entry.until = entry.until.max(until);
             entry.to = spot;
+        }
+        // Out of all there is, for now: it doesn't wait for it to go off in front of the boss, whose cones have no cast, and
+        // doesn't walk into it. In Bob's run of 2027-01-01 the party stood in the one gap the boulders left, with their
+        // tank and before Titan, and his Rock and Mountain Buster took four at a time; and the off-tank, clear of a
+        // Landslide, walked back across its line as it was cast, and was thrown off.
+        let flat = |a: Vec3A, b: Vec3A| Vec3A::new(a.x - b.x, 0.0, a.z - b.z).length();
+        let going = dodge
+            .and_then(|dodge| dodge.to)
+            .is_some_and(|to| flat(here, to) > AT_SPOT && !in_front(to, placement::FRONT_KEEPS));
+        if authored.is_none()
+            && stack.is_none()
+            && braced.is_none()
+            && !engaged.is_empty()
+            && !going
+            && let Some(until) = theirs.iter().map(|danger| danger.until).max()
+            && !theirs
+                .iter()
+                .any(|danger| danger.catches(here, DODGE_MARGIN))
+        {
+            let aside = in_front(here, placement::FRONT_KEEPS)
+                .then(|| {
+                    dodge::sidestep(here, &theirs, |point| {
+                        !in_front(point, placement::FRONT_TAKES)
+                            && navmesh.is_available()
+                            && navmesh.ground_under(point).is_some()
+                            && arena.is_none_or(|arena| arena.holds(point))
+                    })
+                })
+                .flatten();
+            // (Its way, or to its spot if it hasn't set off.)
+            let way: Vec<Vec3A> = if navmesh_path.is_empty() {
+                bot.boss_spot
+                    .filter(|spot| flat(here, *spot) > placement::SPOT_TOLERANCE)
+                    .into_iter()
+                    .collect()
+            } else {
+                navmesh_path.iter().copied().collect()
+            };
+            let ahead = || {
+                let mut from = here;
+                dodge::next_steps(here, way, WALK_AHEAD)
+                    .into_iter()
+                    .any(|to| dodge::walks_into(&theirs, std::mem::replace(&mut from, to), to))
+            };
+            if aside.is_some() {
+                let entry = dodge.get_or_insert(dodge::Dodge {
+                    to: None,
+                    set_off: now,
+                    until,
+                    holding: false,
+                });
+                entry.until = entry.until.max(until);
+                entry.to = aside;
+            } else if dodge.is_none_or(|dodge| dodge.to.is_none() && now >= dodge.until) && ahead()
+            {
+                // It waits only till its way is clear: it's asked again each time.
+                dodge = Some(dodge::Dodge {
+                    to: None,
+                    set_off: now,
+                    until: now,
+                    holding: false,
+                });
+            }
         }
         let mut dodging = false;
         if let Some(current) = dodge {
@@ -5285,6 +5422,11 @@ fn update_party(
                         BOSS_KIND_RANGED => (&BOSS_ANGLES_RANGED, BOSS_SPOT_RANGED),
                         _ => (&BOSS_ANGLES_MELEE, MELEE_BEHIND),
                     };
+                    // Round from whoever holds it, not from where it's turned this moment.
+                    let facing = fronts
+                        .iter()
+                        .find(|front| front.at == enemy.position)
+                        .map_or(enemy.rotation, |front| front.way);
                     let reach = bot.attack_range + enemy.hitbox;
                     // (Nor in what lies on the ground: `dodge::Hazard`.)
                     let walkable = |point: Vec3A| {
@@ -5304,17 +5446,24 @@ fn update_party(
                                 beyond + BOSS_SPOT_SLACK,
                                 reach,
                             ) && walkable(*spot)
+                                && !in_front(*spot, placement::FRONT_KEEPS)
                         })
                         .or_else(|| {
                             let slot = slots.get(bot_id).copied().unwrap_or(0);
-                            placement::boss_fight_spot(
-                                enemy.position,
-                                enemy.rotation,
-                                enemy.hitbox,
-                                angles[slot % angles.len()],
-                                beyond,
-                                walkable,
-                            )
+                            let round = |allowed: &dyn Fn(Vec3A) -> bool| {
+                                placement::boss_fight_spot(
+                                    enemy.position,
+                                    facing,
+                                    enemy.hitbox,
+                                    angles[slot % angles.len()],
+                                    beyond,
+                                    allowed,
+                                )
+                            };
+                            round(&|point| {
+                                walkable(point) && !in_front(point, placement::FRONT_TAKES)
+                            })
+                            .or_else(|| round(&walkable))
                         })
                 })
         } else {
@@ -5324,7 +5473,12 @@ fn update_party(
         *placement = if bot.role == BotRole::Tank && !(off_tank && spot.is_some()) {
             // Across its target from the rest of the party, so cones and cleaves miss them; and with the player when
             // they've run on ahead (unless the player is the one it follows only because they're the tank.)
-            let party: Vec<ObjectId> = members.iter().copied().filter(|id| id != bot_id).collect();
+            // (In a boss fight the bots keep round it as it stands: only the players have to be out of the front.)
+            let party: Vec<ObjectId> = members
+                .iter()
+                .copied()
+                .filter(|id| id != bot_id && !(boss_fight && bots.iter().any(|(bot, _)| bot == id)))
+                .collect();
             Placement {
                 anchors: if leader_is_tank || boss_fight {
                     Vec::new()
@@ -5333,6 +5487,7 @@ fn update_party(
                 },
                 within: TANK_KEEP_UP,
                 opposite: Some((party, tank_spot_beyond(target_hitbox))),
+                holds_its_side: boss_fight,
                 ..Default::default()
             }
         } else if let Some(spot) = spot {

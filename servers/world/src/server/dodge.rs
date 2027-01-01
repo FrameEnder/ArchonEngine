@@ -47,6 +47,8 @@ pub const LINGER: Duration = Duration::from_millis(300);
 /// How far a dodger looks for a safe spot.
 const SEARCH_RADIUS: f32 = 40.0;
 const SEARCH_STEP: f32 = 0.5;
+/// ...and for one only to wait at (`sidestep`): round a boss, no further.
+const SIDESTEP_RADIUS: f32 = 15.0;
 const SEARCH_DIRECTIONS: usize = 24;
 /// Among the nearest safe spots (within this much of the very nearest), the one closest to where it would rather be.
 const NEAR_ENOUGH: f32 = 1.0;
@@ -701,6 +703,55 @@ pub struct Dodge {
     pub holding: bool,
 }
 
+/// Whether walking straight from `from` to `to` goes into one of `dangers` (`from` itself isn't looked at.)
+pub fn walks_into(dangers: &[Danger], from: Vec3A, to: Vec3A) -> bool {
+    let way = to - from;
+    let steps = (way.length() / SEARCH_STEP).ceil().max(1.0) as usize;
+    (1..=steps).any(|step| {
+        let point = from + way * (step as f32 / steps as f32);
+        dangers
+            .iter()
+            .any(|danger| danger.catches(point, DODGE_MARGIN))
+    })
+}
+
+/// The first `length` yalms of `path` from `from`, as the points it turns at: what someone on it walks next.
+pub fn next_steps(from: Vec3A, path: impl IntoIterator<Item = Vec3A>, length: f32) -> Vec<Vec3A> {
+    let (mut at, mut left, mut steps) = (from, length, Vec::new());
+    for point in path {
+        let leg = at.distance(point);
+        if leg >= left {
+            steps.push(at.lerp(point, left / leg.max(f32::EPSILON)));
+            break;
+        }
+        steps.push(point);
+        left -= leg;
+        at = point;
+    }
+    steps
+}
+
+/// The nearest spot to `from` that none of `dangers` catches, that `walkable` takes and that one walks to without going
+/// through any of them: for someone out of them all who shouldn't wait where they stand (in front of a boss.)
+pub fn sidestep(
+    from: Vec3A,
+    dangers: &[Danger],
+    walkable: impl Fn(Vec3A) -> bool,
+) -> Option<Vec3A> {
+    let mut ring = SEARCH_STEP;
+    while ring <= SIDESTEP_RADIUS {
+        for i in 0..SEARCH_DIRECTIONS {
+            let angle = i as f32 / SEARCH_DIRECTIONS as f32 * std::f32::consts::TAU;
+            let to = from + Vec3A::new(angle.sin() * ring, 0.0, angle.cos() * ring);
+            if walkable(to) && !walks_into(dangers, from, to) {
+                return Some(to);
+            }
+        }
+        ring += SEARCH_STEP;
+    }
+    None
+}
+
 /// Where someone at `from` should go to be out of every one of `dangers`: the nearest such spot, walkable, and among
 /// spots about as near, the one closest to `rather` (their place in the fight.) None if they're already out of all of
 /// them, or nowhere within `SEARCH_RADIUS` is.
@@ -941,6 +992,18 @@ impl AuthoredSpots {
     }
 }
 
+/// Of a duty's spots, those a bot goes by: all for Duty Support's members; for the Duty Finder's, which dodge by the shapes,
+/// those inside an attack no shape leads out of (`AuthoredSpots::inside`), as a player goes where it hurts least. Without
+/// them they gave up their cue's spot as Titan's Geocrush began, being in it, and with him untargetable formed up round their
+/// player: the off-tank 20.05 yalms out as it left 20 of the floor (Bob's run of 2027-01-01.)
+pub fn spots_for(authored: &[AuthoredSpots], duty_support: bool) -> Vec<AuthoredSpots> {
+    authored
+        .iter()
+        .filter(|entry| duty_support || entry.inside)
+        .cloned()
+        .collect()
+}
+
 /// How long after a cue is over what's cast over its spot must go off for the spot to be kept till then
 /// (`authored_spot`): time to get out of it, a few yalms at a run.
 pub const CUE_THEN_OUT: Duration = Duration::from_millis(1200);
@@ -1054,6 +1117,67 @@ mod tests {
     }
 
     /// Retail's dodge of the Tam-Tara Deepcroft's last boss: straight out of a circle around it, just past its edge.
+    /// The Navel (Hard)'s off-tank in Bob's run of 2027-01-01: clear of Titan's Landslide at (-1.4, -22.1), on its way back
+    /// to him across its line; and his Geocrush, which covers the floor.
+    #[test]
+    fn nobody_walks_into_what_is_being_cast() {
+        let mut landslide = danger(AreaShape::Line {
+            length: 40.0,
+            width: 6.0,
+        });
+        landslide.caster = Vec3A::new(-0.4, 0.0, 2.2);
+        landslide.rotation = 3.0;
+        let here = Vec3A::new(-1.4, 0.0, -22.1);
+        assert!(!landslide.catches(here, DODGE_MARGIN));
+        let back = [Vec3A::new(0.4, 0.0, -16.4), Vec3A::new(0.0, 0.0, -4.0)];
+        // What it runs before it's asked again is into it, if not at once then a step later.
+        let (mut at, mut stopped) = (here, false);
+        for _ in 0..4 {
+            let steps = next_steps(at, back, 3.5);
+            if walks_into(&[landslide], at, steps[0]) {
+                stopped = true;
+                break;
+            }
+            at = steps[0];
+            assert!(!landslide.catches(at, DODGE_MARGIN));
+        }
+        assert!(stopped);
+        // And straight away from it is fine.
+        assert!(!walks_into(
+            &[landslide],
+            here,
+            Vec3A::new(-8.0, 0.0, -20.0)
+        ));
+        // To wait somewhere else, it goes round.
+        let aside = sidestep(here, &[landslide], |at| at.x < -3.0).unwrap();
+        assert!(aside.x < -3.0 && !walks_into(&[landslide], here, aside));
+
+        let mut geocrush = danger(AreaShape::Circle {
+            radius: 25.0,
+            on_target: false,
+        });
+        geocrush.action_id = 1365;
+        let duty = [AuthoredSpots {
+            action: 1365,
+            caster: Some(Vec2::ZERO),
+            spots: spots(&[("tank", 0.0, -18.5)]),
+            react: (0.0, 0.3),
+            inside: true,
+        }];
+        let goes = |duty_support| {
+            let now = Instant::now();
+            let all = spots_for(&duty, duty_support);
+            authored_spot(&all, None, &[geocrush], "tank", 1, now).map(|(at, ..)| at)
+        };
+        assert_eq!(goes(true), Some(Vec2::new(0.0, -18.5)));
+        assert_eq!(goes(false), Some(Vec2::new(0.0, -18.5)));
+        let swinge = [AuthoredSpots {
+            inside: false,
+            ..duty[0].clone()
+        }];
+        assert!(spots_for(&swinge, false).is_empty() && spots_for(&swinge, true).len() == 1);
+    }
+
     #[test]
     fn circle_around_the_caster() {
         let circle = danger(AreaShape::Circle {

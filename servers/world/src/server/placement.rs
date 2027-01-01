@@ -22,10 +22,57 @@ pub struct Placement {
     /// A tank: stand on the far side of its own target from these (the party), this many yalms off it, so the
     /// enemy faces away from them and its cones and cleaves miss them.
     pub opposite: Option<(Vec<ObjectId>, f32)>,
+    /// ...but in a boss fight, where the bots take their places round whoever holds the boss, its tank stays on its side
+    /// of it, and goes round (never through it) only when one of those (the players) is in front of it.
+    pub holds_its_side: bool,
     /// A spot of its own in a boss fight (`boss_fight_spot`): it goes there and stays, whoever else moves, and its
     /// chases stop there too. Its party bot keeps it while its target is in reach from it (`keeps_spot`) and picks
     /// another when not.
     pub hold: Option<Vec3A>,
+}
+
+/// Half the width of what's in front of a boss, in degrees: the cones they have for whoever holds them are 120 wide
+/// (Titan's Rock Buster and Mountain Buster, Ifrit's, Garuda's: `action_areas.json`), and most have no cast to get out of.
+pub const FRONT_DEGREES: f32 = 60.0;
+/// A spot is taken only this much further round than that, and kept till it's within `FRONT_KEEPS` of it: the tank's small
+/// steps don't send everyone off to new ones.
+pub const FRONT_TAKES: f32 = 8.0;
+pub const FRONT_KEEPS: f32 = 4.0;
+/// Someone this near a boss's middle is under it: where it turns next is anyone's guess.
+const UNDER: f32 = 1.0;
+
+/// What's in front of a boss: towards whoever holds it, where its cones go. Only they stand there. Retail's fifteen Rock
+/// Busters and ten Mountain Busters' hits in Bob's captures 4e6e5a6c and c7913fc7 were all on tanks; in his run of 2027-01-01
+/// 25 of 40 were on the rest, whom a Mountain Buster kills (seven deaths of nine.)
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Front {
+    pub at: Vec3A,
+    /// The way it goes, as a rotation.
+    pub way: f32,
+    /// Who holds it.
+    pub holder: ObjectId,
+}
+
+impl Front {
+    /// Of a boss at `at` turned `rotation`, held by `holder` at `held_from`: the way to them, or the way it's turned with
+    /// them under it.
+    pub fn of(at: Vec3A, rotation: f32, holder: ObjectId, held_from: Vec3A) -> Self {
+        let way = if flat(at, held_from) < UNDER {
+            rotation
+        } else {
+            (held_from.x - at.x).atan2(held_from.z - at.z)
+        };
+        Self { at, way, holder }
+    }
+
+    /// Whether `point` is in it, or within `clear` degrees of its side, or under the boss.
+    pub fn holds(&self, point: Vec3A, clear: f32) -> bool {
+        if flat(self.at, point) < UNDER {
+            return true;
+        }
+        let off = (point.x - self.at.x).atan2(point.z - self.at.z) - self.way;
+        off.sin().atan2(off.cos()).abs().to_degrees() < FRONT_DEGREES + clear
+    }
 }
 
 /// A tank moves round to the far side only when the party is less than this far round from it (degrees, seen from
@@ -59,6 +106,9 @@ impl Placement {
             .iter()
             .filter_map(|id| positions.get(id).copied())
             .collect();
+        if self.holds_its_side {
+            return its_side(at, target, *beyond, &members);
+        }
         if members.is_empty() {
             return None;
         }
@@ -181,6 +231,38 @@ impl Placement {
         let in_reach = own_target.is_none_or(|target| Vec3A::distance(spot, target) <= reach);
         (keeps_near && in_reach && Vec3A::distance(at, spot) > SPOT_TOLERANCE).then_some(spot)
     }
+}
+
+/// How far round from someone who'd be in front of the boss its tank goes (degrees.)
+const ROUND_FROM: f32 = 100.0;
+
+/// Where a boss's tank at `at` goes to (`Placement::holds_its_side`), if anywhere: out to `beyond` from its middle when
+/// under it (warped onto it, or run through out of an attack: the boss turns any way with each of its steps, and its cones
+/// with it; Titan's Mountain Buster from 0.8 and 1.2 yalms, five deaths in Bob's run of 2027-01-01, where retail's tanks were
+/// 5.0 to 8.2 from his middle at each), and round when one of `others` is in front of it, the way that's shorter.
+fn its_side(at: Vec3A, target: Vec3A, beyond: f32, others: &[Vec3A]) -> Option<Vec3A> {
+    let bearing = |point: Vec3A| (point.x - target.x).atan2(point.z - target.z);
+    let turn = |from: f32, to: f32| (to - from).sin().atan2((to - from).cos());
+    let out = |way: f32| target + Vec3A::new(way.sin(), 0.0, way.cos()) * beyond;
+    // Under it altogether: out on the far side from the first of them.
+    let way = if flat(at, target) < UNDER {
+        others
+            .iter()
+            .find(|other| flat(**other, target) >= UNDER)
+            .map(|other| bearing(*other) + std::f32::consts::PI)?
+    } else {
+        bearing(at)
+    };
+    let in_front = others
+        .iter()
+        .filter(|other| flat(**other, target) >= UNDER)
+        .map(|other| bearing(*other))
+        .find(|other| turn(way, *other).abs().to_degrees() < FRONT_DEGREES + FRONT_KEEPS);
+    if let Some(other) = in_front {
+        let side = if turn(other, way) < 0.0 { -1.0 } else { 1.0 };
+        return Some(out(other + side * ROUND_FROM.to_radians()));
+    }
+    (flat(at, target) < beyond - SPOT_TOLERANCE).then(|| out(way))
 }
 
 /// Across the ground only.
@@ -332,6 +414,52 @@ mod tests {
             both.goal(Vec3A::new(2.0, 0.0, 0.0), &positions, &targets, None, 15.0),
             None
         );
+    }
+
+    /// A boss's tank: out from under it on its own side, round it from a player in front, else where it stands.
+    #[test]
+    fn a_tank_holds_its_side() {
+        let boss = Vec3A::ZERO;
+        let goal = |tank: [f32; 3], player: [f32; 3]| {
+            Placement {
+                opposite: Some((vec![PLAYER], 6.25)),
+                holds_its_side: true,
+                ..Default::default()
+            }
+            .goal(
+                Vec3A::from_array(tank),
+                &HashMap::from([(PLAYER, Vec3A::from_array(player))]),
+                &HashMap::new(),
+                Some(boss),
+                8.0,
+            )
+        };
+        // At his edge with the player behind him, or beside: it stays.
+        assert_eq!(goal([0.0, 0.0, 6.0], [0.0, 0.0, -9.0]), None);
+        assert_eq!(goal([0.0, 0.0, 6.0], [9.0, 0.0, 0.0]), None);
+        // Under him (Titan over his Paladin at 207 s): straight out the way it's on.
+        let out = goal([-0.9, 0.0, 1.2], [3.0, 0.0, -9.0]).unwrap();
+        assert!(
+            (flat(out, boss) - 6.25).abs() < 0.01 && out.x < 0.0 && out.z > 0.0,
+            "{out}"
+        );
+        // The player before him with it: round to where they aren't.
+        let round = goal([0.0, 0.0, 6.0], [2.0, 0.0, 6.0]).unwrap();
+        assert!(!Front::of(boss, 0.0, TANK, round).holds(Vec3A::new(2.0, 0.0, 6.0), 0.0));
+        assert!(round.x < 0.0, "{round}");
+    }
+
+    /// What's before a boss is for whoever holds it.
+    #[test]
+    fn in_front_of_a_boss() {
+        let front = Front::of(Vec3A::ZERO, 3.0, TANK, Vec3A::new(0.0, 0.0, 6.0));
+        assert!(front.holds(Vec3A::new(3.0, 0.0, 6.0), 0.0));
+        assert!(!front.holds(Vec3A::new(9.0, 0.0, 1.0), 0.0));
+        assert!(!front.holds(Vec3A::new(0.0, 0.0, -6.0), 8.0));
+        assert!(front.holds(Vec3A::new(0.3, 0.0, -0.3), 0.0));
+        // Its holder under it: the way it's turned.
+        let under = Front::of(Vec3A::ZERO, 0.0, TANK, Vec3A::new(0.1, 0.0, -0.3));
+        assert!(under.holds(Vec3A::new(0.0, 0.0, 6.0), 0.0));
     }
 
     /// A spot of its own: it goes there and stays, whatever its anchors, and its chases stop there.

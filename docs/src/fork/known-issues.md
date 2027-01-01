@@ -32,7 +32,12 @@ the file couldn't be brought over from the harness.
 **After Bob's runs of the Howling Eye (Hard) and the Navel (Hard) of 2026-12-31** (his four marks), unplayed: the plumes standing and
 running to their monoliths, Garuda kept at the north till they're off, and the bots on her second sister. Read by eye as well.
 
-**After Bob's mark in the Navel (Hard) of 2027-01-01**, unplayed: the party on retail's entrance spots and alive there
+**After Bob's clear of the Navel (Hard) of 2027-01-01** (three marks: nine of his bots' deaths), unplayed: everyone but the
+tank out of Titan's front, and the rest of [that table](party-bots.md#in-front-of-a-boss-stands-its-tank-alone-2027-01-01). It
+changes how the bots stand at every boss, and how near every enemy with a hitbox over 2.5 yalms comes. Retail's second tank stood
+in front with the first in both pulls and took the busters too; the bots' stands beside.
+
+**After Bob's mark in the Navel (Hard) of 2027-01-01**: the party came in alive on retail's entrance spots
 ([Combat](combat.md#off-the-edge-serverbrinkrs), [Dungeons](dungeons.md#where-a-party-stands)). Hells' Kier's
 and the Swallow's Compass's spots are two each, from a run with one other player: a fuller party's others stand in the diamond.
 

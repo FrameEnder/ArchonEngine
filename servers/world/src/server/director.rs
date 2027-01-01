@@ -5406,6 +5406,9 @@ fn run_director_tasks(
                     *navmesh_path_lerp = 0.0;
                     *last_position = Some(position.0);
                 }
+                instance
+                    .turned_by_director
+                    .insert(actor_id, std::time::Instant::now());
                 let mut network = network.lock();
                 if matches!(task, LuaDirectorTask::WarpBattleNpc { .. }) {
                     let ipc =

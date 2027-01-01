@@ -366,6 +366,13 @@ pub struct Instance {
     /// When each fighting NPC with a timeline was first seen hurt this fight (`Timepoint::struck_for`), forgotten as
     /// its fight ends.
     pub struck_since: HashMap<ObjectId, std::time::Instant>,
+    /// Where each party bot was going when its way there was last looked for, in a fight (`npc_behavior`): it's looked for
+    /// again once it should be somewhere else.
+    pub bots_going_to: HashMap<ObjectId, glam::Vec3A>,
+    /// The bots in front of a boss with a spot elsewhere to go to, since when (`party_bot::leaves_the_front`.)
+    pub in_the_front: HashMap<ObjectId, std::time::Instant>,
+    /// When its director last turned each battle NPC (`director:move_bnpc`, `warp_bnpc`, `jump_bnpc`): it attacks that way.
+    pub turned_by_director: HashMap<ObjectId, std::time::Instant>,
     /// NPCs whose timelines a director holds until when (`director:hold_timeline`): what comes due waits until then,
     /// while they move and auto-attack as ever.
     pub timeline_held: HashMap<ObjectId, std::time::Instant>,
@@ -984,6 +991,10 @@ impl Instance {
         {
             timeline.hitbox_radius = radius;
         }
+        timeline.attack_range = crate::server::npc_behavior::reach_from_edge(
+            timeline.attack_range,
+            timeline.hitbox_radius,
+        );
 
         // TODO: does classjob/tribe even apply to NPCs?
         let modifiers = game_data

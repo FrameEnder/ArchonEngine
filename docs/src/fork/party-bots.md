@@ -861,13 +861,37 @@ of an attack (`dodge.rs`) still comes first; the spot is taken up again after.
 | Healers | 6 yalms beyond the edge, 100 degrees round from the boss's facing to its left (the next 130, then 70) | 7.9 yalms from the middle (Duty Support), 11.1 (players), median; 90-115 degrees round |
 | Ranged and casters | the same to its right | 9.5-9.7 yalms; 90-110 degrees |
 | Melee | 2 yalms beyond the edge (`MELEE_BEHIND`), 135 degrees round (the next -135, then 160) | 4-6 yalms; players 125 degrees |
-| The tank | as before, across its target from the party, but no longer kept within 15 yalms of the player | |
+| The tank | on its own side of the boss, 1 yalm past its edge, no longer kept within 15 yalms of the player ([since 2027-01-01](#in-front-of-a-boss-stands-its-tank-alone-2027-01-01); across from the party before) | 5.0-8.2 yalms (Titan, his hitbox 5.25) |
 
 Retail's ranged and healers stood still about three-quarters of every boss fight (69-77 % of the seconds), and half
 of the seconds in which the boss moved more than a yalm; melee less (44 % players, 72 % Duty Support). The healers'
 and ranged's sides are opposite so one attack on a side catches only one of them. Outside a boss fight (and once the
 boss falls) the bots keep near the one they follow as before. Not seen in game yet; checked by the placement tests
 (`holding_a_spot`, `a_spot_round_the_boss`).
+
+### In front of a boss stands its tank alone (2027-01-01)
+
+Bob cleared the Navel (Hard) with nine deaths among his seven bots and three marks: "the tank keeps dying and IDK why",
+"the fight seems to be killing the player bots more then it should", "much death here". Seven of the nine were Mountain Buster
+(643), two the off-tank falling off. Of the 40 hits of it and Rock Buster (1360), both cones of 120 degrees with no cast,
+25 were on damage dealers and healers; in retail's two pulls with eight (captures 4e6e5a6c and c7913fc7) every one was on a
+tank. What let them, each fixed for every boss fight:
+
+| What | Now |
+|---|---|
+| A spot round the boss was kept while it was in reach, wherever the boss had turned | Given up in front of it (`placement::Front`: towards whoever holds it, 60 degrees either side), and picked round from its holder, not from where it's turned that moment |
+| Getting out of the boulders, everyone took the nearest gap, their tank's, and waited there | A safe spot out of the front is taken first if there's time; one out of danger but in front walks round to another (`dodge::sidestep`), through nothing being cast |
+| A caster began its next spell as the last ended, and never walked off (7 s before Titan, twice) | It walks out first (`party_bot::leaves_the_front`, 4 s at most; a healer heals on with someone under 40 %) |
+| The tank stood under Titan for a minute and more in all, and he turned with its every step; to get across from the party it ran through him | It stays on its side at his edge, and goes round, never through, when a player is in front (`Placement::holds_its_side`) |
+| Titan walked up to 5 yalms from it, as every enemy: inside his own edge | A big enemy swings from 2.5 yalms past its edge (`npc_behavior::reach_from_edge`, [Combat](combat.md)) |
+| His instant cones went where he was last turned, 205 degrees wide once | To where whom he fights stands as it's used (`npc_behavior::faces_whom_it_fights`) |
+| A bot out of a cast's way walked into it: the off-tank across a Landslide | What it'd walk in its next half second is looked at, and it waits (`dodge::walks_into`) |
+| A way once begun was walked to its end: the off-tank 24 yalms off, to where Titan had been | Looked for again once it should be 2.5 yalms elsewhere |
+| As Geocrush began, the Duty Finder's bots left the spots the director gave them, being in it, and formed up round him | Spots inside such an attack are everyone's (`dodge::spots_for`) |
+
+Enemies with a hitbox under 2 yalms have no front here (a boss's adds). Tests: `nobody_but_the_tank_stands_before_titan` (his
+capture's positions at 238 s and 207 s, run through both updates), `nobody_walks_into_what_is_being_cast`,
+`a_tank_holds_its_side`.
 
 ## At a wipe (2026-11-10)
 

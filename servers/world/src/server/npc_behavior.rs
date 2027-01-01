@@ -720,6 +720,22 @@ pub struct PendingAction {
 /// or always running off.) Retail's walks took 3.4-4.1 s.
 const PENDING_ACTION_PATIENCE: Duration = Duration::from_secs(10);
 
+/// How far past its own edge an enemy swings (`reach_from_edge`.)
+const SWINGS_PAST_ITS_EDGE: f32 = 2.5;
+
+/// How far (centre to centre) a big enemy swings from, standing, when its timeline doesn't say (`attack_range` is the one
+/// for everyone, 5 yalms): `SWINGS_PAST_ITS_EDGE` past its hitbox. Retail's furthest swings at someone standing still, 98 of
+/// 100, were 2.5 to 4.1 yalms past the edges of fourteen enemies of 1.5 to 5.25 yalms (Bob's Chronofoil captures, 15 to 200
+/// swings each: the Navel (Hard)'s Titan, 5.25, from 8.0; the Bowl of Embers (Hard)'s Ifrit, 5.0, from 8.0.) At 5 from his
+/// middle Titan walked onto his tank, inside him, and his cones went wherever the tank's next step was (2027-01-01.)
+pub fn reach_from_edge(attack_range: f32, hitbox: f32) -> f32 {
+    if attack_range == kawari::common::MINIMUM_PATHFINDING_DISTANCE {
+        attack_range.max(hitbox + SWINGS_PAST_ITS_EDGE)
+    } else {
+        attack_range
+    }
+}
+
 /// How near (centre to centre) an NPC with this `attack_range` gets to a target with a hitbox of `target_hitbox`:
 /// its range is measured to a player-sized target (as the timelines' were, from where retail's stopped), and a bigger
 /// one is reached that much sooner, from its edge. Retail's Notorious Biggs escort stopped 3.0-3.7 yalms from the
@@ -1104,6 +1120,7 @@ pub fn npc_behavior(
     let busy_now = Instant::now();
     instance.busy_npcs.retain(|_, until| *until > busy_now);
     let mut struck_since = std::mem::take(&mut instance.struck_since);
+    let mut bots_going_to = std::mem::take(&mut instance.bots_going_to);
     instance.timeline_held.retain(|_, until| *until > busy_now);
     instance.rooted_npcs.retain(|_, until| *until > busy_now);
     stand_no_longer(instance, busy_now);
@@ -2174,6 +2191,27 @@ pub fn npc_behavior(
                             || in_sight(sight.as_deref(), spawn.common.position.0, target_pos));
                     // One that fights from a spot (`holds_spot`) plans only its way there.
                     let holds = holds_spot(timeline, current_target);
+                    // A bot's way is looked for again once it should be somewhere else: kept to its end, it took an
+                    // off-tank 24 yalms off to where Titan had been as he was led the other way (Bob's run of
+                    // 2027-01-01.)
+                    if instance.party_bots.contains_key(id)
+                        && matches!(current_target, NpcTarget::Actor(_))
+                        && holds.is_none()
+                    {
+                        let wanted = strayed_to
+                            .unwrap_or_else(|| placement.chase_goal(target_pos, &positions));
+                        let elsewhere = bots_going_to.get(id).is_some_and(|going| {
+                            flat_distance(*going, wanted) > crate::server::placement::SPOT_TOLERANCE
+                        });
+                        if current_path.is_empty() || elsewhere {
+                            bots_going_to.insert(*id, wanted);
+                        }
+                        if elsewhere && !current_path.is_empty() {
+                            current_path.clear();
+                            *last_position = Some(spawn.common.position.0);
+                            *current_path_lerp = 0.0;
+                        }
+                    }
                     let needs_repath = match (holds, &*current_target) {
                         (Some(spot), _) => {
                             current_path.is_empty()
@@ -2881,8 +2919,14 @@ pub fn npc_behavior(
                 // action before moving"). It begins the next tick, standing.
                 if let Some((action_id, target)) = chosen
                     && let action_mechanics = mechanics(action_id)
+                    // (Nor while it's to get out from in front of the boss: one cast after the other kept it there.)
                     && begins_now(
-                        stepped,
+                        stepped
+                            || crate::server::party_bot::leaves_the_front(
+                                &instance.in_the_front,
+                                *id,
+                                situation.now,
+                            ),
                         game_data
                             .get_casttime(action_id)
                             .map_or(0, |(_, cast_time)| cast_time),
@@ -3173,6 +3217,7 @@ pub fn npc_behavior(
 
     // Poses: the line and its action timeline to everyone in range, and the NPC does nothing else meanwhile.
     instance.struck_since = struck_since;
+    instance.bots_going_to = bots_going_to;
     for (actor_id, own_name, line, holds) in new_poses {
         let name_id = match game_data.lock().get_npc_yell_name_id(line.yell) {
             Some(name_id) if name_id != 0 => name_id,
@@ -4565,6 +4610,59 @@ pub(crate) fn own_action_over(instance: &Instance, id: ObjectId, now: Instant) -
 /// An auto-attack's animation lock, the least there is: that of an NPC's action whose own isn't known.
 pub(crate) const LEAST_LOCK: f32 = 0.1;
 
+/// How long a battle NPC its director turned keeps to that way (`faces_whom_it_fights`.)
+const TURNED_FOR: Duration = Duration::from_millis(1500);
+
+/// The way an enemy's instant cone or line, used on itself, goes: to whom it fights where they stand as it's used, as all
+/// but the three of retail's fifteen Rock and Mountain Busters whose tank was on the move (Titan, Bob's captures 4e6e5a6c and
+/// c7913fc7: to within a hundredth of a radian.) Turned only with its own steps, twice a second, Titan's went 205 degrees
+/// wide of a tank that ran through him and took four of the rest (Bob's run of 2027-01-01.) None where its director turned it
+/// just now, or holds it.
+fn faces_whom_it_fights(
+    instance: &Instance,
+    game_data: &Arc<Mutex<GameData>>,
+    actor_id: ObjectId,
+    action_id: u32,
+) -> Option<f32> {
+    if instance.party_bots.contains_key(&actor_id)
+        || instance.held_npcs.contains(&actor_id)
+        || instance
+            .turned_by_director
+            .get(&actor_id)
+            .is_some_and(|at| at.elapsed() < TURNED_FOR)
+    {
+        return None;
+    }
+    let NetworkedActor::Npc {
+        navmesh_target: Some(NpcTarget::Actor(fought)),
+        state: NpcState::Hate,
+        spawn,
+        ..
+    } = instance.find_actor(actor_id)?
+    else {
+        return None;
+    };
+    let shape = game_data
+        .lock()
+        .get_action_info(action_id)
+        .and_then(|info| info.area_shape())?;
+    if !matches!(
+        shape,
+        crate::gamedata::AreaShape::Cone { .. } | crate::gamedata::AreaShape::Line { .. }
+    ) {
+        return None;
+    }
+    way_to(
+        spawn.common.position.0,
+        instance.find_actor(*fought)?.position().0,
+    )
+}
+
+/// The rotation from `from` to `to`; none for someone on the same spot.
+fn way_to(from: Vec3A, to: Vec3A) -> Option<f32> {
+    (flat_distance(from, to) >= MIN_STEP).then(|| f32::atan2(to.x - from.x, to.z - from.z))
+}
+
 pub fn npc_use_action(
     network: &Arc<Mutex<NetworkState>>,
     game_data: &Arc<Mutex<GameData>>,
@@ -4582,7 +4680,7 @@ pub fn npc_use_action(
         return;
     }
     let position = actor.position();
-    let rotation = actor.rotation();
+    let mut rotation = actor.rotation();
     let cast_time = {
         let mut game_data = game_data.lock();
         game_data
@@ -4617,6 +4715,15 @@ pub fn npc_use_action(
                 },
             );
             return;
+        }
+    }
+    if cast_time == 0.0
+        && target_id == actor_id
+        && let Some(towards) = faces_whom_it_fights(instance, game_data, actor_id, action_id)
+    {
+        rotation = towards;
+        if let Some(actor) = instance.find_actor_mut(actor_id) {
+            actor.get_common_spawn_mut().rotation = towards;
         }
     }
     let request = ActionRequest {

@@ -7255,3 +7255,97 @@ fn the_duty_finders_bots_come_into_the_navel_alive() {
         }
     }
 }
+
+/// Bob's marks of 2027-01-01 in the Navel (Hard), "the tank keeps dying", "the fight seems to be killing the player bots more
+/// then it should": as the boulders went off his party stood in the one gap they'd left with their Paladin, 5 yalms before
+/// Titan (at 238 s of his capture, below), and stayed there. His Rock Buster took five of them and his Mountain Buster, four
+/// seconds on, two for good. Retail's only ever hit the tanks. They go round to his sides and back, and the tank keeps
+/// him off himself and turned away from them.
+#[test]
+fn nobody_but_the_tank_stands_before_titan() {
+    use crate::server::party_bot::{self, BotRole};
+    use crate::server::placement::Front;
+    use glam::Vec3A;
+
+    let game_data =
+        std::sync::Arc::new(parking_lot::Mutex::new(crate::gamedata::GameData::default()));
+    // As they stood at 238 s; and as Titan came down on the Paladin at 207 s, a Black Mage beside him.
+    let gap = [
+        [3.3, 0.0, 3.8],
+        [3.3, 0.0, 4.7],
+        [3.1, 0.0, 3.9],
+        [3.2, 0.0, 3.5],
+        [2.9, 0.0, 4.2],
+    ];
+    let under = [
+        [-0.5, 0.0, 0.7],
+        [-2.1, 0.0, 0.7],
+        [4.0, 0.0, 1.0],
+        [0.0, 0.0, 6.0],
+        [-5.0, 0.0, 3.0],
+    ];
+    for at in [gap, under] {
+        let mut world = TestWorld::new();
+        world.instance.trial = Some(true);
+        // (With no navmesh here, a duty's fight goes on walking straight.)
+        world.instance.content_finder_condition_id = 60;
+        let player = world.player(1, [-7.0, 0.0, -3.0]);
+        let titan = world.enemy(50, [0.0, 0.0, 0.0], 300_000);
+        let bots: Vec<ObjectId> = (0..5)
+            .map(|n| world.player_npc(100 + n, player, at[n as usize]))
+            .collect();
+        for (bot, (role, range)) in bots.iter().zip([
+            (BotRole::Tank, 3.0),
+            (BotRole::Healer, 20.0),
+            (BotRole::Dps, 20.0),
+            (BotRole::Dps, 3.0),
+            (BotRole::Dps, 3.0),
+        ]) {
+            let bot = world.instance.party_bots.get_mut(bot).unwrap();
+            (bot.role, bot.attack_range) = (role, range);
+        }
+        if let Some(NetworkedActor::Npc {
+            enmity,
+            timeline,
+            spawn,
+            ..
+        }) = world.instance.find_actor_mut(titan)
+        {
+            spawn.common.battalion = 4;
+            spawn.character_data_flags |= kawari::ipc::zone::CharacterDataFlag::HOSTILE;
+            timeline.hitbox_radius = 5.25;
+            timeline.attack_range =
+                crate::server::npc_behavior::reach_from_edge(timeline.attack_range, 5.25);
+            assert_eq!(timeline.attack_range, 7.75);
+            enmity.insert(bots[0], 1000);
+            enmity.insert(bots[3], 10);
+        }
+        let network = world.network.clone();
+        let mut haters = Default::default();
+        // (Eight seconds; from the fifth on nobody but the tank is ever before him, nor the tank under him.)
+        for tick in 0..16 {
+            party_bot::update(&network, &game_data, &mut world.instance);
+            crate::server::npc_behavior::npc_behavior(
+                network.clone(),
+                game_data.clone(),
+                &mut world.instance,
+                &mut haters,
+            );
+            if tick < 8 {
+                continue;
+            }
+            let place = |id: ObjectId| world.instance.find_actor(id).unwrap().position().0;
+            let tank = place(bots[0]);
+            let front = Front::of(place(titan), 0.0, bots[0], tank);
+            let off = |a: Vec3A| Vec3A::new(a.x, 0.0, a.z).distance(place(titan));
+            assert!(off(tank) > 3.4, "the tank is under him, at {tank}");
+            for bot in &bots[1..] {
+                assert!(
+                    !front.holds(place(*bot), 0.0),
+                    "{bot} is before him at {}",
+                    place(*bot)
+                );
+            }
+        }
+    }
+}

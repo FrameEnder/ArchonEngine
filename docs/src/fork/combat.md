@@ -564,7 +564,9 @@ pulled it walks there and stays, turning to whom it fights and acting on them fr
 never chasing nor walking into reach: `npc_behavior::holds_spot`; retail's Magitek Vanguard F-1 held its arena's
 middle, Bob's marks of 2026-11-22; `questkit chronofoil --spots` finds those that did),
 `attack_range` (default 5 yalms; Papalymo 10: centre to centre, to a player-sized target; since 2026-11-12 a target
-with a bigger hitbox is reached that much further off, from its edge, `npc_behavior::reach_for_size`, as retail's
+with a bigger hitbox is reached that much further off, from its edge, `npc_behavior::reach_for_size`, and a big enemy whose
+timeline has no `attack_range` swings from 2.5 yalms past its own, `reach_from_edge`, since 2027-01-01: retail's furthest
+swings standing were 2.5 to 4.1 past the edges of fourteen enemies of 1.5 to 5.25; as retail's
 Notorious Biggs allies stood 3.0-3.7 yalms from the small enemies and 5.4-6.2 from the big ones), `notices_at` (how far off, in yalms, it notices another NPC it's at war with, for guards who see further than enemies), `run_speed` (yalms a
 second, 6 unless said: retail's ActorMove speed byte in tenths, which its steps bear out; since 2026-12-25, written by
 `npc-audit --write` from every base's moves: Shiva 12, Snowcloak's second and last bosses, Haukke Manor's last and nearly all of
