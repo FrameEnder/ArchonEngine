@@ -11,7 +11,7 @@
     "timeline_always_plays": false,
     "timepoints": [
         {
-            "time": 9.1,
+            "time": 8.3,
             "every": 8.2,
             "data": {
                 "type": "action",
@@ -20,7 +20,7 @@
             }
         },
         {
-            "time": 28.0,
+            "time": 31.8,
             "every": 60.0,
             "data": {
                 "type": "action",
@@ -30,7 +30,7 @@
         }
     ],
     "from_pull": true,
-    "comment": "The sword-bearers (BNpcBase 3676): 717 8.7 and 9.9 s after their pull and 6.8 s later (both), 10 on itself at 16.2 (one of two). When 10 comes again is a guess. Both runs: 717 a median 8.2 apart (6.7 to 11.6); 10 at 16.1 in one, 39.8 in another (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "comment": "The sword-bearers (BNpcBase 3676): 717 8.7 and 9.9 s after their pull and 6.8 s later (both), 10 on itself at 16.2 (one of two). When 10 comes again is a guess. All three runs: 717 a median 8.2 apart (6.7 to 11.6); 10 at 16.1 to 39.8 in three of six (e5086d50 and a4de9cfc, the same day's others, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of three runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
     "run_speed": 9.0,
     "animation_locks": {
         "10": 0.6,

@@ -426,7 +426,7 @@
                         "max_links": 3,
                         "name_id": 3363,
                         "nonpop": true,
-                        "wanders": 6.0,
+                        "wanders": 12.0,
                         "type": "battle_npc",
                         "display_flags": 262144,
                         "appearance": {
@@ -457,7 +457,7 @@
                         "max_links": 3,
                         "name_id": 3361,
                         "nonpop": true,
-                        "wanders": 6.0,
+                        "wanders": 12.0,
                         "type": "battle_npc",
                         "display_flags": 262144,
                         "appearance": {
@@ -1115,7 +1115,7 @@
                         "max_links": 3,
                         "name_id": 3361,
                         "nonpop": true,
-                        "wanders": 6.0,
+                        "wanders": 12.0,
                         "type": "battle_npc",
                         "display_flags": 262144,
                         "appearance": {

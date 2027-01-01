@@ -8,14 +8,14 @@
             "players": 2282
         },
         "566": {
-            "players": 1600
+            "players": 1140
         }
     },
     "timeline_always_plays": false,
     "timepoints": [
         {
             "time": 4.9,
-            "every": 38.0,
+            "every": 60.0,
             "data": {
                 "type": "action",
                 "action_id": 569,
@@ -23,7 +23,7 @@
             }
         },
         {
-            "time": 8.9,
+            "time": 8.4,
             "every": 12.9,
             "data": {
                 "type": "action",
@@ -33,7 +33,7 @@
         }
     ],
     "from_pull": true,
-    "comment": "The first room's claw (BNpcBase 3668): 569, 4.9 s after its pull, then 566 at 9.4; it fell before either came again, so when they do is a guess, and 566's amount (nobody stood in it) too. Both runs: 566 at 8.4 and 9.3, again 12.9 later; 569 in one of the two (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "comment": "The first room's claw (BNpcBase 3668): 569, 4.9 s after its pull, then 566 at 9.4; it fell before either came again, so when they do is a guess, 566's amount is from e5086d50's tank (682, six tenths of a player's.) All three runs: 566 at 8.1 to 9.3, again 12.9 later; 569 in one of the three (e5086d50 and a4de9cfc, the same day's others, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of three runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
     "animation_locks": {
         "566": 2.4,
         "569": 2.0

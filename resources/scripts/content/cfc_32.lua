@@ -1,11 +1,11 @@
 -- The Keeper of the Lake
 --
 -- From Bob's Chronofoil captures of 2026-12-31, all with Duty Support at 50: a65853e2 (visit 0.2, 19.0 minutes, a White
--- Mage, during quest 366, which unlocks it; b96b3828 has its first half minute) and e5086d50 (0.2, 38.4 minutes, a
--- tank), read with `questkit chronofoil --battle`, `npc-audit` and packet by packet; its layout and the client's
--- GimmickRects (the harness, the same day); and the attacks' shapes and the arenas from Boss Mod
--- (github.com/awgil/ffxiv_bossmod, BSD-3-Clause). Three pulls of the first boss and of the second, two of the last.
--- What's a guess is said where it stands and in docs/src/fork/known-issues.md. Numbers only.
+-- Mage, during quest 366, which unlocks it; b96b3828 has its first half minute), e5086d50 (0.2, 38.4 minutes, a tank)
+-- and a4de9cfc (0.3, 22.2 minutes, a Summoner), read with `questkit chronofoil --battle`, `npc-audit` and packet by
+-- packet; its layout and the client's GimmickRects (the harness, the same day); and the attacks' shapes and the arenas
+-- from Boss Mod (github.com/awgil/ffxiv_bossmod, BSD-3-Clause). Four pulls of the first boss, five of the second, three
+-- of the last. What's a guess is said where it stands and in docs/src/fork/known-issues.md. Numbers only.
 --
 -- Up the wreck of the Agrius to the forecastle's Einhander and his ceruleum tanks; across to the quarterdeck, where two
 -- keys open two barriers and two generators keep two Magitek Reapers, to the Magitek Gunship; and up the stern with
@@ -128,8 +128,8 @@ ACTION_BOMB_RUN = 3500
 ACTION_BOMB = 3482
 BOMB_EVERY = 11.3
 BOMB_WALL_AFTER = 0.3
--- (One bomb at a time: the barrier's waits till the last is 3.3 s old, and the second stretch's first comes 26.1 s after
--- the first barrier's, both runs, or once it's there.)
+-- (One bomb at a time: the barrier's waits till the last is 3.3 s old, and they go on from it till the party is past;
+-- the second stretch's first comes 26.1 s after the last of those, or once it's there.)
 BOMB_TAKES = 3.3
 NEXT_STRETCH_AFTER = 26.1
 WALL_HIT_BY = 3.8
@@ -165,10 +165,12 @@ CUTSCENE_CLEAR_PARAMS = { 1, 18, 0, 0 }
 AFTER_CLEAR = { tank = 9415675, melee = 9415676, ranged = 9415678, healer = 9415679 }
 AFTER_CLEAR_AFTER = 3.4
 
--- What the coffers held in the two runs (item IDs; the fourth was opened in one.)
+-- What the coffers held in the three runs (item IDs; two of them were left shut in one.)
 LOOT = {
-    [413] = { { 10000 }, { 9999 } }, [414] = { { 10001 }, { 9986 } }, [415] = { { 10003 }, { 9987 } },
-    [416] = { { 9998 } }, [417] = { { 9992 }, { 10003 } }, [418] = { { 9945 }, { 9975 } }, [420] = { { 9946 }, { 9952 } },
+    [413] = { { 10000 }, { 9999 }, { 9988 } }, [414] = { { 10001 }, { 9986 }, { 9989 } },
+    [415] = { { 10003 }, { 9987 }, { 9987 } }, [416] = { { 9998 }, { 9990 } },
+    [417] = { { 9992 }, { 10003 }, { 9977, 9996 } }, [418] = { { 9945 }, { 9975 }, { 9979 } },
+    [420] = { { 9946 }, { 9952 } },
 }
 COFFER_BOSS1 = 417
 COFFER_BOSS2 = 418
@@ -183,10 +185,11 @@ COFFER_CLEAR = 420
 -- animations together, `play_together`.) At 5.12 he leaps (29646, and the move 1.25 s later) out past one of them to
 -- the room's edge, 19.5 yalms from its middle, turns to face it and at 8.3 uses either his line back through it (29271:
 -- the tank he's by and the one across go up at 14.15, the other four at 22.65, 29275 each) or the cannon on the middle
--- (29272, weaker further out: all the tanks at 14.15.) He leaps back to the middle at 15.35. The first Screech is the
--- line's and the second the cannon's (all three pulls); the third was the line's in one and the cannon's in the other.
--- With the cannon one of the six has nothing: straight across from him once, next to that place the other two times.
--- One of those three at random here, a guess.
+-- (29272, weaker further out: all the tanks at 14.15.) He leaps back to the middle at 15.35.
+-- The first Screech is the line's and the second the cannon's (all three pulls with two); the third was the line's in
+-- one and the cannon's in the other two.
+-- With the cannon one of the six has nothing, any but the one he's by: one, two (twice), three and four places on from
+-- it in the five seen.
 TANK = 9263925
 BIRD = 9263924
 -- The six, round the middle: each with the one three on across from it.
@@ -228,17 +231,17 @@ BESIDE = { tank = { 0.0, 0.0 }, melee = { -1.0, -1.0 }, ranged = { -1.0, 0.0 }, 
 
 -- ---- The Magitek Gunship ----
 
--- One after the other, each by what came before it (three pulls, 5.21 to 113.7 s): Flame Thrower (3389) at 5.2 and,
--- 4.56 s after it begins, his helper's 3390 five times, 1.03 s apart, all the way he faced then; 9.85 s after it began
--- he goes for the run; 11.2 s after the run's first fire Carpet Bomb (3391, his helper's 3392 0.5 s after on the same
--- spot) under one of the party; 5.8 s after that the next Flame Thrower. The run: he goes to a corner of the room's
--- eight (17 yalms from its middle), and 4.45 s after he's there flies across at 9 yalms a second, his helper dropping
--- four Garlean Fires (3411) under him, 1.2 s apart, each leaving its fire (EObj 2005194) for 1.6 s. Below half he goes
--- on along the room's side from its end (8.0 s after the first fire, four more 0.8 s apart) and the bomb comes 18.1 s
--- after the first. At 70 % (65.6 and 68.4 as they came) four come whatever he's doing, and the vanguard at 30 % (28.8
--- and 29.6). The first time a bomb is over since he went below 70 %, and again since he went below half, he goes for
--- the run at once and there's no Flame Thrower: that fits all of both pulls that got so far. Half is between 37 and 54
--- %: a guess.
+-- One after the other, each by what came before it: Flame Thrower (3389) at 5.2 and, 4.56 s after it begins, his
+-- helper's 3390 five times, 1.03 s apart, all the way he faced then; 9.85 s after it began he goes for the run; 11.2 s
+-- after the run's first fire Carpet Bomb (3391, his helper's 3392 0.5 s after on the same spot) under one of the party;
+-- 5.8 s after that the next Flame Thrower.
+-- The run: he goes to a corner of the room's eight (17 yalms from its middle), and 4.45 s after he's there flies across
+-- at 9 yalms a second, his helper dropping four Garlean Fires (3411) under him, 1.2 s apart, each leaving its fire
+-- (EObj 2005194) for 1.6 s. Below two fifths he goes on along the room's side from its end (8.0 s after the first fire,
+-- four more 0.8 s apart) and the bomb comes 18.1 s after the first. At 70 % (65.6 to 69 as they came) four come
+-- whatever he's doing, and the vanguard at 30 %. The first time a bomb is over since he went below 70 %, and again
+-- since he went below two fifths, he goes for the run at once and there's no Flame Thrower: that gives every cast of
+-- all five pulls. (Two fifths: he still used Flame Thrower at 41.0 %, and ran on along the side at 37.3.)
 ACTION_FLAMES = 3389
 ACTION_FLAMES_AGAIN = 3390
 ACTION_BOMB_AIMED = 3391
@@ -266,7 +269,7 @@ FIRES_ACROSS = { { 0.05, 1.25 }, { 1.25, 12.05 }, { 2.41, 22.5 }, { 3.62, 33.4 }
 FIRES_ALONG = { { 0.04, 1.3 }, { 0.84, 8.5 }, { 1.69, 16.1 }, { 2.49, 23.3 } }
 FOUR_BELOW = 70
 FOUR = { 5607135, 5607134, 5607133, 5607130 }
-LONG_RUN_BELOW = 50
+LONG_RUN_BELOW = 40
 VANGUARD_BELOW = 30
 VANGUARD = 5607155
 -- How long each stood before its first step (all of them at the tank.)
@@ -279,18 +282,18 @@ FLAMES_SPOTS = { tank = { 72, 7.5 }, melee = { 178, 8.9 }, ranged = { -170, 14.0
 -- 25.6, Disgust (29891, his helper's 29892 0.53 s after it lands) at 56.0, Phantom Kin at 62.1.
 -- Phantom Kin: as it lands (3.99 s) his two mirages are at the room's sides, one of two places each, and come out (407,
 -- 4563); tethered to him 2.05 s later (35 [0, 198, him, 15]); and then the Phantom attack, one of three (29278 round
--- him, 29279 all but, 29280 a line: 80, 79, 80 and 78 in the run), 7.17 s after the Kin began (16.2 the first time,
+-- him, 29279 all but, 29280 a line), 7.17 s after the Kin began (16.2 the first time,
 -- his talk in between), with both mirages' lines (29290) as it lands; they go (47 and 407, 4574) 4.1 s after those
 -- begin.
 -- At 80.15, that Kin over, two talks, 5.0 s apart, and 9.0 s after the first he can't be targeted, his gauge
 -- (ContentGauge 59) fills 12 every tenth of a second, and two mirages fight (hidden for 0.8 s, their first step 5.3 s
--- after that); Antipathy (29285) 13.1 s in, once (they stood 42 and 43 s). By the clock, not his health: he was at 59.7
--- and at 70.2 %. 0.05 s after the second falls he can be targeted again.
--- From then: Animadversion (29281) at 2.1; Akh Morn (29283 on one of the party, Lockon 305, then 29284 at 7.1, 8.17 and
--- 9.23 after it began, shared) at 17.34; and from 28.7 Phantom Kin, Antipathy at 21.28, Condescension (29602 on his
--- target, Lockon 218) at 28.43, Disgust at 40.58; the same again at 51.75, but with Akh Morn at 40.55 and Disgust
--- 15.3 s after it. He fell soon after that: that it all comes again then is a guess.
--- Antipathy: his helpers' three rings on the room's middle, 29286 with it, 29287 2.0 s and 29288 4.05 s after.
+-- after that); Antipathy (29285) 13.1 s in, once (they stood 42 to 44 s). By the clock, not his health: he was at 59.7,
+-- 69.0 and at 70.2 %. 0.05 s after the second falls he can be targeted again. From then: Animadversion (29281) at 2.1;
+-- Akh Morn (29283 on one of the party, Lockon 305, then 29284 at 7.1, 8.17 and 9.23 after it began, shared) at 17.34;
+-- and from 28.7 Phantom Kin, Antipathy at 21.28, Condescension (29602 on his target, Lockon 218) at 28.43, Disgust at
+-- 40.58; the same again at 51.75, but with Akh Morn at 40.55 and Disgust 15.3 s after it. He fell within 5 s of that
+-- all three times: that it all comes again then is a guess. Antipathy: his helpers' three rings on the room's middle,
+-- 29286 with it, 29287 2.0 s and 29288 4.05 s after.
 ACTION_ADMONISHMENT = 29889
 ACTION_INNER = 29888
 ACTION_KIN = 29277
@@ -298,6 +301,9 @@ PHANTOM_INNER = 29278
 PHANTOM_OUTER = 29279
 PHANTOM_LINE = 29280
 PHANTOMS = { PHANTOM_INNER, PHANTOM_OUTER, PHANTOM_LINE }
+-- Which of them each Phantom Kin of a fight may bring: the first was the line in all three pulls and the fourth the one
+-- round him; the second never the line. Any of them after that.
+PHANTOM_TURNS = { { PHANTOM_LINE }, { PHANTOM_INNER, PHANTOM_OUTER }, PHANTOMS, { PHANTOM_INNER } }
 ACTION_MIRAGE = 29290
 ACTION_DISGUST = 29891
 ACTION_DISGUST_LANDS = 29892
@@ -312,6 +318,11 @@ WEST_MIRAGE = 9263941
 EAST_MIRAGE = 9263942
 WEST = { x = -60.78, y = 641.1, rotation = 1.5708, rows = { -92.26, -83.26 } }
 EAST = { x = -20.78, y = 641.1, rotation = -1.5708, rows = { -64.26, -73.26 } }
+-- Once of twelve the two stood the other way about, both lines in the south half; never with the attack round him,
+-- which would leave nowhere to stand. How often is a guess.
+SWAPPED_WEST = { x = -60.78, row = -73.26 }
+SWAPPED_EAST = { x = -20.78, row = -64.26 }
+SWAPPED_ONE_IN = 5
 TIMELINE_MIRAGE = 4563
 TIMELINE_MIRAGE_GOES = 4574
 CONTROL_TETHER = 35
@@ -355,26 +366,31 @@ BESIDE_LINE = { tank = -47.8, melee = -31.8, ranged = -49.8, healer = -33.8 }
 ACROSS = { tank = -41.8, melee = -36.8, ranged = -44.8, healer = -39.8 }
 
 -- ---- Duty Support's story lines (NpcYell), when retail's said them ----
--- By the layout's ranges for them (GimmickRects of TriggerIn 13). One run had no healer among them, the other no tank:
--- what's said with both, or without one of the others, isn't known.
+-- By the layout's ranges for them (GimmickRects of TriggerIn 13). The three runs had the healer, the tank and the melee
+-- missing in turn, which gives the whole table, 15032 to 15062: who speaks, who answers, and who speaks up for whom.
 LINES = {
-    [9395803] = { { "tank", 15032, 0 }, { "healer", 15033, 3.0, with = "tank" },
-                  { "healer", 15033, 0, without = "tank" }, { "melee", 15034, 3.0, without = "healer" } },
+    [9395803] = { { "tank", 15032, 0 }, { "melee", 15034, 3.0, with = "tank" },
+                  { "healer", 15033, 0, without = "tank" } },
     [9395809] = { { "ranged", 15035, 0 }, { "healer", 15036, 3.0 } },
-    [9395810] = { { "melee", 15037, 0 }, { "ranged", 15039, 3.0 } },
-    [9395811] = { { "melee", 15043, 0 }, { "tank", 15045, 3.0 } },
+    [9395810] = { { "melee", 15037, 0 }, { "ranged", 15039, 3.0, with = "melee" },
+                  { "healer", 15038, 0, without = "melee" } },
+    [9395811] = { { "melee", 15043, 0 }, { "tank", 15045, 3.0, with = "melee" },
+                  { "healer", 15044, 0, without = "melee" } },
     [9395812] = { { "healer", 15047, 0 }, { "ranged", 15048, 3.0, with = "healer" },
                   { "melee", 15046, 0, without = "healer" } },
-    [9395813] = { { "tank", 15049, 0 }, { "ranged", 15050, 0, without = "tank" } },
+    [9395813] = { { "tank", 15049, 0 }, { "healer", 15051, 3.0, with = "tank" },
+                  { "ranged", 15050, 0, without = "tank" } },
     [9395814] = { { "ranged", 15055, 0 }, { "melee", 15056, 3.0 } },
-    [9395828] = { { "tank", 15057, 0 }, { "healer", 15058, 0, without = "tank" },
-                  { "melee", 15059, 3.0, without = "tank" } },
-    [9395831] = { { "melee", 15061, 0 }, { "healer", 15062, 3.0 } },
+    [9395828] = { { "healer", 15058, 0 }, { "melee", 15059, 3.0, with = "healer" },
+                  { "tank", 15057, 0, without = "healer" } },
+    [9395831] = { { "melee", 15061, 0 }, { "healer", 15062, 3.0, with = "melee" },
+                  { "tank", 15060, 0, without = "melee" } },
 }
-LINE_BOSS1_FALLS = { { "healer", 15041, 0 }, { "ranged", 15040, 0, without = "healer" } }
+LINE_BOSS1_FALLS = {
+    { "healer", 15041, 0 }, { "tank", 15042, 3.0, with = "healer" }, { "ranged", 15040, 0, without = "healer" },
+}
 LINE_BOSS2_FALLS = {
-    { "tank", 15052, 0 }, { "healer", 15053, 3.0, with = "tank" }, { "healer", 15053, 0, without = "tank" },
-    { "ranged", 15054, 3.0, without = "healer" },
+    { "tank", 15052, 0 }, { "ranged", 15054, 3.0, with = "tank" }, { "healer", 15053, 0, without = "tank" },
 }
 
 DUNGEON = Dungeon.new()
@@ -384,8 +400,8 @@ key = 0
 bosses_down = 0
 barriers_off = 0
 boss3_came = false
--- The gunship over the stern: which of its two stretches, its helper (an actor ID), and when it last began.
-stretch = nil
+-- The gunship over the stern: its helper (an actor ID), when it last began a bomb, and how many rounds of them began.
+rounds = 0
 bomber = nil
 bombed_at = nil
 -- The fights' own: forgotten by a wipe.
@@ -398,7 +414,7 @@ vanguard_came = false
 long_runs = false
 no_flames = false
 two_stage = nil
-two_since = nil
+kins = 0
 gauge = nil
 
 -- ---- Small things ----
@@ -531,22 +547,27 @@ function bombs(director, at)
     end, true)
 end
 
--- (`due`: when it was to come. The next is counted from that, not from the update that saw it.)
-function bombRound(director, which, due)
-    if stretch ~= which then
-        return
+-- A bomb every 11.3 s from `due` on, the next counted from when this one was to come, not from the update that saw it;
+-- till another round begins or there's none (`rounds`).
+function bombRound(director, due)
+    rounds = rounds + 1
+    local mine = rounds
+    local function next(d)
+        if rounds ~= mine then
+            return
+        end
+        local under = D:someOf(1)[1]
+        if under ~= nil then
+            bombs(d, { x = under.x, y = under.y, z = under.z })
+        end
+        due = due + BOMB_EVERY
+        D:inSeconds(due - D.clock, next, true)
     end
-    local under = D:someOf(1)[1]
-    if under ~= nil then
-        bombs(director, { x = under.x, y = under.y, z = under.z })
-    end
-    due = due + BOMB_EVERY
-    D:inSeconds(due - D.clock, function(d) bombRound(d, which, due) end, true)
+    D:inSeconds(due - D.clock, next, true)
 end
 
 function beginStretch(director, which)
     local one = STERN[which]
-    stretch = which
     bomber = director:spawn_bnpc(one.helper) or one.helper
     director:hold_bnpc(bomber)
     for _, layout in ipairs(one.packs) do
@@ -557,8 +578,7 @@ function beginStretch(director, which)
     if bombed_at ~= nil then
         first = math.max(first, bombed_at + NEXT_STRETCH_AFTER - D.clock)
     end
-    local due = D.clock + first
-    D:inSeconds(first, function(d) bombRound(d, which, due) end, true)
+    bombRound(director, D.clock + first)
 end
 
 function dropBomber(director)
@@ -576,6 +596,7 @@ function wallOpens(director, which)
     end
     opens(director, STERN[which].opens)
     if which == 2 then
+        rounds = rounds + 1
         dropBomber(director)
         director:log_message(LOG_RETREAT, {})
         D:inSeconds(GUNSHIP_AWAY_AFTER, function(d) flyTo(d, GUNSHIP_AWAY) end, true)
@@ -586,10 +607,13 @@ end
 
 for index, one in ipairs(STERN) do
     D:pack({ name = "stern" .. index, layouts = one.packs, on_fall = function(director)
-        stretch = nil
         D:inSeconds(BOMB_WALL_AFTER, function(d) d:hold_bnpc(d:spawn_bnpc(one.wall) or one.wall) end, true)
         local bomb = math.max(BOMB_WALL_AFTER, (bombed_at or -BOMB_TAKES) + BOMB_TAKES - D.clock)
-        D:inSeconds(bomb, function(d) bombs(d, one.wall_at) end, true)
+        rounds = rounds + 1
+        D:inSeconds(bomb, function(d)
+            bombs(d, one.wall_at)
+            bombRound(d, D.clock + BOMB_EVERY)
+        end, true)
         -- (The bomb takes it, `onActorDeath`; if it hasn't by then, it's taken all the same: the way on.)
         D:inSeconds(bomb + WALL_HIT_BY, function(d)
             if not D.dead[one.wall] then
@@ -661,7 +685,7 @@ function screech(director, mini)
     used(director, BOSS1, ACTION_SCREECH)
     local by = math.random(#TANKS)
     local across = (by + 2) % #TANKS + 1
-    local bare = mini and (by + math.random(3)) % #TANKS + 1 or nil
+    local bare = mini and (by - 1 + math.random(#TANKS - 1)) % #TANKS + 1 or nil
     local brought = {}
     for index, _ in ipairs(TANKS) do
         if index ~= bare then
@@ -990,7 +1014,9 @@ D:boss({ id = 2, layout = BOSS2, wall = BOSS2_WALL, line = BOSS2_LINE, place = B
 -- The row between the mirages' lines (each 12 across) where the party's safe from this one of his three.
 function safeRow(phantom, west, east)
     if phantom == PHANTOM_INNER then
-        return east == EAST.rows[1] and -75.3 or -65.0
+        return east == EAST.rows[1] and -75.3 or -66.3
+    elseif west == SWAPPED_WEST.row then
+        return -83.3
     end
     return west == WEST.rows[1] and -83.3 or -90.3
 end
@@ -1008,10 +1034,16 @@ function phantomKin(director, after)
     used(director, BOSS3, ACTION_KIN)
     local boss = idOf(BOSS3)
     local west, east = WEST.rows[math.random(2)], EAST.rows[math.random(2)]
-    local phantom = PHANTOMS[math.random(#PHANTOMS)]
+    kins = kins + 1
+    local may_be = PHANTOM_TURNS[kins] or PHANTOMS
+    local phantom = may_be[math.random(#may_be)]
+    local swapped = phantom ~= PHANTOM_INNER and math.random(SWAPPED_ONE_IN) == 1
+    if swapped then
+        west, east = SWAPPED_WEST.row, SWAPPED_EAST.row
+    end
     D:after(3.99, function(d)
-        d:warp_bnpc(WEST_MIRAGE, WEST.x, WEST.y, west, WEST.rotation)
-        d:warp_bnpc(EAST_MIRAGE, EAST.x, EAST.y, east, EAST.rotation)
+        d:warp_bnpc(swapped and EAST_MIRAGE or WEST_MIRAGE, WEST.x, WEST.y, west, WEST.rotation)
+        d:warp_bnpc(swapped and WEST_MIRAGE or EAST_MIRAGE, EAST.x, EAST.y, east, EAST.rotation)
         D:after(0.1, function(d2)
             d2:play_action_timeline(WEST_MIRAGE, TIMELINE_MIRAGE)
             d2:play_action_timeline(EAST_MIRAGE, TIMELINE_MIRAGE)
@@ -1066,7 +1098,8 @@ function antipathy(director)
     D:after(4.3, function(d) d:party_positions(IN_THE_MIDDLE, 4.5, true) end)
 end
 
--- On one of the party, whoever it is (his tank twice and the Conjurer once); the rest come to them.
+-- On one of the party, whoever it is (a tank twice, the Conjurer, the Thaumaturge and a Summoner once each); the rest
+-- come to them.
 function akhMorn(director)
     local boss, on = idOf(BOSS3), D:someOf(1)[1]
     if boss == nil or on == nil then
@@ -1191,6 +1224,7 @@ function endBoss3(director)
     director:scale_action(ACTION_ANIMADVERSION)
     director:party_positions(nil)
     two_stage = nil
+    kins = 0
 end
 
 function takeMirages(director)

@@ -11,8 +11,8 @@
     "timeline_always_plays": false,
     "timepoints": [
         {
-            "time": 15.7,
-            "every": 8.6,
+            "time": 15.1,
+            "every": 10.4,
             "data": {
                 "type": "action",
                 "action_id": 866,
@@ -21,7 +21,7 @@
         }
     ],
     "from_pull": true,
-    "comment": "The spear-bearers (BNpcBase 3678): 866 14.6 and 16.9 s after their pull, then 14.6, 7.7, 6.5 and 11.7 s apart. Both runs: a median 8.6 apart (6.5 to 14.6) (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "comment": "The spear-bearers (BNpcBase 3678): 866 14.6 and 16.9 s after their pull, then 14.6, 7.7, 6.5 and 11.7 s apart. All three runs: a median 10.4 apart (6.5 to 14.6) (e5086d50 and a4de9cfc, the same day's others, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of three runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
     "animation_locks": {
         "866": 1.6
     },

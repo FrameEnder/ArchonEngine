@@ -8,13 +8,13 @@
             "players": 773
         },
         "518": {
-            "players": 1100
+            "players": 2070
         }
     },
     "timeline_always_plays": false,
     "timepoints": [
         {
-            "time": 6.0,
+            "time": 6.2,
             "every": 60.0,
             "data": {
                 "type": "action",
@@ -23,8 +23,8 @@
             }
         },
         {
-            "time": 15.0,
-            "every": 8.4,
+            "time": 14.8,
+            "every": 8.8,
             "data": {
                 "type": "action",
                 "action_id": 518,
@@ -33,7 +33,7 @@
         }
     ],
     "from_pull": true,
-    "comment": "The stern's drakes (BNpcBase 3670): 518, 5.4 s after its pull, 21.8 and 33.1 (one of them); 519 at 6.2, 518 at 18.6 and 27.4 (the other). The two don't agree: 518 as the first had it, and 519 between two of them, a guess. Nobody stood in 518: its amount is a guess. Both runs: 519 first in three of four, 518 from 14 to 18.6 s on, 7.2 to 11.3 apart (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "comment": "The stern's drakes (BNpcBase 3670): 518, 5.4 s after its pull, 21.8 and 33.1 (one of them); 519 at 6.2, 518 at 18.6 and 27.4 (the other). The two don't agree: 518 as the first had it, and 519 between two of them, a guess. 518's amount is from e5086d50's tank (1237 and 1246, six tenths of a player's.) All three runs: 519 first in four of six, 518 from 14 s on in those, 7.2 to 11.3 apart (e5086d50 and a4de9cfc, the same day's others, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of three runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
     "animation_locks": {
         "518": 2.6,
         "519": 2.8

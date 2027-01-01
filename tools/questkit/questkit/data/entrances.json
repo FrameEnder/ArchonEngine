@@ -1609,6 +1609,23 @@
    }
   },
   {
+   "capture": "a4de9cfc",
+   "territory": 1063,
+   "content_finder_condition": 32,
+   "position": [
+    295.135,
+    3.57,
+    -151.609
+   ],
+   "facing": -1.0994,
+   "circle": {
+    "base": 2000182,
+    "layout": 5072294,
+    "bound": 5072285,
+    "hidden_after": 9.1
+   }
+  },
+  {
    "capture": "a65853e2",
    "territory": 1063,
    "content_finder_condition": 32,

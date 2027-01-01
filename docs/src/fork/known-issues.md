@@ -36,20 +36,18 @@ party had round the entrance (in the captures for three duties; no layout object
 
 ## The Rising Chorus and the Keeper of the Lake (2026-12-31, unplayed)
 
-Quest 366's steps are retail's, from one run in two halves. The duty is from two runs
-([Dungeons](dungeons.md#the-keeper-of-the-lake)): three pulls of each of its first two bosses, two of the last. **Guesses**, each
-marked where it stands in `content/cfc_32.lua`:
+Quest 366's steps are retail's, from one run in two halves. The duty is from three runs
+([Dungeons](dungeons.md#the-keeper-of-the-lake)). **Guesses**, each marked where it stands in `content/cfc_32.lua`:
 
-* **Einhander**: which of the three places across from him has no tank (seen: straight across, and next to it twice), which tank he leaps to,
-  and on which side of the line the party goes.
-* **The gunship**: that "below half" is half (between 37 and 54 %), and which of the eight spots a run starts from. 3392 hit nobody: its
-  amount is 3482's.
-* **Midgardsormr**: what comes after his second round (the two again; he fell there both times), which rows and which Phantom each time (at
-  random), Antipathy a second time if the dragons stand longer than 43 s (none here), and what a full gauge does (his Animadversion
-  twenty times as hard, as the Praetorium's: 5200 of 10000 was the most.)
-* **The lines** of a party with both a tank and a healer, or missing the Lancer or the Thaumaturge.
-* **Coffers**: two openings of each but one (416's, once), no two alike: what else they hold isn't known. 419 wasn't there.
-* 5072833's path back to its first point: both runs pulled it before it came round. That 2475 and 2476 take turns.
+* **Einhander**: that the line and the cannon are as likely from his third Screech on, and which tank he leaps to and which place has none (at
+  random), and on which side of the line the party goes.
+* **The gunship**: which of the eight spots a run starts from. 3392 hit nobody: its amount is 3482's.
+* **Midgardsormr**: what comes after his second round (the two again; he fell there all three times), how often the mirages stand the other
+  way about (one in five but for the attack round him; once of twelve seen), Antipathy a second time if the dragons stand longer than
+  44 s (none here), and what a full gauge does (his Animadversion twenty times as hard, as the Praetorium's: about 5300 of 10000 was
+  the most.)
+* **Coffers**: three openings of most (two of 416 and 420): what else they hold isn't known. 419 wasn't there.
+* 5072833's path back to its first point: all three runs pulled it before it came round. How often 3682 uses 2476 (once in three runs.)
 * What ActorControl 49 tells the client (sent as retail did).
 
 The first visit may have no navmesh till the server has made it: the enemies then walk straight at whom they're after, and
