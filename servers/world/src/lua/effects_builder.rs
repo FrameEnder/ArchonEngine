@@ -512,6 +512,10 @@ pub struct EffectsBuilder {
     /// player and the three Duty Support members, each with ExecuteCombo for the action: every one of them in Bob's
     /// 9ba7d981 and 6320ae56) (`on_party`.)
     pub on_party: bool,
+    /// Its area takes everyone inside it, the caster's own side too: a gunship's 3482 in the Keeper of the Lake, 1458 to
+    /// 1600 off the enemies it came down on (18 hits) as off the party (Bob's Chronofoil capture a65853e2)
+    /// (`on_both_sides`.)
+    pub on_both_sides: bool,
     /// (status given, status borne): the action doesn't give the first to a target bearing the second
     /// (`spare_bearers`). The Ultimate Weapon's last battle's boss's 29340 and 29341 gave the player status 3122 every
     /// time before the ally's 3123 was on them and never after (Bob's Chronofoil captures 9ba7d981, 6320ae56 and
@@ -774,6 +778,11 @@ impl UserData for EffectsBuilder {
         // It lands on the whole party, wherever they are (see `EffectsBuilder::on_party`.)
         methods.add_method_mut("on_party", |_, this, _: ()| {
             this.on_party = true;
+            Ok(())
+        });
+        // Its area takes the caster's own side too (see `EffectsBuilder::on_both_sides`.)
+        methods.add_method_mut("on_both_sides", |_, this, _: ()| {
+            this.on_both_sides = true;
             Ok(())
         });
         methods.add_method_mut("for_the_fallen", |_, this, _: ()| {

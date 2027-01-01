@@ -1,0 +1,28 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "3390": {
+            "players": 1200,
+            "npcs": 226
+        },
+        "3392": {
+            "players": 1210
+        },
+        "3411": {
+            "players": 1276
+        },
+        "3482": {
+            "players": 1210,
+            "npcs": 1540
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The second boss's hidden helper, the two of the gunship over the stern, and what stands for the barriers it breaks (BNpcBase 3707, 25 HP, unseen): they use what the director has them use (content/cfc_32.lua). 3482 takes both sides (`effects:on_both_sides`): 1505 the median of 18 on enemies. 3390 (one a second): 705 to 755 to the second run's tank (e5086d50), 217 to 239 to Duty Support's. Nobody stood in 3392: its amount is 3482's. The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "animation_locks": {
+        "3390": 0.2,
+        "3392": 0.2,
+        "3411": 0.2,
+        "3482": 0.2
+    }
+}

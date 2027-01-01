@@ -1,0 +1,23 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 1243
+        },
+        "3389": {
+            "players": 1250,
+            "npcs": 206
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "run_speed": 9.0,
+    "auto_attack": {
+        "every": 3.03
+    },
+    "comment": "The Magitek Gunship (BNpcBase 3688, layout 5076378, 100608 HP): its attacks are on the director's clock (content/cfc_32.lua). 3389: 616 to 652 to the second run's tank (e5086d50), blocked, and 206 to the Lancer. The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "animation_locks": {
+        "3389": 6.1,
+        "3391": 2.1
+    }
+}

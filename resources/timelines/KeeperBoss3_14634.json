@@ -1,0 +1,52 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {
+        "29278": {
+            "players": 1967
+        },
+        "29279": {
+            "players": 1968
+        },
+        "29280": {
+            "players": 1966
+        },
+        "29281": {
+            "players": 2380
+        },
+        "29283": {
+            "players": 640,
+            "shared_by": 4
+        },
+        "29284": {
+            "players": 632,
+            "shared_by": 4
+        },
+        "29602": {
+            "players": 4530
+        },
+        "29888": {
+            "players": 1967
+        },
+        "29889": {
+            "players": 1967
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "fixed": true,
+    "comment": "Midgardsormr (BNpcBase 14634, layout 9263441, 258900 HP): he never moves, turns or auto-attacks, and his attacks are on the director's clock (content/cfc_32.lua). 29283 and 29284 are shared by everyone they hit. Nobody stood in 29278, 29888 or 29889: its amount is 29280's, as his others' are (1966 and 1968). The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: one run with Duty Support, one pull of everything (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "animation_locks": {
+        "29277": 2.1,
+        "29278": 2.1,
+        "29279": 2.1,
+        "29280": 2.1,
+        "29281": 2.1,
+        "29283": 2.1,
+        "29284": 1.1,
+        "29285": 2.1,
+        "29602": 2.1,
+        "29888": 2.1,
+        "29889": 2.1,
+        "29891": 2.1
+    }
+}

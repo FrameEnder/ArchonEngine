@@ -21,7 +21,7 @@ use parking_lot::Mutex;
 
 use crate::{
     ClientId, FromServer, GameData,
-    navmesh::MAX_OFF_MESH_GAP,
+    navmesh::{MAX_OFF_MESH_GAP, WANDER_RADIUS},
     server::{
         actor::{NetworkedActor, NpcCast, NpcState, NpcTarget, set_shared_group_timeline_state},
         first_attack,
@@ -2021,15 +2021,30 @@ pub fn npc_behavior(
                     *current_target = Some(NpcTarget::Actor(spawn.common.owner_id));
                 }
 
-                // Duties' NPCs stand where they're put until something starts them (retail's never wander.)
+                // One on a patrol goes round its path, a point after the other, noticing whoever comes near as it does
+                // (`Zone::patrols`.)
+                let layout_id = spawn.common.layout_id;
                 if *state == NpcState::Wander
-                    && !in_content
+                    && let Some(point) =
+                        next_on_patrol(&instance.zone, &mut instance.patrol_points, *id, layout_id)
+                {
+                    *current_target = Some(NpcTarget::Position(point));
+                }
+
+                // A duty's NPCs stand where they're put until something starts them, but for those retail's were seen to
+                // wander (`Zone::wanderers`.)
+                let wanders = instance.zone.wanderers.get(&layout_id).copied();
+                if *state == NpcState::Wander
+                    && (!in_content || wanders.is_some())
                     && current_target.is_none()
                     && !stands_at_post(&instance.zone, spawn)
                     && Instant::now().duration_since(*last_wander_timestamp) > MOB_WANDER_TIME
                 {
                     // Wander around home, rather than drifting further away each time.
-                    match instance.navmesh.find_wander_position(*home) {
+                    match instance
+                        .navmesh
+                        .find_wander_position(*home, wanders.unwrap_or(WANDER_RADIUS))
+                    {
                         Some(spot) => *current_target = Some(NpcTarget::Position(spot)),
                         None => cant_wander.push((*id, spawn.common.layout_id, *home)),
                     }
@@ -3634,6 +3649,22 @@ fn way_speed(instance: &Instance, id: &ObjectId, state: &NpcState) -> Option<f32
     }
     let member = instance.fate_cast.get(id)?;
     member.walk.as_ref().map(|walk| walk.speed)
+}
+
+/// Where an NPC on a patrol (`Zone::patrols`) goes next: the next point of its path, and from the last to the first
+/// again. None for one that isn't on one.
+pub fn next_on_patrol(
+    zone: &crate::server::zone::Zone,
+    patrol_points: &mut HashMap<ObjectId, usize>,
+    id: ObjectId,
+    layout_id: u32,
+) -> Option<Vec3A> {
+    let path = zone.cached_paths.get(zone.patrols.get(&layout_id)?)?;
+    let points = &path.parent_data.control_points;
+    let next = patrol_points.entry(id).or_insert(0);
+    let point = points.get(*next)?;
+    *next = (*next + 1) % points.len();
+    Some(Vec3A::from_array(point.position))
 }
 
 /// Whether an NPC is walking rather than running: idle enemies wandering to a spot near home, and patrols.

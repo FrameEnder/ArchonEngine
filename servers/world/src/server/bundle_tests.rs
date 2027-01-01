@@ -7041,3 +7041,123 @@ fn one_put_in_the_arenas_edge_comes_in() {
     assert_eq!(path.last(), Some(&monolith));
     assert_eq!(way_from_the_edge(start, ground, |_| None), None);
 }
+
+/// Bob's Chronofoil capture a65853e2 (2026-12-31, the Keeper of the Lake): over the line to the next deck, the line's log
+/// message, the warp within the duty and Duty Support's members beside him; before, only the player was sent, and
+/// nothing said.
+#[test]
+fn over_the_line_to_the_next_deck_with_the_party() {
+    use kawari::common::{HandlerId, Position};
+
+    let mut world = TestWorld::new();
+    let player = world.player(PLAYER, [0.0, 0.0, 0.0]);
+    let bot = world.player_npc(BOT, player, [3.0, 0.0, 0.0]);
+    let to = Vec3A::new(100.0, 340.0, -120.0);
+    crate::server::zone::send_to_spot(
+        &mut world.network.lock(),
+        &mut world.instance,
+        player,
+        Position(to),
+        0.0,
+        HandlerId::new(HandlerType::GimmickRect, 971),
+        2407,
+    );
+    assert!(world.instance.arriving.contains_key(&player));
+    assert!(
+        world
+            .instance
+            .find_actor(bot)
+            .unwrap()
+            .position()
+            .0
+            .distance(to)
+            < 6.0
+    );
+    let sent = world.sent(player);
+    let packets = |is: &dyn Fn(&ServerZoneIpcData) -> bool, from| {
+        sent.iter()
+            .filter(|message| packet_from(message, from, is))
+            .count()
+    };
+    assert_eq!(
+        packets(
+            &|data| matches!(data, ServerZoneIpcData::EventLogMessage2 { .. }),
+            player
+        ),
+        1
+    );
+    assert_eq!(
+        packets(
+            &|data| matches!(data, ServerZoneIpcData::PrepareZoning(_)),
+            player
+        ),
+        1
+    );
+    assert_eq!(
+        packets(
+            &|data| matches!(data, ServerZoneIpcData::ActorSetPos(_)),
+            bot
+        ),
+        1
+    );
+}
+
+/// The same capture: one of its enemies went round and round a path of its own, and thirty-one others wandered (Kawari's
+/// duties' all stood still); the drop-in says which.
+#[test]
+fn a_patrol_goes_round_its_path() {
+    use crate::server::npc_behavior::next_on_patrol;
+    use kawari::common::{DropIn, DropInObjectData};
+    use std::collections::HashMap;
+
+    const WALKS: u32 = 5072833;
+    let dropin: DropIn = serde_json::from_str(include_str!(
+        "../../../../resources/dropins/territory_1063.json"
+    ))
+    .unwrap();
+    let mut world = TestWorld::new();
+    let zone = &mut world.instance.zone;
+    let mut wander = 0;
+    for object in dropin.layers.iter().flat_map(|layer| &layer.objects) {
+        match &object.data {
+            DropInObjectData::ServerPath(path) => {
+                zone.cached_paths.insert(object.layout_id, path.clone());
+            }
+            DropInObjectData::BattleNpc {
+                wanders, patrol, ..
+            } => {
+                wander += usize::from(wanders.is_some());
+                if let Some(path) = patrol {
+                    zone.patrols.insert(object.layout_id, *path);
+                }
+            }
+            _ => {}
+        }
+    }
+    assert!(wander > 0);
+    let id = ObjectId(ENEMY);
+    let mut at = HashMap::new();
+    let round: Vec<_> = (0..8)
+        .map(|_| next_on_patrol(zone, &mut at, id, WALKS).unwrap())
+        .collect();
+    assert_eq!(round[0], round[7]);
+    assert!(round[..7].windows(2).all(|two| two[0] != two[1]));
+    assert_eq!(next_on_patrol(zone, &mut at, id, WALKS + 1), None);
+}
+
+/// The same capture: the gunship's bombs over the stern took the party and eighteen of the enemies under them alike.
+#[test]
+fn a_bomb_takes_both_sides() {
+    use crate::server::action::takes_this_side;
+
+    let (party, enemies) = (Some(false), Some(true));
+    let takes = |both, side| takes_this_side(both, None, party, side, 4);
+    assert_eq!((takes(false, party), takes(false, enemies)), (true, false));
+    assert_eq!((takes(true, party), takes(true, enemies)), (true, true));
+    // Nobody who doesn't fight.
+    assert!(!takes(true, None));
+    // On its own side's enemies, whom it's at war with.
+    let at_war = [false, true];
+    assert!(takes_this_side(false, Some(&at_war), party, enemies, 1));
+    assert!(!takes_this_side(false, Some(&at_war), party, enemies, 0));
+}

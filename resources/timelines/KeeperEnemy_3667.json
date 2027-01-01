@@ -1,0 +1,29 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 583
+        },
+        "567": {
+            "players": 860
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 6.4,
+            "every": 9.2,
+            "data": {
+                "type": "action",
+                "action_id": 567,
+                "target": "target"
+            }
+        }
+    ],
+    "from_pull": true,
+    "comment": "The first room's megalocrabs (BNpcBase 3667): 567 7.4 s after their pull and 16.0 and 16.2 s later (two). Both runs: the first at 5.5 to 7.3 s, then 16 apart in one and 9 in the other (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "animation_locks": {
+        "567": 2.4
+    },
+    "run_speed": 9.0
+}

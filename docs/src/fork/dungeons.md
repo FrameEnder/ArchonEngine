@@ -30,6 +30,7 @@ Support members in [Party NPCs](party-npcs.md); coffers in [Coffers and Loot](lo
 | Thornmarch (Hard) | 66 | 1067 | `content/cfc_66.lua` | two runs of eight players (Bob's a6893e03, a level 50 Summoner, and Connor's af05916c, a level 50 White Mage): the seven moogles in four waves, their king and the three times he brings some of them back, the towers, the spread, the stack and the three rounds. **Unplayed** ([below](#thornmarch-hard)) |
 | The Whorleater (Hard) | 72 | 281 | `content/cfc_72.lua` | three runs of eight players (Bob's 1890bb0c: three wipes and a clear; 2f153964: a clear; a992d4c2: a wipe and a clear; seven pulls), 2026-12-09: Leviathan's head and tail with one health, what each turns back, the dives and where he comes up, the adds and their puddles, the converter's power and barrier, Tidal Wave and the dive when it's wasted, a bot at the converter; gone over three more times against the wikis' pages and the game's sheets. **Unplayed** ([below](#the-whorleater-hard)) |
 | Snowcloak | 27 | 1062 | `content/cfc_27.lua` | three runs with Duty Support (Bob's 44b21690, ae9f13ce and 7cf9b2be of 2026-12-23: a White Mage, a Paladin, a Summoner; twelve pulls of its bosses) and The Scrub's guide: the keys and gates, the falling ice, the winds, the walls of snow, the cave's waves, the harriers who turn, three bosses, the members' spots and lines. **Unplayed** ([below](#snowcloak)) |
+| The Keeper of the Lake | 32 | 1063 | `content/cfc_32.lua` | two runs with Duty Support (Bob's a65853e2, a White Mage, and e5086d50, a tank, both 2026-12-31; b96b3828 has a first half minute); three pulls of each of the first two bosses, **two of the last**: the walls and packs, two keys and two barriers, the generators and their Reapers, the gunship over the stern whose bombs fall on both sides, three bosses, the members' spots and lines. **Unplayed** ([below](#the-keeper-of-the-lake)) |
 
 Every duty script in this table is checked against AutoDuty's route for its territory (`questkit autoduty`, see
 [questkit](questkit.md)): on 2026-11-13 each names every object AutoDuty uses, and Sastasha's keys are the one
@@ -3301,6 +3302,114 @@ as event NPCs (`AFTER_CLEAR`), which the script brings out if the party has NPCs
 script only Duty Support's members have a BNpcBase now** (`info.party1.base_id`; a bot's and a player's is 0), and
 `Dungeon.duty_support` says whether any came. Brayflox's Longstop had the same fault and goes by it as well; the Porta
 Decumana went by the BNpcBase already. Test `test_duty_support_s_farewell_is_theirs_alone`.
+
+## The Keeper of the Lake
+
+ContentFinderCondition 32, territory 1063, for quest 366. `content/cfc_32.lua`, the drop-in `territory_1063.json`, the
+timelines `Keeper*_<base>.json`, the action scripts `actions/*/Keeper*_<id>.lua`.
+
+**What it's from.** Bob's Chronofoil captures of 2026-12-31, both with Duty Support at 50: a65853e2 (visit 0.2, 19.0 minutes, a
+White Mage), e5086d50 (0.2, 38.4 minutes, a tank) and b96b3828 (a first half minute, before the capture failed). Three pulls of
+the first boss and three of the second, a wipe among each, and **two of the last**. It was built from the first run alone;
+what the second changed is [below](#what-the-second-run-changed). What's still a guess is in [Known issues](known-issues.md).
+The attacks' shapes and the arenas are the Action sheet's and Boss Mod's.
+
+### The way
+
+* **The first deck.** Three enemies, then 5072812 opens and four more are there 0.35 s after; those down, 5097907 opens.
+* **The second.** As the first boss falls three come, 0.5 s after; one drops the first key where it falls (logs 2069,
+  2031). At GimmickRect 975 (5073692) three walls open and ten are there 0.4 s after, two **generators** among them: each
+  one down opens two ways (2405) and lets its Magitek Reaper be hit and fight. The second Reaper drops the second key.
+  Each key takes a barrier off at its terminal (EventActions 21 and 24, log 2404); the second brings the gunship.
+* **The stern.** At 5096996 another gunship (3711) flies in along a path of its own at 12 yalms a second and drops a **bomb**
+  under someone of the party every 11.3 s, which takes 485 to 1199 off the party and 1458 to 1600 off every enemy under it
+  (`effects:on_both_sides()`). With six enemies down it drops one on the barrier (one at a time: 3.3 s
+  after the last at the soonest); at 5097769 it flies on, begins again 26.1 s after the barrier's bomb, and does the same
+  over three more, then leaves.
+* **The lines between the decks** (GimmickRects 971 to 974, TriggerIn 6) say their log message and take the party's
+  members too (`zone::send_on`).
+* **They walk about**: most of its enemies [wander](combat.md) and one goes round a path.
+* Cutscenes 696 before the last boss and 737 at the clear.
+
+### Einhander (14631)
+
+Aero Blast at 5.14, then each attack by what came before it: a Resounding Screech 9.2 s after a Blast or 12.15 s after a
+Heavy Swing, and the next Swing or Blast, in turn, 37.8 s after a Screech with the line, 29.2 s after one with the cannon.
+With each Screech six Astraeas bring a ceruleum tank each (`play_together`), and he leaps to the room's edge by one of them.
+The first is always the line (it goes back across the room; the two tanks on it go up 5.85 s later, the other four 8.5 s after
+them: beside the line, then where the first was), the second always the cannon (weaker further out, all the tanks at once, and
+one place of the six has none: that's where to stand), and from the third on it's either.
+
+### The Magitek Gunship (3688)
+
+Flame Thrower (a cone five more times, where he faced); 9.85 s later the run across the room from one of eight spots, dropping
+four fires that burn 1.6 s; 11.2 s after its first fire a bomb under one of the party; 5.8 s after that again. At 70 % four come,
+at 30 % a vanguard. Once below 70 %, and once more below half, the bomb is followed by the run and no Flame Thrower;
+below half the run goes on along the room's side. That one rule gives every cast of both pulls that got that far within four seconds.
+
+### Midgardsormr (14634)
+
+He never moves, turns or auto-attacks. Phantom Kin brings a mirage to each side, in one of two rows, whose lines leave one row
+safe; with them he uses one of three Phantom attacks (round him, all but round him, a line). **At 80.15 s**, whatever his health (59.7
+and 70.2 %), he can't be targeted, two mirage dragons fight and his gauge fills (ContentGauge 59, 120 a second of 10000); with
+both down come Animadversion, Akh Morn (on anyone of the party, shared, three more hits) and two rounds of 51.75 s: Phantom Kin,
+Antipathy's three rings, Condescension, then Disgust the first time, Akh Morn and Disgust the second.
+
+### The party
+
+The members stand where retail's did, each of the four roles seen, and say the story lines theirs did, by the layout's ranges for
+them (TriggerIn 13, now the script's `onGimmickRect`). Who came decides the lines (`Dungeon:says`): the first run had no healer
+among them and the second no tank. The three stand by the exit once it's cleared, each role its own event NPC.
+
+### What the second run changed
+
+| Built from one run | What two show |
+|---|---|
+| Einhander: a round of 88.55 s, line then cannon | Each attack by the one before; the third Screech is either |
+| The place without a tank straight across from him | One of the three over there |
+| The gunship: a new round as the four come | They come and it goes on; no Flame Thrower after the next bomb |
+| Runs go on along the side from the third on | Below half |
+| Midgardsormr's dragons below 60 % | At 80.15 s |
+| Antipathy again every 26 s while they stand | Once (43 s seen) |
+| Akh Morn on his target, once | On anyone, and again in the second round |
+| 15039 at Einhander's pull | It answers 15037, 3.0 s after it |
+| The second stretch's bombs 15 s after it flies on | 26.1 s after the barrier's bomb |
+| The healer's spots invented | The Conjurer's |
+| Enemies' actions as often as in one pull | Medians of both runs; 2333 and 2476 are new |
+| Wandering within 10 yalms | Within 12 for some packs, 6 for the rest |
+
+## How a dungeon's enemies walk about (2026-12-31)
+
+Until the Keeper of the Lake every duty's enemies stood where they were put. Retail's walk about, in every dungeon at hand
+(`questkit idle-walks`, every capture of each):
+
+| Dungeon | Wander | Go round a path |
+|---|---|---|
+| Sastasha | 18 | 5 |
+| The Tam-Tara Deepcroft | 26 | 10 |
+| The Copperbell Mines | 22 | 2 |
+| The Thousand Maws of Toto-Rak | 44 | |
+| Haukke Manor | 43 | 8 |
+| Brayflox's Longstop | 32 | 1 |
+| The Stone Vigil | 27 | 1 |
+| Snowcloak | 3 | 6 |
+| The Keeper of the Lake | 27 | 1 |
+
+Castrum Meridianum, the Praetorium, the trials and the quest battles have none: theirs stand, or walk where their director sends
+them.
+
+* **Wandering**: a walk (2 yalms a second) to a spot near home, 20 to 32 s of standing, another. Every spot one ever stood at
+  lies within **6 yalms** of one point (5.8 to 6.0 for nearly all with twenty spots or more, up to 118 each), and where the
+  capture saw it at its spawn that point is its spawn to a few tenths: its home. 160 of these had been put where a capture first saw
+  them, up to 6 yalms off; they're at their homes now. Six of the Keeper of the Lake's packs go further, within 12
+  (10.8 to 11.5 for those with thirty spots.)
+* **Paths**: walked without a stop, always the same way round, each time as long as the last to half a yalm, in every run
+  (Haukke Manor's 4091293: 233 yalms, twelve looks at it in five captures.) Three of Sastasha's go round one side by side.
+
+In a drop-in: `"wanders": 6.0`, or `"patrol": <a server_path's layout ID>` with that path beside it (99 and the territory,
+then its number). `npc_behavior` does both while it's idle, and it notices whoever comes near meanwhile. A dungeon added
+later gets its own with `questkit idle-walks <territory> <captures…> --write`
+([Building a duty](duty-procedure.md)).
 
 ## At a wipe, duty by duty (2026-11-10)
 

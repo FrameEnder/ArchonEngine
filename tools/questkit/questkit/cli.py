@@ -705,6 +705,30 @@ def _battle_sim(args) -> int:
     return 0 if results and all(r.ok for r in results) else 1
 
 
+def _idle_walks(args) -> int:
+    from . import idle_walks, repo
+    from .chronofoil import find_captures, load_opcodes
+
+    tables = load_opcodes()
+    seen: dict[int, list[dict]] = {}
+    for capture in find_captures(args.captures):
+        for layout, sightings in idle_walks.read(capture, tables, args.territory).items():
+            seen.setdefault(layout, []).extend(sightings)
+    wander, paths = idle_walks.settle(seen)
+    print(f"{args.territory}: of {len(seen)} spots, {len(wander)} wander ({sum(home is not None for _, home in wander.values())} "
+          f"with their home known) and {len(paths)} go round a path")
+    for layout, path in sorted(paths.items()):
+        around = sum(idle_walks._flat(a, b) for a, b in zip(path, path[1:] + path[:1]))
+        print(f"  {layout}: {around:.1f} yalms round, {len(path)} points")
+    for dropin in idle_walks.dropins(repo.ROOT / "resources" / "dropins", args.territory) if args.write else []:
+        text = dropin.read_text(encoding="utf-8")
+        new, done = idle_walks.write(text, args.territory, wander, paths, open_world=args.open_world)
+        if new != text:
+            dropin.write_text(new, encoding="utf-8")
+        print(f"  {dropin.name}: {done['wanders']} wander, {done['homes']} homes moved, {done['patrols']} patrols")
+    return 0
+
+
 def _npc_audit(args) -> int:
     from . import npc_audit, repo
     from .chronofoil import find_captures, load_opcodes
@@ -1131,6 +1155,16 @@ def main(argv=None) -> int:
                    help="with --make: keep where the player and the NPCs stood, for a script that waits for you to come")
     p.add_argument("--name", help="with --make: another run of a battle that has a fixture (<battle>-<name>.json)")
     p.set_defaults(run=_battle_sim)
+
+    p = commands.add_parser("idle-walks", help="who of a territory's enemies wanders and who goes round a path while "
+                                               "nobody bothers them, from retail captures")
+    p.add_argument("territory", type=int, help="the TerritoryType (Sastasha: 1036)")
+    p.add_argument("captures", nargs="+", help="retail Chronofoil captures")
+    p.add_argument("--write", action="store_true", help="put it into the territory's drop-in (`wanders`, `patrol` and "
+                                                        "its `server_path`, a wanderer's home); review the diff")
+    p.add_argument("--open-world", action="store_true", help="with --write: the homes and paths alone (the open "
+                                                             "world's wander without being told)")
+    p.set_defaults(run=_idle_walks)
 
     p = commands.add_parser("npc-audit", help="every NPC of a territory as retail's did it, packet by packet: its "
                                               "timelines, the actions' aims, and Kawari's own runs, held up to it")

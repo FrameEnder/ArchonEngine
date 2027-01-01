@@ -811,6 +811,9 @@ impl ZoneConnection {
                 LuaTask::ToggleMinion { id } => {
                     self.toggle_minion(*id).await;
                 }
+                LuaTask::UnlockMinion { id } => {
+                    self.unlock_minion(*id).await;
+                }
                 LuaTask::ToggleMinionAll => {
                     let max_minion_id = MINION_BITMASK_SIZE as u32 * 8;
 

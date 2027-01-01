@@ -101,6 +101,11 @@ pub fn way_from_the_edge(
         .find_map(way)
 }
 
+/// How far from home an NPC wanders: every spot one ever stood at, in any of Bob's captures, lies in a circle of 6 yalms
+/// (5.8 to 6.0 for nearly every enemy of nine dungeons, up to 118 spots each, and a median 5.8 in Western Thanalan;
+/// `questkit idle-walks`, 2026-12-31. It was 5, from how far they strayed from where they were first seen.)
+pub const WANDER_RADIUS: f32 = 6.0;
+
 /// How many random spots `find_wander_position` tries for one within its radius.
 const WANDER_TRIES: usize = 4;
 
@@ -319,7 +324,7 @@ impl Navmesh {
     }
 
     /// A random spot on the navmesh near `position`, or None when `position` isn't on the navmesh.
-    pub fn find_wander_position(&mut self, position: Vec3A) -> Option<Vec3A> {
+    pub fn find_wander_position(&mut self, position: Vec3A, max_radius: f32) -> Option<Vec3A> {
         if !self.is_available() || self.navmesh_query.is_null() {
             return None;
         }
@@ -336,9 +341,6 @@ impl Navmesh {
             if start_poly == 0 {
                 return None;
             }
-
-            // Retail strays a median 6 yalms (90 % within 9) from where it's first seen, so about 5 from home.
-            let max_radius = 5.0;
 
             // Detour's point can be anywhere on a polygon that touches the circle, and open ground has big ones (17
             // yalms away on a flat test mesh): take one inside it, or the way to the last one, cut short.
@@ -462,7 +464,7 @@ mod tests {
         let (from, to) = (Vec3A::new(0.0, 0.0, 13.0), Vec3A::new(0.0, 0.0, -19.6));
         assert_eq!(navmesh.find_path(from, to), (vec![from, to], false));
         assert_eq!(navmesh.calculate_path(from, to, 0.0), vec![from, to]);
-        assert_eq!(navmesh.find_wander_position(from), None);
+        assert_eq!(navmesh.find_wander_position(from, WANDER_RADIUS), None);
         assert_eq!(navmesh.ground_under(from), None);
         // A duty's NPCs act on it: `bundle_tests::a_duty_fights_on_without_a_navmesh`.
     }

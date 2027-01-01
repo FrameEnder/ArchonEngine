@@ -1,0 +1,30 @@
+{
+    "autoattack_action_id": 968,
+    "recorded_amounts": {
+        "968": {
+            "players": 515
+        },
+        "1305": {
+            "players": 700
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 26.2,
+            "every": 26.2,
+            "data": {
+                "type": "action",
+                "action_id": 1305,
+                "target": "other"
+            }
+        }
+    ],
+    "from_pull": true,
+    "attack_range": 25.0,
+    "comment": "The one who casts (BNpcBase 3680): 968 from 0.2 s after its pull, every 3.0 to 4.1 s (ten), and once 1305, at 32.0 s, that nobody stood in: its amount is a guess. Both runs: at 32.0 and 20.4 (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "run_speed": 9.0,
+    "animation_locks": {
+        "1305": 0.1
+    }
+}

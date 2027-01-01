@@ -496,6 +496,11 @@ pub enum LuaDirectorTask {
         layout_id: u32,
         timeline_id: u32,
     },
+    /// Several NPCs (actor or layout IDs) play an animation each in the same moment, sent from the first
+    /// (`ActionTimelineSync`.)
+    PlayTogether {
+        played: Vec<(u32, u32)>,
+    },
     /// Has the party NPC (Duty Support member) of a role ("tank", "healer", "melee", "ranged") yell a line from the
     /// NpcYell sheet, `delay` seconds from now: the duty's story lines, at the moments retail's members said them.
     /// `otherwise`: the role and line said instead when no party NPC plays `role` (the player does.)
@@ -1788,6 +1793,18 @@ impl UserData for LuaDirector {
                 Ok(())
             },
         );
+        // `director:play_together({ { npc, timeline }, ... })`: ten of them at the most.
+        methods.add_method_mut("play_together", |_, this, played: Vec<Vec<u32>>| {
+            this.tasks.push(LuaDirectorTask::PlayTogether {
+                played: played
+                    .iter()
+                    .filter(|pair| pair.len() == 2)
+                    .take(10)
+                    .map(|pair| (pair[0], pair[1]))
+                    .collect(),
+            });
+            Ok(())
+        });
         methods.add_method_mut(
             "party_npc_yell",
             |_,
@@ -4933,6 +4950,30 @@ fn run_director_tasks(
                     ActorControlCategory::PlayActionTimeline {
                         timeline_id: *timeline_id,
                     },
+                );
+            }
+            LuaDirectorTask::PlayTogether { played } => {
+                let mut actors = [ObjectId::default(); 10];
+                let mut timelines = [0; 10];
+                let there = played.iter().filter_map(|(who, timeline)| {
+                    Some((resolve_bnpc(instance, *who)?, *timeline as u16))
+                });
+                for (slot, (actor, timeline)) in there.enumerate() {
+                    actors[slot] = actor;
+                    timelines[slot] = timeline;
+                }
+                if !actors[0].is_valid() {
+                    continue;
+                }
+                let ipc = ServerZoneIpcSegment::new(ServerZoneIpcData::ActionTimelineSync {
+                    actors,
+                    timelines,
+                });
+                network.lock().send_to_instance(
+                    ObjectId::default(),
+                    instance,
+                    FromServer::PacketSegment(ipc, actors[0]),
+                    DestinationNetwork::ZoneClients,
                 );
             }
             LuaDirectorTask::PartyNpcYell {

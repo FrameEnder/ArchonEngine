@@ -510,9 +510,9 @@ def build_from_chronofoil(quest: int, events: list, dump: dict, bases: dict[int,
             # One of the quest's ENEMY layouts brought out during its event (a search that makes them appear.)
             if data["layout"] not in step.setdefault("spawns", []):
                 step["spawns"].append(data["layout"])
-        elif kind in ("zone", "aetheryte", "unlock", "content", "mount", "dismount") and step is not None:
+        elif kind in ("zone", "aetheryte", "unlock", "content", "mount", "dismount", "minion") and step is not None:
             value = data.get("territory", data.get("aetheryte", data.get("unlock", data.get(
-                "content", data.get("mount", data.get("dismount"))))))
+                "content", data.get("mount", data.get("dismount", data.get("minion")))))))
             step["effects"].append({kind: value})
             if kind == "zone" and data.get("pop_range"):
                 # Where it put the player (ZoneInit's pop range): what a script's change_territory_pop_range names.

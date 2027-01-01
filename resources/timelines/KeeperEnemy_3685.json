@@ -1,0 +1,42 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 851
+        },
+        "2334": {
+            "players": 1579
+        },
+        "2333": {
+            "players": 1579
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 11.0,
+            "every": 12.1,
+            "data": {
+                "type": "action",
+                "action_id": 2334,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 15.3,
+            "every": 24.2,
+            "data": {
+                "type": "action",
+                "action_id": 2333,
+                "target": "other"
+            }
+        }
+    ],
+    "from_pull": true,
+    "comment": "The one on its round (BNpcBase 3685, its path in the drop-in): 2334 10.9 s after its pull and 12.1 s later. e5086d50: 2334 at 11.2 and 2333 at 15.3, at somebody else's feet. (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "run_speed": 9.0,
+    "animation_locks": {
+        "2334": 2.1,
+        "2333": 2.1
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "autoattack_action_id": 968,
+    "recorded_amounts": {
+        "968": {
+            "players": 500
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "attack_range": 25.0,
+    "comment": "One of the gunship's four (BNpcBase 3698, layout 5607134): nothing but its 968, every 3.1 s. The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: one run with Duty Support, one pull of everything (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "run_speed": 9.0
+}

@@ -1,0 +1,87 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 900
+        },
+        "3478": {
+            "players": 1960
+        },
+        "3479": {
+            "players": 1016
+        },
+        "3480": {
+            "players": 1650
+        },
+        "3481": {
+            "players": 2620
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 0.2,
+            "every": 12.4,
+            "data": {
+                "type": "action",
+                "action_id": 3481,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 6.9,
+            "every": 15.5,
+            "after": 1,
+            "data": {
+                "type": "action",
+                "action_id": 3480,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 12.5,
+            "every": 26.0,
+            "after": 1,
+            "data": {
+                "type": "action",
+                "action_id": 3478,
+                "target": "target"
+            }
+        },
+        {
+            "time": 15.0,
+            "every": 26.0,
+            "after": 1,
+            "data": {
+                "type": "action",
+                "action_id": 3479,
+                "target": "other"
+            }
+        },
+        {
+            "time": 33.0,
+            "every": 12.4,
+            "after": 1,
+            "data": {
+                "type": "action",
+                "action_id": 3481,
+                "target": "itself"
+            }
+        }
+    ],
+    "from_pull": true,
+    "comment": "The Magitek Reapers behind their generators (BNpcBase 3673): unseen and untouchable while the generator stands they use only 3481, 0.2 s after their pull and every 12.0 to 12.6 s (five), each locking them 10.1 s; once it falls (the director starts their clock again, `after` 1: content/cfc_32.lua) 3480 at 6.9 or 14.0 s, 3478 and 3479 at 13.5 and 16.0 or 11.7 and 19.5, and 3481 again at 34.5 and 31.7 (two of them, the order not the same). The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: one run with Duty Support, one pull of everything (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "animation_locks": {
+        "3478": 2.1,
+        "3479": 2.1,
+        "3480": 2.1,
+        "3481": 10.1
+    },
+    "run_speed": 9.0,
+    "auto_attack": {
+        "every": 3.02,
+        "after": {
+            "3479": 2.7
+        }
+    }
+}

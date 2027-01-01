@@ -210,6 +210,14 @@ impl ZoneConnection {
         .await;
     }
 
+    /// A minion a quest gives: Midgardsormr as The Rising Chorus's scene 20 ends (Bob's Chronofoil capture a65853e2,
+    /// ActorControlSelf 271 [119, 1].) One they have stays theirs, and nothing is said.
+    pub async fn unlock_minion(&mut self, minion_id: u32) {
+        if !self.player_data.unlock.minions.contains(minion_id) {
+            self.toggle_minion(minion_id).await;
+        }
+    }
+
     pub async fn toggle_minion(&mut self, minion_id: u32) {
         let should_unlock = self.player_data.unlock.minions.toggle(minion_id);
 

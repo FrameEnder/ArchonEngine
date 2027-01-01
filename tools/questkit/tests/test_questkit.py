@@ -8161,3 +8161,65 @@ class LandingsTest(unittest.TestCase):
 
         found = landings.table(landings.observe(Capture(), Names()))
         self.assertEqual(found, {20: [0.62, 0.82]})
+
+
+class IdleWalksTest(unittest.TestCase):
+    """Retail's duties' enemies walk about (Bob's Chronofoil capture a65853e2, 2026-12-31): made-up walks."""
+
+    @staticmethod
+    def walk(points, start=0.0):
+        """ActorMoves half a second apart at 2 yalms a second along these points (x, z)."""
+        out, t = [], start
+        for a, b in zip(points, points[1:]):
+            steps = max(1, round(math.dist(a, b)))
+            for i in range(steps):
+                out.append((t, a[0] + (b[0] - a[0]) * i / steps, 1.0, a[1] + (b[1] - a[1]) * i / steps))
+                t += 0.5
+        return out
+
+    def test_a_path_is_known_once_it_comes_round_again(self):
+        from questkit import idle_walks
+
+        square = [(0, 0), (20, 0), (20, 10), (0, 10)]
+        once = {"at": (0, 1.0, 0), "walks": [self.walk(square)], "fought": False}
+        twice = {"at": (0, 1.0, 0), "walks": [self.walk(square * 2 + square[:2])], "fought": False}
+        self.assertIsNone(idle_walks.path_of([once]))
+        path = idle_walks.path_of([once, twice])
+        for corner in square:
+            self.assertTrue(any(math.dist(corner, (x, z)) < 1.0 for x, _, z in path), corner)
+        around = sum(math.dist((a[0], a[2]), (b[0], b[2])) for a, b in zip(path, path[1:] + path[:1]))
+        self.assertAlmostEqual(around, 60, delta=1.5)
+
+    def test_home_is_the_middle_of_where_one_stood(self):
+        from questkit import idle_walks
+
+        ring = [(100 + 5.9 * math.cos(i), 2.0, 50 + 5.9 * math.sin(i)) for i in range(24)]
+        sighting = {"at": ring[0], "fought": False,
+                    "walks": [self.walk([(a[0], a[2]), (b[0], b[2])], i * 30) + [(i * 30 + 8, *b)]
+                              for i, (a, b) in enumerate(zip(ring, ring[1:]))]}
+        wander, paths = idle_walks.settle({1: [sighting], 2: [dict(sighting, walks=sighting["walks"][:4])]})
+        self.assertEqual(paths, {})
+        yalms, home = wander[1]
+        self.assertEqual(yalms, 6.0)
+        self.assertLess(math.dist((home[0], home[2]), (100, 50)), 0.3)
+        self.assertEqual(wander[2], (6.0, None))  # seen too little to say where its home is
+
+    def test_sent_somewhere_by_its_duty_is_not_wandering(self):
+        from questkit import idle_walks
+
+        sent = [{"at": (0, 0, 0), "walks": [self.walk([(0, 0), (6, 0)])], "fought": False} for _ in range(4)]
+        self.assertEqual(idle_walks.settle({1: sent}), ({}, {}))
+
+    def test_every_patrol_has_its_path(self):
+        from questkit import repo
+
+        patrols = 0
+        for path in sorted((repo.ROOT / "resources" / "dropins").glob("*.json")):
+            objects = [o for layer in json.loads(path.read_text(encoding="utf-8"))["layers"] for o in layer["objects"]]
+            paths = [o["layout_id"] for o in objects if o["data"]["type"] == "server_path"]
+            self.assertEqual(len(paths), len(set(paths)), path.name)
+            for npc in objects:
+                if npc["data"].get("patrol") is not None:
+                    patrols += 1
+                    self.assertIn(npc["data"]["patrol"], paths, f"{path.name} {npc['layout_id']}")
+        self.assertGreater(patrols, 30)

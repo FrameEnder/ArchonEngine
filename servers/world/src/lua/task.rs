@@ -279,6 +279,10 @@ pub enum LuaTask {
     ToggleMinion {
         id: u32,
     },
+    /// A minion given, not taken back if they have it.
+    UnlockMinion {
+        id: u32,
+    },
     ToggleMinionAll,
     ToggleAetherCurrent {
         id: u32,

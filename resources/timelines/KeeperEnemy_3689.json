@@ -1,0 +1,42 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 932
+        },
+        "1433": {
+            "players": 2156
+        },
+        "1435": {
+            "players": 2156
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 15.4,
+            "every": 25.0,
+            "data": {
+                "type": "action",
+                "action_id": 1433,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 20.5,
+            "every": 25.0,
+            "data": {
+                "type": "action",
+                "action_id": 1435,
+                "target": "itself"
+            }
+        }
+    ],
+    "from_pull": true,
+    "comment": "The gunship's vanguard (BNpcBase 3689, layout 5607155): 1433 15.4 s after it came, 1435 5.1 s after that (once: it fell 9 s later, so when they come again is a guess.) Nobody stood in 1435: its amount is 1433's. Both runs: 1433 at 15.4 and 15.9 s after it came, 1435 at 20.5 and 26.8 (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "run_speed": 9.0,
+    "animation_locks": {
+        "1433": 2.4,
+        "1435": 2.4
+    }
+}

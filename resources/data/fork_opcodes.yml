@@ -901,3 +901,12 @@ ServerZoneIpcType:
   size: 8
   found_on: 2026.11.25.0000.0000
   how_to_find: On retail with Chronofoil, finish the step of a quest that ends its effect (QuestEffectStart) - the 8-byte packet starting with the same QuestEffect row.
+- name: ActionTimelineSync
+  comment: Several actors play an animation each, together - ten actors (0xE0000000 for none), an ActionTimeline row for each.
+  # 455 on 2026.11.25 (Bob's Chronofoil capture a65853e2, 2026-12-31: seventeen, 64 bytes, from each of the six that
+  # bring Einhander's ceruleum tanks in the Keeper of the Lake as it lets its tank go, 4.0 s after its 7747 - itself
+  # with 4573 and the tank with 4561, the other eight 0xE0000000 and 0.) No finder; fingerprinted.
+  opcode: 455
+  size: 64
+  found_on: 2026.11.25.0000.0000
+  how_to_find: On retail with Chronofoil, fight the Keeper of the Lake's first boss - the 64-byte packets 8.0 s into its Resounding Screech (29270), starting with the sender's own ID.

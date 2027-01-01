@@ -42,8 +42,9 @@ use kawari::{
     config::get_config,
     ipc::zone::{
         ActorControlCategory, ActorSetPos, CharacterDataFlag, CommonSpawn, Conditions, DisplayFlag,
-        ObjectKind, PlayerVisibility, PrepareZoning, PrepareZoningFlag, ServerZoneIpcData,
-        ServerZoneIpcSegment, SpawnNpc, SpawnObject, SpawnTreasure, WeatherChange,
+        EventLogMessage, ObjectKind, PlayerVisibility, PrepareZoning, PrepareZoningFlag,
+        ServerZoneIpcData, ServerZoneIpcSegment, SpawnNpc, SpawnObject, SpawnTreasure,
+        WeatherChange,
     },
 };
 
@@ -64,7 +65,12 @@ pub enum MapGimmick {
     },
     /// Unsure of what to call these, but these are "exit lines" like as seen in the overworld but go to another poprange in the same zone.
     /// Used heavily in instanced content.
-    FakeExit { exit_pop_range_id: u32 },
+    FakeExit {
+        exit_pop_range_id: u32,
+        /// The GimmickRect row, whose event says the line, and the line's LogMessage row (0 for none.)
+        row: u32,
+        log_message: u32,
+    },
 }
 
 /// Simpler form of a MapRange object designed for collision detection.
@@ -179,6 +185,11 @@ pub struct Zone {
     pub cached_paths: HashMap<u32, ServerPathInstanceObject>,
     /// Layout IDs of the drop-ins' battle NPCs that stand where they are instead of wandering.
     pub stationary_npcs: HashSet<u32>,
+    /// Battle NPCs of a duty (layout IDs) that wander while idle, and how far from where they stand (a drop-in's
+    /// `wanders`.)
+    pub wanderers: HashMap<u32, f32>,
+    /// Battle NPCs (layout IDs) that walk a path while idle, and its ServerPath's layout ID (a drop-in's `patrol`.)
+    pub patrols: HashMap<u32, u32>,
     /// The drop-ins' unspoiled, legendary and ephemeral gathering points, spawned while they're up
     /// (`Instance::update_timed_gathering_points`.)
     pub timed_gathering_points: Vec<TimedGatheringPoint>,
@@ -505,8 +516,11 @@ impl Zone {
                             match GimmickRectTriggerType::from_repr(gimmick_rect_info.TriggerIn)
                                 .unwrap()
                             {
+                                // (FaithTalk: where Duty Support's members say a line. Which one says what is the
+                                // duty's script's: what the row's own param means isn't known.)
                                 GimmickRectTriggerType::Cutscene
-                                | GimmickRectTriggerType::VVDRouteTrigger => {
+                                | GimmickRectTriggerType::VVDRouteTrigger
+                                | GimmickRectTriggerType::FaithTalk => {
                                     // FIXME: We should make this less "generic".
                                     map_gimmick = Some(MapGimmick::Generic {});
                                 }
@@ -514,10 +528,13 @@ impl Zone {
                                     // Seen for same-zone "exit ranges" like the one in the beginning of Sycrus Tower
                                     map_gimmick = Some(MapGimmick::FakeExit {
                                         exit_pop_range_id: gimmick_rect_info.Params[0],
+                                        row: game_data
+                                            .gimmick_rect_lookup
+                                            .get(&object.instance_id)
+                                            .copied()
+                                            .unwrap_or_default(),
+                                        log_message: gimmick_rect_info.Params[1],
                                     });
-                                }
-                                GimmickRectTriggerType::FaithTalk => {
-                                    // TODO: not sure what the param for this one means. It obviously plugs into NpcYell somehow
                                 }
                                 _ => tracing::warn!(
                                     "Unknown GimmickRect type: {} for EventRange {}",
@@ -1094,6 +1111,8 @@ impl Zone {
                     link_range,
                     display_flags,
                     stationary,
+                    wanders,
+                    patrol,
                     character_data_flags,
                     behavior,
                     ref appearance,
@@ -1102,6 +1121,12 @@ impl Zone {
                 {
                     if stationary {
                         self.stationary_npcs.insert(object.layout_id);
+                    }
+                    if let Some(yalms) = wanders {
+                        self.wanderers.insert(object.layout_id, yalms);
+                    }
+                    if let Some(path) = patrol {
+                        self.patrols.insert(object.layout_id, path);
                     }
                     // Without a set HP, an ordinary enemy of its zone's expansion at its level.
                     let hp = hp.or_else(|| {
@@ -1527,6 +1552,65 @@ pub fn change_zone_warp_to_pop_range(
         from_actor_id,
         info,
     );
+}
+
+/// A player over a line to elsewhere in the zone (a GimmickRect's TriggerIn 6), sent on as retail's: the line's
+/// LogMessage from its own event, the move within the duty (`warp_player_within`), and their bots with them, as every
+/// character of a party was. The Keeper of the Lake's two (rows 971 and 973, messages 2407 and 2408: the message and the
+/// PrepareZoning together, everyone's ActorSetPos 1.52 s later; Bob's Chronofoil capture a65853e2.)
+pub fn send_on(
+    network: &mut NetworkState,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+    pop_range: u32,
+    line: kawari::common::HandlerId,
+    log_message: u32,
+) {
+    let Some((object, _)) = instance.zone.find_pop_range(pop_range) else {
+        tracing::warn!("Failed to find pop range {pop_range} for {line}!");
+        return;
+    };
+    let (_, rotation, _) = Affine3A::from(object.transform).to_scale_rotation_translation();
+    let rotation = euler_to_direction(rotation.to_euler(EulerRot::XYZ));
+    let position = pick_point_in_pop_range(object);
+    send_to_spot(
+        network,
+        instance,
+        actor_id,
+        position,
+        rotation,
+        line,
+        log_message,
+    );
+}
+
+/// `send_on`'s sending, to a spot: the line's log message, the player's warp within the zone, and their party's Player
+/// NPCs beside them.
+pub fn send_to_spot(
+    network: &mut NetworkState,
+    instance: &mut Instance,
+    actor_id: ObjectId,
+    position: Position,
+    rotation: f32,
+    line: kawari::common::HandlerId,
+    log_message: u32,
+) {
+    if log_message != 0 {
+        let ipc = EventLogMessage {
+            handler_id: line,
+            message_type: log_message,
+            params: Vec::new(),
+        }
+        .package()
+        .unwrap();
+        network.send_to_by_actor_id(
+            actor_id,
+            FromServer::PacketSegment(ipc, actor_id),
+            DestinationNetwork::ZoneClients,
+        );
+    }
+    crate::server::director::warp_player_within(instance, network, actor_id, position, rotation);
+    crate::server::party_bot::warp_beside(network, instance, actor_id, position.0, rotation);
 }
 
 /// Sends the needed information to ZoneConnection for a zone change.

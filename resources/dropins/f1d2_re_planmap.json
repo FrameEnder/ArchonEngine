@@ -63,13 +63,14 @@
                         "max_links": 0,
                         "name_id": 428,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3633689,
                     "position": {
-                        "x": 30.946,
+                        "x": 30.943,
                         "y": 17.0,
-                        "z": -0.021
+                        "z": -0.007
                     },
                     "rotation": 1.5704
                 },
@@ -108,13 +109,14 @@
                         "max_links": 1,
                         "name_id": 433,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3829865,
                     "position": {
-                        "x": -14.604,
-                        "y": 0.0,
-                        "z": 100.777
+                        "x": -14.655,
+                        "y": 0.076,
+                        "z": 100.729
                     },
                     "rotation": -0.0
                 },
@@ -130,14 +132,15 @@
                         "max_links": 2,
                         "name_id": 432,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3829880,
                     "position": {
-                        "x": 44.062,
-                        "y": 0.0,
-                        "z": 67.955
+                        "x": 43.648,
+                        "y": 0.076,
+                        "z": 67.841
                     },
                     "rotation": 2.5469
                 },
@@ -153,14 +156,15 @@
                         "max_links": 2,
                         "name_id": 432,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3829881,
                     "position": {
-                        "x": 41.102,
+                        "x": 41.123,
                         "y": -0.0,
-                        "z": 68.809
+                        "z": 68.681
                     },
                     "rotation": 2.5471
                 },
@@ -176,14 +180,15 @@
                         "max_links": 2,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3830293,
                     "position": {
-                        "x": 42.811,
+                        "x": 42.562,
                         "y": 0.0,
-                        "z": 71.068
+                        "z": 71.074
                     },
                     "rotation": -0.0005
                 },
@@ -199,13 +204,14 @@
                         "max_links": 1,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3830301,
                     "position": {
-                        "x": -12.508,
-                        "y": 0.1,
-                        "z": 100.976
+                        "x": -12.978,
+                        "y": 0.076,
+                        "z": 100.27
                     },
                     "rotation": 0.9372
                 },
@@ -221,13 +227,14 @@
                         "max_links": 3,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3830302,
                     "position": {
-                        "x": -43.213,
-                        "y": 0.1,
-                        "z": 33.4
+                        "x": -40.543,
+                        "y": 0.076,
+                        "z": 37.743
                     },
                     "rotation": -2.6168
                 },
@@ -243,14 +250,15 @@
                         "max_links": 1,
                         "name_id": 432,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3830312,
                     "position": {
-                        "x": 64.134,
+                        "x": 64.262,
                         "y": -0.198,
-                        "z": 34.897
+                        "z": 35.048
                     },
                     "rotation": 2.5471
                 },
@@ -266,14 +274,15 @@
                         "max_links": 1,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3830727,
                     "position": {
-                        "x": 67.002,
+                        "x": 66.864,
                         "y": -0.198,
-                        "z": 34.684
+                        "z": 34.395
                     },
                     "rotation": -0.0006
                 },
@@ -289,13 +298,14 @@
                         "max_links": 2,
                         "name_id": 435,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847705,
                     "position": {
-                        "x": -65.552,
-                        "y": -16.388,
-                        "z": 1.721
+                        "x": -61.632,
+                        "y": -16.709,
+                        "z": 3.209
                     },
                     "rotation": -2.7801
                 },
@@ -311,13 +321,14 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847709,
                     "position": {
-                        "x": -61.178,
-                        "y": -16.7,
-                        "z": 6.641
+                        "x": -60.957,
+                        "y": -16.709,
+                        "z": 5.606
                     },
                     "rotation": -1.7224
                 },
@@ -333,13 +344,14 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847712,
                     "position": {
-                        "x": -59.523,
-                        "y": -16.814,
-                        "z": 0.735
+                        "x": -58.993,
+                        "y": -16.709,
+                        "z": 2.676
                     },
                     "rotation": -2.7799
                 },
@@ -355,13 +367,14 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847732,
                     "position": {
-                        "x": -6.439,
-                        "y": -18.7,
-                        "z": -26.0
+                        "x": -7.164,
+                        "y": -18.875,
+                        "z": -28.989
                     },
                     "rotation": 0.106
                 },
@@ -377,13 +390,14 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847733,
                     "position": {
-                        "x": -5.692,
-                        "y": -18.845,
-                        "z": -27.817
+                        "x": -5.807,
+                        "y": -18.723,
+                        "z": -27.801
                     },
                     "rotation": -0.0015
                 },
@@ -399,13 +413,14 @@
                         "max_links": 2,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847742,
                     "position": {
-                        "x": 36.85,
+                        "x": 36.771,
                         "y": -18.814,
-                        "z": -49.332
+                        "z": -49.333
                     },
                     "rotation": -0.0
                 },
@@ -421,13 +436,14 @@
                         "max_links": 3,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847743,
                     "position": {
-                        "x": 45.304,
+                        "x": 45.315,
                         "y": -18.906,
-                        "z": 9.323
+                        "z": 9.324
                     },
                     "rotation": -0.0022
                 },
@@ -443,13 +459,14 @@
                         "max_links": 3,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847744,
                     "position": {
-                        "x": 43.931,
+                        "x": 43.934,
                         "y": -18.906,
-                        "z": 11.795
+                        "z": 11.767
                     },
                     "rotation": -0.0023
                 },
@@ -465,13 +482,14 @@
                         "max_links": 3,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847746,
                     "position": {
-                        "x": 45.523,
-                        "y": -18.7,
-                        "z": 13.692
+                        "x": 45.095,
+                        "y": -18.906,
+                        "z": 14.621
                     },
                     "rotation": -0.525
                 },
@@ -487,14 +505,15 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3847757,
                     "position": {
-                        "x": 3.586,
+                        "x": 3.579,
                         "y": -19.211,
-                        "z": 48.295
+                        "z": 48.292
                     },
                     "rotation": -0.0
                 },
@@ -510,14 +529,15 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3847758,
                     "position": {
-                        "x": 1.205,
-                        "y": -19.181,
-                        "z": 47.044
+                        "x": 1.278,
+                        "y": -18.723,
+                        "z": 46.948
                     },
                     "rotation": -0.0
                 },
@@ -533,14 +553,15 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3847759,
                     "position": {
-                        "x": 6.027,
+                        "x": 6.011,
                         "y": -18.875,
-                        "z": 46.616
+                        "z": 46.577
                     },
                     "rotation": -0.0
                 },
@@ -556,13 +577,14 @@
                         "max_links": 3,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847762,
                     "position": {
-                        "x": 45.802,
-                        "y": -18.7,
-                        "z": 13.153
+                        "x": 45.555,
+                        "y": -18.723,
+                        "z": 13.173
                     },
                     "rotation": -1.0564
                 },
@@ -578,13 +600,14 @@
                         "max_links": 2,
                         "name_id": 434,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847765,
                     "position": {
-                        "x": -40.284,
-                        "y": -17.816,
-                        "z": 43.652
+                        "x": -40.528,
+                        "y": -17.838,
+                        "z": 43.446
                     },
                     "rotation": 1.2792
                 },
@@ -600,13 +623,14 @@
                         "max_links": 2,
                         "name_id": 435,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847803,
                     "position": {
-                        "x": -1.175,
+                        "x": -1.221,
                         "y": -18.845,
-                        "z": -27.817
+                        "z": -27.819
                     },
                     "rotation": -0.0008
                 },
@@ -622,13 +646,14 @@
                         "max_links": 2,
                         "name_id": 435,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847806,
                     "position": {
-                        "x": 34.022,
-                        "y": -18.422,
-                        "z": -48.042
+                        "x": 33.506,
+                        "y": -19.12,
+                        "z": -47.171
                     },
                     "rotation": -2.4283
                 },
@@ -644,13 +669,14 @@
                         "max_links": 2,
                         "name_id": 435,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847808,
                     "position": {
-                        "x": 30.578,
-                        "y": -18.665,
-                        "z": -50.905
+                        "x": 31.397,
+                        "y": -19.181,
+                        "z": -49.69
                     },
                     "rotation": 0.2142
                 },
@@ -666,13 +692,14 @@
                         "max_links": 2,
                         "name_id": 435,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847818,
                     "position": {
-                        "x": -37.155,
+                        "x": -36.388,
                         "y": -17.7,
-                        "z": 46.11
+                        "z": 47.472
                     },
                     "rotation": 3.0623
                 },
@@ -688,13 +715,14 @@
                         "max_links": 2,
                         "name_id": 431,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847946,
                     "position": {
-                        "x": 43.32,
-                        "y": 16.556,
-                        "z": 56.142
+                        "x": 43.053,
+                        "y": 17.075,
+                        "z": 56.05
                     },
                     "rotation": -0.0
                 },
@@ -710,13 +738,14 @@
                         "max_links": 2,
                         "name_id": 431,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847947,
                     "position": {
-                        "x": 39.017,
+                        "x": 39.044,
                         "y": 16.464,
-                        "z": 57.694
+                        "z": 57.684
                     },
                     "rotation": -0.0
                 },
@@ -732,13 +761,14 @@
                         "max_links": 2,
                         "name_id": 625,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3847990,
                     "position": {
-                        "x": 40.513,
-                        "y": 16.678,
-                        "z": 53.788
+                        "x": 40.5,
+                        "y": 17.075,
+                        "z": 53.832
                     },
                     "rotation": -0.0
                 },
@@ -754,14 +784,15 @@
                         "max_links": 2,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3910736,
                     "position": {
-                        "x": 8.005,
+                        "x": 7.973,
                         "y": -0.0,
-                        "z": 50.934
+                        "z": 50.854
                     },
                     "rotation": -0.0
                 },
@@ -777,13 +808,14 @@
                         "max_links": 3,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910738,
                     "position": {
-                        "x": -42.16,
-                        "y": 0.1,
-                        "z": 34.928
+                        "x": -41.372,
+                        "y": 0.076,
+                        "z": 34.972
                     },
                     "rotation": -2.7487
                 },
@@ -799,13 +831,14 @@
                         "max_links": 3,
                         "name_id": 433,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910739,
                     "position": {
-                        "x": -42.806,
-                        "y": 0.1,
-                        "z": 38.312
+                        "x": -42.174,
+                        "y": 0.076,
+                        "z": 36.616
                     },
                     "rotation": 0.2678
                 },
@@ -821,13 +854,14 @@
                         "max_links": 3,
                         "name_id": 433,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910740,
                     "position": {
-                        "x": -43.473,
-                        "y": 0.1,
-                        "z": 35.785
+                        "x": -40.584,
+                        "y": 0.076,
+                        "z": 35.01
                     },
                     "rotation": -2.6286
                 },
@@ -843,13 +877,14 @@
                         "max_links": 2,
                         "name_id": 433,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910741,
                     "position": {
-                        "x": -38.456,
-                        "y": 0.1,
-                        "z": -22.66
+                        "x": -41.191,
+                        "y": 0.076,
+                        "z": -23.513
                     },
                     "rotation": 2.7732
                 },
@@ -865,13 +900,14 @@
                         "max_links": 2,
                         "name_id": 433,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910742,
                     "position": {
-                        "x": -42.96,
-                        "y": 0.1,
-                        "z": -24.917
+                        "x": -40.249,
+                        "y": 0.076,
+                        "z": -26.52
                     },
                     "rotation": -0.3832
                 },
@@ -887,13 +923,14 @@
                         "max_links": 2,
                         "name_id": 433,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910743,
                     "position": {
-                        "x": -42.802,
-                        "y": 0.1,
-                        "z": -26.267
+                        "x": -41.988,
+                        "y": 0.076,
+                        "z": -28.09
                     },
                     "rotation": 2.1382
                 },
@@ -909,13 +946,14 @@
                         "max_links": 3,
                         "name_id": 625,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910744,
                     "position": {
-                        "x": 8.011,
+                        "x": 8.007,
                         "y": 16.678,
-                        "z": 99.412
+                        "z": 99.409
                     },
                     "rotation": -0.0
                 },
@@ -931,13 +969,14 @@
                         "max_links": 3,
                         "name_id": 625,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910745,
                     "position": {
-                        "x": 10.593,
-                        "y": 17.1,
-                        "z": 102.765
+                        "x": 10.234,
+                        "y": 17.075,
+                        "z": 101.139
                     },
                     "rotation": -2.9052
                 },
@@ -953,13 +992,14 @@
                         "max_links": 3,
                         "name_id": 625,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910746,
                     "position": {
-                        "x": 24.826,
+                        "x": 24.825,
                         "y": 16.678,
-                        "z": 96.483
+                        "z": 96.433
                     },
                     "rotation": -0.0
                 },
@@ -975,13 +1015,14 @@
                         "max_links": 3,
                         "name_id": 431,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc"
                     },
                     "layout_id": 3910747,
                     "position": {
-                        "x": 20.931,
-                        "y": 17.1,
-                        "z": 102.1
+                        "x": 21.569,
+                        "y": 17.075,
+                        "z": 101.72
                     },
                     "rotation": -0.3369
                 },
@@ -997,14 +1038,15 @@
                         "max_links": 2,
                         "name_id": 430,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3915161,
                     "position": {
-                        "x": 10.111,
-                        "y": 0.0,
-                        "z": 56.712
+                        "x": 9.94,
+                        "y": 0.29,
+                        "z": 56.35
                     },
                     "rotation": -0.0
                 },
@@ -1020,14 +1062,15 @@
                         "max_links": 2,
                         "name_id": 432,
                         "nonpop": false,
+                        "wanders": 6.0,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
                     "layout_id": 3915162,
                     "position": {
-                        "x": 8.402,
+                        "x": 8.416,
                         "y": 0.0,
-                        "z": 54.453
+                        "z": 54.614
                     },
                     "rotation": -0.0
                 },
@@ -1043,6 +1086,7 @@
                         "max_links": 0,
                         "name_id": 633,
                         "nonpop": false,
+                        "patrol": 99104001,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
@@ -1066,6 +1110,7 @@
                         "max_links": 0,
                         "name_id": 633,
                         "nonpop": false,
+                        "patrol": 99104002,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
@@ -1089,6 +1134,7 @@
                         "max_links": 0,
                         "name_id": 633,
                         "nonpop": false,
+                        "patrol": 99104003,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
@@ -1112,6 +1158,7 @@
                         "max_links": 0,
                         "name_id": 633,
                         "nonpop": false,
+                        "patrol": 99104004,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
@@ -1135,6 +1182,7 @@
                         "max_links": 0,
                         "name_id": 633,
                         "nonpop": false,
+                        "patrol": 99104005,
                         "type": "battle_npc"
                     },
                     "layout_id": 4091061,
@@ -1157,6 +1205,7 @@
                         "max_links": 0,
                         "name_id": 633,
                         "nonpop": false,
+                        "patrol": 99104006,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
@@ -1180,6 +1229,7 @@
                         "max_links": 0,
                         "name_id": 633,
                         "nonpop": false,
+                        "patrol": 99104007,
                         "type": "battle_npc"
                     },
                     "layout_id": 4091293,
@@ -1271,6 +1321,7 @@
                         "max_links": 0,
                         "name_id": 428,
                         "nonpop": false,
+                        "patrol": 99104008,
                         "type": "battle_npc",
                         "display_flags": 262144
                     },
@@ -1281,6 +1332,334 @@
                         "z": 11.917
                     },
                     "rotation": 3.1415
+                },
+                {
+                    "layout_id": 99104001,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [41.5, 0.1, 77.1],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [41.5, 0.1, 41.1],
+                                    "point_id": 2,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "layout_id": 99104002,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [67.0, 0.1, 30.3],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [67.0, 0.3, 41.3],
+                                    "point_id": 2,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "layout_id": 99104003,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [16.6, 0.1, 95.7],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [16.6, 0.1, 57.3],
+                                    "point_id": 2,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "layout_id": 99104004,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [-27.3, 0.1, 61.2],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-27.2, 0.2, 52.7],
+                                    "point_id": 2,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "layout_id": 99104005,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [-42.1, 0.1, 42.9],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-41.8, 0.1, -44.6],
+                                    "point_id": 2,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-42.1, 0.1, 46.5],
+                                    "point_id": 3,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "layout_id": 99104006,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [-24.7, -18.7, 27.9],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-30.1, -18.7, 26.7],
+                                    "point_id": 2,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-32.1, -18.7, 19.5],
+                                    "point_id": 3,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-31.8, -18.7, -19.4],
+                                    "point_id": 4,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-30.0, -18.7, -25.2],
+                                    "point_id": 5,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-28.6, -18.7, -26.6],
+                                    "point_id": 6,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-23.4, -18.7, -28.2],
+                                    "point_id": 7,
+                                    "select": false
+                                },
+                                {
+                                    "position": [15.5, -18.7, -28.1],
+                                    "point_id": 8,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-23.0, -18.7, -27.9],
+                                    "point_id": 9,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-29.8, -18.7, -25.1],
+                                    "point_id": 10,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-31.6, -18.7, -19.9],
+                                    "point_id": 11,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-31.8, -18.7, 20.6],
+                                    "point_id": 12,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-30.2, -18.7, 25.8],
+                                    "point_id": 13,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "layout_id": 99104007,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [43.5, -18.7, -20.9],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [43.9, -18.7, 20.1],
+                                    "point_id": 2,
+                                    "select": false
+                                },
+                                {
+                                    "position": [42.3, -18.3, 26.4],
+                                    "point_id": 3,
+                                    "select": false
+                                },
+                                {
+                                    "position": [34.1, -18.7, 28.4],
+                                    "point_id": 4,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-4.1, -18.7, 28.2],
+                                    "point_id": 5,
+                                    "select": false
+                                },
+                                {
+                                    "position": [34.4, -18.7, 28.2],
+                                    "point_id": 6,
+                                    "select": false
+                                },
+                                {
+                                    "position": [42.4, -18.4, 25.9],
+                                    "point_id": 7,
+                                    "select": false
+                                },
+                                {
+                                    "position": [43.7, -18.7, 20.1],
+                                    "point_id": 8,
+                                    "select": false
+                                },
+                                {
+                                    "position": [43.3, -18.7, -20.9],
+                                    "point_id": 9,
+                                    "select": false
+                                },
+                                {
+                                    "position": [41.0, -18.5, -26.3],
+                                    "point_id": 10,
+                                    "select": false
+                                },
+                                {
+                                    "position": [36.1, -18.7, -27.5],
+                                    "point_id": 11,
+                                    "select": false
+                                },
+                                {
+                                    "position": [24.6, -18.7, -27.9],
+                                    "point_id": 12,
+                                    "select": false
+                                },
+                                {
+                                    "position": [35.6, -18.7, -27.9],
+                                    "point_id": 13,
+                                    "select": false
+                                },
+                                {
+                                    "position": [40.9, -18.5, -26.7],
+                                    "point_id": 14,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "layout_id": 99104008,
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "rotation": 0.0,
+                    "data": {
+                        "type": "server_path",
+                        "parent_data": {
+                            "control_points": [
+                                {
+                                    "position": [-31.6, 0.1, 10.9],
+                                    "point_id": 1,
+                                    "select": false
+                                },
+                                {
+                                    "position": [-31.7, 0.1, -10.9],
+                                    "point_id": 2,
+                                    "select": false
+                                }
+                            ]
+                        }
+                    }
                 }
             ]
         }

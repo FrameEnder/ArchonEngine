@@ -1568,8 +1568,13 @@ pub fn execute_action(
         // What an enemy's action did to a party NPC on retail, when its timeline has it: its `npcs` amount, recorded on
         // the Duty Support members (Sastasha's bosses), taken as it is. Otherwise a party NPC takes its share of a
         // player's (`PartyBot::damage_taken`.)
+        // (One that takes both sides has its `npcs` for its own: `EffectsBuilder::on_both_sides`.)
+        let on_both_sides = effects_builder
+            .as_ref()
+            .is_some_and(|effects_builder| effects_builder.on_both_sides);
         let is_party_npc = |id: ObjectId| {
             enemy_attacking
+                && !on_both_sides
                 && instance
                     .party_bots
                     .get(&id)
@@ -1681,16 +1686,13 @@ pub fn execute_action(
             let hits_npcs = timeline.recorded_amount(request.action_id, false).is_some();
             for (id, other) in &instance.actors {
                 let other_side = area_side(other, &players_enemies);
-                let caught_side = match &caster_enemies {
-                    Some(enemies) => {
-                        other_side.is_some()
-                            && enemies
-                                .get(other.get_common_spawn().battalion as usize)
-                                .copied()
-                                .unwrap_or(false)
-                    }
-                    None => other_side.is_some() && other_side == side,
-                };
+                let caught_side = takes_this_side(
+                    effects_builder.on_both_sides,
+                    caster_enemies.as_deref(),
+                    side,
+                    other_side,
+                    other.get_common_spawn().battalion,
+                );
                 if *id != request.target.object_id
                     && *id != from_actor_id
                     && caught_side
@@ -1791,10 +1793,11 @@ pub fn execute_action(
                 }
                 let other_spawn = other.get_common_spawn();
                 if *id != from_actor_id
-                    && enemies
-                        .get(other_spawn.battalion as usize)
-                        .copied()
-                        .unwrap_or(false)
+                    && (effects_builder.on_both_sides
+                        || enemies
+                            .get(other_spawn.battalion as usize)
+                            .copied()
+                            .unwrap_or(false))
                     && (hits_npcs || hit_like_a_player(*id))
                     && other_spawn.health_points > 0
                     && in_area(
@@ -5793,6 +5796,25 @@ fn area_side(actor: &NetworkedActor, players_enemies: &[bool]) -> Option<bool> {
         }
         _ => None,
     }
+}
+
+/// Whether an area attack takes someone of this side (`other_side`, `area_side`) and battalion: everyone who fights with
+/// one that's on both sides (`EffectsBuilder::on_both_sides`: the Keeper of the Lake's bombs, on the party and the
+/// enemies under them alike), whom the caster is at war with (`caster_enemies`) when it's aimed at the other side, or its
+/// target's side.
+pub fn takes_this_side(
+    on_both_sides: bool,
+    caster_enemies: Option<&[bool]>,
+    side: Option<bool>,
+    other_side: Option<bool>,
+    battalion: u8,
+) -> bool {
+    other_side.is_some()
+        && (on_both_sides
+            || match caster_enemies {
+                Some(enemies) => enemies.get(battalion as usize).copied().unwrap_or(false),
+                None => other_side == side,
+            })
 }
 
 /// How far past an area attack's edge someone still counts as caught: nothing. Retail's edge is the marker's own: of

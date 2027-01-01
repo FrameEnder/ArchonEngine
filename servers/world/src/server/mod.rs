@@ -892,7 +892,6 @@ fn server_logic_tick(
     lua: Arc<Mutex<KawariLua>>,
 ) {
     let mut actors_to_update_hp_mp = Vec::new();
-    let mut actors_to_fake_zone_jump = Vec::new();
     // Who's at war with the players' side (auto-attacks only land on them, `action::at_war`.)
     let players_enemies = game_data
         .lock()
@@ -942,6 +941,8 @@ fn server_logic_tick(
             npc_behavior::npc_behavior(network.clone(), game_data.clone(), instance, &mut haters);
 
             let mut actors_now_gimmick_jumping = Vec::new();
+            // Who walked over a line on to elsewhere in the zone (`MapGimmick::FakeExit`.)
+            let mut actors_to_send_on = Vec::new();
             let mut actors_now_inside_instance_exits = Vec::new();
             let mut actors_now_outside_instance_entrances = Vec::new();
             let mut actors_autoattacking = Vec::new();
@@ -1102,12 +1103,21 @@ fn server_logic_tick(
                                         }
                                     }
                                 }
-                                MapGimmick::FakeExit { exit_pop_range_id } => {
-                                    actors_to_fake_zone_jump.push((
-                                        *id,
-                                        instance.zone.id,
-                                        *exit_pop_range_id,
-                                    ));
+                                // (Once: they're in it still as the screen fades, and sent on from the server's side
+                                // already.)
+                                MapGimmick::FakeExit {
+                                    exit_pop_range_id,
+                                    row,
+                                    log_message,
+                                } => {
+                                    if !instance.arriving.contains_key(id) {
+                                        actors_to_send_on.push((
+                                            *id,
+                                            *exit_pop_range_id,
+                                            *row,
+                                            *log_message,
+                                        ));
+                                    }
                                 }
                             }
                         }
@@ -1503,6 +1513,17 @@ fn server_logic_tick(
                         request: request.clone(),
                         interruptible: false,
                     },
+                );
+            }
+
+            for (actor, exit_pop_range_id, row, log_message) in &actors_to_send_on {
+                zone::send_on(
+                    &mut network.lock(),
+                    instance,
+                    *actor,
+                    *exit_pop_range_id,
+                    HandlerId::new(HandlerType::GimmickRect, *row as u16),
+                    *log_message,
                 );
             }
 
@@ -1937,27 +1958,6 @@ fn server_logic_tick(
         let mut data = data.lock();
         let instance = data.find_actor_instance_mut(id).unwrap();
         update_actor_hp_mp(network.clone(), instance, id);
-    }
-
-    for (id, zone_id, exit_pop_range_id) in actors_to_fake_zone_jump {
-        let mut game_data = game_data.lock();
-        let mut data = data.lock();
-        let mut network = network.lock();
-        let lua = lua.lock();
-        change_zone_warp_to_pop_range(
-            &mut data,
-            &mut network,
-            &mut game_data,
-            &lua,
-            zone_id,
-            exit_pop_range_id,
-            id,
-            None,
-            &WarpInfo {
-                warp_type: WarpType::Event,
-                ..Default::default()
-            },
-        );
     }
 }
 

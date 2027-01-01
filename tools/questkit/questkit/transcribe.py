@@ -828,6 +828,9 @@ class Transcript:
             if "content" in effect:
                 lines.append(f"{indent}player:unlock_content("
                              f"{self.param(effect['content'], 'INSTANCEDUNGEON') or effect['content']})")
+            elif "minion" in effect:
+                lines.append(f"{indent}player:unlock_minion("
+                             f"{self.param(effect['minion'], 'COMPANION') or effect['minion']})")
             elif "aetheryte" in effect:
                 lines.append(f"{indent}player:unlock_aetheryte(1, "
                              f"{self.param(effect['aetheryte'], 'AETHERYTE') or effect['aetheryte']})")

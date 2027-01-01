@@ -258,6 +258,8 @@ pub struct Instance {
     /// Players a director moved (`warp_player_within`: PrepareZoning, then their client's ZoneIn), until they're in, at
     /// most `ARRIVAL_PATIENCE`: meanwhile everyone waits, as before the duty begins (`everyone_waits`).
     pub arriving: HashMap<ObjectId, std::time::Instant>,
+    /// Which point of its path each NPC on a patrol goes to next (`Zone::patrols`.)
+    pub patrol_points: HashMap<ObjectId, usize>,
     /// NPCs a director is sending along a line, hurting as they go (`director:sweep_bnpc`, `server/sweep.rs`.)
     pub sweeps: Vec<crate::server::sweep::Sweep>,
     /// Aggressive BNpcs (by layout ID) a director has told not to notice anyone who comes close: they fight only when

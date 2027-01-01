@@ -53,7 +53,13 @@ python3 tools/questkit npc-audit <territory> --script <cfc_N.lua>           # wh
 python3 tools/questkit npc-audit <territory> --run zone-…-ClientId2.jsonl   # one of Bob's runs against retail
 ```
 
-`--write` puts into the timelines what the facts settle: steady locks (none over 20 s: a scene's), `fixed`, `run_speed`
+How a dungeon's enemies walk about while idle is another tool's, with the same captures (2026-12-31):
+
+```
+python3 tools/questkit idle-walks <territory> <every retail capture of it> --write   # `wanders`, `patrol` and homes, into the drop-in
+```
+
+`npc-audit --write` puts into the timelines what the facts settle: steady locks (none over 20 s: a scene's), `fixed`, `run_speed`
 (nine moves in ten but its walks at one speed, eight at the least), and the
 auto-attack clock with its `first` and `after` (not a wait longer than the action's lock and a swing's: a phase).
 Review the diff, kind by kind. `--aims` puts each action's animation target into `cast_aims.json`, which the

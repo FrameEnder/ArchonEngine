@@ -521,7 +521,8 @@ DUTY_SCRIPTS = {
     281: "cfc_72", 292: "cfc_59", 293: "cfc_60", 294: "cfc_61", 374: "cfc_77", 377: "cfc_79", 1036: "s1d1_re",
     1037: "f1d1_re", 1038: "w1d1_re", 1039: "f1r1_re", 1040: "f1d2_re", 1041: "s1d2_re", 1042: "r1d1_re",
     1043: "w1d4_re", 1044: "w1d5_re", 1045: "w1fa_re", 1046: "s1fa_re", 1047: "r1fa_re", 1048: "w1d5_battle",
-    1049: "questbattle/5060", 1052: "questbattle/5061", 1062: "cfc_27", 1067: "cfc_66",
+    1049: "questbattle/5060", 1052: "questbattle/5061", 1062: "cfc_27", 1063: "cfc_32",
+    1067: "cfc_66",
 }
 # ActorControls no script has to name: the server's own as an NPC fights, dies, appears or has a cast broken (1522), or
 # from a call of the director's with a name of its own (15 and 21 statuses, 48 and 49 `set_model_scale`, 407 a timeline,

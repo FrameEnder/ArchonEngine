@@ -152,6 +152,8 @@ def _effect(task: Task, territory: int | None = None) -> dict | None:
             return {"mount": int(first)}
         if name == "unlock_content":
             return {"content": int(first)}
+        if name == "unlock_minion":
+            return {"minion": int(first)}
     return None
 
 

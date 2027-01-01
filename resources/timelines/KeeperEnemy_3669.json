@@ -1,0 +1,29 @@
+{
+    "autoattack_action_id": 870,
+    "recorded_amounts": {
+        "870": {
+            "players": 535
+        },
+        "920": {
+            "players": 618
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 8.6,
+            "every": 9.4,
+            "data": {
+                "type": "action",
+                "action_id": 920,
+                "target": "target"
+            }
+        }
+    ],
+    "from_pull": true,
+    "comment": "The vulturelings (BNpcBase 3669): 920 8.6 to 9.1 s after their pull (six), then 9.6 to 13.5 s apart (five). Both runs: a median 9.4 apart (7.4 to 13.5) (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "animation_locks": {
+        "920": 1.4
+    },
+    "run_speed": 9.0
+}

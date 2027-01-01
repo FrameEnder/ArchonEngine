@@ -447,6 +447,11 @@ impl LuaPlayer {
         self.queued_tasks.push(LuaTask::ToggleMinion { id });
     }
 
+    /// A minion a quest gives (ToggleMinionUnlock, 271 [minion, 1]); nothing if they have it.
+    fn unlock_minion(&mut self, id: u32) {
+        self.queued_tasks.push(LuaTask::UnlockMinion { id });
+    }
+
     fn toggle_minion_all(&mut self) {
         self.queued_tasks.push(LuaTask::ToggleMinionAll {});
     }
@@ -1458,6 +1463,10 @@ impl UserData for LuaPlayer {
         });
         methods.add_method_mut("toggle_minion", |_, this, id: u32| {
             this.toggle_minion(id);
+            Ok(())
+        });
+        methods.add_method_mut("unlock_minion", |_, this, id: u32| {
+            this.unlock_minion(id);
             Ok(())
         });
         methods.add_method_mut("toggle_minion_all", |_, this, _: ()| {

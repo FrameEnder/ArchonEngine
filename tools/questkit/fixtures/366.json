@@ -1,0 +1,123 @@
+{
+  "quest": 366,
+  "script": "GaiUse504_00366",
+  "source": "Bob's Chronofoil captures b96b3828 (to the duty) and a65853e2 (from it on; 2026-12-31)",
+  "params": {
+    "ACTOR0": 1010891,
+    "ACTOR1": 1010855,
+    "ACTOR2": 1011122,
+    "ACTOR3": 1011123,
+    "ACTOR4": 1008969,
+    "ACTOR5": 1010854,
+    "ACTOR6": 1010881,
+    "INSTANCEDUNGEON0": 32,
+    "ACTOR7": 5010000,
+    "POPRANGE0": 5582034,
+    "TERRITORYTYPE0": 156,
+    "COMPANION0": 119,
+    "ACTOR8": 1010857,
+    "ACTOR9": 1011124,
+    "ACTOR10": 1010856,
+    "POPRANGE1": 5589530,
+    "ACTOR11": 1010858,
+    "UNLOCK_DUNGEON_TOWER_OF_SECRET": 266,
+    "CUT_SCENE_N_01": 695,
+    "CUT_SCENE_N_02": 697,
+    "CUT_SCENE_N_03": 698,
+    "CUT_SCENE_N_04": 699,
+    "LOC_ACTOR_0": 4725177,
+    "LOC_ACTOR_1": 5578843,
+    "LOC_ACTOR_2": 5578845,
+    "LOC_ACTOR_3": 5578846,
+    "LOC_ACTOR_4": 5578574,
+    "LOC_MARKER_0": 5653545,
+    "LOC_MARKER_1": 5627046,
+    "LOC_EOBJECT_0": 2005157,
+    "LOC_MOTION_0": 731,
+    "LOC_MOTION_1": 707,
+    "LOC_MOTION_2": 719
+  },
+  "steps": [
+    {
+      "talk": 1010891,
+      "layout": 5579029,
+      "what": "ACTOR0",
+      "scenes": [
+        {"scene": 0, "flags": "0x2001", "results": [1, 0, 0]},
+        {"scene": 1, "flags": "0x2001", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 1, "vars": "000000000000", "notices": []}
+    },
+    {
+      "talk": 1008969,
+      "layout": 4725177,
+      "what": "ACTOR4",
+      "scenes": [
+        {"scene": 5, "flags": "0xf8402efb", "results": [0, 0]},
+        {"scene": 6, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 2, "vars": "000000000000", "notices": [[0, []]]}
+    },
+    {
+      "talk": 1010881,
+      "layout": 5572581,
+      "what": "ACTOR6",
+      "scenes": [
+        {"scene": 11, "flags": "0xf8406efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"content": 32}
+      ],
+      "expect": {"sequence": 3, "vars": "000000000000", "notices": [[1, []]]}
+    },
+    {
+      "duty_cleared": 32,
+      "what": "The Keeper of the Lake cleared (retail moved the quest on as the player used the exit after the clear)",
+      "expect": {"sequence": 4, "vars": "000000000000", "notices": []}
+    },
+    {
+      "enter_territory": 156,
+      "scenes": [
+        {"scene": 19, "flags": "0xf8406efb", "results": [0, 0]},
+        {"scene": 20, "flags": "0xf8486efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"minion": 119}
+      ],
+      "expect": {"sequence": 5, "vars": "000000000000", "notices": [[3, []]]}
+    },
+    {
+      "talk": 1010881,
+      "layout": 5572581,
+      "what": "ACTOR6",
+      "scenes": [
+        {"scene": 21, "flags": "0x2000", "results": [0, 0]}
+      ],
+      "expect": {"sequence": 6, "vars": "000000000000", "notices": [[4, []]]}
+    },
+    {
+      "talk": 1010857,
+      "layout": 5578855,
+      "territory": 351,
+      "what": "ACTOR8",
+      "scenes": [
+        {"scene": 25, "flags": "0x2000", "results": [0, 0]},
+        {"scene": 26, "flags": "0xf8402efb", "results": [0, 0]}
+      ],
+      "effects": [
+        {"zone": 351}
+      ],
+      "arrivals": [[0.8, 0.0, -4.82, -0.552]],
+      "expect": {"sequence": 255, "vars": "000000000000", "notices": [[5, []]]}
+    },
+    {
+      "talk": 1010858,
+      "layout": 5578527,
+      "what": "ACTOR11",
+      "scenes": [
+        {"scene": 32, "flags": "0x2000", "results": [1, 0, 0, 0]}
+      ],
+      "expect": {"completed": true, "notices": []}
+    }
+  ]
+}

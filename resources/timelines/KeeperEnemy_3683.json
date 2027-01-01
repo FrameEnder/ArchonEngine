@@ -1,0 +1,63 @@
+{
+    "autoattack_action_id": 872,
+    "recorded_amounts": {
+        "872": {
+            "players": 743
+        },
+        "347": {
+            "players": 873
+        },
+        "3515": {
+            "players": 2413
+        },
+        "976": {
+            "players": 1005
+        }
+    },
+    "timeline_always_plays": false,
+    "timepoints": [
+        {
+            "time": 0.3,
+            "data": {
+                "type": "action",
+                "action_id": 347,
+                "target": "target"
+            }
+        },
+        {
+            "time": 1.3,
+            "every": 51.2,
+            "data": {
+                "type": "action",
+                "action_id": 3515,
+                "target": "itself"
+            }
+        },
+        {
+            "time": 14.1,
+            "every": 7.9,
+            "data": {
+                "type": "action",
+                "action_id": 976,
+                "target": "target"
+            }
+        },
+        {
+            "time": 34.0,
+            "every": 40.0,
+            "data": {
+                "type": "action",
+                "action_id": 1057,
+                "target": "other"
+            }
+        }
+    ],
+    "from_pull": true,
+    "comment": "The great toad (BNpcBase 3683): 347 half a second after its pull, drawing its target in, and 3515 a second after; 976 at 14.3 and 24.4 s later, 1057 at 21.7, 3515 again 25.6 s after the first. When 347 and 1057 come again is a guess. Both runs: 976 a median 7.9 apart, 1057 at 21.6 and 46.7; 3515 came again in one of the two (e5086d50, the same day's second run, counted in.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: the first of two runs with Duty Support (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "run_speed": 9.0,
+    "animation_locks": {
+        "347": 1.0,
+        "976": 1.4,
+        "3515": 2.8
+    }
+}

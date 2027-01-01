@@ -34,6 +34,27 @@ running to their monoliths, Garuda kept at the north till they're off, the bots 
 on the Navel's floor. Read by eye as well. The bots come in at their places in the formation, not at the eight spots a retail
 party had round the entrance (in the captures for three duties; no layout object has them, and what gives them isn't known.)
 
+## The Rising Chorus and the Keeper of the Lake (2026-12-31, unplayed)
+
+Quest 366's steps are retail's, from one run in two halves. The duty is from two runs
+([Dungeons](dungeons.md#the-keeper-of-the-lake)): three pulls of each of its first two bosses, two of the last. **Guesses**, each
+marked where it stands in `content/cfc_32.lua`:
+
+* **Einhander**: which of the three places across from him has no tank (seen: straight across, and next to it twice), which tank he leaps to,
+  and on which side of the line the party goes.
+* **The gunship**: that "below half" is half (between 37 and 54 %), and which of the eight spots a run starts from. 3392 hit nobody: its
+  amount is 3482's.
+* **Midgardsormr**: what comes after his second round (the two again; he fell there both times), which rows and which Phantom each time (at
+  random), Antipathy a second time if the dragons stand longer than 43 s (none here), and what a full gauge does (his Animadversion
+  twenty times as hard, as the Praetorium's: 5200 of 10000 was the most.)
+* **The lines** of a party with both a tank and a healer, or missing the Lancer or the Thaumaturge.
+* **Coffers**: two openings of each but one (416's, once), no two alike: what else they hold isn't known. 419 wasn't there.
+* 5072833's path back to its first point: both runs pulled it before it came round. That 2475 and 2476 take turns.
+* What ActorControl 49 tells the client (sent as retail did).
+
+The first visit may have no navmesh till the server has made it: the enemies then walk straight at whom they're after, and
+none wanders.
+
 ## Bob's marks of 2026-12-31 (unplayed)
 
 * **The Scenario Guide** ([Quests](quests.md#scenario-guide)): which of several main scenario quests in the journal retail shows (the

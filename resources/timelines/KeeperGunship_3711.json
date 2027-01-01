@@ -1,0 +1,11 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {},
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "comment": "The gunship that flies over the stern (BNpcBase 3711, layout 5674170, unseen by targeting): it goes where the director sends it and uses 3500 as its helper's 3482 comes down (content/cfc_32.lua). The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: one run with Duty Support, one pull of everything (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86).",
+    "animation_locks": {
+        "3500": 2.1
+    },
+    "run_speed": 12.0
+}

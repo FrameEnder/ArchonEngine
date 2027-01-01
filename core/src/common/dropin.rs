@@ -105,6 +105,15 @@ pub enum DropInObjectData {
         /// more without moving in Bob's Chronofoil captures.)
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         stationary: bool,
+        /// If set, it wanders about while idle in a duty too, at most this many yalms from where it stands; without it a
+        /// duty's NPCs wait where they're put. Retail's dungeons' enemies walk to a spot within 6 yalms of theirs, stand
+        /// 20 to 32 s and walk on (`questkit idle-walks`, which writes this and `patrol`.)
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        wanders: Option<f32>,
+        /// If set, the layout ID of the `server_path` (this drop-in's) it walks while idle, point to point and round again
+        /// (34 of nine dungeons' enemies.)
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        patrol: Option<u32>,
         /// If set, SpawnNpc's character data flags as retail sent them, instead of what `hostile` gives (0x2 or 0).
         /// Retail sends 0x1 for passive enemies, 0x2 for aggressive ones and 0x4 for guards (the Brass Blades and
         /// Flames, Mor Dhona's), which shows no nameplate (Bob's Chronofoil captures of 2026-10-18 and 19.)

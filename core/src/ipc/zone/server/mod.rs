@@ -1460,6 +1460,14 @@ pub enum ServerZoneIpcData {
         #[bw(map = write_packed_position)]
         position: Position,
     },
+    /// (FrameEnder fork.) Several actors play an ActionTimeline row each, in the same moment: ten of them, `0xE0000000` and 0
+    /// for none. In the Keeper of the Lake each of the six who bring Einhander's tanks sent one as it let its tank go, itself
+    /// leaving (4573) and the tank coming down (4561) (Bob's Chronofoil capture a65853e2, seventeen of them.)
+    ActionTimelineSync {
+        actors: [ObjectId; 10],
+        #[brw(pad_after = 4)]
+        timelines: [u16; 10],
+    },
     /// The answer to the player's `LootRoll` (the same capture): `result` 1 with the `roll` (need or greed), 4 passed,
     /// 8 refused (a unique item they had already.)
     LootRollResult {
@@ -2318,6 +2326,28 @@ mod tests {
         assert_eq!(write(learned), hex("00000000 00000000 00000000 00000000"));
         learned[0] = 1;
         assert_eq!(write(learned), hex("01000000 00000000 00000000 00000000"));
+    }
+
+    /// One of the seventeen of Bob's Chronofoil capture a65853e2: the bird with 4573, its tank with 4561.
+    #[test]
+    fn two_animations_together_as_retail_sent_them() {
+        use binrw::BinWrite;
+        let mut actors = [ObjectId(0xE000_0000); 10];
+        actors[0] = ObjectId(0x4000_F71A);
+        actors[1] = ObjectId(0x4000_F714);
+        let mut timelines = [0; 10];
+        timelines[..2].copy_from_slice(&[4573, 4561]);
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        ServerZoneIpcData::ActionTimelineSync { actors, timelines }
+            .write_le(&mut cursor)
+            .unwrap();
+        assert_eq!(
+            cursor.into_inner(),
+            hex(
+                "1af70040 14f70040 000000e0 000000e0 000000e0 000000e0 000000e0 000000e0 000000e0 \
+                 000000e0 dd11d111 00000000 00000000 00000000 00000000 00000000"
+            )
+        );
     }
 
     /// Retail's first NpcRush of Bob's Chronofoil capture 5458beb9: 20 yalms in 1.33 s.

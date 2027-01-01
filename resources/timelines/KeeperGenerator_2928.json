@@ -1,0 +1,8 @@
+{
+    "autoattack_action_id": 0,
+    "recorded_amounts": {},
+    "timeline_always_plays": false,
+    "timepoints": [],
+    "fixed": true,
+    "comment": "The magitek generators the Reapers draw on (BNpcBase 2928, 2563 HP): they never move, turn or attack, and nothing but their fall is theirs (content/cfc_32.lua.) The Keeper of the Lake (territory 1063, ContentFinderCondition 32, level 50). Bob's Chronofoil capture a65853e2 of 2026-12-31, visit 0.2: one run with Duty Support, one pull of everything (`questkit chronofoil --battle`, `npc-audit`, and packet by packet). `players` is what an action does to one geared like him: the median of the hits on him and on Duty Support's members, each over its share of his (the Marauder 0.37 of a physical hit and 0.4 of a magical one, the Lancer 0.86)."
+}
