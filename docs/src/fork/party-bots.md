@@ -874,7 +874,7 @@ boss falls) the bots keep near the one they follow as before. Not seen in game y
 Bob cleared the Navel (Hard) with nine deaths among his seven bots and three marks: "the tank keeps dying and IDK why",
 "the fight seems to be killing the player bots more then it should", "much death here". Seven of the nine were Mountain Buster
 (643), two the off-tank falling off. Of the 40 hits of it and Rock Buster (1360), both cones of 120 degrees with no cast,
-25 were on damage dealers and healers; in retail's two pulls with eight (captures 4e6e5a6c and c7913fc7) every one was on a
+22 were on damage dealers and healers; in retail's two pulls with eight (captures 4e6e5a6c and c7913fc7) every one was on a
 tank. What let them, each fixed for every boss fight:
 
 | What | Now |

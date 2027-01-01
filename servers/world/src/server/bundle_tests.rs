@@ -7258,7 +7258,7 @@ fn the_duty_finders_bots_come_into_the_navel_alive() {
 
 /// Bob's marks of 2027-01-01 in the Navel (Hard), "the tank keeps dying", "the fight seems to be killing the player bots more
 /// then it should": as the boulders went off his party stood in the one gap they'd left with their Paladin, 5 yalms before
-/// Titan (at 238 s of his capture, below), and stayed there. His Rock Buster took five of them and his Mountain Buster, four
+/// Titan (at 238 s of his capture, below), and stayed there. His Rock Buster took four of them and his Mountain Buster, four
 /// seconds on, two for good. Retail's only ever hit the tanks. They go round to his sides and back, and the tank keeps
 /// him off himself and turned away from them.
 #[test]

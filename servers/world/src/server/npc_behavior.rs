@@ -725,7 +725,7 @@ const SWINGS_PAST_ITS_EDGE: f32 = 2.5;
 
 /// How far (centre to centre) a big enemy swings from, standing, when its timeline doesn't say (`attack_range` is the one
 /// for everyone, 5 yalms): `SWINGS_PAST_ITS_EDGE` past its hitbox. Retail's furthest swings at someone standing still, 98 of
-/// 100, were 2.5 to 4.1 yalms past the edges of fourteen enemies of 1.5 to 5.25 yalms (Bob's Chronofoil captures, 15 to 200
+/// 100, were 2.5 to 4.1 yalms past the edges of twelve enemies of 1.5 to 5.25 yalms (Bob's Chronofoil captures, 15 to 200
 /// swings each: the Navel (Hard)'s Titan, 5.25, from 8.0; the Bowl of Embers (Hard)'s Ifrit, 5.0, from 8.0.) At 5 from his
 /// middle Titan walked onto his tank, inside him, and his cones went wherever the tank's next step was (2027-01-01.)
 pub fn reach_from_edge(attack_range: f32, hitbox: f32) -> f32 {
@@ -4614,7 +4614,7 @@ pub(crate) const LEAST_LOCK: f32 = 0.1;
 const TURNED_FOR: Duration = Duration::from_millis(1500);
 
 /// The way an enemy's instant cone or line, used on itself, goes: to whom it fights where they stand as it's used, as all
-/// but the three of retail's fifteen Rock and Mountain Busters whose tank was on the move (Titan, Bob's captures 4e6e5a6c and
+/// but two of retail's fifteen Rock and Mountain Busters whose tank was on the move (Titan, Bob's captures 4e6e5a6c and
 /// c7913fc7: to within a hundredth of a radian.) Turned only with its own steps, twice a second, Titan's went 205 degrees
 /// wide of a tank that ran through him and took four of the rest (Bob's run of 2027-01-01.) None where its director turned it
 /// just now, or holds it.

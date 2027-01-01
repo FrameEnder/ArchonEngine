@@ -43,7 +43,7 @@ const UNDER: f32 = 1.0;
 
 /// What's in front of a boss: towards whoever holds it, where its cones go. Only they stand there. Retail's fifteen Rock
 /// Busters and ten Mountain Busters' hits in Bob's captures 4e6e5a6c and c7913fc7 were all on tanks; in his run of 2027-01-01
-/// 25 of 40 were on the rest, whom a Mountain Buster kills (seven deaths of nine.)
+/// 22 of 40 were on the rest, whom a Mountain Buster kills (seven deaths of nine.)
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Front {
     pub at: Vec3A,
