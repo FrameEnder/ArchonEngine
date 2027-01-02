@@ -200,8 +200,8 @@ fn loot_message(network: &mut NetworkState, instance: &Instance, kind: u32, para
 }
 
 /// What an opened coffer holds: its pick from what isn't a mount or minion (`contents`), and then each mount and
-/// minion it may hold, each at the duty's rate (`drop_rates::mounts_minions_percent`, 90 % unless ArchonEngine
-/// ControlPanel's Drop rates says otherwise: Bob, 2026-11-10.)
+/// minion it may hold, each at the duty's rate (`drop_rates::mounts_minions_percent`, 90 % unless Zodiark's
+/// Drop rates says otherwise: Bob, 2026-11-10.)
 fn roll_contents(instance: &Instance, game_data: &mut GameData, base_id: u32) -> Vec<u32> {
     let place = game_data.drop_place(instance.zone.id, instance.content_finder_condition_id);
     let percent = drop_rates::mounts_minions_percent(&place);

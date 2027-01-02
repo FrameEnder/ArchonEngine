@@ -14,7 +14,7 @@
 //!   a restart: everyone online is told the new festivals (`ActorControlSelf` SetFestival), and a zone's layers
 //!   follow at the next zone change.
 //!
-//! ArchonEngine ControlPanel's Dashboard -> Events writes the file.
+//! Zodiark's Dashboard -> Events writes the file.
 
 use std::{
     path::PathBuf,

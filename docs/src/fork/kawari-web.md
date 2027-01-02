@@ -1,7 +1,7 @@
-# ArchonEngine ControlPanel
+# Zodiark
 
-ArchonEngine ControlPanel (`FrameEnder/Kawari-Web`, Flask, currently **2.30.0** on `main`, which `UI-Redesign` was
-merged into on 2026-11-14, and on `Windows`; it was Kawari Web until 2.26.0) runs beside the server in its own container. Its README is the user guide
+Zodiark (`FrameEnder/Zodiark`, Flask, currently **2.39.0** on `main`, which `UI-Redesign` was
+merged into on 2026-11-14, and on `Windows`; it was Kawari Web until 2.26.0 and ArchonEngine ControlPanel until 2.39.0) runs beside the server in its own container. Its README is the user guide
 (setup, pages, service, forges, builds); this page is about **how its features work** and how they depend on the fork.
 Code: `kawari_core/` (logic, no Flask) and `kawari_web/` (blueprints, templates). The repository, the Python packages
 (`kawari_web`, `kawari_core`), the container and the systemd unit keep their `kawari-web` names, so nothing installed
@@ -9,10 +9,10 @@ has to move.
 
 ## The Windows branch (2026-11-14)
 
-`Windows` is the same ControlPanel on Windows, still in Podman, kept feature for feature with `main`: every change on
+`Windows` is the same Zodiark on Windows, still in Podman, kept feature for feature with `main`: every change on
 `main` is merged into it in the same session (both branches' `CLAUDE.md` say so; the Windows one says how). Podman for
 Windows runs containers in a Linux VM (`podman machine`, WSL2), so everything in a container is shared and unchanged:
-the ControlPanel's image, the game server, the source build, kawari-questdump. What runs outside a container differs:
+Zodiark's image, the game server, the source build, kawari-questdump. What runs outside a container differs:
 
 * **`run.ps1`** (for `run.sh`): starts the machine, finds its API socket with `podman info`'s RemoteSocket (rootless
   `/run/user/1000/podman/podman.sock`, rootful `/run/podman/podman.sock`) and mounts it, builds for uid 1000 (the
@@ -23,8 +23,8 @@ the ControlPanel's image, the game server, the source build, kawari-questdump. W
   (`podman_api.container_spec`, so the server's game folder from Setup, the build's and questdump's mounts), for
   settings.conf's `DATA_DIR` and for `KAWARI_HOST_DATA_DIR`.
 * **`install-service.ps1`** (for `install-service.sh` and the Quadlet unit): a log-on scheduled task starts the machine
-  and the container; `podman-restart` enabled in the machine brings back every `unless-stopped` container (the
-  ControlPanel and the game server); `-Firewall` adds Windows Firewall rules for the ControlPanel's port and 21058-21063.
+  and the container; `podman-restart` enabled in the machine brings back every `unless-stopped` container (Zodiark
+  and the game server); `-Firewall` adds Windows Firewall rules for Zodiark's port and 21058-21063.
 * **`diagnose.ps1`** (for `diagnose.sh`), the pages' Linux instructions given in PowerShell (Overview, Setup's game
   path), `os.getuid` and `AF_UNIX` guarded for Python run on Windows itself.
 
@@ -165,7 +165,7 @@ cleared by hand (Diagnostics).
 
 ## Look and admin layout (2.19.0)
 
-The redesign (branch `UI-Redesign` of Kawari-Web, not yet merged) starts with the parts every page shares:
+The redesign (branch `UI-Redesign` of Zodiark's repository, not yet merged) starts with the parts every page shares:
 
 * `static/style.css` is rewritten around design tokens: a dark slate theme, the light theme kept, status shown as
   coloured dots and callouts. Every class the templates already used is restyled, so pages that haven't been redone
@@ -186,11 +186,12 @@ The pages themselves are redone in later commits on the same branch, from the de
 2.19.1 fixed a 500 on Quest Progress: the layout kept its page lookup in a variable named `page`, which hid the
 page number Quest Progress passes. The layout's variables are `_adm_*` now.
 
-## Branding: the ArchonEngine ControlPanel name, logo and favicon (2.26.0, the logo's shadow 2.26.1)
+## Branding: the Zodiark name, logo and favicon (2.26.0, the logo's shadow 2.26.1)
 
-Kawari Web became ArchonEngine ControlPanel. What a visitor sees by default:
+Kawari Web became ArchonEngine ControlPanel in 2.26.0, and that became Zodiark in 2.39.0 (Bob, 2027-01-01, so it's told from the
+server, ArchonEngine). What a visitor sees by default:
 
-* **Name**: `webdb.BRANDING_DEFAULTS["site_name"]` is "ArchonEngine ControlPanel" (the page titles, the top bar, the
+* **Name**: `webdb.BRANDING_DEFAULTS["site_name"]` is "Zodiark" (the page titles, the top bar, the
   admin sidebar, the Home page's heading); the footer says "Powered by ArchonEngine" and How to connect "an
   ArchonEngine server". The panel's own messages (its start-up banner, the diagnostics repository's first README,
   Quest Lab's "Made by", the Auracite exporter it writes into a backup's metadata) use the name too.
@@ -214,16 +215,17 @@ Kawari Web became ArchonEngine ControlPanel. What a visitor sees by default:
 * **Accent**: `#b170c2`, the mark's hue (288°) light enough for buttons on both themes (5.4:1 on the dark ground).
 
 A panel already set up has its branding stored (the Branding page saves every field), so `webdb.init()` runs
-`_migrate_branding` once: a stored name "Kawari", globe emoji or `#5aa9f0` accent, Kawari Web's defaults, becomes
-today's default, and `branding_defaults = 2` in the `setting` table records that it ran; anything else saved is kept,
+`_migrate_branding` once for each change of the defaults (`OLD_BRANDING_DEFAULTS`): a stored name "Kawari", globe emoji or
+`#5aa9f0` accent, Kawari Web's defaults (2), or the name "ArchonEngine ControlPanel" (3, since 2.39.0), becomes today's
+default, and `branding_defaults` in the `setting` table records how far it ran; anything else saved is kept,
 and setting one of the old values again afterwards sticks. Checked with Flask's test client (an emoji, an uploaded
 logo, a logo whose file is gone, a restart after "Kawari" was set again) and screenshots of Home on both themes, the
 admin Overview, Branding and sign-in, the 390 px phone header and the favicon in light and dark browsers.
 
-The plugins and the Glamour Collector were renamed with it where they show the name: Kawari Probe 0.7.1 and Kawari
-Recorder 2.7.1 (messages, the *Send to ArchonEngine ControlPanel* section; their config keys `KawariWebUrl` and
-`KawariWebToken` are unchanged, so settings carry over) and the Glamour Collector 1.2.1 (its popup's section, *Send to
-ControlPanel* and *Load from ControlPanel*, short enough for the popup's buttons). The world server's `!mark` reply
+The plugins and the Glamour Collector were renamed with it each time where they show the name: for Zodiark, Kawari Probe 0.7.5
+and Kawari Recorder 2.7.2 (messages, the *Send to Zodiark* section; their config keys `KawariWebUrl` and
+`KawariWebToken` are unchanged, so settings carry over) and the Glamour Collector 1.2.2 (its popup's section, *Send to
+Zodiark* and *Load from Zodiark*, short enough for the popup's buttons). The world server's `!mark` reply
 names it too.
 
 ## Player pages, announcements and shop pictures (2.20.0)
@@ -253,7 +255,7 @@ names it too.
 
 Overview compares the client's `.ver` files (`ffxivgame.ver`, `boot/ffxivboot.ver`, `sqpack/exN/exN.ver`) with the
 active build's supported versions (`SUPPORTED_GAME_VERSION` and friends, the *Supports* Updates shows), the same way the
-patch server does (`versions.compare_client`). ArchonEngine ControlPanel's container mounts only the data folder, so the
+patch server does (`versions.compare_client`). Zodiark's container mounts only the data folder, so the
 game folder usually isn't visible to it: `kawari_web/clientver.py` then starts a short-lived container from the server's
 image with the install's folder (the game path's parent, so `boot/` is included) mounted read-only at `/client`, and
 `/bin/sh` prints each `.ver` file. The answer is cached for ten minutes (one minute after a failure); **Check again**
@@ -406,7 +408,7 @@ the Glamour Collector extension uses ([Tools](tools.md#glamour-collector-toolsgl
 | `GET /api/glamours` | `text` (the file) and its counts |
 | `POST /api/glamours` | `{"text": "..."}` (or the text as the body, up to 2 MB) replaces the list; refused (400) without a single `==` header |
 
-The extension reaches ArchonEngine ControlPanel wherever the browser can, on the LAN or over Tailscale: it asks Chrome
+The extension reaches Zodiark wherever the browser can, on the LAN or over Tailscale: it asks Chrome
 for that address (an optional host permission), which also spares the API any CORS headers. Checked with Flask's test
 client (no token 401, a non-admin's 403, a list written with its backup) and with the extension in Chromium against a
 test server (connect, the dropdown from the class list, send, load).
@@ -546,7 +548,7 @@ the client draws it, who hit whom for how much, knockbacks, deaths and the playe
 * Actors show by numbers (BNpcBase and level), since there's no BNpcName list read from the game yet; the actions are
   named.
 * Checked against Bob's bundle 20261104-204423 (The Lominsan Way's quest battle: Rive's line at the player, the hit and
-  its knockback) and the retail run of Ul'dah's Most Wanted (Chronofoil a763f0a0), in a test ArchonEngine ControlPanel
+  its knockback) and the retail run of Ul'dah's Most Wanted (Chronofoil a763f0a0), in a test Zodiark
   with an action index built from exported sheets; not yet on Bob's server with its own game install.
 
 ## Diagnostics (Dashboard → Diagnostics)
@@ -583,6 +585,12 @@ bundle's README names the battles received in its window. `/api/diag/ping` answe
 diag-battle/1`. Can also point
 `filesystem.navimesh_path` at `<data>/navimesh` so navmeshes survive rebuilds. Bundle format:
 [Recorder and diagnostics](recorder-and-diagnostics.md).
+
+## The name (2.39.0)
+
+Everywhere the panel names itself it's Zodiark, and its harness gives its version as `zodiark` (`controlpanel` before). What
+installs depend on keeps its name: the packages, the service, the container and the image (`kawari-web`), and this page's file.
+On Windows the scheduled task and the firewall rule are "Zodiark", and `install-service.ps1` removes the ones of the old name.
 
 ## A throwaway container's volume (2.38.3)
 
@@ -621,7 +629,7 @@ Since 2.38.1 `build` fails on an error line in the stream or when no image carri
 Installed card on Updates warns when the active build has no image; and the harness's status says whether the
 container runs the active build's image. A session reads `server.runs_active_build` before reading a run: false
 means the run is of another build than `build` names. (Why the image build failed that day isn't known: the job's
-log isn't kept past the ControlPanel's restart.)
+log isn't kept past Zodiark's restart.)
 
 ## The harness (`/dashboard/harness`, 2.31.0)
 

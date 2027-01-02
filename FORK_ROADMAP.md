@@ -16,7 +16,7 @@ short version and the plan.
 - **Travel**: attunement animation, Teleport unlocked by a second aetheryte.
 - **Opcodes**: `fork_opcodes.yml`, read from `ffxiv_dx11.exe` at startup; `kawari-opcodescan`. Merged upstream through 7.57.
 - **Tools**: `kawari-questdump` (dump, chain, extract, disasm, index, items), packet capture, `!rawpacket`, `!rawsweep`, `!directorscene`, `!forkopcodes`.
-- **Kawari Web** (separate repo): Quest Lab, quest progress, Diagnostics, and the Shop (gil and play coins, delivered by moogle mail).
+- **Zodiark** (separate repo): Quest Lab, quest progress, Diagnostics, and the Shop (gil and play coins, delivered by moogle mail).
 
 ## Where the code stands
 

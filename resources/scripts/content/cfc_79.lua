@@ -5,7 +5,7 @@
 -- 136 s; 6064cd09, 158 s), read side by side with her health (`questkit chronofoil --battle`, the ledgers and the
 -- visits' packets), and The Scrub's guide of the trial (his transcript, the same day) for what they didn't show.
 -- Numbers only. "Three of three" and the like are of those pulls. What's a guess says so, and is listed in
--- docs/src/fork/known-issues.md. The game's sheets were read through the ControlPanel's harness for what the actions,
+-- docs/src/fork/known-issues.md. The game's sheets were read through Zodiark's harness for what the actions,
 -- statuses and NPCs are.
 --
 -- Who's there (drop-in `territory_377.json`, all the director's): Shiva (base 3100, 305372 HP); nine helpers (3105),

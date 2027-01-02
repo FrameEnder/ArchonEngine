@@ -11,7 +11,7 @@ connections, streams out of step and stalls, and what was built from it. **None 
 | A panic in the world server | 10 in 10 bundles, from 4 places (`fate.rs:54`, `actor.rs:174` six times in a morning, `actor.rs:181` twice, `bitmask.rs:117`) | **The whole server ended**: the release profile aborts on a panic, and it's the last line of each of those logs. `kawari-run` waits for each server once, so the world stayed down, with the lobby and login still up, until the container was restarted. | Each bug fixed as it was found; nothing stopped the next one doing the same. |
 | A client's stream out of step (Oodle) | 5 bundles (2026-10-16 three times, 2026-10-30, 2026-11-10), up to 316 unreadable packets each | The client froze or loaded forever: nothing it sent could be read again, and it wasn't told. | Two causes fixed (a slow sheet read; a read holding two packets, `take_packets`); the failure itself left as it was. |
 | The world's tick holding the turn | 3 times on 2026-11-14, each right after a start, 45 s | No one could log in for 45 s after every start or deploy: the first tick made 927 world bots at 45 ms each. | Logged by the watchdog; not looked into. |
-| A connection opened and closed with nothing sent | 44 | Two error lines each (the ControlPanel's port check). | Noise among the errors that matter. |
+| A connection opened and closed with nothing sent | 44 | Two error lines each (Zodiark's port check). | Noise among the errors that matter. |
 | "timed out" drops | 14 zone, 100 chat, 389 lobby | The ordinary end of a client that closed, or of a stream out of step (above). | — |
 
 The client's own crashes (the Stone Vigil's exit on 2026-11-07, the teleport of 2026-10-27, the battle talk, the FATE

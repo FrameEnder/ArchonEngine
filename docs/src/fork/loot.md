@@ -179,8 +179,8 @@ Every rate but `mounts_minions` is a multiplier in percent of the server's own (
   (a script's `AddExp`). It scales the server's amount before rested and chain bonuses, which apply as they did.
 
 Not changed: gathering, fishing and crafting yields; the items a quest gives; gil from vendors, the marketboard and
-retainers. ArchonEngine ControlPanel's Dashboard → Drop rates writes the file
-([ArchonEngine ControlPanel](kawari-web.md#drop-rates-dashboard--drop-rates-2320)). Tests `the_nearest_setting_wins`,
+retainers. Zodiark's Dashboard → Drop rates writes the file
+([Zodiark](kawari-web.md#drop-rates-dashboard--drop-rates-2320)). Tests `the_nearest_setting_wins`,
 `mounts_and_minions_are_a_chance_and_format_1_is_still_read`, `gil_and_exp_by_source`, `a_count_at_a_rate`
 (`drop_rates.rs`), `a_coffer_s_pick_at_the_owner_s_rates` (`loot.rs`), `drops_at_the_owner_s_rates` (`quest.rs`). Not
 played.

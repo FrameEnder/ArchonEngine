@@ -79,7 +79,7 @@ first), `capture::tests::lines_are_written_out_on_a_timer_not_per_packet`.
 
 ### Initialize is a frame by itself (found the same day)
 
-The first build with frames (`63a5f8c`) never got past the loading screen. Read through the ControlPanel's harness
+The first build with frames (`63a5f8c`) never got past the loading screen. Read through Zodiark's harness
 (Bob's capture zone-1794666511-ClientId2): the login's first frames went as before and the client answered; then the
 zone-in went out as one frame of 34 segments beginning with the Initialize segment (then InitializeObfuscation,
 InitResponse, OwnedHousing, ZoneInit, the quest lists...), and the client sent nothing but a keep-alive every 11 s

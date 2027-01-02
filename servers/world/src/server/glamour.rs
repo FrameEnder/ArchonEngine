@@ -1,5 +1,5 @@
 //! Glamours for party bots: a list the server's owner writes, `glamours.txt` in the server's data folder (beside the
-//! databases; kept out of git, as the item names in it are the game's; Kawari Web's glamour API writes it), each an outfit for one sex or either, and for some classes or any. The
+//! databases; kept out of git, as the item names in it are the game's; Zodiark's glamour API writes it), each an outfit for one sex or either, and for some classes or any. The
 //! names are matched to items, dyes and classes in the game's data (the Item, Stain and ClassJob sheets) when the file
 //! is read, which is again whenever it changes. A bot wears one of the outfits for its sex and class over its gear
 //! (`docs/src/fork/party-bots.md`, "Glamours").
@@ -31,7 +31,7 @@ use physis::race::Gender;
 
 use crate::GameData;
 
-/// The list's file name: in the server's data folder, `$KAWARI_DATA` (`/kawari/data` in Kawari Web's container, the
+/// The list's file name: in the server's data folder, `$KAWARI_DATA` (`/kawari/data` in Zodiark's container, the
 /// folder that's mounted from the host and kept, with the databases), or else the working directory.
 pub const GLAMOUR_FILE: &str = "glamours.txt";
 

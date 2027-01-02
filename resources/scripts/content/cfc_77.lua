@@ -4,7 +4,7 @@
 -- Three retail runs, four pulls (Bob's Chronofoil captures of 2026-12-15): a36714ff (a wipe after 196 s, then a
 -- clear in 273 s), 13db7328 (a clear in 200 s) and c121cda7 (a clear in 201 s); `questkit chronofoil --battle`, the
 -- ledger and the visits' packets. Numbers only. The game's Action, Status, EObj, BNpcBase and InstanceContent sheets
--- were read through the ControlPanel's harness the same day for what the actions and statuses are. Connor's twelve
+-- were read through Zodiark's harness the same day for what the actions and statuses are. Connor's twelve
 -- captures (his CaptureState.json's list, the two unfinished ones read too) end in the East Shroud with quest 3885
 -- at sequence 5: none goes in.
 --

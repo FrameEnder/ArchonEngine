@@ -2,7 +2,7 @@
 //! level from 1 to 100 by doing quests, as players do, along the quest paths of Questionable
 //! (<https://github.com/PunishXIV/Questionable>, AGPL-3.0 as Kawari is). Its files hold the game's text (quest and NPC
 //! names in their file names and comments), so none of it is in git: the server reads a checkout of it at runtime
-//! (`$KAWARI_DATA/questionable`, which ArchonEngine ControlPanel downloads), as it reads the game's files.
+//! (`$KAWARI_DATA/questionable`, which Zodiark downloads), as it reads the game's files.
 //!
 //! * `QuestPaths`: each quest's steps from Questionable (territory, position, the NPC or object, what's done there.)
 //! * `Routes`: the quests a bot levels through, from the game's Quest sheet: its level, the quests before it, and only

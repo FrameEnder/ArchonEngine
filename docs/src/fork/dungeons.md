@@ -1057,7 +1057,7 @@ From Bob's Chronofoil captures of 2026-11-06, during Lord of Crags (quest 857, w
 Finder with three other players), each won at the first attempt. Read with `questkit chronofoil --battle` and the
 visits' packets (numbers only), with Cactbot's titan-nm timeline (see [Sources](sources.md)) for what the runs don't
 show. ContentFinderCondition 57 (ShortCode `s1fa_re`), territory 1046 (`ffxiv/sea_s1/fld/s1fa`), InstanceContent
-20002: Bob's `content-index.json` (ControlPanel's *Build the content index*, 2026-11-06). The drop-in appends
+20002: Bob's `content-index.json` (Zodiark's *Build the content index*, 2026-11-06). The drop-in appends
 `bg/ffxiv/sea_s1/fld/s1fa/level/planmap.lgb`.
 
 **Enemies** (drop-in `s1fa_re_planmap.json`, all `nonpop`: the director spawns them; level 34): Titan (BNpcBase 246,
@@ -2504,7 +2504,7 @@ game.** Its ShortCode isn't known here, so the script is `content/cfc_66.lua`; i
 
 **Gone over again on 2026-12-04** (Bob, before playing it: "go over your attempt to recreate it scruitinize every
 detail"): every call the script makes in `questkit duty-sim` set beside both runs' packets, the Action sheet's rows
-29187 to 29217 read through the ControlPanel's harness, and each enemy's hits measured again. What was wrong, and is
+29187 to 29217 read through Zodiark's harness, and each enemy's hits measured again. What was wrong, and is
 right below:
 
 | What | It was | Retail |
@@ -2680,8 +2680,8 @@ Built on 2026-12-09 from Bob's Chronofoil captures 1890bb0c (battle 2.1: three w
 data from the internet") against [the Console Games Wiki's page](https://ffxiv.consolegameswiki.com/wiki/The_Whorleater_(Hard)),
 [Gamer Escape's](https://ffxiv.gamerescape.com/wiki/The_Whorleater_(Hard)),
 [thonky.com's guide](https://thonky.com/final-fantasy-xiv/duties/the-whorleater-hard), The Scrub's guide (Bob's
-transcript), and the game's Action, Status, Knockback, GimmickAccessor, BNpcName and EObj rows, read through the
-ControlPanel's harness ([below](#what-the-second-look-changed-2026-12-09)). **Untested in game.** The script is
+transcript), and the game's Action, Status, Knockback, GimmickAccessor, BNpcName and EObj rows, read through Zodiark's
+harness ([below](#what-the-second-look-changed-2026-12-09)). **Untested in game.** The script is
 `content/cfc_72.lua`, the drop-in `territory_281.json`, the timelines `WhorleaterHard*_<base>.json`.
 
 **Bob's first run, 2026-12-10** (server capture zone-1796928844, read through the harness; his mark "this fight is
@@ -2817,9 +2817,9 @@ cliping into the terrain" (marks in `zone-1797021353-ClientId2` and `zone-179702
 on the first gave 46 findings, every one of them what `1a75e63` had changed: the head moved and turned, 1853's lock
 was 0.1 and 1860's, 1876's and 1855's 0.6 (the defaults), the helpers took the head's name before each 1877
 (ActorControl 417, 98 [2550], 417) and the first two of them took turns (`cfc_72.lua` stopped both in `1a75e63`), the
-tail never showed. The server was running `0f066cb0e`: the ControlPanel's install of `c1776d858` had failed to build
-its image and gone on (ControlPanel, "An install whose image wasn't built"). Before a run is read, the harness's
-`server.runs_active_build` (ControlPanel 2.38.1) says whether it is of the build `build` names
+tail never showed. The server was running `0f066cb0e`: Zodiark's install of `c1776d858` had failed to build
+its image and gone on (Zodiark, "An install whose image wasn't built"). Before a run is read, the harness's
+`server.runs_active_build` (Zodiark 2.38.1) says whether it is of the build `build` names
 ([Building a duty from captures](duty-procedure.md)).
 
 ### Bob's run of 2026-12-12
@@ -2860,7 +2860,7 @@ Built on 2026-12-15 from **three retail runs, four pulls**, all Bob's Chronofoil
 | c121cda7 | 0.1 | a clear in 201 s (he fell mid-cast) |
 
 Read with `questkit chronofoil --battle`, the ledger, `npc-audit 374` and the visits' packets, with the game's
-Action, Status, EObj, BNpcBase and InstanceContent rows through the ControlPanel's harness for what each action and
+Action, Status, EObj, BNpcBase and InstanceContent rows through Zodiark's harness for what each action and
 status is. **Connor has no run of it**: his `CaptureState.json` lists twelve captures, all twelve are in the zip (the
 two unfinished ones, 137de9a1 and 707068e6, read too: 64 runs of duty 1095 and a few field zones), and the last,
 af05916c, ends in the East Shroud at 04:46 UTC on 2026-11-09 with this quest at sequence 5. Bob's 61a9a4f3 is the
@@ -3082,7 +3082,7 @@ ContentFinderCondition 79, territory 377, InstanceContent 20024 (director 0x8003
 eight**. Built on 2026-12-24 from one retail run and rebuilt the same night from **three, one pull each, all clears**
 (Bob's Chronofoil captures d47efb6a, 159 s, a Paladin; 0053823a, 136 s, a White Mage; 6064cd09, 158 s, a Summoner), with The
 Scrub's guide of the trial (Bob's transcript, 2026-12-24) for what they didn't show. Read with `questkit chronofoil
---battle`, the ledgers, `npc-audit 377` and the visits' packets, the game's sheets through the ControlPanel's harness.
+--battle`, the ledgers, `npc-audit 377` and the visits' packets, the game's sheets through Zodiark's harness.
 Bob's first run was on 2026-12-25 (below). The script is `content/cfc_79.lua`, on the dungeon framework; drop-in `territory_377.json`; timelines
 `AkhAfahHard*`; action scripts `actions/024/AkhAfah*`, `030/AkhAfahHelper_03094`, `031/AkhAfahShiva_03199`. Quest 84
 unlocks it and needs it cleared ([Quests](quests.md)).

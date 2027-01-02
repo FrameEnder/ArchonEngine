@@ -2,13 +2,13 @@
 
 Seasonal and special events: how one is turned on, what the fork has built, and how each was played on retail.
 
-Bob, 2026-11-15: "recreate the entirety of the Keybound event … an Event tab in the ControlPanel to select any
+Bob, 2026-11-15: "recreate the entirety of the Keybound event … an Event tab in Zodiark to select any
 implemented Events to be turned on or scheduled."
 
 ## Turning an event on (2026-11-15)
 
-Where it lives: `servers/world/src/server/game_events.rs`, `resources/events/fork_events.json`, and ArchonEngine
-ControlPanel's Dashboard → Events ([ArchonEngine ControlPanel](kawari-web.md#events-dashboard--events-2331)).
+Where it lives: `servers/world/src/server/game_events.rs`, `resources/events/fork_events.json`, and Zodiark's
+Dashboard → Events ([Zodiark](kawari-web.md#events-dashboard--events-2331)).
 
 **An event is a festival to the client.** ZoneInit's game festivals (eight IDs, each with a phase) decide which of a
 zone's layers are out: an event's NPCs, decorations and objects sit on layers with its festival ID. The UI festivals
@@ -20,10 +20,10 @@ ActorControlSelfs right after its ZoneInit set them one at a time: `[257]`, `[25
 (131328 = 256 with phase 2 in its upper half; category 924 in that version, SetFestival.)
 
 * **`resources/events/fork_events.json`** lists the events the fork has built: `key`, `festival`, `phase`, `quests`,
-  `label` (the festival's name in upstream's `festivals.yml`, for the ControlPanel's page), `duties`, `territories`, `content_entries` (the ContentEntry events that put a duty in the Duty Finder), and when
-  retail ran it (`retail_start`, `retail_end`: Unix seconds, null when not over). The quests' and duties' names the
-  ControlPanel reads from the game. **It's in `resources/events/`, not `resources/data/`**: a build's files leave
-  `resources/data` out (the ControlPanel's source build and CI's artifact: `rsync --exclude /data/`), and the page
+  `label` (the festival's name in upstream's `festivals.yml`, for Zodiark's page), `duties`, `territories`, `content_entries` (the ContentEntry events that put a duty in the Duty Finder), and when
+  retail ran it (`retail_start`, `retail_end`: Unix seconds, null when not over). The quests' and duties' names Zodiark
+  reads from the game. **It's in `resources/events/`, not `resources/data/`**: a build's files leave
+  `resources/data` out (Zodiark's source build and CI's artifact: `rsync --exclude /data/`), and the page
   reads the list from the build. It was in `resources/data` for three commits (`399192f` to `f9e4b0f`), and the
   page listed nothing (Bob, 2026-11-15). **A new event gets an entry here** and
   nothing else to be listed and switched.

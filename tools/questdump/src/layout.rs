@@ -1,7 +1,7 @@
 //! A territory's layout as JSON (`kawari-questdump layout`): its LVB's layer groups (the LGBs), each layer's header
 //! (whether it's active by default, its layer set filter, its festival) and its objects (instance ID, name, kind,
-//! where, and everything physis reads of them), for looking at what the client places and how (ArchonEngine
-//! ControlPanel's harness serves it). The bg, vfx and sound LGBs are left out, as the server leaves them.
+//! where, and everything physis reads of them), for looking at what the client places and how (Zodiark's
+//! harness serves it). The bg, vfx and sound LGBs are left out, as the server leaves them.
 
 use physis::Language;
 use physis::layer::{LayerEntryData, LayerSetReferencedType};

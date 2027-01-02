@@ -115,7 +115,7 @@ For every new duty, and for every change to one:
 
    The duty's page in `dungeons.md` says what was checked and against which captures.
 7. **After every run of Bob's,** first make sure it was of the build you think: `/dashboard/harness/status`'s
-   `server.runs_active_build` true and `build.active` the commit with the change (ControlPanel 2.38.1). If not, the run
+   `server.runs_active_build` true and `build.active` the commit with the change (Zodiark 2.38.1). If not, the run
    is of another build: tell Bob, and don't fix from it what that build doesn't have (2026-12-11: his two runs were of
    `0f066cb0e`, an install of `c1776d858` having failed to build its image). Then read his server capture through the
    harness (`/dashboard/harness/captures/<file>`) and run `npc-audit <territory> --run <it>`, before reading his notes.
@@ -160,7 +160,7 @@ For every new duty, and for every change to one:
   * a clock that would say only the default's 3 s isn't written.
   And two of the audit's: an action a timeline has only a lock or an amount for isn't one it uses, and an NPC with no
   timeline that only swung 870 (Default.json's) or did what its script names needs none. Bob's runs before this were
-  all of `0f066cb0e` (ControlPanel, "An install whose image wasn't built"): no duty has been played with either
+  all of `0f066cb0e` (Zodiark, "An install whose image wasn't built"): no duty has been played with either
   sweep's values yet, so a run that looks wrong is read with `npc-audit <territory> --run` first.
 * 2026-12-15: The Striking Tree (Hard) (374), from one capture's two pulls (a36714ff). Its facts made, its timelines
   written from them (`--write --aims`: the locks, seven aims; no clock, his being the default's 3 s), every action

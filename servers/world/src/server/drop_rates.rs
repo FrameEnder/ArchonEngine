@@ -1,5 +1,5 @@
 //! The rates the server's owner sets: how often and how much items drop, and how much gil and EXP is given
-//! (`drop-rates.json` in the server's data folder, beside `glamours.txt`, `$KAWARI_DATA`; ArchonEngine ControlPanel's
+//! (`drop-rates.json` in the server's data folder, beside `glamours.txt`, `$KAWARI_DATA`; Zodiark's
 //! Dashboard → Drop rates writes it). Read again whenever it changes, so no restart.
 //!
 //! Every rate but one is a **multiplier in percent**: 100 is the server's own (retail's, where it's known), 200 twice
@@ -332,7 +332,7 @@ mod tests {
         assert_eq!(mounts_minions_percent_in(&rates, &duty(58, 4)), 75);
         assert_eq!(mounts_minions_percent_in(&rates, &duty(2, 2)), 50);
         assert_eq!(mounts_minions_percent_in(&Value::Null, &duty(2, 2)), 90);
-        // The file as Kawari Web 2.27.0 wrote it.
+        // The file as Zodiark 2.27.0 wrote it.
         let old = serde_json::json!({
             "format": 1,
             "default": {"mounts_minions": 50},

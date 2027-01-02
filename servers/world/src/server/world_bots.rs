@@ -1,7 +1,7 @@
 //! Players about the world: bots shown as players standing round the big aetherytes and the marketboards, walking
 //! between a zone's places, through its exits into the next zone, into an inn and out again, and teleporting between
 //! aetherytes (docs/src/fork/world-bots.md). Off unless the server's owner turns them on (`world-bots.json` in the data
-//! folder, ArchonEngine ControlPanel's Dashboard → World bots.)
+//! folder, Zodiark's Dashboard → World bots.)
 //!
 //! Every bot is kept here, wherever it is, whether anyone is in its zone or not: who it is, where it stands, what it's
 //! doing and until when. In a zone a player is in, it's an actor of that zone's instance (an NPC shown as a player,

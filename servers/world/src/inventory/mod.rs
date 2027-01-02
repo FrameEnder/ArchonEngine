@@ -1568,7 +1568,7 @@ mod tests {
         inventory.add_in_slot(item(52254), &ContainerType::SaddleBag1, 0);
         let mut doc = serde_json::to_value(&inventory).unwrap();
 
-        // Pages saved without their kind (as Kawari Web's template wrote them): filled in.
+        // Pages saved without their kind (as Zodiark's template wrote them): filled in.
         for page in doc["pages"].as_array_mut().unwrap() {
             page.as_object_mut().unwrap().remove("kind");
         }

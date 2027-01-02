@@ -1,4 +1,4 @@
--- The marketboard (docs/src/fork/marketboard.md). Kawari Web's Marketboard page edits the first three tables; the world
+-- The marketboard (docs/src/fork/marketboard.md). Zodiark's Marketboard page edits the first three tables; the world
 -- server reads them whenever the board is used, so changes apply at once.
 
 -- Price rates. `scope` is 'tab:N' for a marketboard tab (ItemSearchCategory.Category: 1 weapons, 2 armor, 3 items,

@@ -765,7 +765,7 @@ impl ZoneConnection {
     /// except they stay online.
     pub fn autosave(&mut self) {
         let mut data = self.player_data.clone();
-        // Playtime is saved as it goes too, so anything counting it (Kawari Web's play coins) keeps up.
+        // Playtime is saved as it goes too, so anything counting it (Zodiark's play coins) keeps up.
         if self.login_time.is_some() {
             data.character.time_played_minutes = self.playtime_minutes();
         }

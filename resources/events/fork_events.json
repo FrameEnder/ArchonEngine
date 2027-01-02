@@ -1,6 +1,6 @@
 {
  "format": 1,
- "comment": "Kept outside resources/data, which a build's files leave out (ArchonEngine ControlPanel reads this from the build). The seasonal and special events this fork has built, for server/game_events.rs and ArchonEngine ControlPanel's Events page. festival and phase are what retail's ZoneInit carried while the event ran; content_entries are the ContentEntry events that put a duty (ContentFinderCondition) in the Duty Finder, as retail's did; retail_start and retail_end are when retail ran it (Unix seconds, UTC; null: not over or not known). label is the festival's name in upstream's resources/data/festivals.yml (upstream's own wording, not the game's), for the page; the quests' and duties' names it reads from the game.",
+ "comment": "Kept outside resources/data, which a build's files leave out (Zodiark reads this from the build). The seasonal and special events this fork has built, for server/game_events.rs and Zodiark's Events page. festival and phase are what retail's ZoneInit carried while the event ran; content_entries are the ContentEntry events that put a duty (ContentFinderCondition) in the Duty Finder, as retail's did; retail_start and retail_end are when retail ran it (Unix seconds, UTC; null: not over or not known). label is the festival's name in upstream's resources/data/festivals.yml (upstream's own wording, not the game's), for the page; the quests' and duties' names it reads from the game.",
  "events": [
   {
    "key": "keybound_brawler",

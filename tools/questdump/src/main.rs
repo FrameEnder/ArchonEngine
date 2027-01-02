@@ -71,29 +71,29 @@ COMMANDS:
               resources/scripts folder), only the scripts the server has one of the same name for. For checking the
               server's scripts against the client's: `questkit clientcheck`.
     index     Write quest-index.json: every quest's name, level, prerequisites, issuer, area, expansion, journal
-              section and whether it's main scenario, for tools that need the whole quest graph (ArchonEngine
-              ControlPanel uses it to search, to unlock prerequisites and for its quest progress page.)
+              section and whether it's main scenario, for tools that need the whole quest graph (Zodiark
+              uses it to search, to unlock prerequisites and for its quest progress page.)
     items     Write item-index.json: every named item's ID, name, description, UI category, icon, stack size,
               whether it's unique/untradable, and what the marketboard needs (search category, rarity, levels,
               whether it can be HQ); and marketboard-categories.json, the marketboard's search categories
-              (ArchonEngine ControlPanel's shop links its listings to items with these, and its Marketboard page
+              (Zodiark's shop links its listings to items with these, and its Marketboard page
               lays items out by them.)
     content   Write content-index.json: every duty (ContentFinderCondition: name, short code, content type,
               territory, levels, expansion) and every open-world zone (TerritoryType: name, region, background
-              folder, expansion), for ArchonEngine ControlPanel's Misc Content progress (which duties the server
+              folder, expansion), for Zodiark's Misc Content progress (which duties the server
               has a script for, which zones have monster spawns.)
     classes   Write class-index.json: every combat class and job (ClassJob: name, English name, abbreviation,
-              role, base class, main stat), for ArchonEngine ControlPanel's glamour API (the Glamour Collector's
+              role, base class, main stat), for Zodiark's glamour API (the Glamour Collector's
               Class list.)
     actions   Write action-index.json: every named action, and every one with an area, with its name, cast time,
               and what the client draws its area from (CastType, EffectRange, XAxisModifier, Range and its omen's
-              path), and how far each knockback pushes (Knockback: distance, speed, direction), for ArchonEngine
-              ControlPanel's battle replay (each cast's shape on the map, as the server's area_shape, and each
+              path), and how far each knockback pushes (Knockback: distance, speed, direction), for Zodiark's
+              battle replay (each cast's shape on the map, as the server's area_shape, and each
               push.)
     disasm   Print a readable listing of a compiled script you already have.
     sheet    Print rows of any Excel sheet as JSON (ROWS: IDs and ranges, e.g. 1043117 or 100-120,5; none for all),
              each column named as EXDSchema names it, up to 500 rows; --where COLUMN=VALUE keeps only the rows
-             whose column has that value. For looking at the client's data (ArchonEngine ControlPanel's harness).
+             whose column has that value. For looking at the client's data (Zodiark's harness).
              With --out, written to <out>/sheet.json instead.
     sheets   Print every sheet's name as JSON (with --out, <out>/sheets.json).
     layout   Print a territory's layout as JSON (its LGBs but bg, vfx and sound): each layer's header (active by
@@ -995,7 +995,7 @@ fn item_index(resolver: &mut ResourceResolver) -> Result<Vec<Value>, String> {
 
 /// item-categories.json: every ItemUICategory with its name and its place in the game's own order (OrderMajor, the
 /// group: arms, tools, armour, accessories, medicines and meals, materials, the rest; OrderMinor within it), for
-/// ArchonEngine ControlPanel's Drop rates, whose rates are by category and by group (`server/drop_rates.rs`.)
+/// Zodiark's Drop rates, whose rates are by category and by group (`server/drop_rates.rs`.)
 fn item_categories(resolver: &mut ResourceResolver) -> Result<Vec<Value>, String> {
     let sheet = ItemUICategorySheet::read_from(resolver, get_config().world.language())
         .map_err(|err| format!("couldn't read the ItemUICategory sheet: {err:?}"))?;
@@ -1151,7 +1151,7 @@ fn content_index(resolver: &mut ResourceResolver) -> Result<Value, String> {
         .map_err(|err| format!("couldn't read the TerritoryType sheet: {err:?}"))?;
     let mut territory_info = HashMap::new();
     let mut zones = Vec::new();
-    // Towns (TerritoryIntendedUse 0) with a name: the cities ArchonEngine ControlPanel's World bots page lists.
+    // Towns (TerritoryIntendedUse 0) with a name: the cities Zodiark's World bots page lists.
     let mut towns = Vec::new();
     for (id, row) in territories.into_iter().flatten_subrows() {
         let bg = row.Bg.to_string();

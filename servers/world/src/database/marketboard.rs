@@ -1,4 +1,4 @@
-//! The marketboard's tables (see `crate::marketboard` and docs/src/fork/marketboard.md.) Kawari Web writes the rates,
+//! The marketboard's tables (see `crate::marketboard` and docs/src/fork/marketboard.md.) Zodiark writes the rates,
 //! item prices and settings; they're read whenever the board is used, so a change applies at once.
 
 use std::collections::HashSet;

@@ -1,12 +1,12 @@
 # FrameEnder/Kawari
 
-Bob's fork of Kawari (an FFXIV server emulator). Companion projects: ArchonEngine ControlPanel
-(`FrameEnder/Kawari-Web`, Kawari Web before 2.26.0) and the private `FrameEnder/kawari-diagnostics` (bundles,
+Bob's fork of Kawari (an FFXIV server emulator). Companion projects: Zodiark
+(`FrameEnder/Zodiark`, ArchonEngine ControlPanel before 2.39.0, Kawari Web before 2.26.0) and the private `FrameEnder/kawari-diagnostics` (bundles,
 recordings' analyses, the Dalamud plugins).
 
 ## The running server
 
-The ControlPanel's harness (`/dashboard/harness`, 2.31.0 on) is the server's state as JSON: status, the log
+Zodiark's harness (`/dashboard/harness`, 2.31.0 on) is the server's state as JSON: status, the log
 (filtered), the log's problem lines, the captures, a character's quest state, and (2.38.0) quest dumps
 (`/dashboard/harness/quest/<id>`: read those there instead of asking Bob for them). A session reads it through Bob's
 Chrome (`http://192.168.1.5:7301/dashboard/harness`, once he's signed in there) instead of waiting for a bundle. It

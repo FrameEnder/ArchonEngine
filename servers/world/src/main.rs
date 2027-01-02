@@ -161,7 +161,7 @@ async fn initial_setup(
     let mut buf = vec![0; RECEIVE_BUFFER_SIZE];
 
     match socket.read(&mut buf).await {
-        // Opened and closed with nothing sent (a port check, such as the ControlPanel's): nothing to parse. It was
+        // Opened and closed with nothing sent (a port check, such as Zodiark's): nothing to parse. It was
         // logged as two errors each time ("failed to fill whole buffer", "Connection type is None"), 44 times in
         // Bob's bundles, among the errors that matter.
         Ok(0) => {}

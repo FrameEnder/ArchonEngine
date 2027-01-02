@@ -293,7 +293,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     buddy,
 );
 
-// The marketboard (migration update-2026-10-17_marketboard; Kawari Web edits the first three.)
+// The marketboard (migration update-2026-10-17_marketboard; Zodiark edits the first three.)
 diesel::table! {
     marketboard_rate (scope) {
         scope -> Text,

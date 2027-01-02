@@ -542,8 +542,8 @@ Built from Bob's three runs (seven pulls), gone over against the wikis' pages, t
 and the game's sheets ([Dungeons](dungeons.md#the-whorleater-hard)); played by Bob twice on 2026-12-10 (the first
 with no fight at all, the second with Leviathan walking about: both fixed, Dungeons says how). His two runs of
 2026-12-11 (harness captures `zone-1797020172-ClientId6`, `zone-1797021353-ClientId2`) were **not of these fixes**:
-the ControlPanel had marked `c1776d858` active over an image build that failed, and the server ran `0f066cb0e`, from
-before `1a75e63` (ControlPanel, "An install whose image wasn't built"; fixed in 2.38.1). His run of
+Zodiark had marked `c1776d858` active over an image build that failed, and the server ran `0f066cb0e`, from
+before `1a75e63` (Zodiark, "An install whose image wasn't built"; fixed in 2.38.1). His run of
 2026-12-12 was the first of `1a75e63` to `9249800` ("better"; two marks, both built: [Dungeons](dungeons.md), "Bob's
 run of 2026-12-12"). What that run's audit still shows and isn't built:
 
@@ -979,7 +979,7 @@ None of it played yet; the page not used against the running server.
   drops when the rate is applied. Below 100 % it does come less often.
 * **Not covered**: gathering, fishing and crafting yields, the items a quest gives, and gil from vendors, the
   marketboard and retainers.
-* **The groups' names** on the ControlPanel's page (Arms, Tools, Armor, ...) are a reading of ItemUICategory's
+* **The groups' names** on Zodiark's page (Arms, Tools, Armor, ...) are a reading of ItemUICategory's
   OrderMajor not checked against the sheet; the list under the tables shows what each really holds.
 * **A duty's expansion** is its territory's ExVersion on the server and the content index's on the page; where the
   two differ the placeholder shows the wrong inherited rate (the server's is what counts.)
@@ -1698,8 +1698,8 @@ game.
 * **The Scenario Guide** (2026-10-28, [Quests](quests.md#scenario-guide)): retail's order of the Grand Companies' three
   after 511 (681, 680, 682) is sent since 2026-10-29; whether the guide then shows 680 or 682 once accepted (rather than
   "Select a Grand Company") isn't known, on retail or here. The quest completed last is worked out from the completed
-  quests, not recorded as retail must; a quest done out of the story's order (with `!quest` or ArchonEngine
-  ControlPanel) could put the guide on an earlier step. Steps before the city's last quests and after We Come in Peace
+  quests, not recorded as retail must; a quest done out of the story's order (with `!quest` or Zodiark)
+  could put the guide on an earlier step. Steps before the city's last quests and after We Come in Peace
   weren't in a capture. We Come in Peace (3856) isn't scripted.
 * **Layer filter keys, where a step wasn't captured** (the table has every key any capture names since 2026-12-02,
   the Rising Stones' with them): the Waking Sands' 96535 is given from On the Properties of Primals (1191) reaching
@@ -2061,7 +2061,7 @@ game.
   company's finished rank (and its achievement), and a company's ranks waiting on a promotion. Party members' kills
   aren't done. An achievement's item is claimed in the Achievements window since then (untested in game): ActorControlSelf
   941 `[6, 1]` isn't sent with it, how the client knows a reward is unclaimed isn't known, and an item Kawari gave
-  with its achievement before can be claimed once more (nothing recorded those). Auracite (Kawari) backups and ArchonEngine ControlPanel don't carry
+  with its achievement before can be claimed once more (nothing recorded those). Auracite (Kawari) backups and Zodiark don't carry
   the log.
 
 ## Achievement Certificates
@@ -2069,7 +2069,7 @@ game.
 * One certificate per 50 achievement points is the wiki's number, not checked against a retail character's points.
 * When retail plays Jonathas' greeting (scene 0) isn't recorded; Kawari plays it to someone never given a certificate.
 * The nested shop's five scene parameters (`0xF8380000, 248, 0, 0, 1`) aren't sent or understood.
-* Auracite (Kawari) backups and ArchonEngine ControlPanel don't carry `player_currencies` (the certificate counts).
+* Auracite (Kawari) backups and Zodiark don't carry `player_currencies` (the certificate counts).
 
 ## Marketboard
 
@@ -2214,10 +2214,10 @@ game.
 * The Glamour Collector's page reader follows Eorzea Collection's markup as of 2026-10-23 (checked on 21 live pages,
   not yet through the installed extension); a site change will need it matched again. A glamour listing more than
   one job in "Intended for" wasn't seen, so whether those come as several icons is unknown.
-* The glamour API (ArchonEngine ControlPanel 2.21.0, `UI-Redesign` only) and the extension's ArchonEngine ControlPanel
-  connection were checked against a test ArchonEngine ControlPanel in the workspace, not yet on Bob's server over the
+* The glamour API (Zodiark 2.21.0, `UI-Redesign` only) and the extension's Zodiark
+  connection were checked against a test Zodiark in the workspace, not yet on Bob's server over the
   LAN or Tailscale. The server needs a build with this commit's `kawari-questdump classes` for the class list, and this
-  commit's `KAWARI_DATA` path for the bots to see the list ArchonEngine ControlPanel writes.
+  commit's `KAWARI_DATA` path for the bots to see the list Zodiark writes.
 * The tank's spot across from the party and its keeping up with the player are untested in game.
 * Leaving out gear and glamour pieces a bot's race or sex may not wear (EquipRaceCategory, 2026-10-23) is untested in
   game.
@@ -2995,7 +2995,7 @@ See [Grand Companies](grand-company.md). Untested in game (2026-10-29).
   (no appearance in the backup to hire them with), achievements, hotbars, macros, tribal reputation, logs and records
   are only kept (`auracite_extended`) until Kawari has somewhere for them.
 * A quest's flags and accepting class aren't kept (Kawari's `PersistentQuest` has neither); the export writes them as 0.
-* ArchonEngine ControlPanel's character snapshots and restores don't cover the `auracite_extended` row.
+* Zodiark's character snapshots and restores don't cover the `auracite_extended` row.
 
 ## Settings backup
 
@@ -3018,14 +3018,14 @@ furniture; market board, trade, retainers, blacklist and fellowships are placeho
   touches the world must take the turn too. A step that never ends (a loop that doesn't finish) stops the world for
   180 s, then the server ends itself and `kawari-run` starts it again (`stability.md`, 2026-11-14).
 
-## ArchonEngine ControlPanel
+## Zodiark
 
 * Gil purchases only work while the character is logged out (by design, see [Saving](saving.md)).
 * 162 costume sets in the Shop have no contents yet and can't be bought until an admin adds them.
 * Store items arrive as items; what they do when used depends on server support.
 * Packet captures (`data/captures`, one file per connection while capturing is on) have no limit; only Diagnostics'
   clear button removes them.
-* The battle replay (2.25.0) was checked in a test ArchonEngine ControlPanel with an action index made from exported
+* The battle replay (2.25.0) was checked in a test Zodiark with an action index made from exported
   sheets (no Omen sheet there, so every cone came out 90°), not yet on Bob's server with `kawari-questdump actions` from
   his own install. Actors show by BNpcBase and level, not their names (no BNpcName list read from the game yet). A
   capture is read from Kawari's decoded text, so a packet whose Debug text changes shape (a renamed field) silently

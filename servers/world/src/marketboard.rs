@@ -1,6 +1,6 @@
 //! The marketboard: which items are on it, what they cost, and the listings and history it shows.
 //!
-//! Every item with an ItemSearchCategory is listed. Its price comes from rates an administrator sets in Kawari Web
+//! Every item with an ItemSearchCategory is listed. Its price comes from rates an administrator sets in Zodiark
 //! (the `marketboard_*` tables, see `database/marketboard.rs`): per tab (Weapons, Armor, Items, Housing), changed per
 //! search category, or fixed per item. Listings are made up from the item and the settings, the same every time
 //! (seeded by the item), except that a listing someone bought is replaced by the next one. See

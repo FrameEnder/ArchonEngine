@@ -41,7 +41,7 @@ kawari-questdump layout 1044 --where kind=EventNPC
 (EXDSchema's, taken from icarus's generated sources by `tools/questdump/sheet_columns.py`; run it again when icarus is
 updated), a column it doesn't name is `#<index>`. ROWS are IDs and ranges (`1043117`, `100-120,5`; none for all),
 `--where COLUMN=VALUE` keeps the rows with that value. It prints the JSON, or with `--out` writes `sheet.json` (and
-`sheets` `sheets.json`) there: ArchonEngine ControlPanel's harness serves both (`/dashboard/harness/sheet/<name>`).
+`sheets` `sheets.json`) there: Zodiark's harness serves both (`/dashboard/harness/sheet/<name>`).
 
 `layout` reads a territory's LVB and its LGBs (all but bg, vfx and sound, as the server does): each layer's header
 (`active` by default or not, its layer set filter, festival, the flags physis reads) and objects (instance ID, name,
@@ -70,9 +70,9 @@ Each function gets a header and a summary:
 
 The client scripts only cover what's shown to the player. Which scene plays for which NPC in which sequence is decided by the server, so `quest.json`'s listeners and named variables (`SEQ_1_ACTOR2 = 2` means "talking to ACTOR2 during sequence 1 plays scene 2") fill in the rest.
 
-## From ArchonEngine ControlPanel
+## From Zodiark
 
-ArchonEngine ControlPanel's **Quest Lab** (Dashboard → Quests) runs this tool for you, using the `kawari-questdump` from
+Zodiark's **Quest Lab** (Dashboard → Quests) runs this tool for you, using the `kawari-questdump` from
 the active build against the server's own game install, and adds the parts around it:
 
 * browse dumps, with each quest's `quest.json` laid out, its listing, and the fork's own script side by side

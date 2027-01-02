@@ -5,7 +5,7 @@
 -- clear in one go) and a992d4c2 (0.1: a wipe, then a clear) of 2026-12-09, seven pulls in all; `questkit chronofoil
 -- --battle` and the visits' packets. Numbers only. Checked against The Scrub's guide (Bob's transcript of 2026-12-09),
 -- the Console Games Wiki's and Gamer Escape's pages and thonky.com's guide, and the game's Action, Status, Knockback,
--- GimmickAccessor, BNpcName and EObj sheets (read through the ControlPanel's harness, 2026-12-09): they name what no
+-- GimmickAccessor, BNpcName and EObj sheets (read through Zodiark's harness, 2026-12-09): they name what no
 -- run reached, the wavetooth Sahagin's Dreadstorm and its Hysteria (`known-issues.md`.)
 --
 -- Who's there (drop-in `territory_281.json`, all the director's): Leviathan's head (base 2663, 258511 HP) at the

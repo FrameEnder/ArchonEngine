@@ -259,7 +259,7 @@ walled for 110 s. Which exceptions Bob has in mind isn't known. Test `a_players_
 ## Bots kept as friends
 
 A bot sent a friend request is **kept**: `party-bot-friends.json` in the server's data folder (beside `world.db`,
-`/kawari/data` in ArchonEngine ControlPanel's container; kept out of git), by your content ID: its made-up content ID,
+`/kawari/data` in Zodiark's container; kept out of git), by your content ID: its made-up content ID,
 name, class, look (its 26 customize bytes as hex) and glamour (by name), and when (`server/bot_friends.rs`). A bot isn't
 a character, so there's no row for it in the database's friend table:
 
@@ -673,9 +673,9 @@ Every server tick (500 ms), before NPCs move, `party_bot::update` tells each bot
 Each bot can wear its own outfit over its gear: one picked at random, for its sex and class, from a list the server's
 owner writes (`servers/world/src/server/glamour.rs`). The Chrome extension in `tools/glamour-collector` builds the list
 from Eorzea Collection's glamour pages ([Tools](tools.md#glamour-collector-toolsglamour-collector)) and sends it to
-ArchonEngine ControlPanel, which writes the file ([ArchonEngine ControlPanel → Bot
+Zodiark, which writes the file ([Zodiark → Bot
 glamours](kawari-web.md#bot-glamours-dashboard--bot-glamours)). The list is **`glamours.txt` in the server's data
-folder**: `$KAWARI_DATA`, which in ArchonEngine ControlPanel's container is `/kawari/data`, the folder mounted from the
+folder**: `$KAWARI_DATA`, which in Zodiark's container is `/kawari/data`, the folder mounted from the
 host with `world.db` and `login.db` (without `KAWARI_DATA`, the working directory). Before 2026-10-23's fix it was read
 from the working directory only, `/kawari` in the container, which isn't mounted, so a file put beside `config.yaml` was
 never seen. It's kept out of git, as the item names in it are the game's. The server reads it the first time a bot joins
@@ -961,7 +961,7 @@ file: a bot put down by `on_the_players_ground` logs that surface's material, so
 
 **Material 0x2006 is passed through** (Bob's screenshots and marks of 2026-11-26, the Praetorium's rubble outside the
 blasted wall at about (238, 157, -39): "adds bumps to the ground that the bots are visibly getting stuck on"). Read
-through the ControlPanel's harness (2.37.0 serves the collision file): the rubble is 525 triangles of material 0x2006,
+through Zodiark's harness (2.37.0 serves the collision file): the rubble is 525 triangles of material 0x2006,
 150.4 to 160.3 high over a floor of 0x7006 at about 157. Bob walked the way the bots were held on, (238.06, -39.42) to
 (236.79, -41.04), at 157.0-157.3, through rubble faces 0.6 to 1.4 yalms over his feet, standing on the 0x7006 under it.
 Across four of his captures (about 3700 moves) his body went through 0x2006 faces 31 times and through no other

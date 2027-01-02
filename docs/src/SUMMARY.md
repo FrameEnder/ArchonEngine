@@ -69,7 +69,7 @@
   - [questkit and CI](fork/questkit.md)
   - [Testing: What's Checked Without Playing](fork/testing.md)
   - [Building a Duty from Captures](fork/duty-procedure.md)
-  - [ArchonEngine ControlPanel](fork/kawari-web.md)
+  - [Zodiark](fork/kawari-web.md)
   - [Recorder and Diagnostics](fork/recorder-and-diagnostics.md)
   - [Research Notes](fork/research.md)
   - [From Captures to Server Data: the Plan](fork/capture-pipeline.md)

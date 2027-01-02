@@ -1,6 +1,6 @@
 //! Any Excel sheet's rows as JSON (`kawari-questdump sheet`), and the list of sheets (`sheets`): for looking at the
-//! client's data from the server's game install without writing a reader for each sheet (ArchonEngine
-//! ControlPanel's harness serves them). Columns are named from `sheet_columns.json` (EXDSchema's names, through
+//! client's data from the server's game install without writing a reader for each sheet (Zodiark's
+//! harness serves them). Columns are named from `sheet_columns.json` (EXDSchema's names, through
 //! icarus's sources; `sheet_columns.py` writes it); a column it doesn't name is `#<index>`.
 
 use std::collections::HashMap;

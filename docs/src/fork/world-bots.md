@@ -2,17 +2,17 @@
 
 Bots shown as other players about the world: standing round the big aetherytes and the marketboards, walking between
 a zone's places, through its exits into the next zone, into an inn and out again, and teleporting between aetherytes,
-as retail's players did in Bob's captures. Off until the server's owner turns them on (ArchonEngine ControlPanel's
+as retail's players did in Bob's captures. Off until the server's owner turns them on (Zodiark's
 Dashboard → World bots). Asked for by Bob on 2026-11-11; delivered in stages.
 
 | Stage | What | Status |
 |---|---|---|
-| 1 | The world's population: idlers at every big aetheryte (30 in Limsa Lominsa, 10 in Ul'dah, 20 in Gridania by default), 5-10 at each marketboard, walking between places, exits, inns, Teleport; the ControlPanel page | done (2026-11-11), not played yet |
+| 1 | The world's population: idlers at every big aetheryte (30 in Limsa Lominsa, 10 in Ul'dah, 20 in Gridania by default), 5-10 at each marketboard, walking between places, exits, inns, Teleport; the Zodiark page | done (2026-11-11), not played yet |
 | 2 | Questing bots: routes from Questionable's quest paths (levels 1-100, at least 10 bots per ten levels, no more than 3 on one quest and never two on the same step), fighting quest enemies, quest-reward and dungeon gear, a new name and look after a route | in progress: Questionable's paths read and routes planned (`questing.rs`), not wired in yet |
 | 3 | More like players: minions, mounts, crafting in place, chat, search info (sitting, emotes at each other: done 2026-11-11, from Bob's first marks) | done (2026-11-11, `world_bot_life.rs`): minions, weapons drawn and sheathed, mounts, crafting in place, Player Search and search info, chat (the owner's lines); not played yet |
 
-Code: `servers/world/src/server/world_bots.rs`, stage 3's pieces in `world_bot_life.rs`; the settings page `kawari_web/worldbots.py` in ArchonEngine
-ControlPanel; retail's standing spots `resources/data/world_bot_spots.json` and seats `resources/data/world_bot_seats.json`.
+Code: `servers/world/src/server/world_bots.rs`, stage 3's pieces in `world_bot_life.rs`; the settings page `kawari_web/worldbots.py` in Zodiark;
+retail's standing spots `resources/data/world_bot_spots.json` and seats `resources/data/world_bot_seats.json`.
 
 ## How it works
 
@@ -137,7 +137,7 @@ rank. Since 2026-11-11.
 ## Chat
 
 What they say is the server owner's: retail's players' chat can't be kept (the captures hold other players' words),
-so `world-bots.json`'s `chat` holds lines written for the server (ArchonEngine ControlPanel's World bots page, **Chat**),
+so `world-bots.json`'s `chat` holds lines written for the server (Zodiark's World bots page, **Chat**),
 none by default. A standing bot that's shown says one of the `say` lines now and then (heard nearby) and shouts one of
 the `shout` lines (heard across the zone), picked at random, as often as retail's players chatted: ChatMessages from
 other players per player-hour in view, Say 0.084 in the cities (34 in 404 hours) and 0.40 elsewhere (71 in 179), Shout
@@ -162,7 +162,7 @@ channel's range as it does a player's (`world_bot_life::chat`, `send_chat`). Cha
 * `travel`: off, they stay by their place.
 * `chat`: the lines they say and shout (above); a change to them alone doesn't make a new population.
 
-Without the file (or with `enabled` false) there are none. ArchonEngine ControlPanel's
+Without the file (or with `enabled` false) there are none. Zodiark's
 [Dashboard → World bots](kawari-web.md#world-bots-dashboard--world-bots-2280) writes it.
 
 `!worldbots` in Say: whether they're on, how many and in which territories, how many shown, the places found in your
@@ -176,7 +176,7 @@ Interact, CompleteQuest, WalkTo, Combat with KillEnemyDataIds, UseItem, Duty, Si
 Interact, 4,548 AcceptQuest, 4,307 CompleteQuest, 2,907 WalkTo, 1,571 Combat, 279 solo duties, 268 duties among
 30,042 steps), and the aetheryte and aethernet shortcuts it takes, by its own names. Its file names and comments are
 the game's text (quest and NPC names), so nothing of it goes in git: the server reads a checkout of it at runtime
-(ArchonEngine ControlPanel will download it), as it reads the game's files. Its quest files are named by the quest's
+(Zodiark will download it), as it reads the game's files. Its quest files are named by the quest's
 ID (`551_….json` is Quest row 65536 + 551.)
 
 **Built so far** (`servers/world/src/server/questing.rs`, not yet used by the bots): `QuestPaths::load` reads a
