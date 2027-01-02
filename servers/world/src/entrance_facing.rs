@@ -113,4 +113,18 @@ mod tests {
         assert!(entrance_spots(1046).iter().all(|spot| hard.contains(spot)));
         assert!(entrance_spots(132).is_empty());
     }
+
+    /// The duties Bob had added on 2027-01-01: who has spots has its circle, which they're round.
+    #[test]
+    fn every_duty_with_spots_has_its_circle() {
+        assert_eq!(spots().territories.len(), 49);
+        for territory in spots().territories.keys() {
+            assert!(entrance_circle(*territory).is_some(), "{territory}");
+        }
+        assert_eq!(entrance_circle(1036), Some(4096707)); // Sastasha
+        assert_eq!(entrance_spots(1036).len(), 4);
+        // Retail's of the EObjs 2000182 there, not the last of them, 70 yalms off.
+        assert_eq!(entrance_circle(582), Some(6449498));
+        assert_eq!(entrance_facing(746), Some(-3.1416)); // the Jade Stoa
+    }
 }

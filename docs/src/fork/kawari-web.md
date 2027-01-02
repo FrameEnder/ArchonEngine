@@ -584,6 +584,15 @@ diag-battle/1`. Can also point
 `filesystem.navimesh_path` at `<data>/navimesh` so navmeshes survive rebuilds. Bundle format:
 [Recorder and diagnostics](recorder-and-diagnostics.md).
 
+## A throwaway container's volume (2.38.3)
+
+The server's image declares a volume for its database's folder (`core.build_containerfile`), which the server's own container
+mounts `<data>` over. The throwaway ones (`podman_api.run_once`: kawari-questdump for Quest Lab, the Shop, the harness's sheets,
+layouts and quest dumps) don't, so each got an anonymous volume, empty, and it stayed when the container was deleted. Each holds one
+of Podman's 2048 locks; on 2027-01-01 they ran out on Bob's server ("allocating lock for new volume: allocation failed; exceeded
+num_locks (2048)"), and nothing more could be created. The container is deleted with its anonymous volumes now (`v=true`). The README
+("exceeded num_locks") has the command that clears those already there, only empty ones nothing uses.
+
 ## Empty journal slots (2.38.2)
 
 Since 2026-12-13 the server keeps a journal slot it emptied as quest 0 in `quest.active` while other quests sit after

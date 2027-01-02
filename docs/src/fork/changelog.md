@@ -7,7 +7,8 @@ commit, under today's date. A commit can't contain its own hash, so write `—` 
 
 | Date | Commit | Change |
 |---|---|---|
-| 2027-01-01 | — | Party Bots, Combat (counts put right) |
+| 2027-01-01 | — | Dungeons (35 more duties' entrances), ArchonEngine ControlPanel (2.38.3: a throwaway container's volume, `eb156d7`, Windows brought up to it in `335aff1`), Known Issues |
+| 2027-01-01 | `34e56ac` | Party Bots, Combat (counts put right) |
 | 2027-01-01 | `6030a84` | Party Bots (in front of a boss stands its tank alone), Combat (how far a big enemy swings), Dungeons, Known Issues |
 | 2027-01-01 | `aaa2c4a` | Combat (who falls off the edge), Dungeons (where a party stands as it comes in), questkit, Known Issues |
 | 2026-12-31 | `c4129d9` | Dungeons (the Keeper of the Lake: a third run), Known Issues |
@@ -769,6 +770,7 @@ commit, under today's date. A commit can't contain its own hash, so write `—` 
 
 | Date | Commit | Change |
 |---|---|---|
+| 2027-01-01 | `eb156d7`, `335aff1` | 2.38.3: **a throwaway container's volume goes with it**: each kawari-questdump run left an empty one, till Podman's 2048 locks were gone on Bob's server. |
 | 2026-12-10 | `3d91b5d`, `de561d5` | 2.38.0: **quest dumps in the harness** (Bob: "I'd like to implement a way for you to retrieve dumps yourself from the ArchonEngine ControlPanel harness"): `/dashboard/harness/quest/<id>` and `/dashboard/harness/quests?ids=` / `?after=&count=` give a quest's `quest.json` and client script listing from Quest Lab's store, running `kawari-questdump dump` (or `chain`) first when it isn't there, one run at a time, and keeping what it wrote in the store. Nothing about the server changes. `main` and `Windows`. |
 | 2026-12-02 | `10ffcdf`, `18e85b1` | 2.37.1: **a character moved while logged out comes into a public instance.** Since upstream's instance queries (in `master` from 2026-12-02) the server logs a character into the instance its saved `volatile.query` names; `dbtools.teleport_character` set only the zone and position, so one last saved in an inn room would have come into a private copy of the new zone. It sets `query` to `"Public"` with them, where the column exists (an older database is left as it was). `main` and `Windows`. |
 | 2026-11-26 | `6ee1a03`, `3cfd212` | 2.37.0: **the navmeshes and collision files in the harness**: `/dashboard/harness/navmesh?find=` lists what kawari-navimesh made, `/dashboard/harness/navmesh/<path>` gives one as it is, so a session can walk a bot over the zone's real collision (the Praetorium's rubble: the guess in `434e6863a` didn't help). `Windows` brought up to `main` (`3cfd212`). |
@@ -836,7 +838,8 @@ Commits on `Latest-Quest` (and, since 2026-11-03, `test-pending`) since the fork
 
 | Commit | Change |
 |---|---|
-| — | Counts in the comments and pages of `6030a84` put right (22 of Titan's 40 hits on the rest, not 25; twelve enemies' reaches, not fourteen.) |
+| — | **35 more duties begin where retail's do** (Bob: "yes add them"): their entrance circles, the spots of the party round them and two facings (558, 746), from the captures. Eight of Alexander's floors began 70 to 316 yalms off. |
+| `34e56ac` | Counts in the comments and pages of `6030a84` put right (22 of Titan's 40 hits on the rest, not 25; twelve enemies' reaches, not fourteen.) |
 | `6030a84` | **Nobody but the tank stands in front of a boss** (Bob's three marks of 2027-01-01 in the Navel (Hard): "the tank keeps dying and IDK why", "the fight seems to be killing the player bots more then it should", "much death here"). 22 of 40 hits of Titan's Rock and Mountain Buster were on damage dealers and healers, none in retail's two pulls of eight. Nine causes, in the engine, for every boss: where the bots stand, dodge to and wait; casters that never stopped casting to move; the tank under the boss; enemies' reach by their size; instant cones aimed at whom they fight; walking into a cast; old ways walked to their end; Geocrush's spots for the Duty Finder's bots. |
 | `aaa2c4a` | **The party comes into the Navel alive, and into fourteen duties on retail's own spots** (Bob's mark of 2027-01-01 in the Navel (Hard): "your fix didn't seem to do anything"). The Duty Finder's bots were left where they were spawned, past the edge, 0.3 s after the last fix had looked. They, and the player with them, come in on retail's spots by the circle (`entrance_spots.json`, fourteen duties, read from every capture) and stay till he goes; a bot falls only if it's thrown off or its ring goes; the Navel's floor is 26.4 yalms round, not 25. 35 more duties' spots wait with their circles (Known Issues). |
 | `c4129d9` | **The Keeper of the Lake, a third run** (Bob's Chronofoil capture a4de9cfc of 2026-12-31, a Summoner). It settles what was guessed from two: the members' lines whole, the gunship's long runs from two fifths of its health, any of five places without a tank, Midgardsormr's first and fourth Phantoms and his mirages the other way about, the bombs that go on past the first barrier, a third opening of six coffers, and the trash's clocks as medians of three. Its run is the third fixture. |

@@ -2,6 +2,122 @@
  "comment": "Every duty entry in the Chronofoil captures read so far: where retail put the player, the facing in the client's first position update (null when it came more than 3 s in), and the entrance circle retail hid with ActorControl 106 [7], the spots of the party it came in with (numbers only; `questkit chronofoil <captures> --layers --save` adds a capture's). The test suite checks resources/data/entrance_circles.json has each circle, resources/data/entrance_facing.json each facing and resources/data/entrance_spots.json each party's spots.",
  "observations": [
   {
+   "capture": "1aac5be2",
+   "territory": 193,
+   "content_finder_condition": 107,
+   "position": [
+    1.038,
+    1.707,
+    222.081
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4894215,
+    "bound": 4894214,
+    "hidden_after": 91.4
+   },
+   "party": [
+    [
+     0.178,
+     1.707,
+     221.715
+    ],
+    [
+     1.038,
+     1.707,
+     222.081
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 194,
+   "content_finder_condition": 108,
+   "position": [
+    -1.273,
+    -95.833,
+    374.599
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4895392,
+    "bound": 4895376,
+    "hidden_after": 27.3
+   },
+   "party": [
+    [
+     -2.148,
+     -95.833,
+     374.247
+    ],
+    [
+     -1.273,
+     -95.833,
+     374.599
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 195,
+   "content_finder_condition": 109,
+   "position": [
+    0.882,
+    -53.683,
+    -140.135
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4895873,
+    "bound": 4895872,
+    "hidden_after": 509.8
+   },
+   "party": [
+    [
+     0.089,
+     -53.683,
+     -140.607
+    ],
+    [
+     0.882,
+     -53.683,
+     -140.135
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 196,
+   "content_finder_condition": 110,
+   "position": [
+    450.079,
+    -0.0,
+    21.501
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 4895883,
+    "bound": 4895882,
+    "hidden_after": 346.5
+   },
+   "party": [
+    [
+     450.079,
+     -0.0,
+     21.501
+    ],
+    [
+     450.877,
+     -0.0,
+     21.961
+    ]
+   ]
+  },
+  {
    "capture": "06fceab1",
    "territory": 225,
    "content_finder_condition": 297,
@@ -1127,6 +1243,35 @@
    "party": []
   },
   {
+   "capture": "1aac5be2",
+   "territory": 358,
+   "content_finder_condition": 101,
+   "position": [
+    1.482,
+    -0.0,
+    15.54
+   ],
+   "facing": -2.9529,
+   "circle": {
+    "base": 2000182,
+    "layout": 4614315,
+    "bound": 4614314,
+    "hidden_after": 6.9
+   },
+   "party": [
+    [
+     -0.048,
+     -0.0,
+     14.705
+    ],
+    [
+     1.482,
+     -0.0,
+     15.54
+    ]
+   ]
+  },
+  {
    "capture": "13db7328",
    "territory": 374,
    "content_finder_condition": 77,
@@ -1572,6 +1717,510 @@
    "party": []
   },
   {
+   "capture": "1aac5be2",
+   "territory": 443,
+   "content_finder_condition": 113,
+   "position": [
+    -15.902,
+    34.282,
+    162.454
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 5787836,
+    "bound": 5787826,
+    "hidden_after": 30.9
+   },
+   "party": [
+    [
+     -15.957,
+     34.035,
+     161.053
+    ],
+    [
+     -15.902,
+     34.282,
+     162.454
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 444,
+   "content_finder_condition": 114,
+   "position": [
+    -0.693,
+    0.0,
+    44.046
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 5787945,
+    "bound": 5787948,
+    "hidden_after": 61.2
+   },
+   "party": [
+    [
+     -0.693,
+     0.0,
+     44.046
+    ],
+    [
+     0.028,
+     0.0,
+     43.168
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 445,
+   "content_finder_condition": 115,
+   "position": [
+    0.0,
+    10.575,
+    19.2
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 5788042,
+    "bound": 5788043,
+    "hidden_after": 56.2
+   },
+   "party": [
+    [
+     -0.8,
+     10.575,
+     19.6
+    ],
+    [
+     0.0,
+     10.575,
+     19.2
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 520,
+   "content_finder_condition": 136,
+   "position": [
+    -0.001,
+    -60.226,
+    70.995
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6177864,
+    "bound": 6177861,
+    "hidden_after": 31.7
+   },
+   "party": [
+    [
+     -0.001,
+     -60.226,
+     70.995
+    ],
+    [
+     0.337,
+     -60.328,
+     71.275
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 521,
+   "content_finder_condition": 137,
+   "position": [
+    16.337,
+    21.831,
+    91.849
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6177890,
+    "bound": 6177892,
+    "hidden_after": 26.6
+   },
+   "party": [
+    [
+     15.996,
+     21.771,
+     91.506
+    ],
+    [
+     16.337,
+     21.831,
+     91.849
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 522,
+   "content_finder_condition": 138,
+   "position": [
+    220.202,
+    120.0,
+    383.633
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 6177881,
+    "bound": 6177872,
+    "hidden_after": 31.2
+   },
+   "party": [
+    [
+     219.997,
+     120.0,
+     383.456
+    ],
+    [
+     220.202,
+     120.0,
+     383.633
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 523,
+   "content_finder_condition": 139,
+   "position": [
+    0.337,
+    10.5,
+    19.775
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 6177906,
+    "bound": 6177907,
+    "hidden_after": 46.6
+   },
+   "party": [
+    [
+     -0.019,
+     10.5,
+     19.397
+    ],
+    [
+     0.337,
+     10.5,
+     19.775
+    ]
+   ]
+  },
+  {
+   "capture": "8bb97246",
+   "territory": 558,
+   "content_finder_condition": 179,
+   "position": [
+    -0.234,
+    0.2,
+    431.161
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6289069,
+    "bound": 6289067,
+    "hidden_after": 31.3
+   },
+   "party": [
+    [
+     -0.234,
+     0.2,
+     431.161
+    ],
+    [
+     0.363,
+     0.2,
+     430.352
+    ],
+    [
+     0.525,
+     0.2,
+     429.984
+    ]
+   ]
+  },
+  {
+   "capture": "8bb97246",
+   "territory": 558,
+   "content_finder_condition": 179,
+   "position": [
+    0.525,
+    0.2,
+    429.984
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6289069,
+    "bound": 6289067,
+    "hidden_after": 30.0
+   },
+   "party": [
+    [
+     -0.234,
+     0.2,
+     431.161
+    ],
+    [
+     0.363,
+     0.2,
+     430.352
+    ],
+    [
+     0.525,
+     0.2,
+     429.984
+    ]
+   ]
+  },
+  {
+   "capture": "8bb97246",
+   "territory": 558,
+   "content_finder_condition": 179,
+   "position": [
+    0.525,
+    0.2,
+    429.984
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6289069,
+    "bound": 6289067,
+    "hidden_after": 30.4
+   },
+   "party": [
+    [
+     -0.234,
+     0.2,
+     431.161
+    ],
+    [
+     -0.085,
+     0.2,
+     430.489
+    ],
+    [
+     0.363,
+     0.2,
+     430.352
+    ],
+    [
+     0.525,
+     0.2,
+     429.984
+    ]
+   ]
+  },
+  {
+   "capture": "8bb97246",
+   "territory": 558,
+   "content_finder_condition": 179,
+   "position": [
+    -0.234,
+    0.2,
+    431.161
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6289069,
+    "bound": 6289067,
+    "hidden_after": 6.5
+   },
+   "party": [
+    [
+     -0.234,
+     0.2,
+     431.161
+    ],
+    [
+     -0.085,
+     0.2,
+     430.489
+    ],
+    [
+     0.363,
+     0.2,
+     430.352
+    ],
+    [
+     0.525,
+     0.2,
+     429.984
+    ]
+   ]
+  },
+  {
+   "capture": "8bb97246",
+   "territory": 558,
+   "content_finder_condition": 179,
+   "position": [
+    -0.085,
+    0.2,
+    430.489
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6289069,
+    "bound": 6289067,
+    "hidden_after": 6.8
+   },
+   "party": [
+    [
+     -0.234,
+     0.2,
+     431.161
+    ],
+    [
+     -0.085,
+     0.2,
+     430.489
+    ],
+    [
+     0.363,
+     0.2,
+     430.352
+    ],
+    [
+     0.525,
+     0.2,
+     429.984
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 580,
+   "content_finder_condition": 186,
+   "position": [
+    -132.151,
+    -24.682,
+    -97.864
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 6449056,
+    "bound": 6449051,
+    "hidden_after": 60.3
+   },
+   "party": [
+    [
+     -134.456,
+     -24.379,
+     -100.644
+    ],
+    [
+     -132.151,
+     -24.682,
+     -97.864
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 581,
+   "content_finder_condition": 187,
+   "position": [
+    1.296,
+    -10.5,
+    189.186
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 6449463,
+    "bound": 6449464,
+    "hidden_after": 30.6
+   },
+   "party": [
+    [
+     0.66,
+     -10.5,
+     188.157
+    ],
+    [
+     1.296,
+     -10.5,
+     189.186
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 582,
+   "content_finder_condition": 188,
+   "position": [
+    6.296,
+    0.0,
+    30.532
+   ],
+   "facing": 1.903,
+   "circle": {
+    "base": 2000182,
+    "layout": 6449498,
+    "bound": 6449497,
+    "hidden_after": 34.5
+   },
+   "party": [
+    [
+     5.492,
+     0.0,
+     29.853
+    ],
+    [
+     6.296,
+     0.0,
+     30.532
+    ]
+   ]
+  },
+  {
+   "capture": "1aac5be2",
+   "territory": 583,
+   "content_finder_condition": 189,
+   "position": [
+    1.296,
+    400.05,
+    23.059
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 6449507,
+    "bound": 6449508,
+    "hidden_after": 40.0
+   },
+   "party": [
+    [
+     0.448,
+     400.05,
+     22.281
+    ],
+    [
+     1.296,
+     400.05,
+     23.059
+    ]
+   ]
+  },
+  {
    "capture": "5f05f877",
    "territory": 666,
    "content_finder_condition": 462,
@@ -1674,6 +2323,35 @@
    "facing": 0.1708,
    "circle": null,
    "party": []
+  },
+  {
+   "capture": "84700114",
+   "territory": 746,
+   "content_finder_condition": 290,
+   "position": [
+    0.529,
+    0.0,
+    14.432
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 7174721,
+    "bound": 7174720,
+    "hidden_after": 45.3
+   },
+   "party": [
+    [
+     -0.317,
+     0.0,
+     14.024
+    ],
+    [
+     0.529,
+     0.0,
+     14.432
+    ]
+   ]
   },
   {
    "capture": "6a0d8d92",
@@ -1732,6 +2410,1752 @@
      115.452
     ]
    ]
+  },
+  {
+   "capture": "10108225",
+   "territory": 838,
+   "content_finder_condition": 652,
+   "position": [
+    -0.017,
+    750.002,
+    477.98
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 7886220,
+    "bound": 7886222,
+    "hidden_after": 29.8
+   },
+   "party": [
+    [
+     -1.909,
+     750.002,
+     474.445
+    ],
+    [
+     -0.417,
+     750.002,
+     477.652
+    ],
+    [
+     -0.017,
+     750.002,
+     477.98
+    ],
+    [
+     0.0,
+     750.002,
+     476.017
+    ]
+   ]
+  },
+  {
+   "capture": "fefaf4cb",
+   "territory": 846,
+   "content_finder_condition": 666,
+   "position": [
+    101.112,
+    0.002,
+    116.018
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2007457,
+    "layout": 7931262,
+    "bound": 7931192,
+    "hidden_after": 32.1
+   },
+   "party": [
+    [
+     99.993,
+     0.002,
+     116.03
+    ],
+    [
+     100.073,
+     0.002,
+     114.915
+    ],
+    [
+     100.077,
+     0.002,
+     116.035
+    ],
+    [
+     100.082,
+     0.002,
+     116.067
+    ],
+    [
+     100.53,
+     0.002,
+     115.308
+    ],
+    [
+     100.69,
+     0.002,
+     116.527
+    ],
+    [
+     101.062,
+     0.002,
+     114.662
+    ],
+    [
+     101.112,
+     0.002,
+     116.018
+    ]
+   ]
+  },
+  {
+   "capture": "10108225",
+   "territory": 847,
+   "content_finder_condition": 687,
+   "position": [
+    100.086,
+    0.0,
+    115.07
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2007457,
+    "layout": 7958683,
+    "bound": 7958675,
+    "hidden_after": 51.3
+   },
+   "party": [
+    [
+     98.159,
+     0.0,
+     115.705
+    ],
+    [
+     99.303,
+     0.0,
+     114.34
+    ],
+    [
+     99.619,
+     0.0,
+     116.774
+    ],
+    [
+     100.026,
+     0.0,
+     115.118
+    ],
+    [
+     100.086,
+     0.0,
+     115.07
+    ],
+    [
+     100.749,
+     0.0,
+     114.094
+    ],
+    [
+     101.232,
+     0.0,
+     115.779
+    ],
+    [
+     101.661,
+     0.0,
+     115.316
+    ]
+   ]
+  },
+  {
+   "capture": "87d81828",
+   "territory": 849,
+   "content_finder_condition": 653,
+   "position": [
+    100.01,
+    0.0,
+    116.008
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2007457,
+    "layout": 7917645,
+    "bound": 7917644,
+    "hidden_after": 43.3
+   },
+   "party": [
+    [
+     99.212,
+     0.0,
+     116.536
+    ],
+    [
+     99.239,
+     0.0,
+     116.47
+    ],
+    [
+     99.579,
+     0.0,
+     115.492
+    ],
+    [
+     99.835,
+     0.0,
+     115.02
+    ],
+    [
+     99.861,
+     0.0,
+     116.648
+    ],
+    [
+     99.881,
+     0.0,
+     116.05
+    ],
+    [
+     100.01,
+     0.0,
+     116.008
+    ],
+    [
+     100.384,
+     0.0,
+     116.524
+    ]
+   ]
+  },
+  {
+   "capture": "4f73b302",
+   "territory": 850,
+   "content_finder_condition": 684,
+   "position": [
+    99.839,
+    0.0,
+    116.751
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2007457,
+    "layout": 7943642,
+    "bound": 7943641,
+    "hidden_after": 33.4
+   },
+   "party": [
+    [
+     98.979,
+     0.0,
+     114.436
+    ],
+    [
+     99.773,
+     0.0,
+     114.685
+    ],
+    [
+     99.839,
+     0.0,
+     116.751
+    ],
+    [
+     99.978,
+     0.0,
+     115.586
+    ],
+    [
+     100.073,
+     0.0,
+     116.059
+    ],
+    [
+     100.382,
+     0.0,
+     115.013
+    ],
+    [
+     100.411,
+     0.0,
+     117.403
+    ],
+    [
+     101.398,
+     0.0,
+     116.868
+    ]
+   ]
+  },
+  {
+   "capture": "84cdbfb1",
+   "territory": 902,
+   "content_finder_condition": 715,
+   "position": [
+    99.99,
+    -0.0,
+    111.332
+   ],
+   "facing": 3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 8249130,
+    "bound": 8249132,
+    "hidden_after": 48.8
+   },
+   "party": [
+    [
+     99.213,
+     -0.0,
+     111.195
+    ],
+    [
+     99.7,
+     -0.0,
+     112.894
+    ],
+    [
+     99.901,
+     -0.0,
+     111.919
+    ],
+    [
+     99.99,
+     -0.0,
+     111.332
+    ],
+    [
+     100.263,
+     -0.0,
+     111.715
+    ],
+    [
+     100.541,
+     -0.0,
+     111.58
+    ],
+    [
+     100.643,
+     -0.0,
+     110.168
+    ],
+    [
+     100.75,
+     -0.0,
+     112.949
+    ]
+   ]
+  },
+  {
+   "capture": "dd09ac61",
+   "territory": 903,
+   "content_finder_condition": 719,
+   "position": [
+    100.806,
+    -0.0,
+    116.04
+   ],
+   "facing": 3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 8250014,
+    "bound": 8250016,
+    "hidden_after": 42.0
+   },
+   "party": [
+    [
+     99.664,
+     -0.0,
+     116.56
+    ],
+    [
+     100.214,
+     -0.0,
+     115.269
+    ],
+    [
+     100.258,
+     -0.0,
+     115.211
+    ],
+    [
+     100.507,
+     -0.0,
+     114.765
+    ],
+    [
+     100.527,
+     -0.0,
+     116.54
+    ],
+    [
+     100.643,
+     -0.0,
+     115.767
+    ],
+    [
+     100.806,
+     -0.0,
+     116.04
+    ],
+    [
+     100.901,
+     -0.0,
+     113.938
+    ]
+   ]
+  },
+  {
+   "capture": "dd09ac61",
+   "territory": 904,
+   "content_finder_condition": 726,
+   "position": [
+    99.753,
+    0.0,
+    114.867
+   ],
+   "facing": 3.1416,
+   "circle": {
+    "base": 2000182,
+    "layout": 8266828,
+    "bound": 8266830,
+    "hidden_after": 39.0
+   },
+   "party": [
+    [
+     98.672,
+     0.0,
+     114.394
+    ],
+    [
+     99.753,
+     0.0,
+     114.867
+    ],
+    [
+     99.894,
+     0.0,
+     115.49
+    ],
+    [
+     100.048,
+     0.0,
+     114.903
+    ],
+    [
+     100.157,
+     0.0,
+     115.503
+    ],
+    [
+     100.319,
+     0.0,
+     115.261
+    ],
+    [
+     100.356,
+     0.0,
+     115.31
+    ],
+    [
+     100.696,
+     0.0,
+     115.158
+    ]
+   ]
+  },
+  {
+   "capture": "dd09ac61",
+   "territory": 905,
+   "content_finder_condition": 728,
+   "position": [
+    100.157,
+    0.0,
+    115.503
+   ],
+   "facing": -3.1416,
+   "circle": {
+    "base": 2007457,
+    "layout": 8267754,
+    "bound": 8267752,
+    "hidden_after": 64.5
+   },
+   "party": [
+    [
+     98.879,
+     0.0,
+     114.014
+    ],
+    [
+     99.667,
+     0.0,
+     114.847
+    ],
+    [
+     99.71,
+     0.0,
+     116.866
+    ],
+    [
+     99.884,
+     0.0,
+     115.537
+    ],
+    [
+     100.157,
+     0.0,
+     115.503
+    ],
+    [
+     100.318,
+     0.0,
+     115.261
+    ],
+    [
+     100.361,
+     0.0,
+     114.268
+    ],
+    [
+     101.19,
+     0.0,
+     114.981
+    ]
+   ]
+  },
+  {
+   "capture": "281f92fb",
+   "territory": 924,
+   "content_finder_condition": 745,
+   "position": [
+    100.628,
+    -0.259,
+    115.491
+   ],
+   "facing": 3.1416,
+   "circle": {
+    "base": 2007457,
+    "layout": 8508136,
+    "bound": 8508139,
+    "hidden_after": 35.8
+   },
+   "party": [
+    [
+     100.312,
+     -0.259,
+     115.005
+    ],
+    [
+     100.628,
+     -0.259,
+     115.491
+    ]
+   ]
+  },
+  {
+   "capture": "17338003",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    359.526,
+    45.883,
+    -225.418
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 8.0
+   },
+   "party": []
+  },
+  {
+   "capture": "700cc294",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    359.526,
+    45.883,
+    -225.418
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 18.5
+   },
+   "party": []
+  },
+  {
+   "capture": "c99fe374",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    359.744,
+    45.889,
+    -224.916
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 20.0
+   },
+   "party": [
+    [
+     358.668,
+     45.809,
+     -225.834
+    ],
+    [
+     359.329,
+     45.715,
+     -224.53
+    ],
+    [
+     359.63,
+     45.898,
+     -225.334
+    ],
+    [
+     359.744,
+     45.889,
+     -224.916
+    ]
+   ]
+  },
+  {
+   "capture": "cc62ad94",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    359.526,
+    45.883,
+    -225.418
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 15.8
+   },
+   "party": []
+  },
+  {
+   "capture": "f4316611",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    358.668,
+    45.809,
+    -225.834
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 6.6
+   },
+   "party": [
+    [
+     358.668,
+     45.809,
+     -225.834
+    ],
+    [
+     359.329,
+     45.715,
+     -224.53
+    ],
+    [
+     359.63,
+     45.898,
+     -225.334
+    ],
+    [
+     359.744,
+     45.889,
+     -224.916
+    ]
+   ]
+  },
+  {
+   "capture": "f4316611",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    358.668,
+    45.809,
+    -225.834
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 6.4
+   },
+   "party": [
+    [
+     358.668,
+     45.809,
+     -225.834
+    ],
+    [
+     359.329,
+     45.715,
+     -224.53
+    ],
+    [
+     359.63,
+     45.898,
+     -225.334
+    ],
+    [
+     359.744,
+     45.889,
+     -224.916
+    ]
+   ]
+  },
+  {
+   "capture": "f4316611",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    359.63,
+    45.898,
+    -225.334
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 14.7
+   },
+   "party": [
+    [
+     358.668,
+     45.809,
+     -225.834
+    ],
+    [
+     359.329,
+     45.715,
+     -224.53
+    ],
+    [
+     359.63,
+     45.898,
+     -225.334
+    ],
+    [
+     359.744,
+     45.889,
+     -224.916
+    ]
+   ]
+  },
+  {
+   "capture": "f4316611",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    359.63,
+    45.898,
+    -225.334
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 7.4
+   },
+   "party": [
+    [
+     358.668,
+     45.809,
+     -225.834
+    ],
+    [
+     359.329,
+     45.715,
+     -224.53
+    ],
+    [
+     359.63,
+     45.898,
+     -225.334
+    ],
+    [
+     359.744,
+     45.889,
+     -224.916
+    ]
+   ]
+  },
+  {
+   "capture": "f4316611",
+   "territory": 1036,
+   "content_finder_condition": 4,
+   "position": [
+    359.63,
+    45.898,
+    -225.334
+   ],
+   "facing": -1.6239,
+   "circle": {
+    "base": 2000182,
+    "layout": 4096707,
+    "bound": 4096706,
+    "hidden_after": 7.7
+   },
+   "party": [
+    [
+     358.668,
+     45.809,
+     -225.834
+    ],
+    [
+     359.329,
+     45.715,
+     -224.53
+    ],
+    [
+     359.63,
+     45.898,
+     -225.334
+    ],
+    [
+     359.744,
+     45.889,
+     -224.916
+    ]
+   ]
+  },
+  {
+   "capture": "17338003",
+   "territory": 1037,
+   "content_finder_condition": 2,
+   "position": [
+    -55.725,
+    49.576,
+    -142.11
+   ],
+   "facing": -0.0,
+   "circle": {
+    "base": 2000182,
+    "layout": 4108138,
+    "bound": 4108136,
+    "hidden_after": 8.5
+   },
+   "party": []
+  },
+  {
+   "capture": "3ec702a8",
+   "territory": 1037,
+   "content_finder_condition": 2,
+   "position": [
+    -55.725,
+    49.576,
+    -142.11
+   ],
+   "facing": -0.0,
+   "circle": {
+    "base": 2000182,
+    "layout": 4108138,
+    "bound": 4108136,
+    "hidden_after": 30.3
+   },
+   "party": []
+  },
+  {
+   "capture": "c99fe374",
+   "territory": 1037,
+   "content_finder_condition": 2,
+   "position": [
+    -55.725,
+    49.576,
+    -142.11
+   ],
+   "facing": -0.0,
+   "circle": {
+    "base": 2000182,
+    "layout": 4108138,
+    "bound": 4108136,
+    "hidden_after": 11.6
+   },
+   "party": []
+  },
+  {
+   "capture": "cc26e0ea",
+   "territory": 1037,
+   "content_finder_condition": 2,
+   "position": [
+    -56.474,
+    49.578,
+    -142.745
+   ],
+   "facing": -0.0,
+   "circle": {
+    "base": 2000182,
+    "layout": 4108138,
+    "bound": 4108136,
+    "hidden_after": 6.6
+   },
+   "party": [
+    [
+     -56.474,
+     49.578,
+     -142.745
+    ],
+    [
+     -55.848,
+     49.498,
+     -141.555
+    ],
+    [
+     -55.617,
+     49.56,
+     -142.022
+    ],
+    [
+     -55.089,
+     49.583,
+     -141.996
+    ]
+   ]
+  },
+  {
+   "capture": "cc26e0ea",
+   "territory": 1037,
+   "content_finder_condition": 2,
+   "position": [
+    -55.089,
+    49.583,
+    -141.996
+   ],
+   "facing": -0.0,
+   "circle": {
+    "base": 2000182,
+    "layout": 4108138,
+    "bound": 4108136,
+    "hidden_after": 7.0
+   },
+   "party": [
+    [
+     -56.474,
+     49.578,
+     -142.745
+    ],
+    [
+     -55.848,
+     49.498,
+     -141.555
+    ],
+    [
+     -55.617,
+     49.56,
+     -142.022
+    ],
+    [
+     -55.089,
+     49.583,
+     -141.996
+    ]
+   ]
+  },
+  {
+   "capture": "cc62ad94",
+   "territory": 1037,
+   "content_finder_condition": 2,
+   "position": [
+    -55.089,
+    49.583,
+    -141.996
+   ],
+   "facing": -0.0,
+   "circle": {
+    "base": 2000182,
+    "layout": 4108138,
+    "bound": 4108136,
+    "hidden_after": 29.8
+   },
+   "party": [
+    [
+     -56.474,
+     49.578,
+     -142.745
+    ],
+    [
+     -55.848,
+     49.498,
+     -141.555
+    ],
+    [
+     -55.617,
+     49.56,
+     -142.022
+    ],
+    [
+     -55.089,
+     49.583,
+     -141.996
+    ]
+   ]
+  },
+  {
+   "capture": "17338003",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -254.42,
+    23.845,
+    -170.746
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 7.8
+   },
+   "party": []
+  },
+  {
+   "capture": "77c501e3",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -253.977,
+    23.808,
+    -170.389
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 31.1
+   },
+   "party": [
+    [
+     -254.474,
+     23.832,
+     -170.503
+    ],
+    [
+     -254.466,
+     23.86,
+     -171.174
+    ],
+    [
+     -253.977,
+     23.808,
+     -170.389
+    ],
+    [
+     -253.552,
+     23.798,
+     -170.976
+    ]
+   ]
+  },
+  {
+   "capture": "ba1b86c5",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -254.474,
+    23.832,
+    -170.503
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 12.1
+   },
+   "party": [
+    [
+     -254.474,
+     23.832,
+     -170.503
+    ],
+    [
+     -254.466,
+     23.86,
+     -171.174
+    ],
+    [
+     -253.977,
+     23.808,
+     -170.389
+    ],
+    [
+     -253.552,
+     23.798,
+     -170.976
+    ]
+   ]
+  },
+  {
+   "capture": "ba1b86c5",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -253.977,
+    23.808,
+    -170.389
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 10.2
+   },
+   "party": [
+    [
+     -254.474,
+     23.832,
+     -170.503
+    ],
+    [
+     -254.466,
+     23.86,
+     -171.174
+    ],
+    [
+     -253.977,
+     23.808,
+     -170.389
+    ],
+    [
+     -253.552,
+     23.798,
+     -170.976
+    ]
+   ]
+  },
+  {
+   "capture": "c99fe374",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -254.42,
+    23.845,
+    -170.746
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 12.4
+   },
+   "party": []
+  },
+  {
+   "capture": "cc62ad94",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -253.977,
+    23.808,
+    -170.389
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 62.0
+   },
+   "party": [
+    [
+     -254.474,
+     23.832,
+     -170.503
+    ],
+    [
+     -254.466,
+     23.86,
+     -171.174
+    ],
+    [
+     -253.977,
+     23.808,
+     -170.389
+    ],
+    [
+     -253.552,
+     23.798,
+     -170.976
+    ]
+   ]
+  },
+  {
+   "capture": "cc62ad94",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -254.474,
+    23.832,
+    -170.503
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 16.2
+   },
+   "party": [
+    [
+     -254.474,
+     23.832,
+     -170.503
+    ],
+    [
+     -254.466,
+     23.86,
+     -171.174
+    ],
+    [
+     -253.977,
+     23.808,
+     -170.389
+    ],
+    [
+     -253.552,
+     23.798,
+     -170.976
+    ]
+   ]
+  },
+  {
+   "capture": "f5e78b52",
+   "territory": 1038,
+   "content_finder_condition": 3,
+   "position": [
+    -254.42,
+    23.845,
+    -170.746
+   ],
+   "facing": 1.7881,
+   "circle": {
+    "base": 2000182,
+    "layout": 4086827,
+    "bound": 4085080,
+    "hidden_after": 31.1
+   },
+   "party": []
+  },
+  {
+   "capture": "1fac2416",
+   "territory": 1039,
+   "content_finder_condition": 1,
+   "position": [
+    -320.938,
+    11.921,
+    -78.586
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2007457,
+    "layout": 9087055,
+    "bound": 9083637,
+    "hidden_after": 15.1
+   },
+   "party": [
+    [
+     -323.487,
+     12.2,
+     -79.997
+    ],
+    [
+     -322.218,
+     12.008,
+     -80.512
+    ],
+    [
+     -322.07,
+     11.999,
+     -79.422
+    ],
+    [
+     -320.938,
+     11.921,
+     -78.586
+    ]
+   ]
+  },
+  {
+   "capture": "2528a32d",
+   "territory": 1039,
+   "content_finder_condition": 1,
+   "position": [
+    -323.487,
+    12.2,
+    -79.997
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2007457,
+    "layout": 9087055,
+    "bound": 9083637,
+    "hidden_after": 30.8
+   },
+   "party": [
+    [
+     -323.487,
+     12.2,
+     -79.997
+    ],
+    [
+     -322.218,
+     12.008,
+     -80.512
+    ],
+    [
+     -322.07,
+     11.999,
+     -79.422
+    ],
+    [
+     -320.938,
+     11.921,
+     -78.586
+    ]
+   ]
+  },
+  {
+   "capture": "77c501e3",
+   "territory": 1039,
+   "content_finder_condition": 1,
+   "position": [
+    -322.061,
+    11.999,
+    -79.463
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2007457,
+    "layout": 9087055,
+    "bound": 9083637,
+    "hidden_after": 7.8
+   },
+   "party": []
+  },
+  {
+   "capture": "caa5e908",
+   "territory": 1039,
+   "content_finder_condition": 1,
+   "position": [
+    -322.061,
+    11.999,
+    -79.463
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2007457,
+    "layout": 9087055,
+    "bound": 9083637,
+    "hidden_after": 13.5
+   },
+   "party": []
+  },
+  {
+   "capture": "25342d59",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    73.548,
+    0.0,
+    0.175
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 20.0
+   },
+   "party": [
+    [
+     71.834,
+     0.0,
+     -1.269
+    ],
+    [
+     73.084,
+     0.0,
+     1.111
+    ],
+    [
+     73.548,
+     0.0,
+     0.175
+    ],
+    [
+     74.597,
+     0.0,
+     0.023
+    ]
+   ]
+  },
+  {
+   "capture": "5d9c7d7f",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    73.331,
+    0.0,
+    0.0
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 15.0
+   },
+   "party": []
+  },
+  {
+   "capture": "61a9a4f3",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    73.548,
+    0.0,
+    0.175
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 12.9
+   },
+   "party": [
+    [
+     71.834,
+     0.0,
+     -1.269
+    ],
+    [
+     73.084,
+     0.0,
+     1.111
+    ],
+    [
+     73.548,
+     0.0,
+     0.175
+    ],
+    [
+     74.597,
+     0.0,
+     0.023
+    ]
+   ]
+  },
+  {
+   "capture": "651981e7",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    73.548,
+    0.0,
+    0.175
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 20.0
+   },
+   "party": [
+    [
+     71.834,
+     0.0,
+     -1.269
+    ],
+    [
+     73.084,
+     0.0,
+     1.111
+    ],
+    [
+     73.548,
+     0.0,
+     0.175
+    ],
+    [
+     74.597,
+     0.0,
+     0.023
+    ]
+   ]
+  },
+  {
+   "capture": "77c501e3",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    73.331,
+    0.0,
+    0.0
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 8.3
+   },
+   "party": []
+  },
+  {
+   "capture": "d81e584f",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    73.548,
+    0.0,
+    0.175
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 16.8
+   },
+   "party": [
+    [
+     71.834,
+     0.0,
+     -1.269
+    ],
+    [
+     73.084,
+     0.0,
+     1.111
+    ],
+    [
+     73.548,
+     0.0,
+     0.175
+    ],
+    [
+     74.597,
+     0.0,
+     0.023
+    ]
+   ]
+  },
+  {
+   "capture": "e7580e0d",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    71.834,
+    0.0,
+    -1.269
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 7.3
+   },
+   "party": [
+    [
+     71.834,
+     0.0,
+     -1.269
+    ],
+    [
+     73.084,
+     0.0,
+     1.111
+    ],
+    [
+     73.548,
+     0.0,
+     0.175
+    ],
+    [
+     74.597,
+     0.0,
+     0.023
+    ]
+   ]
+  },
+  {
+   "capture": "e7580e0d",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    73.548,
+    0.0,
+    0.175
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 8.2
+   },
+   "party": [
+    [
+     71.834,
+     0.0,
+     -1.269
+    ],
+    [
+     73.084,
+     0.0,
+     1.111
+    ],
+    [
+     73.548,
+     0.0,
+     0.175
+    ],
+    [
+     74.597,
+     0.0,
+     0.023
+    ]
+   ]
+  },
+  {
+   "capture": "e7580e0d",
+   "territory": 1040,
+   "content_finder_condition": 6,
+   "position": [
+    71.834,
+    0.0,
+    -1.269
+   ],
+   "facing": null,
+   "circle": {
+    "base": 2000182,
+    "layout": 4143749,
+    "bound": 4143756,
+    "hidden_after": 8.7
+   },
+   "party": [
+    [
+     71.834,
+     0.0,
+     -1.269
+    ],
+    [
+     73.084,
+     0.0,
+     1.111
+    ],
+    [
+     73.548,
+     0.0,
+     0.175
+    ],
+    [
+     74.597,
+     0.0,
+     0.023
+    ]
+   ]
+  },
+  {
+   "capture": "392059dc",
+   "territory": 1041,
+   "content_finder_condition": 8,
+   "position": [
+    123.133,
+    -1.221,
+    66.142
+   ],
+   "facing": -1.9372,
+   "circle": {
+    "base": 2000182,
+    "layout": 4097108,
+    "bound": 4097104,
+    "hidden_after": 31.4
+   },
+   "party": [
+    [
+     122.97,
+     -1.215,
+     66.14
+    ],
+    [
+     123.133,
+     -1.221,
+     66.142
+    ],
+    [
+     123.275,
+     -1.269,
+     65.66
+    ],
+    [
+     123.407,
+     -1.272,
+     65.683
+    ]
+   ]
+  },
+  {
+   "capture": "44df02fc",
+   "territory": 1041,
+   "content_finder_condition": 8,
+   "position": [
+    122.994,
+    -1.221,
+    66.03
+   ],
+   "facing": -1.9372,
+   "circle": {
+    "base": 2000182,
+    "layout": 4097108,
+    "bound": 4097104,
+    "hidden_after": 15.8
+   },
+   "party": []
+  },
+  {
+   "capture": "77c501e3",
+   "territory": 1041,
+   "content_finder_condition": 8,
+   "position": [
+    122.994,
+    -1.221,
+    66.03
+   ],
+   "facing": -1.9372,
+   "circle": {
+    "base": 2000182,
+    "layout": 4097108,
+    "bound": 4097104,
+    "hidden_after": 8.1
+   },
+   "party": []
   },
   {
    "capture": "216f28eb",
@@ -2416,6 +4840,99 @@
     "hidden_after": 72.2
    },
    "party": []
+  },
+  {
+   "capture": "1f510529",
+   "territory": 1045,
+   "content_finder_condition": 56,
+   "position": [
+    -16.0,
+    -0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 7.7
+   },
+   "party": []
+  },
+  {
+   "capture": "b8432613",
+   "territory": 1045,
+   "content_finder_condition": 56,
+   "position": [
+    -16.0,
+    -0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 13.6
+   },
+   "party": []
+  },
+  {
+   "capture": "c99fe374",
+   "territory": 1045,
+   "content_finder_condition": 56,
+   "position": [
+    -16.0,
+    -0.0,
+    0.0
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 13.2
+   },
+   "party": []
+  },
+  {
+   "capture": "cc62ad94",
+   "territory": 1045,
+   "content_finder_condition": 56,
+   "position": [
+    -15.661,
+    -0.0,
+    0.274
+   ],
+   "facing": 1.5708,
+   "circle": {
+    "base": 2000182,
+    "layout": 4177871,
+    "bound": 4177874,
+    "hidden_after": 20.0
+   },
+   "party": [
+    [
+     -16.233,
+     -0.0,
+     1.051
+    ],
+    [
+     -16.093,
+     -0.0,
+     -0.193
+    ],
+    [
+     -15.675,
+     -0.0,
+     0.606
+    ],
+    [
+     -15.661,
+     -0.0,
+     0.274
+    ]
+   ]
   },
   {
    "capture": "0fd8bce0",

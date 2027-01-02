@@ -38,8 +38,7 @@ changes how the bots stand at every boss, and how near every enemy with a hitbox
 in front with the first in both pulls and took the busters too; the bots' stands beside.
 
 **After Bob's mark in the Navel (Hard) of 2027-01-01**: the party came in alive on retail's entrance spots
-([Combat](combat.md#off-the-edge-serverbrinkrs), [Dungeons](dungeons.md#where-a-party-stands)). Hells' Kier's
-and the Swallow's Compass's spots are two each, from a run with one other player: a fuller party's others stand in the diamond.
+([Combat](combat.md#off-the-edge-serverbrinkrs), [Dungeons](dungeons.md#where-a-party-stands)).
 
 ## The Rising Chorus and the Keeper of the Lake (2026-12-31, unplayed)
 
@@ -1449,11 +1448,12 @@ game.
   2026-11-02) is one run's ActorSetPos. Untested in game.
 * Connor's captures haven't been through `chronofoil --layers` for duty entrances (found 2026-12-15, reading them
   for the quests finished together): of their 281 duty entries, 26 are ones the server wouldn't come in to as retail
-  did. Entrance circles `entrance_circles.json` hasn't a layout for: territories 1036 to 1041, 1045, 537 and
-  549 to 552. Facings `entrance_facing.json` hasn't: 235, 301, 302, 306, 319, 537 and 549 to 552. And 1335, where his
-  capture 933b9471 turned players to -2.6037 and the table says -1.5705. Not written into the tables yet: Bob's call,
-  since it changes where duties he has played start. The same goes for their parties' spots (2027-01-01): the captures
-  have them for 35 more duties, 1036 to 1041 and 1045 among them, left out of `entrance_spots.json` with the circles.
+  did. The 35 duties a party came into are in the tables since 2027-01-01, at Bob's word. Still out: the circles of 243,
+  245, 375, 378, 537, 549 to 552, 822, 884 and 1366, entered by one player; the facings of 235, 253 to 257, 301, 302, 306, 312,
+  319, 537, 549 to 552 and 899; and 1335, where his capture 933b9471 turned players to -2.6037 and the table says -1.5705.
+  Bob's call, since it changes where duties he has played start.
+* Twenty of the 49 duties with spots have only two, from a run with one other player: a fuller party's others stand in the
+  diamond.
 
 ## Client packets of the wrong size (2026-10-30)
 

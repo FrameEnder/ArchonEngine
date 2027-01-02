@@ -252,7 +252,7 @@ to 2.5 yalms from its middle, the same in every run whoever gets which (the Nave
 c7913fc7; two players in 1fe61bf6 had two of them, and the Navel's four are four of them.) They aren't in the client's layout,
 whose pop ranges have their twenty places all at nought, and no rule gives them all: one lies 38 to 39 degrees off the middle in many
 duties, 0.26 to 1.12 yalms out, the others differ. So they're recorded, as the circle and the facing are:
-`resources/data/entrance_spots.json`, the fourteen duties whose circle is recorded and a party was seen in, put together by `questkit chronofoil <captures> --layers --save` from every run's
+`resources/data/entrance_spots.json`, 49 duties (fourteen at first; the 35 more a party was seen in with their circles and two facings at Bob's word, later that day), put together by `questkit chronofoil <captures> --layers --save` from every run's
 SpawnPlayers of the first 1.5 s (`chronofoil_entrances.py`'s `spots`), those the smallest party had first; the check says
 where a capture has one the file hasn't.
 
@@ -263,6 +263,12 @@ where a capture has one the file hasn't.
 * A duty not recorded, or more bots than spots: the diamond round the player.
 * After a wipe retail's players came back anywhere in the circle, another place each time (captures 84cdbfb1, dd09ac61); the
   party's NPCs keep to the diamond there.
+
+**What the 35 changed** (Bob, 2027-01-01: "yes add them"): eight of Alexander's floors (territories 443, 444, 520 to 522, 580
+to 582) began 70 to 316 yalms from where retail's do. Each has the circle's EObj 2000182 more than once, and the last
+of them was taken (`find_entrance`); the harness's layouts show retail's 0.1 to 1.2 yalms from the middle of its party's
+spots, in those as in the other thirteen looked at. Fourteen more (849, 850, 902 to 905, 924, 1036 to 1041, 1045) weren't looked at
+in the layouts: their circles are the objects retail itself brought out and hid.
 
 ## Facing at the entrance
 
